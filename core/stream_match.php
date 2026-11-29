@@ -150,6 +150,9 @@ if (!function_exists('browserMatchesToken')) {
             return true;
         if ($t === 'samsung' && $bname === 'samsung browser')
             return true;
+        // Keitaro names the browser in full; the family stored in clicks.browser is "Yandex".
+        if ($t === 'yandex browser' && $bname === 'yandex')
+            return true;
         if ($bname !== '' && $bname !== 'unknown' && strpos($bname, $t) !== false)
             return true;
 

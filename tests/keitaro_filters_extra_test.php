@@ -148,6 +148,27 @@ orbitraKeitaroBuildOrbitraFilters([
 ], $dropped);
 check('source/user_agent/search_engine/isp no longer dropped', $dropped === [], json_encode($dropped));
 
+echo "\n== browser values on the router ==\n";
+require_once $repoRoot . '/core/UserAgent.php';
+// Keitaro names the browser in full ("Yandex Browser"); the family stored in
+// clicks.browser is "Yandex", so the imported value needs the alias the
+// "Samsung" value already had. The editor's short value keeps working too.
+$yandexUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 YaBrowser/24.12.1.390 Safari/537.36';
+$chromeUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+$yandexFamily = orbitraUaBrowserFamily($yandexUa);
+$chromeFamily = orbitraUaBrowserFamily($chromeUa);
+check('Yandex Browser is its own family', $yandexFamily === 'Yandex' && $chromeFamily === 'Chrome', "$yandexFamily / $chromeFamily");
+check('imported value "Yandex Browser" matches Yandex Browser', browserMatchesToken('Yandex Browser', $yandexFamily, $yandexUa));
+check('the editor value "Yandex" matches Yandex Browser', browserMatchesToken('Yandex', $yandexFamily, $yandexUa));
+check('"Yandex Browser" does not match plain Chrome', !browserMatchesToken('Yandex Browser', $chromeFamily, $chromeUa));
+check('"Chrome" no longer takes Yandex Browser', !browserMatchesToken('Chrome', $yandexFamily, $yandexUa) && browserMatchesToken('Chrome', $chromeFamily, $chromeUa));
+$dropped = [];
+$out = orbitraKeitaroBuildOrbitraFilters([['name' => 'browser', 'mode' => 'accept', 'payload' => '["Yandex Browser","Chrome"]']], $dropped);
+check('browser → Browser, values verbatim',
+    $out === [['name' => 'Browser', 'mode' => 'include', 'payload' => ['Yandex Browser', 'Chrome']]] && $dropped === [], json_encode([$out, $dropped]));
+$imported = ['filters_json' => json_encode($out)];
+check('a stream imported with "Yandex Browser" routes Yandex Browser traffic', streamMatchesFilters($imported, ['browser' => $yandexFamily, 'userAgent' => $yandexUa], null) === true);
+
 echo "\n== Bot filter: sensitivity + import ==\n";
 require_once $repoRoot . '/core/CloakDetector.php';
 check('missing sensitivity = legacy high', orbitraBotFilterSensitivity(['name' => 'Bot']) === 'high');
