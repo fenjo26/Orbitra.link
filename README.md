@@ -1,4 +1,4 @@
-# Orbitra v2.2.2 Tracker
+# Orbitra v2.2.3 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,15 +11,14 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.2
+## 🆕 What's New in v2.2.3
 
-**Yandex Browser** is now its own browser in reports and stream filters, every amount in the panel, in the AI assistant and in the Telegram bot follows the currency set in **Settings → General**, and the **Integrations → Link checks** card explains a failed load instead of showing an endless spinner.
+**Link checks** get a **Check** checkbox on every row: one offer or domain is switched on or off in one click, and a switched-off link stays in the list instead of disappearing.
 
-- 🧭 **Yandex Browser is its own browser** — detected before the generic Chrome rule (it used to be stored as Chrome, or as Safari on iOS), listed in the stream editor's browser filter, reported as its own line, and matched by a Keitaro filter on "Yandex Browser". A stream filtered on **Browser = Chrome** no longer takes Yandex Browser traffic: add **Yandex** to it to keep the old routing
-- 💱 **Money in your currency** — with **Settings → General** set to `RUB`, `EUR` or `UAH`, tables, reports, cohorts, CRM, aggregator, creatives, the AI assistant and the Telegram bot show `₽`, `€` or `₴` instead of a hard-coded `$`; a saved change applies without a reload
-- 🔗 **Link checks card says what went wrong** — when its settings cannot be loaded, the card shows the server's message or the HTTP status with a **Retry** button instead of a silent spinner (#23)
+- ☑️ **Check checkbox on every link** — under **Notifications → Checks** every row starts with **Check** (admins). Clear it for an offer or domain you don't want checked: the link stays in the list as **Not checked**, under **Any status** and under the new **Switched off** filter, and the same checkbox turns it back on. A switched-off link sends no alerts; switched back on, it is checked as new within a minute
+- 🔎 **Finding the list** — it opens on **Needs attention**, so while everything works no row was on screen at all. "Nothing needs attention" now offers **Show all links**, and the Integrations card says where a single link is switched off (#23)
 
-Previous release — v2.2.1: scheduled Link Checks for offers and domains, a guard against private addresses in server-side URL fetches, Vietnamese (Tiếng Việt) as the 9th interface language, and auto-saved metrics with named presets in Trends.
+Previous release — v2.2.2: Yandex Browser as its own browser in reports and stream filters, every amount in the tracker's currency, and a Link checks card that explains a failed load.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

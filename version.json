@@ -1,6 +1,6 @@
 {
-    "version": "2.2.2",
-    "release_notes": "Orbitra 2.2.2: detects Yandex Browser as its own browser (its own line in the browser report, a working Browser = Yandex stream filter; a stream filtered on Chrome no longer takes it), shows every amount in the panel, in the AI assistant and in the Telegram bot in the currency set in Settings → General (RUB shows ₽, EUR €, UAH ₴) instead of a hard-coded dollar, makes the Integrations → Link checks card explain a failed load with a Retry button instead of an endless spinner, and matches a Keitaro stream filter on Yandex Browser after the import.",
+    "version": "2.2.3",
+    "release_notes": "Orbitra 2.2.3: the Notifications → Link checks list gets a Check checkbox on every row (admins), so one offer or domain is switched on or off in one click. A switched-off link stays in the list as \"Not checked\" (under Any status and under the new Switched off filter) and is switched back on with the same checkbox; before, it left the list for good and could not be switched back on. While everything works the list now offers Show all links.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-11-29"
 }

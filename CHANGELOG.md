@@ -7,6 +7,20 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.3] — 2026-11-29
+
+One addition from the follow-up to #23: the **Link checks** list gets a **Check** checkbox on every row, so a single offer or domain is switched on or off in one click, and a link switched off no longer leaves the list for good.
+
+### Added
+
+- **Link checks: a Check checkbox on every row** — switching the check for one offer or domain off meant finding a gear icon at the far end of a wide table, and the link then left the list for good: the server kept switched-off links out of it, so nothing could bring one back. Under **Notifications → Checks** every row now starts with **Check** (admins): clear it and the link stays in the list as **Not checked**, last under **Any status** and alone under the new **Switched off** filter; tick it and the link is back. A switched-off link is neither working nor broken: the status filters, the counts and the alerts leave it out. Switched back on, it is checked as a new link: the old verdict is dropped, and a failure is confirmed before it is reported again. `link_checks_list` takes `enabled` (`1` by default, `0`, `all`; a status filter always means links that are checked), and `link_checks_summary` carries the number of switched-off links as `disabled`. 9 languages; `tests/link_checks_per_link_switch_test.mjs`, `tests/link_checks_test.php`, `tests/link_checks_http_test.php`. (#23)
+
+- **Finding the list** — it opens on **Needs attention**, which showed no rows at all while everything worked. "Nothing needs attention" now offers administrators **Show all links**, and the Integrations card says where a single link is switched off.
+
+### Docs
+
+- `docs/link-checks.md` and its Russian mirror describe the per-link switch and the `enabled` filter.
+
 ## [2.2.2] — 2026-11-29
 
 Two fixes from outside reports. **Yandex Browser** becomes its own browser in reports and stream filters (#22), and money across the panel, the AI assistant and the Telegram bot is shown in the currency set in **Settings → General** instead of a hard-coded dollar (#22). The **Integrations → Link checks** card says why its settings did not load instead of showing an endless spinner (#23).
