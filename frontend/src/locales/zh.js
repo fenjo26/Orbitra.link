@@ -5100,6 +5100,8 @@ export default {
         "featureOff": "链接监控已关闭。",
         "featureOffAdmin": "链接监控已关闭。请在“集成 → 链接监控”中开启。",
         "loadFailed": "无法加载检查结果。",
+        "settingsLoadFailed": "无法加载链接监控设置。没有任何更改，请重试。",
+        "settingsAdminOnly": "只有管理员才能更改链接监控设置。",
         "typeAll": "全部",
         "typeOffer": "优惠",
         "typeDomain": "域名",

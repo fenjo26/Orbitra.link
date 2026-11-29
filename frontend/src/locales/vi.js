@@ -5100,6 +5100,8 @@ export default {
         "featureOff": "Giám sát liên kết đang tắt.",
         "featureOffAdmin": "Giám sát liên kết đang tắt. Hãy bật trong Tích hợp → Giám sát liên kết.",
         "loadFailed": "Không tải được danh sách kiểm tra.",
+        "settingsLoadFailed": "Không tải được cài đặt giám sát liên kết. Chưa có gì thay đổi — hãy thử lại.",
+        "settingsAdminOnly": "Chỉ quản trị viên mới có thể thay đổi cài đặt giám sát liên kết.",
         "typeAll": "Tất cả",
         "typeOffer": "Offer",
         "typeDomain": "Tên miền",

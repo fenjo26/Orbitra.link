@@ -5100,6 +5100,8 @@ export default {
         "featureOff": "La surveillance des liens est désactivée.",
         "featureOffAdmin": "La surveillance des liens est désactivée. Activez-la dans Intégrations → « Surveillance des liens ».",
         "loadFailed": "Impossible de charger les contrôles.",
+        "settingsLoadFailed": "Impossible de charger les paramètres de surveillance des liens. Rien n’a été modifié — réessayez.",
+        "settingsAdminOnly": "Seul un administrateur peut modifier les paramètres de surveillance des liens.",
         "typeAll": "Tout",
         "typeOffer": "Offres",
         "typeDomain": "Domaines",

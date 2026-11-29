@@ -5100,6 +5100,8 @@ export default {
         "featureOff": "Das Link-Monitoring ist ausgeschaltet.",
         "featureOffAdmin": "Das Link-Monitoring ist ausgeschaltet. Schalte es unter Integrationen → „Link-Monitoring“ ein.",
         "loadFailed": "Die Prüfungen konnten nicht geladen werden.",
+        "settingsLoadFailed": "Die Einstellungen für das Link-Monitoring konnten nicht geladen werden. Es hat sich nichts geändert – versuche es noch einmal.",
+        "settingsAdminOnly": "Nur ein Administrator kann die Einstellungen für das Link-Monitoring ändern.",
         "typeAll": "Alles",
         "typeOffer": "Offers",
         "typeDomain": "Domains",

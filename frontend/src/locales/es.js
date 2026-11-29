@@ -5100,6 +5100,8 @@ export default {
         "featureOff": "El monitoreo de enlaces está desactivado.",
         "featureOffAdmin": "El monitoreo de enlaces está desactivado. Actívalo en Integraciones → «Monitoreo de enlaces».",
         "loadFailed": "No se pudieron cargar las comprobaciones.",
+        "settingsLoadFailed": "No se pudo cargar la configuración del monitoreo de enlaces. No se ha cambiado nada; inténtalo de nuevo.",
+        "settingsAdminOnly": "Solo un administrador puede cambiar la configuración del monitoreo de enlaces.",
         "typeAll": "Todo",
         "typeOffer": "Ofertas",
         "typeDomain": "Dominios",

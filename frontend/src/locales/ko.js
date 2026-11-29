@@ -5100,6 +5100,8 @@ export default {
         "featureOff": "링크 모니터링이 꺼져 있습니다.",
         "featureOffAdmin": "링크 모니터링이 꺼져 있습니다. 통합 → \"링크 모니터링\"에서 켜세요.",
         "loadFailed": "검사를 불러오지 못했습니다.",
+        "settingsLoadFailed": "링크 모니터링 설정을 불러오지 못했습니다. 변경된 사항은 없으니 다시 시도하세요.",
+        "settingsAdminOnly": "링크 모니터링 설정은 관리자만 변경할 수 있습니다.",
         "typeAll": "전체",
         "typeOffer": "오퍼",
         "typeDomain": "도메인",

@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Copy, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { copyToClipboard as copyUtil } from '../../utils/clipboard';
-import { agoText } from './reason';
+import { agoText, loadFailure } from './reason';
 import { openLinkChecks } from './useLinkChecks';
 
 const API_URL = '/api.php';
@@ -30,6 +30,10 @@ export default function LinkChecksSettings() {
     const { t } = useLanguage();
     const [data, setData] = useState(null);
     const [form, setForm] = useState(null);
+    // Why the form is not on screen (see loadFailure in reason.js): null while
+    // it loads. Only shown while there is no form: a failed poll must not
+    // hide settings the user is already editing.
+    const [loadError, setLoadError] = useState(null);
     const [proxyLines, setProxyLines] = useState('');
     const [proxyType, setProxyType] = useState('socks5');
     const [proxyName, setProxyName] = useState('');
@@ -42,9 +46,13 @@ export default function LinkChecksSettings() {
     const load = useCallback(async (withForm) => {
         try {
             const res = await axios.get(API_URL, { params: { action: 'link_checks_settings' } });
-            if (res.data?.status !== 'success') return;
+            if (res.data?.status !== 'success') {
+                setLoadError(loadFailure(res));
+                return;
+            }
             const loaded = res.data.data;
             setData(loaded);
+            setLoadError(null);
             const next = {
                 enabled: !!loaded.settings.enabled,
                 offers: loaded.settings.offers === 'all',
@@ -55,8 +63,10 @@ export default function LinkChecksSettings() {
                 proxy_mode: loaded.settings.proxy_mode === 'rotate' ? 'rotate' : 'direct',
             };
             setForm((current) => (withForm || current === null ? next : current));
-        } catch {
-            // The next poll tries again.
+        } catch (err) {
+            // Shown in place of the form until a retry succeeds; the next poll
+            // tries again on its own.
+            setLoadError(loadFailure(err.response));
         }
     }, []);
 
@@ -190,18 +200,45 @@ export default function LinkChecksSettings() {
         setTimeout(() => setCopied(false), 2000);
     };
 
-    if (!form) {
-        return (
-            <div className="flex justify-center py-10">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2" style={{ borderColor: 'var(--color-primary)' }} />
-            </div>
-        );
-    }
-
     const label = 'block text-xs font-medium mb-1';
     const labelText = { color: 'var(--color-text-secondary)' };
     const muted = { color: 'var(--color-text-muted)' };
     const cell = { padding: '8px 10px', verticalAlign: 'top' };
+
+    if (!form) {
+        if (loadError === null) {
+            return (
+                <div className="flex justify-center py-10">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2" style={{ borderColor: 'var(--color-primary)' }} />
+                </div>
+            );
+        }
+        // The card's header is already on screen; say why nothing follows it
+        // instead of spinning forever (issue #23: an empty panel).
+        const forbidden = loadError.forbidden;
+        return (
+            <div
+                className="rounded-lg border px-4 py-4 text-sm"
+                role="alert"
+                style={{ borderColor: 'var(--color-border)', color: forbidden ? 'var(--color-text-primary)' : 'var(--color-danger, #dc2626)' }}
+            >
+                <p>{t(forbidden ? 'linkChecks.settingsAdminOnly' : 'linkChecks.settingsLoadFailed')}</p>
+                {!forbidden && loadError.text !== '' && (
+                    <p className="text-xs mt-1 font-mono break-all" style={muted}>{loadError.text}</p>
+                )}
+                <div className="flex flex-wrap items-center gap-2 mt-3">
+                    {!forbidden && (
+                        <button type="button" className="btn btn-primary" onClick={() => { setLoadError(null); load(true); }}>
+                            {t('common.retry')}
+                        </button>
+                    )}
+                    <button type="button" className="btn btn-secondary" onClick={() => openLinkChecks()}>
+                        {t('linkChecks.openChecks')}
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-4" style={{ maxWidth: 860 }}>

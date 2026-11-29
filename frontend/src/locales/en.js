@@ -5100,6 +5100,8 @@ export default {
         "featureOff": "Link monitoring is switched off.",
         "featureOffAdmin": "Link monitoring is switched off. Turn it on under Integrations → Link Monitoring.",
         "loadFailed": "Could not load the checks.",
+        "settingsLoadFailed": "Could not load the link monitoring settings. Nothing has changed — try again.",
+        "settingsAdminOnly": "Only an administrator can change the link monitoring settings.",
         "typeAll": "Everything",
         "typeOffer": "Offers",
         "typeDomain": "Domains",

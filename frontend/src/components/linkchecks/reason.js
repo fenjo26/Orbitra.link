@@ -53,3 +53,24 @@ export const chainText = (hops) => {
     });
     return hosts.join(' → ');
 };
+
+/**
+ * What the Integrations card shows when the settings did not load.
+ *
+ * `res` is an axios response: either a 200 whose body is not a success, or
+ * the `response` of a failed request — undefined when the server did not
+ * answer at all. Our own API refuses with 403 and a JSON body when the
+ * signed-in user is not an administrator: that is a refusal to explain, not
+ * a failure to retry. A 403 without our JSON body (a gateway's block page)
+ * is reported like any other failure.
+ *
+ * Returns { forbidden, text }: `text` is the server's own message, else its
+ * HTTP status, else '' when there is nothing worth printing.
+ */
+export const loadFailure = (res) => {
+    const body = res?.data;
+    const message = body && typeof body === 'object' && typeof body.message === 'string' ? body.message.trim() : '';
+    if (res?.status === 403 && body?.status === 'error') return { forbidden: true, text: '' };
+    const status = res?.status || 0;
+    return { forbidden: false, text: message || (status >= 400 ? `HTTP ${status}` : '') };
+};
