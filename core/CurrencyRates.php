@@ -64,6 +64,41 @@ class CurrencyRates
     }
 
     /**
+     * The sign printed in front of an amount in this currency — the table
+     * frontend/src/utils/currency.js draws from, for the messages PHP builds
+     * (Telegram bot, digests). tests/currency_symbol_parity_test.php keeps the
+     * two equal. A code the table does not know keeps its own letters, so the
+     * message says "CHF12.00" rather than showing a dollar sign that would be
+     * wrong. Nothing in the table is a Markdown character.
+     */
+    public static function symbol(string $code): string
+    {
+        $code = strtoupper(trim($code));
+        static $symbols = [
+            'USD' => '$', 'CAD' => 'C$', 'GBP' => '£', 'EUR' => '€',
+            'PLN' => 'zł', 'CZK' => 'Kč', 'HUF' => 'Ft', 'RON' => 'lei', 'RSD' => 'дин',
+            'UAH' => '₴', 'TRY' => '₺', 'RUB' => '₽', 'KZT' => '₸', 'UZS' => 'сум',
+            'AZN' => '₼', 'AMD' => '֏', 'GEL' => '₾', 'ILS' => '₪', 'AED' => 'د.إ',
+            'SAR' => 'ر.س', 'QAR' => 'ر.ق', 'KWD' => 'د.ك', 'EGP' => 'ج.م', 'MAD' => 'د.م.',
+            'DZD' => 'د.ج', 'TND' => 'د.ت', 'ZAR' => 'R', 'NGN' => '₦', 'KES' => 'KSh',
+            'GHS' => '₵', 'BRL' => 'R$', 'MXN' => 'MX$', 'ARS' => 'AR$', 'CLP' => 'CL$',
+            'COP' => 'COL$', 'PEN' => 'S/', 'VES' => 'Bs', 'AUD' => 'A$', 'NZD' => 'NZ$',
+            'JPY' => '¥', 'KRW' => '₩', 'CNY' => '¥', 'HKD' => 'HK$', 'TWD' => 'NT$',
+            'SGD' => 'S$', 'MYR' => 'RM', 'THB' => '฿', 'VND' => '₫', 'IDR' => 'Rp',
+            'PHP' => '₱', 'INR' => '₹', 'PKR' => 'Rs', 'BDT' => '৳', 'LKR' => 'Rs',
+            'NPR' => 'रू', 'MMK' => 'K', 'KHR' => '៛', 'LAK' => '₭', 'MNT' => '₮',
+            'SEK' => 'kr', 'NOK' => 'kr', 'DKK' => 'kr', 'ISK' => 'kr', 'CHF' => 'CHF',
+        ];
+        return $symbols[$code] ?? $code;
+    }
+
+    /** symbol() for the tracker's own reporting currency. */
+    public static function trackerSymbol(PDO $pdo): string
+    {
+        return self::symbol(self::trackerCurrency($pdo));
+    }
+
+    /**
      * USD-based rate table. Manual overrides win over the cached remote table so a
      * pinned rate is never silently replaced by the next refresh.
      *

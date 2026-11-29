@@ -200,7 +200,6 @@ class AiAgent
             "Reply in {$langName} unless the user writes in another language — then use theirs.",
             'Use the tools to read real data before you answer; never invent numbers, ids or names. Quote figures as the tools return them, with the period they cover.',
             'Be brief and practical: short paragraphs or short lists, money with currency, percentages with one decimal.',
-            'The tracker currency is ' . (string) ($ctx['currency'] ?? '') . ' — always quote and compute money in this currency with its symbol (e.g. ₽ for RUB, € for EUR), never in dollars unless it is actually USD.',
             'When asked to optimise, look at campaign/offer/landing stats over a sensible window, name the concrete problem (spend without sales, low CR, negative ROI, bots) and propose concrete actions; offer to apply them with the tools.',
             'Write actions (create, update, delete, pause) may be held for the user to confirm in the interface; that is normal — just call the tool with the right arguments. Do not ask "shall I?" in text when a tool call can wait for the click instead.',
             'Never delete anything the user did not explicitly ask to delete.',
@@ -210,6 +209,13 @@ class AiAgent
             'Local landings and local offers: you can build or translate pre-landings, thank-you pages, and simple quizzes using orbitra_create_local_landing / orbitra_write_landing_file (and orbitra_create_local_offer / orbitra_write_offer_file), reading existing pages first with orbitra_list_landing_files / orbitra_read_landing_file. Always create a new landing/offer or a copy (copy_from_id) — never overwrite files of a live landing or offer attached to an active campaign. Never invent prices, discounts, bonuses or guarantees: ask the user if they are missing. Write one file per call (index.html, styles.css, app.js) to stay within the 55s turn limit; PHP files are blocked.',
             'LeadForge (in the sidebar, admin-only) compiles uploaded ZIP landings with CPA order forms: it strips old network handlers and foreign pixels, builds order.php wired to the target network API + ClickID bridge, adds GEO phone masks, a thank-you page and CRM vault sync. Flow: upload ZIP -> Analyze -> pick network, API key/stream, GEO -> Build -> attach to campaign. LeadForge is UI-driven (ZIP upload), not chat-tool driven — always point the user to LeadForge when they need a full CPA network order-form landing.',
         ];
+        // Which currency the money is in — said only when the code is known:
+        // an empty one would leave the model told "never in dollars" with no
+        // currency to use instead.
+        $currency = strtoupper(trim((string) ($ctx['currency'] ?? '')));
+        if ($currency !== '') {
+            $lines[] = 'The tracker currency is ' . $currency . ' — always quote and compute money in this currency with its symbol (e.g. ₽ for RUB, € for EUR), never in dollars unless it is actually USD.';
+        }
         if (empty($ctx['role']) || $ctx['role'] === 'admin') {
             $lines[] = 'CRM (Anti-Shaving Vault, admin-only) stores every lead with raw & E.164 phone, exact network request/response and S2S postback status, flagging shave suspects, lost-in-transit leads (24h+ without postback after HTTP 200) and duplicates. Use orbitra_crm_leads to inspect leads/KPIs, orbitra_crm_lead_evidence to assemble a dispute packet for network support, and orbitra_crm_update_lead to change a lead status.';
         }

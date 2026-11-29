@@ -114,6 +114,7 @@ function sendDailySummary($pdo)
     $rev = number_format((float)$data['revenue'], 2);
     $costVal = number_format((float)$data['cost'], 2);
     $profit = number_format((float)$data['revenue'] - (float)$data['cost'], 2);
+    $sym = CurrencyRates::trackerSymbol($pdo);
 
     // Get all chats with daily enabled
     $stmt = $pdo->query("SELECT chat_id, language FROM telegram_bot_chats WHERE notify_daily = 1 AND is_active = 1");
@@ -125,16 +126,16 @@ function sendDailySummary($pdo)
         $msg = botText($lang, 'daily_summary', ['date' => $dayWindow['label']]) . "\n\n";
         $msg .= "👆 " . botText($lang, 'clicks') . ": *{$clicks}*\n";
         $msg .= "🎯 " . botText($lang, 'conversions') . ": *{$conv}*\n";
-        $msg .= "💰 " . botText($lang, 'revenue') . ": *\${$rev}*\n";
-        $msg .= "💸 " . botText($lang, 'cost') . ": *\${$costVal}*\n";
-        $msg .= "📈 " . botText($lang, 'profit') . ": *\${$profit}*\n";
+        $msg .= "💰 " . botText($lang, 'revenue') . ": *{$sym}{$rev}*\n";
+        $msg .= "💸 " . botText($lang, 'cost') . ": *{$sym}{$costVal}*\n";
+        $msg .= "📈 " . botText($lang, 'profit') . ": *{$sym}{$profit}*\n";
 
         if (!empty($topCampaigns)) {
             $msg .= "\n" . botText($lang, 'daily_top') . "\n";
             $medals = ['🥇', '🥈', '🥉'];
             foreach ($topCampaigns as $i => $tc) {
                 $tcRev = number_format((float)$tc['revenue'], 2);
-                $msg .= "{$medals[$i]} " . orbitraTelegramEscape($tc['name']) . " — \${$tcRev}\n";
+                $msg .= "{$medals[$i]} " . orbitraTelegramEscape($tc['name']) . " — {$sym}{$tcRev}\n";
             }
         }
 
@@ -163,14 +164,14 @@ function sendDailySummary($pdo)
                 $msg .= "\n" . botText($lang, 'daily_top_creatives') . "\n";
                 foreach ($topCreatives as $i => $c) {
                     $profit = number_format((float)$c['profit'], 2);
-                    $msg .= ($i + 1) . ". " . orbitraTelegramEscape($c['name']) . " — \${$profit}\n";
+                    $msg .= ($i + 1) . ". " . orbitraTelegramEscape($c['name']) . " — {$sym}{$profit}\n";
                 }
             }
             if (!empty($worstCreatives)) {
                 $msg .= "\n" . botText($lang, 'daily_worst_creatives') . "\n";
                 foreach ($worstCreatives as $i => $c) {
                     $profit = number_format((float)$c['profit'], 2);
-                    $msg .= ($i + 1) . ". " . orbitraTelegramEscape($c['name']) . " — \${$profit}\n";
+                    $msg .= ($i + 1) . ". " . orbitraTelegramEscape($c['name']) . " — {$sym}{$profit}\n";
                 }
             }
 
@@ -315,6 +316,7 @@ function sendPeriodicSummary($pdo, string $period, ?array $onlyChats = null, ?in
     $rev = number_format((float)$stats['revenue'], 2);
     $costVal = number_format((float)$stats['cost'], 2);
     $profit = number_format((float)$stats['revenue'] - (float)$stats['cost'], 2);
+    $sym = CurrencyRates::trackerSymbol($pdo);
 
     $topCampaigns = [];
     try {
@@ -347,16 +349,16 @@ function sendPeriodicSummary($pdo, string $period, ?array $onlyChats = null, ?in
         $msg = botText($lang, $period . '_summary', ['date' => $label]) . "\n\n";
         $msg .= "👆 " . botText($lang, 'clicks') . ": *{$clicks}*\n";
         $msg .= "🎯 " . botText($lang, 'conversions') . ": *{$conv}*\n";
-        $msg .= "💰 " . botText($lang, 'revenue') . ": *\${$rev}*\n";
-        $msg .= "💸 " . botText($lang, 'cost') . ": *\${$costVal}*\n";
-        $msg .= "📈 " . botText($lang, 'profit') . ": *\${$profit}*\n";
+        $msg .= "💰 " . botText($lang, 'revenue') . ": *{$sym}{$rev}*\n";
+        $msg .= "💸 " . botText($lang, 'cost') . ": *{$sym}{$costVal}*\n";
+        $msg .= "📈 " . botText($lang, 'profit') . ": *{$sym}{$profit}*\n";
 
         if (!empty($topCampaigns)) {
             $msg .= "\n" . botText($lang, 'daily_top') . "\n";
             $medals = ['🥇', '🥈', '🥉'];
             foreach ($topCampaigns as $i => $tc) {
                 $tcRev = number_format((float)$tc['revenue'], 2);
-                $msg .= "{$medals[$i]} " . orbitraTelegramEscape($tc['name']) . " — \${$tcRev}\n";
+                $msg .= "{$medals[$i]} " . orbitraTelegramEscape($tc['name']) . " — {$sym}{$tcRev}\n";
             }
         }
 

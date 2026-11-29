@@ -6,6 +6,10 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/core/telegram_api.php';
 require_once __DIR__ . '/core/url_guard.php';
+// Money in the bot's messages is in the tracker's currency, with its
+// sign (CurrencyRates::trackerSymbol); a hard-coded dollar read wrong on
+// every install that is not in USD.
+require_once __DIR__ . '/core/CurrencyRates.php';
 
 // The bot quotes the running version in /start. config.php does not pull
 // version.php in, so without this every welcome said the '0.9.2.9' fallback
@@ -1533,12 +1537,13 @@ function handleStats($pdo, $token, $chatId, $lang, $period)
     $cr = $clicks > 0 ? number_format(($conv / $clicks) * 100, 2) : '0.00';
     $roi = (float)$data['cost'] > 0 ? number_format((((float)$data['revenue'] - (float)$data['cost']) / (float)$data['cost']) * 100, 1) : '∞';
 
+    $sym = CurrencyRates::trackerSymbol($pdo);
     $msg = botText($lang, 'stats_title', ['period' => $label]) . "\n\n";
     $msg .= "👆 " . botText($lang, 'clicks') . ": *{$clicks}* ({$unique} " . botText($lang, 'unique_clicks') . ")\n";
     $msg .= "🎯 " . botText($lang, 'conversions') . ": *{$conv}*\n";
-    $msg .= "💰 " . botText($lang, 'revenue') . ": *\${$rev}*\n";
-    $msg .= "💸 " . botText($lang, 'cost') . ": *\${$costVal}*\n";
-    $msg .= "📈 " . botText($lang, 'profit') . ": *\${$profit}*\n";
+    $msg .= "💰 " . botText($lang, 'revenue') . ": *{$sym}{$rev}*\n";
+    $msg .= "💸 " . botText($lang, 'cost') . ": *{$sym}{$costVal}*\n";
+    $msg .= "📈 " . botText($lang, 'profit') . ": *{$sym}{$profit}*\n";
     $msg .= "📊 " . botText($lang, 'cr') . ": *{$cr}%* | " . botText($lang, 'roi') . ": *{$roi}%*";
 
     sendTelegram($token, $chatId, $msg);
@@ -1564,6 +1569,7 @@ function handleCampaigns($pdo, $token, $chatId, $lang)
         return;
     }
 
+    $sym = CurrencyRates::trackerSymbol($pdo);
     $msg = botText($lang, 'campaigns_title') . "\n\n";
     foreach ($campaigns as $i => $c) {
         $clicks = (int)$c['clicks'];
@@ -1571,7 +1577,7 @@ function handleCampaigns($pdo, $token, $chatId, $lang)
         $conv = (int)($c['conv'] ?? 0);
         $num = $i + 1;
         $msg .= "*{$num}.* `[{$c['id']}]` " . orbitraTelegramEscape($c['name']) . "\n";
-        $msg .= "   👆 {$clicks} | 🎯 {$conv} | 💰 \${$rev}\n\n";
+        $msg .= "   👆 {$clicks} | 🎯 {$conv} | 💰 {$sym}{$rev}\n\n";
     }
 
     // The first ten campaigns become buttons: tapping one opens the detail
@@ -1624,13 +1630,14 @@ function handleCampaignDetail($pdo, $token, $chatId, $lang, $campaignId)
     $profit = number_format((float)$data['revenue'] - (float)$data['cost'], 2);
     $cr = $clicks > 0 ? number_format(($conv / $clicks) * 100, 2) : '0.00';
 
+    $sym = CurrencyRates::trackerSymbol($pdo);
     $msg = botText($lang, 'campaign_detail', ['name' => orbitraTelegramEscape($campaign['name'])]) . "\n";
     $msg .= "🔗 Alias: `{$campaign['alias']}`\n\n";
     $msg .= "👆 " . botText($lang, 'clicks') . ": *{$clicks}* ({$unique})\n";
     $msg .= "🎯 " . botText($lang, 'conversions') . ": *{$conv}*\n";
-    $msg .= "💰 " . botText($lang, 'revenue') . ": *\${$rev}*\n";
-    $msg .= "💸 " . botText($lang, 'cost') . ": *\${$costVal}*\n";
-    $msg .= "📈 " . botText($lang, 'profit') . ": *\${$profit}*\n";
+    $msg .= "💰 " . botText($lang, 'revenue') . ": *{$sym}{$rev}*\n";
+    $msg .= "💸 " . botText($lang, 'cost') . ": *{$sym}{$costVal}*\n";
+    $msg .= "📈 " . botText($lang, 'profit') . ": *{$sym}{$profit}*\n";
     $msg .= "📊 " . botText($lang, 'cr') . ": *{$cr}%*";
 
     sendTelegram($token, $chatId, $msg);
@@ -1659,12 +1666,13 @@ function handleTop($pdo, $token, $chatId, $lang)
     }
 
     $medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+    $sym = CurrencyRates::trackerSymbol($pdo);
     $msg = botText($lang, 'top_title') . "\n\n";
     foreach ($rows as $i => $r) {
         $rev = number_format((float)$r['revenue'], 2);
         $conv = (int)($r['conv'] ?? 0);
         $msg .= "{$medals[$i]} *" . orbitraTelegramEscape($r['name']) . "*\n";
-        $msg .= "   💰 \${$rev} | 🎯 {$conv} | 👆 {$r['clicks']}\n\n";
+        $msg .= "   💰 {$sym}{$rev} | 🎯 {$conv} | 👆 {$r['clicks']}\n\n";
     }
 
     sendTelegram($token, $chatId, $msg);
@@ -1693,8 +1701,10 @@ function handleConversions($pdo, $token, $chatId, $lang)
     foreach ($rows as $r) {
         $time = date('H:i', strtotime($r['created_at']));
         $payout = number_format((float)$r['payout'], 2);
+        // Each conversion carries the currency its payout was stored in.
+        $sym = CurrencyRates::symbol((string)($r['currency'] ?? ''));
         $flag = getCountryFlag($r['country'] ?? '');
-        $msg .= "• `{$r['status']}` | \${$payout} | " . orbitraTelegramEscape((string)$r['campaign_name']) . " {$flag} {$time}\n";
+        $msg .= "• `{$r['status']}` | {$sym}{$payout} | " . orbitraTelegramEscape((string)$r['campaign_name']) . " {$flag} {$time}\n";
     }
 
     sendTelegram($token, $chatId, $msg);

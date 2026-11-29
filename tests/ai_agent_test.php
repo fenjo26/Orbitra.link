@@ -253,6 +253,13 @@ $sys = AiAgent::systemPrompt('en', ['page' => ['kind' => 'campaign', 'id' => 12,
 $assert('system prompt carries the page and points at the routine tools',
     strpos($sys, 'campaign editor open: campaign 12 "X"') !== false && strpos($sys, 'orbitra_set_stream_weights') !== false);
 $assert('system prompt without a page has no page line', strpos(AiAgent::systemPrompt('en'), 'editor open') === false);
+// Money is quoted in the tracker's currency — said only when the code is
+// known: an empty one left the model told "never in dollars" with no currency
+// to use instead.
+$assert('system prompt names the tracker currency', strpos(AiAgent::systemPrompt('en', ['currency' => 'rub']), 'The tracker currency is RUB') !== false);
+$assert('system prompt without a known currency says nothing about it',
+    strpos(AiAgent::systemPrompt('en', ['currency' => '']), 'tracker currency') === false
+    && strpos(AiAgent::systemPrompt('en'), 'tracker currency') === false);
 
 // The name comes from the tracker, behind the user's scope.
 $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, permissions_json TEXT)');

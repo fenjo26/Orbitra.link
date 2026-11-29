@@ -315,6 +315,7 @@ $w = AdminPushNotify::digestWindow('weekly', $mon->getTimestamp(), date_default_
 $wstats = AdminPushNotify::windowStats($pdo, $w['from'], $w['to']);
 assertEquals(90.0, (float)$wstats['revenue'], 'the weekly window is last week only (the new week\'s 700 stays out)');
 assertContains('90.00', $weeklyMsg['text'] ?? '', 'weekly digest carries last week\'s revenue');
+assertContains('$90.00', $weeklyMsg['text'] ?? '', 'weekly digest prints dollars while the tracker is in USD');
 assertContains($w['label'], $weeklyMsg['text'] ?? '', 'weekly digest names its dates');
 
 outboxReset();
@@ -384,7 +385,36 @@ orbitraTelegramProcessUpdate($pdo, 'TOKEN', msg('/stats today'));
 assertContains('📊', outboxLast('sendMessage')['text'], '/stats today answers with the stats block');
 outboxReset();
 orbitraTelegramProcessUpdate($pdo, 'TOKEN', msg('/stats'));
-assertContains('📊', outboxLast('sendMessage')['text'], 'bare /stats falls back to today');
+$statsUsd = outboxLast('sendMessage')['text'];
+assertContains('📊', $statsUsd, 'bare /stats falls back to today');
+
+// 6b. Money is in the tracker's currency. The bot used to print a hard-coded
+// dollar on every install; without a currency setting the tracker is in USD.
+// Signs only: the "today" total depends on the weekday the suite runs on.
+assertContains('$', $statsUsd, 'with the default currency /stats prints dollars');
+assertTrue(strpos($statsUsd, '₽') === false, 'the default currency is no ruble');
+$pdo->exec("INSERT OR REPLACE INTO settings (key, value) VALUES ('currency', 'RUB')");
+outboxReset();
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', msg('/stats today'));
+$statsRub = outboxLast('sendMessage')['text'];
+assertContains('₽', $statsRub, 'with the tracker in RUB /stats prints rubles');
+assertTrue(strpos($statsRub, '$') === false, 'no dollar sign is left in /stats when the tracker is in RUB');
+
+outboxReset();
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', msg('/campaigns'));
+$campsRub = outboxLast('sendMessage')['text'];
+assertContains('₽', $campsRub, '/campaigns shows revenue in the tracker currency');
+assertTrue(strpos($campsRub, '$') === false, 'no dollar sign is left in /campaigns when the tracker is in RUB');
+
+// A conversion is stored with the currency of its own payout: that is the
+// sign its line gets, whatever the tracker's currency is.
+$pdo->exec("INSERT INTO conversions (click_id, status, payout, currency, created_at)
+            VALUES (11, 'lead', 12.5, 'EUR', datetime('now')), (11, 'sale', 3.0, 'USD', datetime('now'))");
+outboxReset();
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', msg('/conversions'));
+$convList = outboxLast('sendMessage')['text'];
+assertContains('€12.50', $convList, '/conversions shows a payout in its own currency, not the tracker\'s');
+assertContains('$3.00', $convList, '/conversions keeps a USD payout in dollars');
 
 // 7. notifyConversion — global gate, per-chat gate, chat language --------------
 require_once __DIR__ . '/../telegram_notify.php';
@@ -421,6 +451,9 @@ outboxReset();
 orbitraTelegramMaybeSendDaily($pdo);
 assertTrue(in_array('sendMessage', outboxMethods(), true), 'daily summary sends when due');
 assertContains('Ежедневная сводка', outboxLast('sendMessage')['text'], 'summary is in the chat language');
+$dailyText = outboxLast('sendMessage')['text'];
+assertContains('₽', $dailyText, 'the daily summary shows money in the tracker currency (RUB since section 6b)');
+assertTrue(strpos($dailyText, '$') === false, 'no dollar sign is left in the daily summary when the tracker is in RUB');
 $claimed = $pdo->query("SELECT value FROM settings WHERE key = 'telegram_daily_last_sent'")->fetchColumn();
 assertEquals(date('Y-m-d'), $claimed, 'summary claim recorded for today');
 

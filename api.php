@@ -4013,6 +4013,9 @@ try {
                     break;
                 }
                 $acLang = preg_match('/^[a-z]{2}$/', (string) ($acIn['lang'] ?? '')) ? (string) $acIn['lang'] : 'en';
+                // Same currency reader the postbacks and the cost importer
+                // use: USD when the setting is missing.
+                require_once __DIR__ . '/core/CurrencyRates.php';
                 $acCtx = [
                     'lang' => $acLang,
                     'today' => date('Y-m-d H:i'),
@@ -4021,7 +4024,7 @@ try {
                     'confirm_mode' => AiClient::settings($pdo)['confirm_mode'],
                     // The tracker's currency code so the assistant quotes money
                     // in it (RUB → ₽, EUR → €) instead of assuming dollars.
-                    'currency' => strtoupper(trim((string) $pdo->query("SELECT value FROM settings WHERE key = 'currency' LIMIT 1")->fetchColumn() ?: '')),
+                    'currency' => CurrencyRates::trackerCurrency($pdo),
                 ];
                 // Which campaign / landing / offer the user has open; the
                 // name is resolved here, inside the user's scope.
