@@ -1,4 +1,4 @@
-# Orbitra v2.2.1 Tracker
+# Orbitra v2.2.2 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,17 +11,15 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.1
+## 🆕 What's New in v2.2.2
 
-Adds scheduled **Link Checks** for offers and domains, hardens server-side URL fetches against private addresses, adds **Vietnamese (Tiếng Việt)** as the 9th interface language, and brings auto-saved metrics with named presets to **Analytics → Trends**.
+**Yandex Browser** is now its own browser in reports and stream filters, every amount in the panel, in the AI assistant and in the Telegram bot follows the currency set in **Settings → General**, and the **Integrations → Link checks** card explains a failed load instead of showing an endless spinner.
 
-- 🔗 **Scheduled Link Checks** — automatically opens your offers and domains on a schedule, follows redirect chains, flags dead domains / 404s / unexpected domain detours under **Notifications → Checks** (plus dashboard summary & red-dot badges), supports bulk SOCKS5 proxy import & pool rotation, sends Telegram digests, and can auto-pause confirmed-broken offers (`docs/link-checks.md`)
-- 🔐 **SSRF Protection (`core/url_guard.php`)** — traffic-source URL checks, Preload landings, and curl-proxy offers now vet and pin every redirect hop against private, loopback, link-local, and cloud-metadata addresses with strict TLS and timeouts
-- 🇻🇳 **Vietnamese Interface Language (Tiếng Việt)** — 9th panel locale (`vi.js`, 100% key parity across all 9 languages) plus full server-side parity in the Telegram bot (3×3 `/lang` picker), automation/link-check notifications, funnel bot, push-unsubscribe page, and AI assistant (#21)
-- 📊 **Trends Metrics Auto-Save & Named Presets** — selected metrics in **Analytics → Trends** now auto-save per user, with 1-click named metric presets you can create, update, switch, and delete right inside the Metrics card
-- 🧭 **Navigation & Partners** — main navigation stays visible in LeadForge and CRM views; added `deiter-shop.ru` and Portproof to the Partners catalog
+- 🧭 **Yandex Browser is its own browser** — detected before the generic Chrome rule (it used to be stored as Chrome, or as Safari on iOS), listed in the stream editor's browser filter, reported as its own line, and matched by a Keitaro filter on "Yandex Browser". A stream filtered on **Browser = Chrome** no longer takes Yandex Browser traffic: add **Yandex** to it to keep the old routing
+- 💱 **Money in your currency** — with **Settings → General** set to `RUB`, `EUR` or `UAH`, tables, reports, cohorts, CRM, aggregator, creatives, the AI assistant and the Telegram bot show `₽`, `€` or `₴` instead of a hard-coded `$`; a saved change applies without a reload
+- 🔗 **Link checks card says what went wrong** — when its settings cannot be loaded, the card shows the server's message or the HTTP status with a **Retry** button instead of a silent spinner (#23)
 
-Previous release — v2.2.0: Comparative Analysis in Trends (period overlays, KPI delta strip, same-hour pacing), new 4th Compare tab, and period deltas in Reports.
+Previous release — v2.2.1: scheduled Link Checks for offers and domains, a guard against private addresses in server-side URL fetches, Vietnamese (Tiếng Việt) as the 9th interface language, and auto-saved metrics with named presets in Trends.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

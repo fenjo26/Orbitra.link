@@ -42,6 +42,8 @@ Failed-attempt limits: 5 per 5 minutes from one IP, and 20 per 15 minutes per ac
 | **System** | Statistics collection on/off, ignore prefetch, new version checks, log and archive retention periods, panel access by IP/subnets, admin panel path |
 | **Privacy** | Scan protection: what to answer when a working link is hit directly without campaign parameters — a 302 to your URL, 404, or an empty page |
 
+**Default currency** (General) is the currency every amount is shown in: the panel's tables and charts, the AI assistant and the Telegram bot with its digests print its sign (`$` for USD, `€`, `₽`, `₴`), and a change applies without a reload. Postback payouts and ad spend are converted into it when a rate is known (`core/CurrencyRates.php`). A partner revenue record keeps the currency it arrived in and shows that sign.
+
 ### Panel path
 
 `/admin.php` is the first thing any scanner checks. In **System → Admin panel path** you can replace it with your own (`/my-panel`), after which `/admin.php` starts answering 404. This hides the login form but does not replace the password. If the path is forgotten:

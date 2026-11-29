@@ -1,6 +1,6 @@
 {
-    "version": "2.2.1",
-    "release_notes": "Orbitra 2.2.1: adds scheduled Link Checks for offers and domains (with bulk proxy import, pool rotation, redirect chain history, and Telegram alerts), hardens server-side URL fetches against private/LAN/metadata addresses via core/url_guard.php, adds Vietnamese (Tiếng Việt) as the 9th interface language across the panel and bots, adds auto-saved metrics and named metric presets in Analytics → Trends, keeps the main navbar visible in LeadForge and CRM, and expands the Partners catalog.",
+    "version": "2.2.2",
+    "release_notes": "Orbitra 2.2.2: detects Yandex Browser as its own browser (its own line in the browser report, a working Browser = Yandex stream filter; a stream filtered on Chrome no longer takes it), shows every amount in the panel, in the AI assistant and in the Telegram bot in the currency set in Settings → General (RUB shows ₽, EUR €, UAH ₴) instead of a hard-coded dollar, makes the Integrations → Link checks card explain a failed load with a Retry button instead of an endless spinner, and matches a Keitaro stream filter on Yandex Browser after the import.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-11-28"
+    "released_at": "2026-11-29"
 }

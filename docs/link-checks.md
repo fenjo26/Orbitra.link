@@ -64,6 +64,8 @@ A link checked through a proxy that is down is not reported as broken. The failu
 
 **Check now** (admins) books the link for the worker's next run. Capped at 100 per ten minutes, so a held-down button cannot turn into a flood of clicks.
 
+If the settings cannot be loaded (a server error, a gateway timeout, a blocked request), the card says so with the server's message or the HTTP status, offers **Retry** and a link to the list of checks, and leaves what you had open as it was. A non-admin sees "Only an administrator can change the link monitoring settings."
+
 ## Alerts
 
 Telegram, on a change of status — never on every failed check:

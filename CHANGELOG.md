@@ -7,6 +7,29 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.2] — 2026-11-29
+
+Two fixes from outside reports. **Yandex Browser** becomes its own browser in reports and stream filters (#22), and money across the panel, the AI assistant and the Telegram bot is shown in the currency set in **Settings → General** instead of a hard-coded dollar (#22). The **Integrations → Link checks** card says why its settings did not load instead of showing an endless spinner (#23).
+
+### Added
+
+- **Yandex Browser as its own browser** — `orbitraUaBrowserFamily()` matched the generic `chrome/` token before the Yandex ones, so Yandex Browser was stored as Chrome on desktop and Android and as Safari on iOS, and never appeared in the browser report. It is detected before the Chrome rule now, as one family `Yandex`: desktop (`YaBrowser/`), the search app (`YaSearchBrowser/`, `YaApp_Android/`, `YaApp_iOS/`) and the older `YandexSearch/` builds. The stream editor's browser list carries a **Yandex** value, which had no effect before, and a Keitaro stream filter on "Yandex Browser" — imported with Keitaro's full name — matches it too. Backed by `tests/user_agent_parse_test.php` and `tests/keitaro_filters_extra_test.php`. (#22)
+  **Note for existing campaigns:** a stream filtered on **Browser = Chrome** no longer takes Yandex Browser traffic; it goes to the next matching stream. Add **Yandex** to such a stream to keep the old routing. Clicks logged before the update keep the family they were stored with, so the browser report shows Yandex as a separate line from the day of the update on.
+
+- **Money in the tracker's currency** — the panel keeps one currency in **Settings → General** (`USD`, `EUR`, `RUB`, `UAH`) and converts postback payouts and ad spend into it, but every money cell printed a hard-coded `$`. Tables, reports, cohorts, the CRM, the aggregator, the creatives library, the campaign editor and the AI assistant's cards now show that currency's sign (`₽`, `€`, `₴`; `$` for USD, as before), and a saved change reaches the money cells and the charts without a reload. An aggregator revenue record keeps the currency it arrived in and shows that currency's sign. `frontend/src/utils/currency.js` is the single table of signs, pinned by `tests/currency_symbol_test.mjs`. (#22)
+
+- **The AI assistant and the Telegram bot quote the tracker's currency** — the assistant's system prompt names the currency (the model used to assume dollars); the bot's `/stats`, `/campaigns`, `/campaign`, `/top` and `/conversions` and the daily, weekly and monthly digests print its sign instead of `$`. A conversion line takes the sign of the currency its own payout was stored in. `CurrencyRates::symbol()` carries the panel's table for the messages PHP builds; `tests/currency_symbol_parity_test.php` keeps the two equal, `tests/telegram_bot_test.php` and `tests/ai_agent_test.php` cover the output.
+
+### Fixed
+
+- **Integrations → Link checks card** — the card loaded its settings with one request and swallowed every failure, so a 5xx, a gateway timeout or a blocked request left an empty panel with a spinner and no message. It now says what went wrong (the server's message or the HTTP status) with a **Retry** button and a link to the list of checks; a non-admin gets an "administrators only" line; a failed background poll leaves the open form as it is. 9 languages; `tests/link_checks_settings_card_test.mjs`. (#23)
+
+- **Back what #22 dropped by accident** — two files of the pull request had been edited on a stale copy: Cohorts lost the Korean and Vietnamese number formats and the clean percent-axis labels, Offers lost the link-check mark next to the offer name. Both are back.
+
+### Docs
+
+- `docs/administration.md` and its Russian mirror say which currency the amounts are shown in; `docs/link-checks.md` and its mirror describe the card's failed-load message.
+
 ## [2.2.1] — 2026-11-28
 
 Adds scheduled **Link checks** for offers and domains, hardens server-side URL fetches against private addresses (`core/url_guard.php`), introduces **Vietnamese (Tiếng Việt)** as the ninth interface language, and adds auto-saved metrics and named metric presets in **Analytics → Trends**.
