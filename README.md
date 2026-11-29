@@ -1,4 +1,4 @@
-# Orbitra v2.2.3 Tracker
+# Orbitra v2.2.4 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,17 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.3
+## 🆕 What's New in v2.2.4
 
-**Link checks** get a **Check** checkbox on every row: one offer or domain is switched on or off in one click, and a switched-off link stays in the list instead of disappearing.
+**Every time the panel shows is in the panel's timezone**: the conversions log and the Telegram notifications no longer show the server's UTC time, and neither do the plain lists and the bot's "today".
 
-- ☑️ **Check checkbox on every link** — under **Notifications → Checks** every row starts with **Check** (admins). Clear it for an offer or domain you don't want checked: the link stays in the list as **Not checked**, under **Any status** and under the new **Switched off** filter, and the same checkbox turns it back on. A switched-off link sends no alerts; switched back on, it is checked as new within a minute
-- 🔎 **Finding the list** — it opens on **Needs attention**, so while everything works no row was on screen at all. "Nothing needs attention" now offers **Show all links**, and the Integrations card says where a single link is switched off (#23)
+- 🕐 **Times in your timezone everywhere** — the reports always showed dates in your timezone, but the **conversions log**, domains, users, CRM leads, the alert logs, push subscribers and the last run of the workers printed the stored UTC time as it was. They all follow the timezone picked in the period calendar now, or your profile's when nothing is picked, with the stored UTC time kept next to them (#24)
+- 🔔 **Notifications on the panel's clock** — the Telegram conversion message, the `{time}` and `{date}` macros of channel alerts, the browser push and the bot's `/conversions` and `/sources` took the server's clock; they read the panel's timezone now, the first admin's profile zone (#24)
+- 🤖 **The bot counts "today" on your calendar** — `/stats`, `/campaigns`, `/campaign` and `/top` compared the stored time with the server's date, so for a Moscow panel on a UTC server the day started at 03:00. The day is the panel's now, and in polling mode the Telegram card no longer shows a working bot as not connected east of UTC
+- 🧠 **The ad status cache is fresh again** — east of UTC a cached ad status never counted as fresh (a request to the platform on every toggle), west of UTC it stayed fresh for hours
+- 🌐 **Dates in the language of the panel** — the conversions log printed its dates in the Russian format in every language
 
-Previous release — v2.2.2: Yandex Browser as its own browser in reports and stream filters, every amount in the tracker's currency, and a Link checks card that explains a failed load.
+Previous release — v2.2.3: a Check checkbox on every link of the Link checks list, and switched-off links stay in the list.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

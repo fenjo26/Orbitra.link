@@ -7,6 +7,32 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.4] — 2026-11-29
+
+Every time the panel shows is now in the panel's own timezone. An outside report (#24) found the server's UTC in the conversions log and in the Telegram conversion notification; the cause ran wider than the two, so the fix does too.
+
+### Fixed
+
+- **Times in the panel's timezone** — the reports always shifted their dates, but the plain lists handed out the stored UTC time and printed it as it was: the **conversions log**, domains, users, CRM leads, the logs of Telegram channel alerts and of the comment cleaner, the journal of blocked zones, the aggregator sync log, the check time of a traffic source URL and of a backordered domain, push subscribers and messages, the devices of the panel's own push, the first and last seen of an unmapped status, and the last run of the backorder, postback-queue and Telegram workers. Every panel outside UTC read them hours off. Each of them now comes in the timezone picked in the period calendar, or the signed-in user's profile zone when nothing is picked, and the stored value rides along as `created_at_utc`. In the API the shift is applied where the rows are handed to the client, never at the query, so everything that compares a time with the database keeps reading UTC. The aggregator revenue export follows. (#24)
+
+- **Notifications on the panel's clock** — the Telegram conversion message, the `{time}` and `{date}` macros of channel alerts, the browser push and the bot's `/conversions` and `/sources` replies took `date()` on the server's clock: `postback.php`, the crons and the bot never set PHP's timezone. They read the panel's clock now, the first admin's profile zone that the digests already used. (#24)
+
+- **The bot counts "today" on the panel's calendar** — `/stats`, `/campaigns`, `/campaign` and `/top` compared the stored UTC time with the server's date, so for a Moscow panel on a UTC server "today" started at 03:00. The day is the panel's now, and the queries filter on an interval instead of `DATE()`.
+
+- **A working Telegram poller no longer reads as stale** — inside `api.php` PHP runs in the signed-in user's timezone, and the status card read the poller's UTC stamp without its zone: for every panel east of UTC the bot showed as not connected in polling mode. The poller, the backorder worker and the push worker stamp in UTC on every server now, and the card shows the last run in the panel's timezone.
+
+- **The ad status cache counts as fresh again** — the age of a cached ad status was read the same way: east of UTC the cache never counted as fresh, so every toggle asked the platform; west of UTC a cached answer stayed fresh for hours.
+
+- **Dates in the language of the interface** — the conversions log printed its dates in the Russian format whatever the language of the panel.
+
+### Docs
+
+- `docs/api.md` and its Russian mirror get a **Times** section: the request timezone, `<column>_utc`, day keys, and the exports that stay in UTC for another machine to read. `docs/telegram.md` says whose "today" the day commands count and where the time in a notification comes from; `docs/pwa-push.md` says the same for the push.
+
+### Tests
+
+- `tests/panel_timezone_test.php` reads one row of every affected list in two timezones and pins the poller check; `tests/telegram_bot_test.php` pins the bot's clock and its day; the conversions log and the three alert channels are covered in `tests/dashboard_blocks_test.php`, `tests/telegram_bot_test.php`, `tests/tg_funnel_test.php` and `tests/admin_push_test.php`.
+
 ## [2.2.3] — 2026-11-29
 
 One addition from the follow-up to #23: the **Link checks** list gets a **Check** checkbox on every row, so a single offer or domain is switched on or off in one click, and a link switched off no longer leaves the list for good.
