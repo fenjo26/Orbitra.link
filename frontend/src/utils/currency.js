@@ -40,7 +40,7 @@ let currentSymbol = '$';
 
 /** Make the whole panel format amounts in the given ISO-4217 code. */
 export const setCurrencySymbol = (isoCode) => {
-    const code = String(isoCode || '').toUpperCase();
+    const code = String(isoCode || '').trim().toUpperCase();
     currentSymbol = CURRENCY_SYMBOLS[code] || DEFAULT_SYMBOL;
 };
 
@@ -55,6 +55,6 @@ export const currencySymbol = () => currentSymbol;
  * true where "$12.00" would not.
  */
 export const currencySymbolOf = (isoCode) => {
-    const code = String(isoCode || '').toUpperCase();
+    const code = String(isoCode || '').trim().toUpperCase();
     return CURRENCY_SYMBOLS[code] || code;
 };
