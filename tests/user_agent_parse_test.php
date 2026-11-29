@@ -44,6 +44,7 @@ $families = [
     ['Yandex Browser Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 YaBrowser/26.10.0.0 Safari/537.36', 'macOS', 'Yandex'],
     ['Yandex Search Browser Android', 'Mozilla/5.0 (Linux; arm_64; Android 15; RMX5303) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.7871.45 YaSearchBrowser/26.87.1 BroPP/1.0 YaSearchApp/26.87.1 webOmni Mobile Safari/537.36', 'Android', 'Yandex'],
     ['Yandex app Android', 'Mozilla/5.0 (Linux; Android 13; SM-A127F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.8037.148 YaApp_Android/26.110.1 YaSearchBrowser/26.110.1 BroPP/1.0 Mobile Safari/537.36', 'Android', 'Yandex'],
+    ['Yandex Browser iOS', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 YaBrowser/24.4.1.1025.00 Mobile/15E148 Safari/605.1', 'iOS', 'Yandex'],
     ['bios is not iOS', 'SomeTool/1.0 (bios-check)', 'Unknown', 'Unknown'],
 ];
 foreach ($families as [$label, $ua, $os, $browser]) {
@@ -66,6 +67,11 @@ expectUa('Yandex Browser on Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_
 ]);
 expectUa('Yandex Search Browser Android', 'Mozilla/5.0 (Linux; arm_64; Android 15; RMX5303) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.7871.45 YaSearchBrowser/26.87.1 BroPP/1.0 YaSearchApp/26.87.1 webOmni Mobile Safari/537.36', [
     'os' => 'Android', 'browser' => 'Yandex', 'browser_name' => 'Yandex Browser', 'browser_version' => '26.87.1',
+]);
+// On iOS Yandex Browser sends no chrome/ token: it used to fall through to Safari.
+expectUa('Yandex Browser on iOS', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 YaBrowser/24.4.1.1025.00 Mobile/15E148 Safari/605.1', [
+    'os' => 'iOS', 'browser' => 'Yandex', 'browser_name' => 'Yandex Browser', 'browser_version' => '24.4.1.1025.00',
+    'device_type' => 'Mobile', 'bot' => '',
 ]);
 expectUa('Windows Chrome', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36', [
     'os' => 'Windows', 'os_version' => '10/11', 'browser_name' => 'Chrome', 'device_model' => '',
