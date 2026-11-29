@@ -279,6 +279,28 @@ $html = TelegramNotifyRules::render('<b>{campaign}</b> {sub1} {unknown}', $ctx);
 check('values are HTML-escaped, template markup kept, unknown macros stay',
     $html === '<b>TG Promo</b> buyer&lt;b&gt; {unknown}', $html);
 
+// The {time}/{date} macros are the panel's clock, not the server's (#24): the
+// alerts are sent from postback.php, which never sets PHP's timezone. The
+// panel's clock is the first admin's profile timezone.
+$pdo->exec("INSERT INTO users (username, password, role, timezone) VALUES ('clock_admin', 'x', 'admin', 'Asia/Kathmandu')");
+$serverTz = date_default_timezone_get();
+date_default_timezone_set('UTC'); // the server of the report
+$t0 = time();
+$clockCtx = TelegramNotifyRules::context($pdo, 'clk-tg-1', 'deposit', 120, 'USD', 70);
+$t1 = time();
+date_default_timezone_set($serverTz);
+$pdo->exec("DELETE FROM users WHERE username = 'clock_admin'");
+$onClock = static function (string $zone, int $ts, string $format): string {
+    return (new DateTimeImmutable('@' . $ts))->setTimezone(new DateTimeZone($zone))->format($format);
+};
+check('{time} is the panel\'s clock, not the server\'s',
+    in_array($clockCtx['time'], [$onClock('Asia/Kathmandu', $t0, 'H:i'), $onClock('Asia/Kathmandu', $t1, 'H:i')], true)
+        && $clockCtx['time'] !== $onClock('UTC', $t0, 'H:i'),
+    $clockCtx['time'] . ' (server: ' . $onClock('UTC', $t0, 'H:i') . ')');
+check('{date} is the panel\'s date',
+    in_array($clockCtx['date'], [$onClock('Asia/Kathmandu', $t0, 'Y-m-d'), $onClock('Asia/Kathmandu', $t1, 'Y-m-d')], true),
+    $clockCtx['date']);
+
 $alerts = [];
 $pdo->exec("DELETE FROM tg_notify_rules");
 $pdo->exec("INSERT INTO tg_notify_rules (name, chat_id, statuses, campaign_ids, template) VALUES ('deps', '-1001', '[\"deposit\"]', '[70]', '{payout} {currency} {ad_name}')");

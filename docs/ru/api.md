@@ -22,6 +22,10 @@ curl -s -X POST -H "Authorization: Bearer $ORBITRA_KEY" -H "Content-Type: applic
   "https://tracker.example.com/api.php?action=bulk_set_campaign_domain"
 ```
 
+## Время
+
+Всё хранится в UTC, а наружу отдаётся в поясе запроса: в том, что прислал календарь периода (`timezone`), а если он не прислан — в поясе профиля вошедшего пользователя. Отчёты всегда так сдвигали свои даты; теперь так же делают и обычные списки (`created_at` доменов, пользователей, лидов и журналов отбивок, последний запуск воркера…), поэтому панель в другом поясе, чем сервер, больше не читает их со сдвигом на часы. Если список отдаёт и хранимое значение, оно лежит рядом под именем `<колонка>_utc` (`created_at_utc`). Ключи дней (`event_date`, `day`) — даты, а не моменты, и не сдвигаются. Экспорт для другой машины (`push_subscribers_export`) остаётся в UTC.
+
 ## Ответы и ошибки
 
 Ответ — JSON вида `{"status": "success", "data": …}` или `{"status": "error", "message": "…"}`.
@@ -58,7 +62,7 @@ curl -s -X POST -H "Authorization: Bearer $ORBITRA_KEY" -H "Content-Type: applic
 | `logs` | GET | Логи: `type` = `traffic` / `postbacks` / `s2s` / `system` / `audit`, `limit` (1–500), `cursor` (из `next_cursor`) или `offset`; для трафика — `campaign_id`, `stream_id`, `route`, `reason`, `date_from` / `date_to` и фильтры по параметрам. Ответ: `data`, `has_more`, `next_cursor` |
 | `logs_export` | GET | То же в CSV (`;`, UTF-8 BOM), до 100 000 строк |
 | `click_details` | GET | Карточка клика |
-| `conversions` | GET | Лог конверсий. Фильтры: `search`, `status`, `country` (код страны), `campaign_id`, `offer_id`, `landing_id` (сайт), `date_from` / `date_to` (дни в поясе `timezone`); `page`, `per_page` |
+| `conversions` | GET | Лог конверсий. Фильтры: `search`, `status`, `country` (код страны), `campaign_id`, `offer_id`, `landing_id` (сайт), `date_from` / `date_to` (дни в поясе `timezone`); `page`, `per_page`. `created_at` строки — в поясе `timezone` (по умолчанию пояс вошедшего пользователя); `created_at_utc` — время в UTC, как хранится. |
 | `conversions_countries` | GET | Страны, в которых есть конверсии в рамках доступа пользователя к кампаниям, — варианты фильтра по гео в логе конверсий |
 | `text_tests`, `text_test_candidates`, `text_test_save`, `text_test_delete` | GET / POST | Тесты текста A/B для страницы, которую трекер отдаёт сам: локальный лендинг (`landing_id`) или страница локального оффера (`offer_id`) — запрос с обоими id считается запросом по лендингу. `text_test_candidates` — тексты, которые трекер находит на странице; `text_test_save` принимает `original_text` и `variants`, `mode` `auto` / `equal` |
 | `offers`, `get_offer`, `save_offer` | GET / POST | Офферы |

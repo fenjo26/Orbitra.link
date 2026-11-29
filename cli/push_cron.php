@@ -193,7 +193,9 @@ try {
     try {
         $stmt = $pdo->prepare("INSERT INTO settings (key, value) VALUES ('push_cron_last_ping_at', ?)
                                ON CONFLICT(key) DO UPDATE SET value = excluded.value");
-        $stmt->execute([date('Y-m-d H:i:s')]);
+        // UTC like everything stored: the panel's diagnostics strip reads the
+        // stamp as UTC.
+        $stmt->execute([gmdate('Y-m-d H:i:s')]);
     } catch (\Throwable $e) {
         // cosmetic only
     }

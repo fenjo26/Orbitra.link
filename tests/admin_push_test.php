@@ -197,6 +197,34 @@ CapturingNotifier::dispatch($pdo, 'cid2', 'sale', 10.0, 'USD', 5);
 $tag2 = CapturingNotifier::$calls[0]['message']['tag'] ?? '';
 $check('a second conversion gets a different tray tag', true, $tag2 !== '' && $tag2 !== $tags[0] && strpos($tag2, 'orbitra-conv-cid2-sale') === 0);
 
+// The time in the push is the panel's clock, not the server's (#24): the
+// push is sent from postback.php, which never sets PHP's timezone. The
+// panel's clock is the first admin's profile timezone.
+$pdo->exec("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'");
+$clockAdmin = $mkUser('clock-admin', 'en', 'Asia/Kathmandu');
+$pdo->prepare("UPDATE users SET role = 'admin' WHERE id = ?")->execute([$clockAdmin]);
+$sub($clockAdmin, 'https://fcm.example/k');
+$serverTz = date_default_timezone_get();
+date_default_timezone_set('UTC'); // the server of the report
+CapturingNotifier::reset();
+$t0 = time();
+CapturingNotifier::dispatch($pdo, 'cid1', 'sale', 80.0, 'USD', 9);
+$t1 = time();
+date_default_timezone_set($serverTz);
+$clockTexts = array_values(array_map(static fn ($c) => (string) $c['message']['text'],
+    array_filter(CapturingNotifier::$calls, static fn ($c) => ($c['device']['endpoint'] ?? '') === 'https://fcm.example/k')));
+$onClock = static function (string $zone, int $ts): string {
+    return (new DateTimeImmutable('@' . $ts))->setTimezone(new DateTimeZone($zone))->format('H:i');
+};
+$pushTime = count($clockTexts) === 1 ? substr($clockTexts[0], -5) : '';
+$check('the push prints the panel\'s time, not the server\'s (UTC) [got ' . var_export($pushTime, true) . ', panel '
+    . $onClock('Asia/Kathmandu', $t0) . ', server ' . $onClock('UTC', $t0) . ']', true,
+    in_array($pushTime, [$onClock('Asia/Kathmandu', $t0), $onClock('Asia/Kathmandu', $t1)], true)
+        && $pushTime !== $onClock('UTC', $t0));
+// A user of its own, so the device counts of the checks below stay as they were.
+$pdo->prepare("DELETE FROM admin_push_subs WHERE user_id = ?")->execute([$clockAdmin]);
+$pdo->prepare("DELETE FROM users WHERE id = ?")->execute([$clockAdmin]);
+
 // Dead endpoint: a 404 retires the device, the others still get their push.
 CapturingNotifier::reset();
 CapturingNotifier::$script = ['ok' => false, 'code' => 404, 'dead' => true, 'error' => 'gone'];

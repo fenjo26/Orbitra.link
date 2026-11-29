@@ -10,6 +10,10 @@ require_once __DIR__ . '/core/url_guard.php';
 // sign (CurrencyRates::trackerSymbol); a hard-coded dollar read wrong on
 // every install that is not in USD.
 require_once __DIR__ . '/core/CurrencyRates.php';
+// The times the bot prints are the panel's, not the server's clock
+// (AdminPushNotify::panelClock): this file runs from the webhook and the
+// poller, which never set PHP's timezone.
+require_once __DIR__ . '/core/AdminPushNotify.php';
 
 // The bot quotes the running version in /start. config.php does not pull
 // version.php in, so without this every welcome said the '0.9.2.9' fallback
@@ -1481,31 +1485,50 @@ if (!defined('ORBITRA_TELEGRAM_NO_WEBHOOK') && PHP_SAPI !== 'cli') {
 
 // === Command Handlers ===
 
-function handleStats($pdo, $token, $chatId, $lang, $period)
+/**
+ * The start of "today" on the panel's clock (the first admin's profile
+ * timezone, like the digests). clicks.created_at is stored in UTC, so a day
+ * has to become an interval before SQL can compare with it. Counted on the
+ * server's clock, "today" started at 03:00 for a Moscow panel on a UTC
+ * server (#24).
+ */
+function orbitraTelegramToday(PDO $pdo, ?int $now = null): DateTimeImmutable
+{
+    $tz = new DateTimeZone(AdminPushNotify::panelTimezone($pdo));
+    return (new DateTimeImmutable('@' . ($now ?? time())))->setTimezone($tz)->setTime(0, 0, 0);
+}
+
+/** A moment on the panel's clock as the UTC string the stored times compare with. */
+function orbitraTelegramUtcStamp(DateTimeImmutable $moment): string
+{
+    return $moment->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+}
+
+function handleStats($pdo, $token, $chatId, $lang, $period, ?int $now = null)
 {
     $period = strtolower(trim($period));
 
-    // Determine date range
-    $now = new DateTime();
+    // Calendar days on the panel's clock, as a [from, to) interval in UTC.
+    $today = orbitraTelegramToday($pdo, $now);
     switch ($period) {
         case 'yesterday':
-            $from = (clone $now)->modify('-1 day')->format('Y-m-d 00:00:00');
-            $to = (clone $now)->modify('-1 day')->format('Y-m-d 23:59:59');
+            $from = orbitraTelegramUtcStamp($today->modify('-1 day'));
+            $to = orbitraTelegramUtcStamp($today);
             $label = botText($lang, 'yesterday');
             break;
         case '7d':
-            $from = (clone $now)->modify('-7 days')->format('Y-m-d 00:00:00');
-            $to = $now->format('Y-m-d 23:59:59');
+            $from = orbitraTelegramUtcStamp($today->modify('-7 days'));
+            $to = orbitraTelegramUtcStamp($today->modify('+1 day'));
             $label = botText($lang, 'last_7d');
             break;
         case '30d':
-            $from = (clone $now)->modify('-30 days')->format('Y-m-d 00:00:00');
-            $to = $now->format('Y-m-d 23:59:59');
+            $from = orbitraTelegramUtcStamp($today->modify('-30 days'));
+            $to = orbitraTelegramUtcStamp($today->modify('+1 day'));
             $label = botText($lang, 'last_30d');
             break;
         default: // today
-            $from = $now->format('Y-m-d 00:00:00');
-            $to = $now->format('Y-m-d 23:59:59');
+            $from = orbitraTelegramUtcStamp($today);
+            $to = orbitraTelegramUtcStamp($today->modify('+1 day'));
             $label = botText($lang, 'today');
             break;
     }
@@ -1518,7 +1541,7 @@ function handleStats($pdo, $token, $chatId, $lang, $period)
             SUM(revenue) as revenue,
             SUM(cost) as cost
         FROM clicks 
-        WHERE created_at BETWEEN ? AND ?
+        WHERE created_at >= ? AND created_at < ?
     ");
     $stmt->execute([$from, $to]);
     $data = $stmt->fetch();
@@ -1549,14 +1572,18 @@ function handleStats($pdo, $token, $chatId, $lang, $period)
     sendTelegram($token, $chatId, $msg);
 }
 
-function handleCampaigns($pdo, $token, $chatId, $lang)
+function handleCampaigns($pdo, $token, $chatId, $lang, ?int $now = null)
 {
-    $today = date('Y-m-d');
+    // Today on the panel's clock, as the UTC interval the stored times are
+    // compared with.
+    $today = orbitraTelegramToday($pdo, $now);
+    $dayFrom = orbitraTelegramUtcStamp($today);
+    $dayTo = orbitraTelegramUtcStamp($today->modify('+1 day'));
     $stmt = $pdo->query("
         SELECT c.id, c.name, c.alias,
-            (SELECT COUNT(*) FROM clicks WHERE campaign_id = c.id AND DATE(created_at) = '{$today}') as clicks,
-            (SELECT SUM(revenue) FROM clicks WHERE campaign_id = c.id AND DATE(created_at) = '{$today}') as revenue,
-            (SELECT SUM(is_conversion) FROM clicks WHERE campaign_id = c.id AND DATE(created_at) = '{$today}') as conv
+            (SELECT COUNT(*) FROM clicks WHERE campaign_id = c.id AND created_at >= '{$dayFrom}' AND created_at < '{$dayTo}') as clicks,
+            (SELECT SUM(revenue) FROM clicks WHERE campaign_id = c.id AND created_at >= '{$dayFrom}' AND created_at < '{$dayTo}') as revenue,
+            (SELECT SUM(is_conversion) FROM clicks WHERE campaign_id = c.id AND created_at >= '{$dayFrom}' AND created_at < '{$dayTo}') as conv
         FROM campaigns c 
         WHERE c.is_archived = 0
         ORDER BY clicks DESC
@@ -1591,7 +1618,7 @@ function handleCampaigns($pdo, $token, $chatId, $lang)
     sendTelegram($token, $chatId, $msg, 'Markdown', $keyboard);
 }
 
-function handleCampaignDetail($pdo, $token, $chatId, $lang, $campaignId)
+function handleCampaignDetail($pdo, $token, $chatId, $lang, $campaignId, ?int $now = null)
 {
     $campaignId = (int)trim($campaignId);
     if (!$campaignId) {
@@ -1608,7 +1635,9 @@ function handleCampaignDetail($pdo, $token, $chatId, $lang, $campaignId)
         return;
     }
 
-    $today = date('Y-m-d');
+    // Today on the panel's clock, as the UTC interval the stored times are
+    // compared with.
+    $today = orbitraTelegramToday($pdo, $now);
     $stmt = $pdo->prepare("
         SELECT 
             COUNT(*) as clicks,
@@ -1617,9 +1646,9 @@ function handleCampaignDetail($pdo, $token, $chatId, $lang, $campaignId)
             SUM(revenue) as revenue,
             SUM(cost) as cost
         FROM clicks 
-        WHERE campaign_id = ? AND DATE(created_at) = ?
+        WHERE campaign_id = ? AND created_at >= ? AND created_at < ?
     ");
-    $stmt->execute([$campaignId, $today]);
+    $stmt->execute([$campaignId, orbitraTelegramUtcStamp($today), orbitraTelegramUtcStamp($today->modify('+1 day'))]);
     $data = $stmt->fetch();
 
     $clicks = (int)$data['clicks'];
@@ -1643,9 +1672,13 @@ function handleCampaignDetail($pdo, $token, $chatId, $lang, $campaignId)
     sendTelegram($token, $chatId, $msg);
 }
 
-function handleTop($pdo, $token, $chatId, $lang)
+function handleTop($pdo, $token, $chatId, $lang, ?int $now = null)
 {
-    $today = date('Y-m-d');
+    // Today on the panel's clock, as the UTC interval the stored times are
+    // compared with.
+    $today = orbitraTelegramToday($pdo, $now);
+    $dayFrom = orbitraTelegramUtcStamp($today);
+    $dayTo = orbitraTelegramUtcStamp($today->modify('+1 day'));
     $stmt = $pdo->query("
         SELECT c.id, c.name,
             COUNT(*) as clicks,
@@ -1653,7 +1686,7 @@ function handleTop($pdo, $token, $chatId, $lang)
             SUM(cl.revenue) as revenue
         FROM clicks cl
         JOIN campaigns c ON c.id = cl.campaign_id
-        WHERE DATE(cl.created_at) = '{$today}'
+        WHERE cl.created_at >= '{$dayFrom}' AND cl.created_at < '{$dayTo}'
         GROUP BY c.id
         ORDER BY revenue DESC
         LIMIT 5
@@ -1699,7 +1732,8 @@ function handleConversions($pdo, $token, $chatId, $lang)
 
     $msg = botText($lang, 'conversions_title') . "\n\n";
     foreach ($rows as $r) {
-        $time = date('H:i', strtotime($r['created_at']));
+        // Stored in UTC; shown on the panel's clock, like the panel's own log.
+        $time = AdminPushNotify::panelClock($pdo, (string) $r['created_at'])->format('H:i');
         $payout = number_format((float)$r['payout'], 2);
         // Each conversion carries the currency its payout was stored in.
         $sym = CurrencyRates::symbol((string)($r['currency'] ?? ''));
@@ -1768,7 +1802,7 @@ function handleSources($pdo, $token, $chatId, $lang)
         $msg .= "   `" . $url . "` → `" . $status . "`\n";
 
         if ($s['last_checked']) {
-            $time = date('H:i', strtotime($s['last_checked']));
+            $time = AdminPushNotify::panelClock($pdo, (string) $s['last_checked'])->format('H:i');
             $msg .= "   _Проверено: " . $time . "_\n";
         }
         $msg .= "\n";

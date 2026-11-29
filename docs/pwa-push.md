@@ -362,8 +362,9 @@ day/week/month digests — no Telegram needed.
   page → Subscribers → keys) — one keypair, two audiences; no keys yet is the
   card's first hint. On iOS, notifications work only inside the installed app.
 - **Conversion alerts**: a push per matching postback (status badges —
-  `sale`, `deposit`, … — and campaign IDs; empty = everything). Sent
-  synchronously from the postback, like the Telegram alerts; a 404/410
+  `sale`, `deposit`, … — and campaign IDs; empty = everything). The time in
+  the push is the panel's (the first admin's profile time zone), like the
+  Telegram alerts. Sent synchronously from the postback; a 404/410
   endpoint retires the device automatically.
 - **Digests**: daily (today), weekly (the last complete week, Mon–Sun, sent
   on Monday) and monthly (the last complete month, sent on the 1st) — clicks,

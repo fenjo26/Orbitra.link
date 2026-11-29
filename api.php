@@ -2250,6 +2250,47 @@ $dz = new DateTimeZone($userTimezone);
 $offsetOffset = $dz->getOffset(orbitraTzAnchorMoment($dz));
 $dbTzOffset = sprintf('%+03d:%02d', intval($offsetOffset / 3600), abs($offsetOffset % 3600) / 60);
 
+/**
+ * A stored UTC timestamp ("Y-m-d H:i:s") as the same instant on the request
+ * timezone's clock — the shift the report queries apply in SQL. Anything else
+ * (NULL, a day without a clock, another format) is returned as it is.
+ */
+function orbitraLocalTime($value)
+{
+    global $dbTzOffset;
+    if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value)) {
+        return $value;
+    }
+    $shift = orbitraTzOffsetSeconds($dbTzOffset);
+    return $shift === 0 ? $value : gmdate('Y-m-d H:i:s', (new DateTimeImmutable($value, new DateTimeZone('UTC')))->getTimestamp() + $shift);
+}
+
+/**
+ * Rows on their way to the client: every column of $columns goes through
+ * orbitraLocalTime(), and the stored value is kept next to it as
+ * <column>_utc — the click log's contract. A list that printed the stored
+ * time as it was showed UTC to every panel outside UTC (#24).
+ *
+ * Applied where the rows are handed over, never at the query: code that
+ * compares a time with the database (age, due, stale) keeps reading UTC.
+ */
+function orbitraLocalizeTimes(array $rows, array $columns)
+{
+    foreach ($rows as &$row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        foreach ($columns as $column) {
+            if (array_key_exists($column, $row)) {
+                $row[$column . '_utc'] = $row[$column];
+                $row[$column] = orbitraLocalTime($row[$column]);
+            }
+        }
+    }
+    unset($row);
+    return $rows;
+}
+
 
 // Logging Helpers
 function logSystem($pdo, $level, $message, $context = null)
@@ -3775,7 +3816,7 @@ try {
             $zblStmt = $pdo->prepare("SELECT * FROM zone_blocks WHERE campaign_id = ? ORDER BY id DESC LIMIT 200");
             $zblStmt->execute([$zblCampaignId]);
             echo json_encode(['status' => 'success', 'data' => [
-                'blocks' => $zblStmt->fetchAll(PDO::FETCH_ASSOC),
+                'blocks' => orbitraLocalizeTimes($zblStmt->fetchAll(PDO::FETCH_ASSOC), ['created_at']),
                 'blocked_zones' => ZoneRules::blockedZones($pdo, $zblCampaignId),
             ]]);
             break;
@@ -6051,7 +6092,7 @@ try {
                 if (!orbitraAllFinanceVisible($financeFlags)) {
                     $sources = orbitraMaskFinance($sources, $financeFlags);
                 }
-                echo json_encode(['status' => 'success', 'data' => $sources]);
+                echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes($sources, ['last_checked'])]);
             }
             break;
 
@@ -6080,7 +6121,7 @@ try {
                 break;
             }
             $source['parameters'] = !empty($source['parameters_json']) ? json_decode($source['parameters_json'], true) : [];
-            echo json_encode(['status' => 'success', 'data' => $source]);
+            echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes([$source], ['last_checked'])[0]]);
             break;
 
         case 'delete_traffic_source':
@@ -7294,7 +7335,7 @@ try {
             $stmt->execute($params);
             $totalActive = (int) $pdo->query("SELECT COUNT(*) FROM push_subscriptions WHERE is_active = 1")->fetchColumn();
             echo json_encode(['status' => 'success', 'data' => [
-                'rows'         => $stmt->fetchAll(PDO::FETCH_ASSOC),
+                'rows'         => orbitraLocalizeTimes($stmt->fetchAll(PDO::FETCH_ASSOC), ['created_at', 'last_seen_at']),
                 'total'        => $total,
                 'total_active' => $totalActive,
                 'page'         => $page,
@@ -7388,7 +7429,7 @@ try {
             }
             unset($row);
             echo json_encode(['status' => 'success', 'data' => [
-                'rows' => $rows,
+                'rows' => orbitraLocalizeTimes($rows, ['created_at']),
                 'attribution' => ['window_hours' => $attrWindow, 'from' => $attrMode],
             ]]);
             break;
@@ -7658,7 +7699,7 @@ try {
                 if ($op === 'log') {
                     $stmt = $pdo->prepare("SELECT click_id, status, ok, error, created_at FROM tg_notify_log WHERE rule_id = ? ORDER BY id DESC LIMIT 50");
                     $stmt->execute([$ruleId]);
-                    echo json_encode(['status' => 'success', 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+                    echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes($stmt->fetchAll(PDO::FETCH_ASSOC), ['created_at'])]);
                     break;
                 }
                 $chatId = trim((string) ($body['chat_id'] ?? ''));
@@ -7908,7 +7949,7 @@ try {
                     SUM(CASE WHEN created_at >= datetime('now', '-1 day') AND status = 'ok' THEN 1 ELSE 0 END) AS done_24h,
                     SUM(CASE WHEN created_at >= datetime('now', '-1 day') AND status = 'error' THEN 1 ELSE 0 END) AS errors_24h
                     FROM comment_log")->fetch(PDO::FETCH_ASSOC) ?: [];
-                echo json_encode(['status' => 'success', 'data' => $rows, 'stats' => [
+                echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes($rows, ['created_at']), 'stats' => [
                     'dry_24h' => (int) ($stats['dry_24h'] ?? 0),
                     'done_24h' => (int) ($stats['done_24h'] ?? 0),
                     'errors_24h' => (int) ($stats['errors_24h'] ?? 0),
@@ -8163,7 +8204,7 @@ try {
             echo json_encode(['status' => 'success', 'data' => [
                 'has_keys'   => $vapidKeys !== [],
                 'public_key' => $vapidKeys['public'] ?? '',
-                'devices'    => $devices,
+                'devices'    => orbitraLocalizeTimes($devices, ['created_at', 'last_seen']),
                 'settings'   => AdminPushNotify::settingsFor($pdo, (int) $_SESSION['user_id']),
                 'statuses'   => AdminPushNotify::statusKeys(),
             ]]);
@@ -11191,7 +11232,11 @@ try {
                         $now = time();
                         foreach ($cacheStmt->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
                             $eid = (string) $cRow['entity_id'];
-                            $age = $now - (int) (strtotime((string) $cRow['fetched_at']) ?: 0);
+                            // fetched_at is datetime('now'): UTC, like everything
+                            // stored. Read without the zone it fell into PHP's
+                            // current one (the signed-in user's), and the cache
+                            // never counted as fresh east of UTC.
+                            $age = $now - (int) (strtotime((string) $cRow['fetched_at'] . ' UTC') ?: 0);
                             if ((int) $cRow['ok'] === 1 && $age < 300) {
                                 $freshOk[$eid] = ['status' => (string) $cRow['status'], 'effective' => (string) $cRow['effective']];
                             } elseif ((int) $cRow['ok'] === 0 && $age < 900) {
@@ -12225,7 +12270,7 @@ try {
                 }
             }
 
-            echo json_encode(['status' => 'success', 'data' => $domains, 'server_ip' => $serverIp]);
+            echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes($domains, ['created_at']), 'server_ip' => $serverIp]);
 
             // Bring stale rows back to date after the response is out: the
             // browser already has the page and the worker finishes the
@@ -12458,7 +12503,7 @@ try {
                     COALESCE(last_checked_at, created_at) ASC
             ");
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            echo json_encode(['status' => 'success', 'data' => $rows]);
+            echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes($rows, ['last_checked_at'])]);
             break;
 
         case 'backorder_cron_info':
@@ -12560,8 +12605,10 @@ try {
                         ['id' => 'every_3_min', 'label' => '*/3 * * * *', 'value' => $cronEvery3min],
                         ['id' => 'every_1_min', 'label' => '* * * * *', 'value' => $cronEvery1min],
                     ],
-                    'last_ping_at' => $s['backorder_cron_last_ping_at'] ?? null,
-                    'last_checked_at' => $s['backorder_cron_last_checked_at'] ?? null,
+                    'last_ping_at' => orbitraLocalTime($s['backorder_cron_last_ping_at'] ?? null),
+                    'last_ping_at_utc' => $s['backorder_cron_last_ping_at'] ?? null,
+                    'last_checked_at' => orbitraLocalTime($s['backorder_cron_last_checked_at'] ?? null),
+                    'last_checked_at_utc' => $s['backorder_cron_last_checked_at'] ?? null,
                     'last_domain' => $s['backorder_cron_last_domain'] ?? null,
                     'last_status' => $s['backorder_cron_last_status'] ?? null,
                     'last_http_code' => $s['backorder_cron_last_http_code'] ?? null,
@@ -12741,7 +12788,8 @@ try {
                 'user_crontab_installed' => $pqCrontabInstalled,
                 'shell_exec_allowed'     => $pqShellOk,
                 'script_path'            => $pqScript,
-                'last_ping_at'           => $pqLastPing,
+                'last_ping_at'           => orbitraLocalTime($pqLastPing),
+                'last_ping_at_utc'       => $pqLastPing,
                 'last_ping_age_seconds'  => $pqPingAge,
                 'healthy'                => $pqPingAge !== null && $pqPingAge < 300,
                 'last_error'             => $pqSettings['postback_queue_last_error'] ?? null,
@@ -16488,9 +16536,15 @@ try {
                 ? "CASE WHEN {$sortSpec['expr']} IS NULL OR {$sortSpec['expr']} = '' THEN 1 ELSE 0 END ASC, {$sortSpec['expr']} {$sortDir}, cv.id DESC"
                 : "{$sortSpec['expr']} {$sortDir}, cv.id DESC";
 
-            // Get data
+            // Get data. created_at is stored in UTC and the log is read as a
+            // wall-clock time, so it is shifted like the click log's, by the
+            // same offset the day filter above selected by; the stored value
+            // rides along as created_at_utc. The alias comes after cv.* on
+            // purpose: PDO keeps the last column of a name.
             $sql = "
-                SELECT cv.*, 
+                SELECT cv.*,
+                       datetime(cv.created_at, '$dbTzOffset') as created_at,
+                       cv.created_at as created_at_utc,
                        c.name as campaign_name,
                        o.name as offer_name,
                        ld.name as landing_name,
@@ -16711,7 +16765,7 @@ try {
 
                 echo json_encode([
                     'status' => 'success',
-                    'data' => $rows,
+                    'data' => orbitraLocalizeTimes($rows, ['created_at']),
                     'kpi' => [
                         'total' => (int) ($kpi['total'] ?? 0),
                         'qa' => (int) ($kpi['qa'] ?? 0),
@@ -16815,12 +16869,14 @@ try {
                 echo json_encode([
                     'status' => 'success',
                     'data' => [
-                        'lead' => $lead,
+                        // The rows are read on the panel's clock; the evidence
+                        // text below keeps UTC, it goes to the network as is.
+                        'lead' => orbitraLocalizeTimes([$lead], ['created_at'])[0],
                         'flags' => $flags,
                         'network_request' => $netReq,
                         'network_response' => $netRes,
                         'sub_data' => $subData,
-                        'postbacks' => $postbacks,
+                        'postbacks' => orbitraLocalizeTimes($postbacks, ['created_at']),
                         'evidence_summary' => implode("\n", $summaryLines),
                     ],
                 ]);
@@ -20509,7 +20565,7 @@ try {
                 $u['permissions'] = !empty($u['permissions_json']) ? json_decode($u['permissions_json'], true) : [];
                 unset($u['permissions_json']);
             }
-            echo json_encode(['status' => 'success', 'data' => $users]);
+            echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes($users, ['created_at', 'last_login'])]);
             break;
 
         case 'get_user':
@@ -20537,7 +20593,7 @@ try {
             $stmtKeys->execute([$id]);
             $user['api_keys'] = $stmtKeys->fetchAll();
 
-            echo json_encode(['status' => 'success', 'data' => $user]);
+            echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes([$user], ['created_at', 'last_login'])[0]]);
             break;
 
         case 'save_user':
@@ -21573,8 +21629,8 @@ try {
                     SELECT
                         original_status,
                         COUNT(*) as count,
-                        MIN(created_at) as first_seen,
-                        MAX(created_at) as last_seen
+                        datetime(MIN(created_at), '$dbTzOffset') as first_seen,
+                        datetime(MAX(created_at), '$dbTzOffset') as last_seen
                     FROM conversions
                     WHERE original_status IS NOT NULL
                         AND original_status != ''
@@ -22810,7 +22866,8 @@ try {
                 'webhook_url' => $base['url'] . '/telegram_bot.php',
                 'webhook_possible' => orbitraTelegramWebhookUsable($base),
                 'last_connect_error' => $settings['telegram_last_connect_error'] ?? '',
-                'poll_last_run' => $settings['telegram_poll_last_run'] ?? '',
+                'poll_last_run' => orbitraLocalTime($settings['telegram_poll_last_run'] ?? ''),
+                'poll_last_run_utc' => $settings['telegram_poll_last_run'] ?? '',
                 'poll_last_error' => $settings['telegram_poll_last_error'] ?? '',
                 'poll_stale' => false,
             ];
@@ -22820,7 +22877,11 @@ try {
             // from the panel, so say when the worker last reported in.
             if ($mode === 'polling') {
                 $lastRun = $settings['telegram_poll_last_run'] ?? '';
-                $diag['poll_stale'] = !$lastRun || (time() - strtotime($lastRun)) > 300;
+                // The poller stamps in UTC. Read without the zone it would be
+                // taken in PHP's current one — this file switched it to the
+                // signed-in user's — so every panel east of UTC read a healthy
+                // poller as stale by its own offset from Greenwich.
+                $diag['poll_stale'] = !$lastRun || (time() - strtotime($lastRun . ' UTC')) > 300;
             }
 
             // Ask Telegram itself what it thinks of our webhook. This is the one
@@ -26105,7 +26166,7 @@ try {
                                 $r['brand'],
                                 $r['sub_id'],
                                 ($r['is_matched'] ? 'Yes' : 'No'),
-                                $r['created_at']
+                                orbitraLocalTime($r['created_at'])
                             ]);
                         }
                         fclose($output);
@@ -26128,7 +26189,7 @@ try {
                             LIMIT 100
                         ");
                         $stmt->execute($params);
-                        echo json_encode(['status' => 'success', 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+                        echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes($stmt->fetchAll(PDO::FETCH_ASSOC), ['created_at'])]);
                         break;
 
                     case 'aggregator_agencies':

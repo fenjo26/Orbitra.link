@@ -328,7 +328,7 @@ class AdminPushNotify
         $title = strtoupper($status) . ($money !== '' ? ' · ' . $money : '');
         $body = trim(($campaign !== '' ? $campaign : '#' . $campaignId)
             . ($offer !== '' ? ' · ' . $offer : '')
-            . ' · ' . date('H:i'));
+            . ' · ' . self::panelClock($pdo)->format('H:i'));
         return ['title' => $flag . $title, 'body' => $body];
     }
 
@@ -558,6 +558,21 @@ class AdminPushNotify
         } catch (\Throwable $e) {
         }
         return date_default_timezone_get();
+    }
+
+    /**
+     * A moment on the panel's clock: now, or the instant of a stored UTC
+     * timestamp. Every time a notification shows a human goes through here.
+     * postback.php, the crons and the bot never set PHP's timezone, so date()
+     * on those paths is the server's clock (UTC on a stock install), whatever
+     * the panel is set to.
+     */
+    public static function panelClock(PDO $pdo, ?string $utcTimestamp = null): DateTimeImmutable
+    {
+        $instant = $utcTimestamp === null || $utcTimestamp === ''
+            ? new DateTimeImmutable('now')
+            : new DateTimeImmutable($utcTimestamp, new DateTimeZone('UTC'));
+        return $instant->setTimezone(new DateTimeZone(self::panelTimezone($pdo)));
     }
 
     /** Totals for one digest window, in the reader's timezone. */

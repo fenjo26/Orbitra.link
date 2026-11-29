@@ -55,7 +55,9 @@ function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $curren
         $flag = mb_chr(0x1F1E6 + ord($country[0]) - ord('A')) . mb_chr(0x1F1E6 + ord($country[1]) - ord('A'));
     }
 
-    $time = date('H:i:s');
+    // The panel's clock, not the server's: this runs from postback.php and
+    // the poller cron, which never set PHP's timezone.
+    $time = AdminPushNotify::panelClock($pdo)->format('H:i:s');
 
     // Get all chats with notifications enabled
     $stmt = $pdo->query("SELECT chat_id, language FROM telegram_bot_chats WHERE notify_conversions = 1 AND is_active = 1");

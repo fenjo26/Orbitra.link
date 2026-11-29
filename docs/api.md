@@ -22,6 +22,10 @@ curl -s -X POST -H "Authorization: Bearer $ORBITRA_KEY" -H "Content-Type: applic
   "https://tracker.example.com/api.php?action=bulk_set_campaign_domain"
 ```
 
+## Times
+
+Everything is stored in UTC and sent in the request's timezone: the `timezone` the period picker sends, or the signed-in user's profile zone when there is none. A report has always shifted its dates this way; the plain lists do the same (`created_at` of domains, users, leads and alert logs, the last run of a worker…), so a panel in another zone than its server does not read them hours off. Where a list carries the stored value as well, it is named `<column>_utc` (`created_at_utc`). Day keys (`event_date`, `day`) are dates, not instants, and are not shifted. An export meant for another machine (`push_subscribers_export`) stays in UTC.
+
 ## Responses and errors
 
 The response is JSON like `{"status": "success", "data": …}` or `{"status": "error", "message": "…"}`.
@@ -58,7 +62,7 @@ An unknown action responds with code 200 and `{"status": "error", "message": "In
 | `logs` | GET | Logs: `type` = `traffic` / `postbacks` / `s2s` / `system` / `audit`, `limit` (1–500), `cursor` (from `next_cursor`) or `offset`; for traffic — `campaign_id`, `stream_id`, `route`, `reason`, `date_from` / `date_to` and parameter filters. Response: `data`, `has_more`, `next_cursor` |
 | `logs_export` | GET | The same as CSV (`;`, UTF-8 BOM), up to 100,000 rows |
 | `click_details` | GET | Click details card |
-| `conversions` | GET | Conversion log. Filters: `search`, `status`, `country` (ISO code), `campaign_id`, `offer_id`, `landing_id` (the site), `date_from` / `date_to` (days of `timezone`); `page`, `per_page` |
+| `conversions` | GET | Conversion log. Filters: `search`, `status`, `country` (ISO code), `campaign_id`, `offer_id`, `landing_id` (the site), `date_from` / `date_to` (days of `timezone`); `page`, `per_page`. Each row's `created_at` is in `timezone` (the signed-in user's zone by default); `created_at_utc` is the stored UTC time. |
 | `conversions_countries` | GET | The countries that have conversions inside the signed-in user's campaign scope — the options of the conversion log's geo filter |
 | `text_tests`, `text_test_candidates`, `text_test_save`, `text_test_delete` | GET / POST | Text A/B tests of a page the tracker serves itself: a local landing (`landing_id`) or a local offer's page (`offer_id`) — a request naming both counts for the landing. `text_test_candidates` lists the texts it can find on the page; `text_test_save` takes `original_text` and `variants`, `mode` `auto` / `equal` |
 | `offers`, `get_offer`, `save_offer` | GET / POST | Offers |

@@ -48,7 +48,9 @@ if ($fp) {
 }
 
 try {
-    $ts = date('Y-m-d H:i:s');
+    // Stamps in UTC like everything stored; the panel shifts them into the
+    // signed-in user's timezone. date() would write the server's clock.
+    $ts = gmdate('Y-m-d H:i:s');
     orbitraCronSetSetting($pdo, 'backorder_cron_last_ping_at', $ts);
 
     // Allow disabling the worker from UI while keeping cron in place.
@@ -218,7 +220,7 @@ try {
     orbitraCronSetSetting($pdo, 'backorder_cron_last_http_code', (string) $code);
     orbitraCronSetSetting($pdo, 'backorder_cron_last_error', (string) ($errorToStore ?? ''));
 } catch (Throwable $e) {
-    $ts = date('Y-m-d H:i:s');
+    $ts = gmdate('Y-m-d H:i:s');
     echo "[$ts] backorder_cron error: " . $e->getMessage() . "\n";
     orbitraCronSetSetting($pdo, 'backorder_cron_last_error', $e->getMessage());
 } finally {

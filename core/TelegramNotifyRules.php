@@ -13,6 +13,11 @@
  * synchronous from the postback with a short timeout; every send is logged.
  */
 
+// The {time}/{date} macros read the panel's clock (panelClock()); the
+// postback and the funnel never set PHP's timezone, so date() there is the
+// server's.
+require_once __DIR__ . '/AdminPushNotify.php';
+
 class TelegramNotifyRules
 {
     /** Status filter keys: the report status groups plus the funnel's tg_join. */
@@ -105,8 +110,9 @@ class TelegramNotifyRules
         $ctx['payout'] = number_format($payout, 2, '.', '');
         $ctx['currency'] = $currency;
         $ctx['click_id'] = $clickId;
-        $ctx['time'] = date('H:i');
-        $ctx['date'] = date('Y-m-d');
+        $now = AdminPushNotify::panelClock($pdo);
+        $ctx['time'] = $now->format('H:i');
+        $ctx['date'] = $now->format('Y-m-d');
         $ctx['campaign_id'] = (string) $campaignId;
 
         $click = [];

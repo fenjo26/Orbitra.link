@@ -187,10 +187,12 @@ do {
         }
     }
 
-    tgPollSave($pdo, 'telegram_poll_last_run', date('Y-m-d H:i:s'));
+    // Stamped in UTC like everything stored: the panel reads it as UTC and
+    // shifts it into the signed-in user's timezone.
+    tgPollSave($pdo, 'telegram_poll_last_run', gmdate('Y-m-d H:i:s'));
 } while (!$once && time() < $deadline);
 
-tgPollSave($pdo, 'telegram_poll_last_run', date('Y-m-d H:i:s'));
+tgPollSave($pdo, 'telegram_poll_last_run', gmdate('Y-m-d H:i:s'));
 tgPollLog("done, {$handled} update(s) handled, offset {$offset}");
 
 flock($lock, LOCK_UN);

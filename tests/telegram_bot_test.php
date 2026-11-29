@@ -441,6 +441,106 @@ $convMsg = outboxLast('sendMessage');
 assertTrue($convMsg !== null, 'subscribed chat receives the conversion push');
 assertContains('🇧🇷', $convMsg['text'], 'conversion push carries the country flag');
 
+// 7b. The clock the bot prints is the panel's (#24). postback.php, the crons
+// and the bot never set PHP's timezone, so a bare date() on those paths is the
+// server's clock — UTC on a stock install — whatever the panel is set to. The
+// panel's clock is the first admin's profile timezone.
+$pdo->exec("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT, timezone TEXT)");
+$pdo->exec("INSERT INTO users (username, password, role, timezone) VALUES ('clock_admin', 'x', 'admin', 'Asia/Kathmandu')");
+$serverTz = date_default_timezone_get();
+date_default_timezone_set('UTC'); // the server of the report
+// +05:45: its "H:i" is never equal to UTC's, so the server clock cannot pass for it.
+$onClock = static function (string $zone, int $ts, string $format = 'H:i:s'): string {
+    return (new DateTimeImmutable('@' . $ts))->setTimezone(new DateTimeZone($zone))->format($format);
+};
+$mentions = static function (string $text, array $candidates): bool {
+    foreach ($candidates as $candidate) {
+        if ($candidate !== '' && strpos($text, $candidate) !== false) {
+            return true;
+        }
+    }
+    return false;
+};
+
+outboxReset();
+$t0 = time();
+notifyConversion($pdo, 501, 'lead', 7.5, 11, 'USD');
+$t1 = time();
+$convClockText = (string) (outboxLast('sendMessage')['text'] ?? '');
+assertTrue($mentions($convClockText, [$onClock('Asia/Kathmandu', $t0), $onClock('Asia/Kathmandu', $t1)]),
+    'conversion push prints the panel\'s time');
+assertTrue(!$mentions($convClockText, [$onClock('UTC', $t0), $onClock('UTC', $t1)]),
+    'conversion push no longer prints the server\'s (UTC) time');
+
+// Stored UTC times, listed on the panel's clock: 23:30 and 00:05 UTC are 05:15 and 05:50 in Kathmandu.
+$pdo->exec("INSERT INTO conversions (click_id, status, payout, currency, created_at)
+            VALUES (12, 'sale', 1.0, 'USD', '2026-01-15 23:30:00'), (13, 'lead', 2.0, 'USD', '2026-01-16 00:05:00')");
+outboxReset();
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', msg('/conversions'));
+$convClockList = (string) (outboxLast('sendMessage')['text'] ?? '');
+assertTrue($mentions($convClockList, ['05:15']) && $mentions($convClockList, ['05:50']),
+    '/conversions lists each conversion at its panel time');
+assertTrue(!$mentions($convClockList, ['23:30', '00:05']), '/conversions no longer lists the stored UTC time');
+$pdo->exec("DELETE FROM conversions WHERE click_id IN (12, 13)");
+
+$pdo->exec("INSERT INTO traffic_sources (name, url, http_status, last_checked)
+            VALUES ('Clock source', 'https://example.com', '200', '2026-01-15 23:30:00')");
+outboxReset();
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', msg('/sources'));
+$sourcesClock = (string) (outboxLast('sendMessage')['text'] ?? '');
+assertTrue($mentions($sourcesClock, ['05:15']) && !$mentions($sourcesClock, ['23:30']),
+    '/sources shows the check time on the panel clock');
+$pdo->exec("DELETE FROM traffic_sources WHERE name = 'Clock source'");
+
+// 7c. "Today" is the panel's day (#24). The stored times are UTC, and the
+// day commands counted them on the server's clock: for a Moscow panel on a
+// UTC server "today" started at 03:00. Pinned clock: 23:30 UTC on the 29th,
+// which is 02:30 on the 30th in Moscow.
+$pdo->exec("UPDATE users SET timezone = 'Europe/Moscow' WHERE username = 'clock_admin'");
+$pinned = (new DateTimeImmutable('2026-11-29 23:30:00', new DateTimeZone('UTC')))->getTimestamp();
+$pdo->exec("DELETE FROM clicks");
+$pdo->exec("INSERT OR IGNORE INTO campaigns (id, name, alias) VALUES (11, 'Clock campaign', 'clock')");
+$pdo->exec("INSERT INTO clicks (id, campaign_id, ip, revenue, is_conversion, created_at) VALUES
+    (601, 11, '5.6.7.1', 10, 0, '2026-11-29 22:30:00'),
+    (602, 11, '5.6.7.2', 20, 1, '2026-11-29 20:30:00'),
+    (603, 11, '5.6.7.3', 40, 0, '2026-11-28 10:00:00')");
+// 601 is 01:30 on the 30th in Moscow (today there), 602 is 23:30 on the 29th
+// (yesterday there, today on a UTC clock), 603 is two days ago.
+$reply = static function (callable $command): string {
+    outboxReset();
+    $command();
+    return trim(preg_replace('/\s+/', ' ', (string) (outboxLast('sendMessage')['text'] ?? '')));
+};
+$says = static function (string $text, string ...$needles): bool {
+    foreach ($needles as $needle) {
+        if (strpos($text, $needle) === false) {
+            return false;
+        }
+    }
+    return true;
+};
+$stats = static fn (string $period): string => $reply(fn () => handleStats($pdo, 'TOKEN', '100', 'en', $period, $pinned));
+
+$today = $stats('today');
+assertTrue($says($today, 'Clicks: *1*', '10.00'), '/stats today counts the panel\'s day (got ' . $today . ')');
+$yesterday = $stats('yesterday');
+assertTrue($says($yesterday, 'Clicks: *1*', '20.00'), '/stats yesterday is the panel\'s yesterday (got ' . $yesterday . ')');
+$week = $stats('7d');
+assertTrue($says($week, 'Clicks: *3*'), '/stats 7d covers the last seven panel days (got ' . $week . ')');
+$month = $stats('30d');
+assertTrue($says($month, 'Clicks: *3*'), '/stats 30d covers the last thirty panel days (got ' . $month . ')');
+$campaigns = $reply(fn () => handleCampaigns($pdo, 'TOKEN', '100', 'en', $pinned));
+assertTrue($says($campaigns, '👆 1 | 🎯 0 | ', '10.00'), '/campaigns shows today\'s numbers on the panel\'s day (got ' . $campaigns . ')');
+$detail = $reply(fn () => handleCampaignDetail($pdo, 'TOKEN', '100', 'en', '11', $pinned));
+assertTrue($says($detail, 'Clicks: *1*'), 'the campaign detail counts the panel\'s day (got ' . $detail . ')');
+$top = $reply(fn () => handleTop($pdo, 'TOKEN', '100', 'en', $pinned));
+assertTrue($says($top, '| 👆 1'), '/top ranks today\'s campaigns on the panel\'s day (got ' . $top . ')');
+
+// Back to the server clock for the sections below: with no users table the
+// panel's timezone falls back to PHP's default.
+date_default_timezone_set($serverTz);
+$pdo->exec("DROP TABLE users");
+
 // 8. Daily summary — due gate, exactly-once claim ------------------------------
 setChatFlag($pdo, '100', 'language', 'ru');
 $pdo->exec("INSERT OR REPLACE INTO settings (key, value) VALUES ('telegram_daily_time', '00:00')");

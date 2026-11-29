@@ -17,6 +17,13 @@ import { useEntityList } from '../utils/useEntityList';
 
 const API_URL = '/api.php';
 
+// The interface language as a date locale: the log's times read in the
+// language of the panel, not always in the Russian format.
+const LOCALE_TAGS = {
+    ru: 'ru-RU', en: 'en-US', uk: 'uk-UA', es: 'es-ES',
+    zh: 'zh-CN', fr: 'fr-FR', de: 'de-DE', ko: 'ko-KR', vi: 'vi-VN',
+};
+
 // One labelled <select> of the filters row. options: [{ value, label }].
 const FilterSelect = ({ label, value, onChange, allLabel, options }) => (
     <div>
@@ -486,7 +493,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                                                         verticalAlign: 'middle'
                                                     }}
                                                 >
-                                                    {new Date(conv.created_at).toLocaleString('ru-RU')}
+                                                    {new Date(conv.created_at).toLocaleString(LOCALE_TAGS[language] || undefined)}
                                                 </button>
                                             </td>
                                         </tr>
@@ -532,7 +539,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                                 {
                                     id: 'created',
                                     label: t('conversions.date'),
-                                    render: (c) => new Date(c.created_at).toLocaleString('ru-RU'),
+                                    render: (c) => new Date(c.created_at).toLocaleString(LOCALE_TAGS[language] || undefined),
                                 },
                                 { id: 'id', label: 'ID', render: (c) => c.id },
                                 { id: 'tid', label: 'TID', render: (c) => c.tid || '-' },

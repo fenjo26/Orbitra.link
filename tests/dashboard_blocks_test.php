@@ -12,7 +12,8 @@
  *  - top_countries (the dashboard's "Countries" block) equals the all-raw
  *    reference, with the campaign filter and the user's scope applied;
  *  - the money columns of every block are masked for a finance-restricted user;
- *  - the conversions log filters by geo / campaign / offer / landing.
+ *  - the conversions log filters by geo / campaign / offer / landing, and
+ *    prints its times in the request's timezone (#24).
  *
  * Usage: php tests/dashboard_blocks_test.php
  */
@@ -340,12 +341,41 @@ try {
     check(($geoOptions['data'] ?? null) === ['DE', 'TR', 'US'] && ($geoScoped['data'] ?? null) === ['DE', 'TR'],
         'conversions_countries: DE,TR,US for the admin, DE,TR for the scoped user (got ' . json_encode($geoOptions['data'] ?? null) . ' / ' . json_encode($geoScoped['data'] ?? null) . ')');
 
+    // Day membership follows the picker's timezone...
     $tzDay = static function (string $tz) use ($conversions, $adminKey): int {
         $res = $conversions($adminKey, '&date_from=2026-01-16&date_to=2026-01-16&timezone=' . rawurlencode($tz));
-        return count(array_filter($res['data'], static fn ($r) => ($r['created_at'] ?? '') === '2026-01-15 23:30:00'));
+        return count(array_filter($res['data'], static fn ($r) => ($r['click_id'] ?? '') === 'blk-f1'));
     };
     check($tzDay('Europe/Istanbul') === 1 && $tzDay('UTC') === 0,
         'conversions, 16 January: the 23:30 UTC conversion belongs to the day in the picker\'s timezone, not to UTC');
+
+    // ...and so does the time the log prints (#24). created_at used to come
+    // back as the stored UTC string, and the browser reads a bare
+    // "Y-m-d H:i:s" as local time: a Moscow panel showed every conversion
+    // three hours early.
+    $shownAt = static function (string $extra = '') use ($conversions, $adminKey, $rowById): string {
+        $res = $conversions($adminKey, '&date_from=2026-01-01&date_to=2026-01-31' . $extra);
+        return (string) (($rowById($res['data'], 'click_id', 'blk-f1') ?? [])['created_at'] ?? '');
+    };
+    check($shownAt('&timezone=UTC') === '2026-01-15 23:30:00'
+        && $shownAt('&timezone=' . rawurlencode('America/New_York')) === '2026-01-15 18:30:00',
+        'conversions: created_at is printed in the picker\'s timezone (got ' . $shownAt('&timezone=' . rawurlencode('America/New_York')) . ')');
+    check((string) (($rowById($conversions($adminKey, '&date_from=2026-01-01&date_to=2026-01-31&timezone=' . rawurlencode('America/New_York'))['data'], 'click_id', 'blk-f1') ?? [])['created_at_utc'] ?? '') === '2026-01-15 23:30:00',
+        'conversions: created_at_utc keeps the stored UTC time next to it');
+
+    // Without a picker timezone it is the signed-in user's own profile one.
+    $pdo->prepare("UPDATE users SET timezone = 'Asia/Kathmandu' WHERE username = 'dash_admin'")->execute();
+    check($shownAt() === '2026-01-16 05:15:00',
+        'conversions: without a picker timezone the time is the signed-in user\'s own (got ' . $shownAt() . ')');
+
+    // Settings → Conversion Types lists the unmapped statuses with their
+    // first/last seen: the same stored UTC times, shifted the same way.
+    $mkConv('blk-c1', $c1, $ox, null, 'TR', 'custom', 0, '2026-01-15 23:30:00');
+    $pdo->prepare("UPDATE conversions SET original_status = 'hold' WHERE click_id = 'blk-c1'")->execute();
+    $unmapped = $call($adminKey, '/api.php?action=unmapped_statuses&timezone=' . rawurlencode('America/New_York'));
+    $hold = $rowById($unmapped['data'] ?? [], 'original_status', 'hold') ?? [];
+    check(($hold['first_seen'] ?? '') === '2026-01-15 18:30:00' && ($hold['last_seen'] ?? '') === '2026-01-15 18:30:00',
+        'unmapped_statuses: first/last seen are printed in the request timezone (got ' . json_encode($hold) . ')');
 } finally {
     $harness->stop();
 }
