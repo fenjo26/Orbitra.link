@@ -648,7 +648,10 @@ function App() {
     // visible_blocks: switching the Countries block on fetches it at once, not on the next poll.
   }, [user, dashboardFilters, dashboardTimezone, activeTab, dashboardPreferences.visible_blocks]);
 
-  // Fetch global settings (e.g., default currency) once per session.
+  // Fetch global settings (e.g., default currency) once per session, and
+  // again whenever they are saved: Settings → General announces that with
+  // 'orbitra:global-settings-changed', so a new currency reaches the money
+  // cells and the charts without a reload.
   useEffect(() => {
     const fetchGlobalSettings = async () => {
       try {
@@ -666,6 +669,8 @@ function App() {
     if (user) {
       fetchGlobalSettings();
     }
+    window.addEventListener('orbitra:global-settings-changed', fetchGlobalSettings);
+    return () => window.removeEventListener('orbitra:global-settings-changed', fetchGlobalSettings);
   }, [user]);
 
   // Check for updates on mount.

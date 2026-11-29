@@ -7,8 +7,10 @@
  * that decides the symbol — replace a hard-coded "$" in a component with
  * currencySymbol() so the amount follows the configured currency.
  *
- * Mirrors the code→symbol map in core/PopupConfig.php (orbitraPopupCurrencyForCountry),
- * keyed by ISO code instead of country.
+ * core/CurrencyRates.php::symbol() carries the same table for the messages
+ * PHP builds (Telegram bot, digests); tests/currency_symbol_parity_test.php
+ * keeps the two equal. Mirrors the map in core/PopupConfig.php
+ * (orbitraPopupCurrencyForCountry), keyed by ISO code instead of country.
  */
 
 const CURRENCY_SYMBOLS = {
@@ -45,12 +47,14 @@ export const setCurrencySymbol = (isoCode) => {
 /** The currency symbol for the configured currency (default '$'). */
 export const currencySymbol = () => currentSymbol;
 
-/** "1234.56" → "1 234,56" done the panel's way: sign, then symbol. */
-export const formatMoney = (value, symbol = currentSymbol) => {
-    const num = Number(value) || 0;
-    const abs = Math.abs(num);
-    const body = abs >= 100000
-        ? new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(abs)
-        : new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(abs);
-    return `${num < 0 ? '-' : ''}${symbol}${body}`;
+/**
+ * The symbol of one amount's own currency, for rows that are not in the
+ * tracker's currency: an aggregator revenue record or a conversion keeps the
+ * currency it arrived in, so it must not borrow the tracker's symbol.
+ * A code the table does not know keeps its own letters — "CHF12.00" reads
+ * true where "$12.00" would not.
+ */
+export const currencySymbolOf = (isoCode) => {
+    const code = String(isoCode || '').toUpperCase();
+    return CURRENCY_SYMBOLS[code] || code;
 };

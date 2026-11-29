@@ -4978,8 +4978,8 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                                     </div>
                                                                                 </td>
                                                                                 <td>{c.campaign_clicks}</td>
-                                                                                <td>${Number(c.spend_total || 0).toFixed(2)}</td>
-                                                                                <td>${Number(c.revenue || 0).toFixed(2)}</td>
+                                                                                <td>{currencySymbol()}{Number(c.spend_total || 0).toFixed(2)}</td>
+                                                                                <td>{currencySymbol()}{Number(c.revenue || 0).toFixed(2)}</td>
                                                                                 <td style={{ color: roiColor, fontWeight: 600 }}>
                                                                                     {c.roi === null ? '—' : `${c.roi > 0 ? '+' : ''}${Number(c.roi).toFixed(1)}%`}
                                                                                 </td>

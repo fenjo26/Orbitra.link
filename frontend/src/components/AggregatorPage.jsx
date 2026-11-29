@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
-import { currencySymbol } from '../utils/currency';
+import { currencySymbol, currencySymbolOf } from '../utils/currency';
 import { Database, Plus, Trash2, RefreshCw, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Zap, Link2, AlertTriangle, BarChart3, FileText, Download, Building2, Pencil, EyeOff } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import CommentCleanerPage from './CommentCleanerPage';
@@ -392,7 +392,8 @@ export default function AggregatorPage({ user }) {
                                         <td style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{rec.click_id || '—'}</td>
                                         <td style={{ fontSize: '0.8rem' }}>{rec.player_id || '—'}</td>
                                         <td><span className="badge badge-secondary">{rec.event_type}</span></td>
-                                        <td style={{ fontWeight: 600, color: 'var(--success, #10b981)' }}>${parseFloat(rec.amount).toFixed(2)}</td>
+                                        {/* A record keeps the currency it arrived in (no conversion at ingest), so it carries its own symbol, not the tracker's. */}
+                                        <td style={{ fontWeight: 600, color: 'var(--success, #10b981)' }}>{currencySymbolOf(rec.currency)}{parseFloat(rec.amount).toFixed(2)}</td>
                                         <td>{rec.country || '—'}</td>
                                         <td>{rec.is_matched ? <CheckCircle size={16} style={{ color: 'var(--success, #10b981)' }} /> : <XCircle size={16} style={{ color: 'var(--text-secondary)', opacity: 0.4 }} />}</td>
                                     </tr>
@@ -456,11 +457,11 @@ export default function AggregatorPage({ user }) {
                                             <td style={{ fontWeight: 600 }}>{a.name}</td>
                                             <td>+{Number(a.fee_percent || 0)}%</td>
                                             <td>{a.connections || 0}</td>
-                                            <td>${Number(a.spend || 0).toFixed(2)}</td>
-                                            <td style={{ color: 'var(--text-secondary)' }}>${Number(a.fee || 0).toFixed(2)}</td>
-                                            <td style={{ fontWeight: 600 }}>${Number(a.spend_total || 0).toFixed(2)}</td>
+                                            <td>{currencySymbol()}{Number(a.spend || 0).toFixed(2)}</td>
+                                            <td style={{ color: 'var(--text-secondary)' }}>{currencySymbol()}{Number(a.fee || 0).toFixed(2)}</td>
+                                            <td style={{ fontWeight: 600 }}>{currencySymbol()}{Number(a.spend_total || 0).toFixed(2)}</td>
                                             <td>{a.clicks || 0}</td>
-                                            <td>${Number(a.revenue || 0).toFixed(2)}</td>
+                                            <td>{currencySymbol()}{Number(a.revenue || 0).toFixed(2)}</td>
                                             <td>{a.cpc !== null && a.cpc !== undefined ? `${currencySymbol()}${Number(a.cpc).toFixed(2)}` : '—'}</td>
                                             <td>{a.cpm !== null && a.cpm !== undefined ? `${currencySymbol()}${Number(a.cpm).toFixed(2)}` : '—'}</td>
                                             <td style={{ fontWeight: 600, color: (a.roi || 0) >= 0 ? 'var(--success, #10b981)' : 'var(--danger, #ef4444)' }}>

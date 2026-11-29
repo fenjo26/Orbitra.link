@@ -54,6 +54,9 @@ const GeneralSettings = () => {
             });
             const data = await res.json();
             if (data.status === 'success') {
+                // A changed currency reaches the money cells and the charts now
+                // (App refetches global_settings), not after a reload.
+                window.dispatchEvent(new CustomEvent('orbitra:global-settings-changed'));
                 setMessage({ text: t('generalSettings.saveSuccess'), type: 'success' });
             } else {
                 setMessage({ text: data.message || t('generalSettings.saveError'), type: 'error' });
