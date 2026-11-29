@@ -28,7 +28,9 @@ export default function LinkCheckDetails({ checkId, onClose, onChanged, canCheck
     const load = useCallback(async () => {
         try {
             const [rowRes, logRes] = await Promise.all([
-                axios.get(API_URL, { params: { action: 'link_checks_list', id: checkId, status: '' } }),
+                // A link switched off one by one opens too: this is where it is
+                // switched back on (the settings button).
+                axios.get(API_URL, { params: { action: 'link_checks_list', id: checkId, status: '', enabled: 'all' } }),
                 axios.get(API_URL, { params: { action: 'link_checks_log', id: checkId, limit: 30 } }),
             ]);
             const found = rowRes.data?.status === 'success' ? (rowRes.data.data.rows || [])[0] : null;
@@ -68,6 +70,8 @@ export default function LinkCheckDetails({ checkId, onClose, onChanged, canCheck
     const latest = log[0] || null;
     const hops = latest?.hops || [];
     const muted = { color: 'var(--color-text-secondary)' };
+    // Switched off one by one: "not checked" instead of a verdict that has gone stale.
+    const off = !row.is_enabled;
 
     return (
         <div className="page-card space-y-5">
@@ -77,24 +81,28 @@ export default function LinkCheckDetails({ checkId, onClose, onChanged, canCheck
                         <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--color-text-muted)' }}>
                             {t(row.object_type === 'domain' ? 'linkChecks.domain' : 'linkChecks.offer')}
                         </span>
-                        <StatusPill status={row.status} />
+                        {off ? (
+                            <span className="badge whitespace-nowrap" style={{ color: 'var(--color-text-muted)' }}>{t('linkChecks.linkOff')}</span>
+                        ) : (
+                            <StatusPill status={row.status} />
+                        )}
                     </div>
                     <h3 className="text-base font-semibold mt-1 truncate" title={row.label} style={{ color: 'var(--color-text-primary)' }}>{row.label}</h3>
                     <div className="font-mono text-xs mt-1 break-all" style={{ color: 'var(--color-text-muted)' }}>{row.url}</div>
-                    {row.status !== 'ok' && row.status !== 'pending' && (
+                    {!off && row.status !== 'ok' && row.status !== 'pending' && (
                         <p className="text-sm mt-2" style={{ color: 'var(--color-text-primary)' }}>{reasonText(t, row.error_code, row)}</p>
                     )}
                 </div>
                 <div className="flex items-center gap-2">
-                    {canCheck && (
+                    {canCheck && !off && (
                         <button type="button" className="btn btn-secondary" onClick={checkNow} disabled={busy}>
                             <RefreshCw size={14} className={busy ? 'animate-spin' : ''} />
                             {t('linkChecks.checkNow')}
                         </button>
                     )}
                     {onEdit && (
-                        <button type="button" className="btn btn-ghost" title={t('linkChecks.settings')} onClick={() => onEdit(row)}>
-                            <Settings size={16} />
+                        <button type="button" className="btn btn-secondary" title={t('linkChecks.settings')} onClick={() => onEdit(row)}>
+                            <Settings size={16} /> {t('linkChecks.settings')}
                         </button>
                     )}
                     <button type="button" className="btn btn-ghost" title={t('common.close')} onClick={onClose}>
@@ -110,7 +118,7 @@ export default function LinkCheckDetails({ checkId, onClose, onChanged, canCheck
                 </div>
                 <div>
                     <dt>{t('linkChecks.colNext')}</dt>
-                    <dd style={{ color: 'var(--color-text-primary)' }}>{agoText(t, row.next_check_at_ts)}</dd>
+                    <dd style={{ color: 'var(--color-text-primary)' }}>{off ? '' : agoText(t, row.next_check_at_ts)}</dd>
                 </div>
                 <div>
                     <dt>{t('linkChecks.colProxy')}</dt>

@@ -378,6 +378,30 @@ $assert(false, orbitraLinkChecksSaveLink($pdo, (int) $link('offer', 11)['id'], [
 $assert(10, orbitraLinkChecksList($pdo)['total'], 'A switched-off link leaves the list');
 $assert(9, orbitraLinkChecksSummary($pdo)['offers']['total'], 'And out of the summary');
 
+// --- One link switched off and back on (the checkbox in the list) -------------------
+$offRow = (int) $link('offer', 11)['id'];
+$assert(1, orbitraLinkChecksSummary($pdo)['disabled'], 'The summary counts the links switched off one by one');
+$anyStatus = orbitraLinkChecksList($pdo, ['enabled' => 'all']);
+$assert([11, false], [$anyStatus['total'], $anyStatus['rows'][10]['is_enabled']], '"all" keeps a switched-off link in the list, after the checked ones');
+$assert(1, orbitraLinkChecksList($pdo, ['enabled' => '0'])['total'], '"0" lists the switched-off links alone');
+$assert(1, orbitraLinkChecksList($pdo, ['enabled' => 'all', 'q' => 'Offer B'])['total'], 'A switched-off link is found by name, to be switched back on');
+$assert(1, orbitraLinkChecksList($pdo, ['enabled' => 'all', 'id' => $offRow])['total'], 'Its details open too');
+$assert(10, orbitraLinkChecksList($pdo, ['enabled' => 'nonsense'])['total'], 'An unknown value means the usual list');
+foreach (['ok', 'failed', 'problem', 'pending'] as $statusFilter) {
+    $assert(orbitraLinkChecksList($pdo, ['status' => $statusFilter])['total'], orbitraLinkChecksList($pdo, ['status' => $statusFilter, 'enabled' => 'all'])['total'],
+        "A status filter ({$statusFilter}) means links that are checked: the switched-off one stays out");
+}
+// It had been reported broken before it was switched off: none of that survives.
+$pdo->prepare("UPDATE link_checks SET status = 'failed', fail_streak = 4, alerted = 1, error_code = 'http_404' WHERE id = ?")->execute([$offRow]);
+$backOn = orbitraLinkChecksSaveLink($pdo, $offRow, ['is_enabled' => true]);
+$assert([true, 'pending', 0, 0, null, 'b.example'], [$backOn['is_enabled'], $backOn['status'], (int) $backOn['fail_streak'], (int) $backOn['alerted'], $backOn['error_code'], $backOn['learned_domain']],
+    'Switched back on, a link is checked as a new one: no old verdict, streak or alert, the destination it learned kept');
+$assert(true, strtotime($backOn['next_check_at'] . ' UTC') <= time() + 31, 'And its first check is booked right away');
+$assert([11, 0], [orbitraLinkChecksList($pdo)['total'], orbitraLinkChecksSummary($pdo)['disabled']], 'It is back in the list and out of the switched-off count');
+// Left as this test had it: switched off, with what it knew before.
+orbitraLinkChecksSaveLink($pdo, $offRow, ['is_enabled' => false]);
+$pdo->prepare("UPDATE link_checks SET status = 'ok', fail_streak = 0, alerted = 0, error_code = NULL, learned_domain = 'b.example' WHERE id = ?")->execute([$offRow]);
+
 $probeFetch = $makeFetch([ORBITRA_LINK_CHECKS_PROBE_URL => $answers[ORBITRA_LINK_CHECKS_PROBE_URL]], $calls);
 [$proxy, $error] = orbitraLinkChecksSaveProxy($pdo, ['url' => 'socks5://bob:secret@8.8.4.4:1080', 'name' => 'DE-1'], $probeFetch);
 $assert(['', 'DE-1', 'ok', '203.0.113.9'], [$error, $proxy['name'] ?? '', $proxy['status'] ?? '', $proxy['exit_ip'] ?? ''], 'A proxy pasted as one line is saved and probed at once');

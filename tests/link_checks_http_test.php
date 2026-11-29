@@ -121,6 +121,30 @@ try {
     $deleted = $post('/api.php?action=delete_check_proxy', ['id' => $proxyId], $admin);
     $assert([['success'], null], [[$deleted['status'] ?? null], $pdo->query('SELECT proxy_id FROM link_checks WHERE id = ' . $offerRow)->fetchColumn()], 'Deleting a proxy frees the links that used it');
 
+    // --- One link switched off and back on (the checkbox in the list) -------------------
+    $off = $post('/api.php?action=save_link_check', ['id' => $offerRow, 'is_enabled' => false], $admin);
+    $assert(['success', false], [$off['status'] ?? null, $off['data']['is_enabled'] ?? null], 'The list checkbox switches one link off through the API');
+    $after = $get('/api.php?action=link_checks_list&enabled=all', $admin);
+    $assert([1, 2, false], [$get('/api.php?action=link_checks_list', $admin)['data']['total'] ?? null, $after['data']['total'] ?? null, $after['data']['rows'][1]['is_enabled'] ?? null], 'A switched-off link leaves the list, but stays in it with enabled=all, after the checked ones');
+    $assert([1, 'Offer A', 1], [
+        $get('/api.php?action=link_checks_list&enabled=0', $admin)['data']['total'] ?? null,
+        $get('/api.php?action=link_checks_list&enabled=0', $admin)['data']['rows'][0]['label'] ?? null,
+        $get('/api.php?action=link_checks_summary', $admin)['data']['disabled'] ?? null,
+    ], 'enabled=0 lists the switched-off links alone, and the summary counts them');
+    $assert([1, 1], [
+        $get('/api.php?action=link_checks_list&enabled=all&status=pending', $admin)['data']['total'] ?? null,
+        $get('/api.php?action=link_checks_list&enabled=anything', $admin)['data']['total'] ?? null,
+    ], 'A status filter keeps a switched-off link out, and an unknown value means the usual list');
+    $assert('success', $get('/api.php?action=link_checks_list&enabled=0', $buyer)['status'] ?? null, 'A limited account sees which links are switched off');
+    // Reported broken before it was switched off: none of that survives.
+    $pdo->prepare('UPDATE link_checks SET status = ?, fail_streak = 4, alerted = 1, error_code = ? WHERE id = ?')->execute(['failed', 'http_404', $offerRow]);
+    $on = $post('/api.php?action=save_link_check', ['id' => $offerRow, 'is_enabled' => true], $admin);
+    $assert(['success', true, 'pending', 0, 0, null], [
+        $on['status'] ?? null, $on['data']['is_enabled'] ?? null, $on['data']['status'] ?? null,
+        (int) ($on['data']['fail_streak'] ?? -1), (int) ($on['data']['alerted'] ?? -1), $on['data']['error_code'] ?? null,
+    ], 'Switched back on, the link is checked as a new one: no old verdict, streak or alert');
+    $assert([2, 0], [$get('/api.php?action=link_checks_list', $admin)['data']['total'] ?? null, $get('/api.php?action=link_checks_summary', $admin)['data']['disabled'] ?? null], 'It is back in the list and out of the switched-off count');
+
     // --- Bulk proxy import through the API -------------------------------------------
     $bulkResp = $post('/api.php?action=save_check_proxy', [
         'urls' => "1.1.1.1:1080:u1:p1\n1.0.0.1:1080:u2:p2\n127.0.0.1:8080\n1.1.1.1:1080:u1:p1",

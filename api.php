@@ -18479,6 +18479,8 @@ try {
                 'id' => (int) ($_GET['id'] ?? 0),
                 'type' => (string) ($_GET['type'] ?? ''),
                 'status' => (string) ($_GET['status'] ?? ''),
+                // '1' (default) checks only, '0' links switched off one by one, 'all' both.
+                'enabled' => (string) ($_GET['enabled'] ?? '1'),
                 'q' => (string) ($_GET['q'] ?? ''),
                 'limit' => (int) ($_GET['limit'] ?? 100),
                 'offset' => (int) ($_GET['offset'] ?? 0),

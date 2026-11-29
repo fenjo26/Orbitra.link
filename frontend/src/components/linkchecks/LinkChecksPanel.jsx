@@ -54,8 +54,12 @@ export default function LinkChecksPanel({ user }) {
 
     const load = useCallback(async () => {
         try {
+            // Switched-off links are asked for too, so they can be switched
+            // back on. A status chip still means links that are checked (the
+            // server keeps the others out of those); the "Switched off" chip
+            // asks for them alone.
             const [listRes, sumRes] = await Promise.all([
-                axios.get(API_URL, { params: { action: 'link_checks_list', type, status, q: query, limit: 200 } }),
+                axios.get(API_URL, { params: { action: 'link_checks_list', type, status: status === 'off' ? '' : status, enabled: status === 'off' ? '0' : 'all', q: query, limit: 200 } }),
                 axios.get(API_URL, { params: { action: 'link_checks_summary' } }),
             ]);
             setFailed(listRes.data?.status !== 'success' || sumRes.data?.status !== 'success');
@@ -102,6 +106,24 @@ export default function LinkChecksPanel({ user }) {
         }
     };
 
+    // The checkbox at the start of a row: this link is checked from now on, or not.
+    const toggleLink = async (row, on) => {
+        setBusyIds((ids) => [...ids, row.id]);
+        try {
+            const res = await axios.post(API_URL, { id: row.id, is_enabled: on }, { params: { action: 'save_link_check' } });
+            if (res.data?.status === 'success') {
+                say(t(on ? 'linkChecks.linkSwitchedOn' : 'linkChecks.linkSwitchedOff', { name: row.label }));
+                await load();
+            } else {
+                say(t(`linkChecks.errors.${res.data?.code}`) || res.data?.message || t('common.error'));
+            }
+        } catch {
+            say(t('common.error'));
+        } finally {
+            setBusyIds((ids) => ids.filter((id) => id !== row.id));
+        }
+    };
+
     // The settings dialog offers the proxies; they are read when it opens, so
     // a proxy added a minute ago in Integrations is already on the list.
     const openSettings = async (row) => {
@@ -121,9 +143,12 @@ export default function LinkChecksPanel({ user }) {
         { value: 'failed', label: t('linkChecks.failed'), n: count('failed') },
         { value: 'warning', label: t('linkChecks.warning'), n: count('warning') },
         { value: 'ok', label: t('linkChecks.ok'), n: count('ok') },
+        { value: 'off', label: t('linkChecks.statusOff'), n: summary?.disabled || 0 },
         { value: '', label: t('linkChecks.statusAll'), n: null },
     ];
+    // Admins switch a link on and off from its row; everyone else only reads.
     const columns = [
+        ...(isAdmin ? [['check', t('linkChecks.colCheck')]] : []),
         ['type', t('linkChecks.colType')],
         ['name', t('linkChecks.colName')],
         ['status', t('linkChecks.colStatus')],
@@ -205,6 +230,9 @@ export default function LinkChecksPanel({ user }) {
             </div>
 
             {notice && <div className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>{notice}</div>}
+            {status === 'off' && rows.length > 0 && (
+                <div className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>{t(isAdmin ? 'linkChecks.offIntro' : 'linkChecks.offIntroUser')}</div>
+            )}
             {rows.length > 0 && rows.length < total && (
                 <div className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{t('linkChecks.shown', { shown: rows.length, total })}</div>
             )}
@@ -214,6 +242,16 @@ export default function LinkChecksPanel({ user }) {
                     <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
                         {allGood ? t('linkChecks.allGood') : hasFilters ? t('linkChecks.nothingFound') : t('linkChecks.noChecks')}
                     </p>
+                    {/* Nothing is broken, so no row is on screen: say where a single
+                        link is switched on and off instead of leaving an empty page. */}
+                    {allGood && isAdmin && (
+                        <>
+                            <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>{t('linkChecks.allGoodManage')}</p>
+                            <button type="button" className="btn btn-secondary btn-sm mt-3" onClick={() => setStatus('')}>
+                                {t('linkChecks.showAllLinks')}
+                            </button>
+                        </>
+                    )}
                     {hasFilters && !allGood && (
                         <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={() => { setType(''); setStatus(''); setQ(''); }}>
                             <X size={14} /> {t('linkChecks.resetFilters')}
@@ -226,20 +264,37 @@ export default function LinkChecksPanel({ user }) {
                         <thead>
                             <tr style={{ backgroundColor: 'var(--color-bg-hover)' }}>
                                 {columns.map(([key, label]) => (
-                                    <th key={key} data-col={key} className="text-left font-semibold whitespace-nowrap" style={{ ...CELL, color: 'var(--color-text-secondary)', fontSize: '12px' }}>
+                                    <th key={key} data-col={key} className={(key === 'check' ? 'text-center ' : 'text-left ') + 'font-semibold whitespace-nowrap'} style={{ ...CELL, ...(key === 'check' ? { padding: '10px 0' } : {}), color: 'var(--color-text-secondary)', fontSize: '12px' }}>
                                         {label}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map((row) => (
+                            {rows.map((row) => {
+                                // Switched off one by one: kept in view to be switched
+                                // back on, never shown as a verdict.
+                                const off = !row.is_enabled;
+                                return (
                                 <tr
                                     key={row.id}
                                     onClick={() => setSelectedId(row.id === selectedId ? null : row.id)}
                                     className="cursor-pointer transition hover:bg-[var(--color-bg-hover)]"
-                                    style={{ borderTop: '1px solid var(--color-border)', ...(row.id === selectedId ? { backgroundColor: 'var(--color-primary-light)' } : {}) }}
+                                    style={{ borderTop: '1px solid var(--color-border)', ...(off ? { opacity: 0.6 } : {}), ...(row.id === selectedId ? { backgroundColor: 'var(--color-primary-light)' } : {}) }}
                                 >
+                                    {isAdmin && (
+                                        <td style={{ padding: '10px 0' }} className="text-center" onClick={(e) => e.stopPropagation()}>
+                                            <input
+                                                type="checkbox"
+                                                checked={row.is_enabled}
+                                                disabled={summary?.enabled === false || busyIds.includes(row.id)}
+                                                title={summary?.enabled === false ? t('linkChecks.featureOff') : t('linkChecks.checkToggleTitle')}
+                                                aria-label={`${t('linkChecks.colCheck')}: ${row.label}`}
+                                                onChange={(e) => toggleLink(row, e.target.checked)}
+                                                style={{ accentColor: 'var(--color-primary)' }}
+                                            />
+                                        </td>
+                                    )}
                                     <td style={CELL} className="whitespace-nowrap text-xs">
                                         {t(row.object_type === 'domain' ? 'linkChecks.domain' : 'linkChecks.offer')}
                                     </td>
@@ -248,29 +303,34 @@ export default function LinkChecksPanel({ user }) {
                                         <div className="font-mono truncate max-w-[280px]" title={row.url} style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>{row.url}</div>
                                     </td>
                                     <td style={CELL} className="whitespace-nowrap">
-                                        <StatusPill status={row.status} />
-                                        {row.status === 'warning' && row.fail_streak === 1 && (
+                                        {off ? (
+                                            <span className="badge whitespace-nowrap" style={{ color: 'var(--color-text-muted)' }}>{t('linkChecks.linkOff')}</span>
+                                        ) : (
+                                            <StatusPill status={row.status} />
+                                        )}
+                                        {!off && row.status === 'warning' && row.fail_streak === 1 && (
                                             <div className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>{t('linkChecks.confirming')}</div>
                                         )}
                                     </td>
-                                    <td className="text-xs" style={{ ...CELL, color: 'var(--color-text-secondary)' }}>{reasonText(t, row.error_code, row)}</td>
+                                    <td className="text-xs" style={{ ...CELL, color: 'var(--color-text-secondary)' }}>{off ? '' : reasonText(t, row.error_code, row)}</td>
                                     <td style={{ ...CELL, color: 'var(--color-text-secondary)' }} className="whitespace-nowrap text-xs">{agoText(t, row.last_checked_at_ts) || t('linkChecks.never')}</td>
-                                    <td style={{ ...CELL, color: 'var(--color-text-secondary)' }} className="whitespace-nowrap text-xs">{agoText(t, row.next_check_at_ts)}</td>
+                                    <td style={{ ...CELL, color: 'var(--color-text-secondary)' }} className="whitespace-nowrap text-xs">{off ? '' : agoText(t, row.next_check_at_ts)}</td>
                                     <td style={{ ...CELL, color: 'var(--color-text-secondary)' }} className="text-xs">{row.proxy_name || ''}</td>
                                     <td style={CELL} className="whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
-                                        {isAdmin && (
+                                        {isAdmin && !off && (
                                             <button type="button" className="btn btn-ghost btn-sm" title={t('linkChecks.checkNow')} disabled={busyIds.includes(row.id)} onClick={() => checkNow([row.id])}>
                                                 <RefreshCw size={14} className={busyIds.includes(row.id) ? 'animate-spin' : ''} />
                                             </button>
                                         )}
                                         {isAdmin && (
-                                            <button type="button" className="btn btn-ghost btn-sm" title={t('linkChecks.settings')} onClick={() => openSettings(row)}>
+                                            <button type="button" className="btn btn-ghost btn-sm" title={t('linkChecks.settings')} aria-label={t('linkChecks.settings')} onClick={() => openSettings(row)}>
                                                 <Settings size={14} />
                                             </button>
                                         )}
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

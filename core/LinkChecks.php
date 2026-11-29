@@ -745,14 +745,20 @@ if (!function_exists('orbitraLinkChecksSettings')) {
             'domains' => orbitraLinkChecksStatusCounts(),
             'failed' => 0,
             'warning' => 0,
+            // Links switched off one by one: the number behind that chip of the list.
+            'disabled' => 0,
         ];
         try {
-            $rows = $pdo->query("SELECT object_type, status, COUNT(*) AS n FROM link_checks
-                WHERE is_enabled = 1 GROUP BY object_type, status")->fetchAll(PDO::FETCH_ASSOC);
+            $rows = $pdo->query("SELECT is_enabled, object_type, status, COUNT(*) AS n FROM link_checks
+                GROUP BY is_enabled, object_type, status")->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Throwable $e) {
             $rows = [];
         }
         foreach ($rows as $row) {
+            if ((int) $row['is_enabled'] !== 1) {
+                $summary['disabled'] += (int) $row['n'];
+                continue;
+            }
             $type = (string) $row['object_type'] . 's';
             $status = (string) $row['status'];
             if (!isset($summary[$type])) {
@@ -794,11 +800,32 @@ if (!function_exists('orbitraLinkChecksSettings')) {
     /**
      * The list of checks. Problems first. $filters: id, type, status ('' or a
      * status, 'problem' for failed and warning together), q, limit, offset.
+     *
+     * A link switched off one by one is left out unless it is asked for:
+     * enabled 'all' keeps it, at the end of the list (the view where it is
+     * switched back on), '0' shows those alone. A status filter always means
+     * links that are checked: a switched-off one is neither working nor
+     * broken, whatever it was the last time.
      */
     function orbitraLinkChecksList(PDO $pdo, array $filters = []): array
     {
-        $where = ['lc.is_enabled = 1'];
+        $enabled = (string) ($filters['enabled'] ?? '1');
+        $status = (string) ($filters['status'] ?? '');
+        $statusClause = '';
+        $statusParam = null;
+        if ($status === 'problem') {
+            $statusClause = "lc.status IN ('failed', 'warning')";
+        } elseif (in_array($status, ['ok', 'warning', 'failed', 'pending'], true)) {
+            $statusClause = 'lc.status = ?';
+            $statusParam = $status;
+        }
+        $where = [];
         $params = [];
+        if ($enabled === '0') {
+            $where[] = 'lc.is_enabled = 0';
+        } elseif ($enabled !== 'all' || $statusClause !== '') {
+            $where[] = 'lc.is_enabled = 1';
+        }
         $type = (string) ($filters['type'] ?? '');
         $one = (int) ($filters['id'] ?? 0);
         if ($one > 0) {
@@ -809,12 +836,11 @@ if (!function_exists('orbitraLinkChecksSettings')) {
             $where[] = 'lc.object_type = ?';
             $params[] = $type;
         }
-        $status = (string) ($filters['status'] ?? '');
-        if ($status === 'problem') {
-            $where[] = "lc.status IN ('failed', 'warning')";
-        } elseif (in_array($status, ['ok', 'warning', 'failed', 'pending'], true)) {
-            $where[] = 'lc.status = ?';
-            $params[] = $status;
+        if ($statusClause !== '') {
+            $where[] = $statusClause;
+            if ($statusParam !== null) {
+                $params[] = $statusParam;
+            }
         }
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
@@ -822,7 +848,8 @@ if (!function_exists('orbitraLinkChecksSettings')) {
             $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
             array_push($params, $like, $like, $like);
         }
-        $clause = implode(' AND ', $where);
+        // "all" with nothing else asked for leaves no condition at all.
+        $clause = $where === [] ? '1 = 1' : implode(' AND ', $where);
         $countStmt = $pdo->prepare("SELECT COUNT(*) FROM link_checks lc WHERE $clause");
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
@@ -833,7 +860,7 @@ if (!function_exists('orbitraLinkChecksSettings')) {
             FROM link_checks lc
             LEFT JOIN check_proxies cp ON cp.id = lc.proxy_id
             WHERE $clause
-            ORDER BY CASE lc.status WHEN 'failed' THEN 0 WHEN 'warning' THEN 1 WHEN 'pending' THEN 2 ELSE 3 END,
+            ORDER BY lc.is_enabled DESC, CASE lc.status WHEN 'failed' THEN 0 WHEN 'warning' THEN 1 WHEN 'pending' THEN 2 ELSE 3 END,
                 COALESCE(lc.last_checked_at, lc.created_at) DESC, lc.id ASC
             LIMIT " . $limit . ' OFFSET ' . $offset);
         $listStmt->execute($params);
@@ -1094,6 +1121,11 @@ if (!function_exists('orbitraLinkChecksSettings')) {
         $fields = [];
         if (array_key_exists('is_enabled', $input)) {
             $fields['is_enabled'] = !empty($input['is_enabled']) ? 1 : 0;
+            if ($fields['is_enabled'] === 1 && (int) ($row['is_enabled'] ?? 1) === 0) {
+                // Switched back on: what was known about it has gone stale, so
+                // it is checked as a new link — no old verdict, streak or alert.
+                $fields += ['status' => 'pending', 'fail_streak' => 0, 'alerted' => 0, 'error_code' => null];
+            }
         }
         if (array_key_exists('interval_min', $input)) {
             $interval = $input['interval_min'] === null || $input['interval_min'] === '' ? null : (int) $input['interval_min'];

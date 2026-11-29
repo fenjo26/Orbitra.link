@@ -10,6 +10,7 @@ Off by default: every check of an offer link is a click in the partner network's
 |---|---|
 | Setup: on/off, what to check, interval, proxies, worker | Integrations → **Link checks** |
 | The list: what is broken and why, the redirect chain, the history | Notifications → **Checks** |
+| Checking one offer or domain on or off | The **Check** checkbox at the start of its row in that list (admins) |
 | How many links need attention | The indicator in the top bar (red when something does) and next to "Notifications" |
 | A broken offer or domain | A red dot next to its name on the **Offers** and **Domains** pages; a click opens the link under Checks |
 | Summary | The **Link checks** strip on the dashboard |
@@ -19,6 +20,12 @@ Off by default: every check of an offer link is a click in the partner network's
 
 - **Offers** — every external offer with a link (not local ones, not archived). The link is opened as a visitor receives it, with the network's parameters and macros filled in; the sub id is `orbitra-check`, so the clicks can be told from real ones in the partner's statistics.
 - **Domains** — every tracking domain, over HTTPS once it has a certificate. A domain is up when its web server answers at all: a 404 is a configured answer, a dead host is not.
+
+### One link on or off
+
+Everything in scope is checked. To leave one offer or domain out, clear the **Check** checkbox at the start of its row under Notifications → Checks (admins). The link does not disappear: it stays in the list as **Not checked**, last under **Any status** and alone under the **Switched off** filter, and the same checkbox switches it back on. While it is off it is neither working nor broken: the status filters, the counts and the alerts leave it out. Switched back on, it is checked as a new link: the old verdict is dropped, and a failure is confirmed before it is reported again.
+
+The list opens on **Needs attention**, so with nothing broken no row is on screen. **Show all links** (or the **Any status** chip) brings the whole list up.
 
 ## How a check works
 
@@ -60,7 +67,7 @@ A link checked through a proxy that is down is not reported as broken. The failu
 - **User-Agent** — what the check calls itself; the default is Chrome on Windows.
 - **Pause an offer once it is confirmed broken** — the offer is paused once; switching it back on is up to you.
 
-**Per link** (the gear in the list): its own interval, proxy, User-Agent and expected domain, or switching the check off for this one link.
+**Per link** (admins): the **Check** checkbox in its row switches the check for that one link on or off; the gear next to it opens the link's own interval, proxy, User-Agent and expected domain. The link's card (a click on the row) has the same settings button.
 
 **Check now** (admins) books the link for the worker's next run. Capped at 100 per ten minutes, so a held-down button cannot turn into a flood of clicks.
 
@@ -92,6 +99,8 @@ Set `ORBITRA_CRON_SELF_HEAL=0` in the environment when the crontab is managed fr
 ## API and MCP
 
 Actions: `link_checks_summary`, `link_checks_list` and `link_checks_log` for every signed-in user; `link_check_now`, `link_checks_settings`, `save_link_checks_settings`, `save_link_check`, `check_proxies`, `save_check_proxy`, `delete_check_proxy` and `test_check_proxy` for admins.
+
+`link_checks_list` takes `enabled`: `1` by default (links that are checked), `0` for the links switched off one by one, `all` for both with the switched-off ones last. A status filter always means links that are checked. `link_checks_summary` carries the number of switched-off links as `disabled`.
 
 MCP tools: `orbitra_link_checks_summary`, `orbitra_link_checks_list`, `orbitra_link_check_now`.
 

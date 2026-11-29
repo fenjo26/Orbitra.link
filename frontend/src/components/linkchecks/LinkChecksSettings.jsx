@@ -266,6 +266,7 @@ export default function LinkChecksSettings() {
                             <input type="checkbox" checked={form.domains} onChange={(e) => setForm({ ...form, domains: e.target.checked })} style={{ accentColor: 'var(--color-primary)' }} />
                             {t('linkChecks.scopeDomains')}
                         </label>
+                        <p className="basis-full text-xs" style={muted}>{t('linkChecks.scopeHint')}</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
