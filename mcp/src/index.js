@@ -551,6 +551,7 @@ tool(
     name: z.string().describe('Domain name, e.g. track.example.com.'),
     group_id: z.number().int().nullable().optional(),
     index_campaign_id: z.number().int().nullable().optional().describe('Campaign to serve on the root path.'),
+    root_landing_id: z.number().int().nullable().optional().describe('Local (non-PWA) landing archive to serve as a multi-page static site directly at the domain root without /lander/<slug>/ prefixes. Live campaign aliases and tracker routes keep priority.'),
     catch_404: z.boolean().optional(),
     is_noindex: z.boolean().optional(),
     https_only: z.boolean().optional(),

@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 89;
+    $LATEST_SCHEMA_VERSION = 90;
 
     $schemaVersion = 0;
     try {
@@ -1039,6 +1039,7 @@ try {
         status TEXT DEFAULT 'OK',                        -- 'OK'|'Active'|'Disabled'; Disabled serves 404 on the whole host
         pwa_landing_id INTEGER,                          -- direct 'domain root = this PWA store' binding, no campaign hop
         pwa_offer_id INTEGER,                            -- offer the bound PWA's {lp_url} transitions to (no stream on a direct domain)
+        root_landing_id INTEGER,                         -- direct 'domain root = this local landing' multi-page static site binding
         owner_user_id INTEGER,                           -- creator, for per-user access scoping
         FOREIGN KEY (index_campaign_id) REFERENCES campaigns(id) ON DELETE SET NULL,
         FOREIGN KEY (group_id) REFERENCES domain_groups(id) ON DELETE SET NULL
@@ -4589,6 +4590,20 @@ try {
                     $tgChatCols = array_column($pdo->query('PRAGMA table_info(telegram_bot_chats)')->fetchAll(PDO::FETCH_ASSOC), 'name');
                     if (!in_array('notify_link_checks', $tgChatCols, true)) {
                         $pdo->exec('ALTER TABLE telegram_bot_chats ADD COLUMN notify_link_checks INTEGER NOT NULL DEFAULT 1');
+                    }
+                } catch (\Throwable $e) {
+                    // Locked: retried on the next pass through the migration path.
+                }
+            }
+
+            // Migration 90: static site / local landing bound to domain root
+            // (domains.root_landing_id). Serves a multi-page local landing
+            // directly from "/" and its subpaths without /lander/<slug>/.
+            if ($schemaVersion < 90) {
+                try {
+                    $dCols = array_column($pdo->query('PRAGMA table_info(domains)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+                    if (!in_array('root_landing_id', $dCols, true)) {
+                        $pdo->exec('ALTER TABLE domains ADD COLUMN root_landing_id INTEGER');
                     }
                 } catch (\Throwable $e) {
                     // Locked: retried on the next pass through the migration path.

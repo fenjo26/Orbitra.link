@@ -106,6 +106,7 @@ const Domains = ({ campaigns, user }) => {
         id: null, name: '',
         group_id: '',
         index_campaign_id: '',
+        root_landing_id: '',
         catch_404: false,
         is_noindex: true,
         admin_access: false,
@@ -124,6 +125,7 @@ const Domains = ({ campaigns, user }) => {
     const [formData, setFormData] = useState(defaultFormData);
     const [error, setError] = useState('');
     const [domainGroups, setDomainGroups] = useState([]);
+    const [localLandings, setLocalLandings] = useState([]);
     const [showGroupsModal, setShowGroupsModal] = useState(false);
     // Limited to selected groups / domains: registrar tools, server-wide
     // checks and group management are hidden (the API refuses them too).
@@ -212,8 +214,19 @@ const Domains = ({ campaigns, user }) => {
         } catch { /* the select simply shows "No group" */ }
     };
 
+    const fetchLocalLandings = async () => {
+        try {
+            const { data } = await cachedGet('landings_simple');
+            if (data.status === 'success') {
+                const eligible = (data.data || []).filter(l => l.type === 'local' && !Number(l.is_pwa));
+                setLocalLandings(eligible);
+            }
+        } catch { /* the select simply shows "Not selected" */ }
+    };
+
     useEffect(() => {
         fetchDomainGroups();
+        fetchLocalLandings();
     }, []);
 
     // The account a dialog acts through: explicit choice, else the first one.
@@ -505,6 +518,7 @@ const Domains = ({ campaigns, user }) => {
             id: domain.id,
             name: domain.name,
             index_campaign_id: domain.index_campaign_id || '',
+            root_landing_id: domain.root_landing_id ? String(domain.root_landing_id) : '',
             catch_404: domain.catch_404 === 1,
             group_id: domain.group_id ? String(domain.group_id) : '',
             is_noindex: domain.is_noindex === 1,
@@ -961,7 +975,7 @@ const Domains = ({ campaigns, user }) => {
                     // Keep the chosen group and settings — the point of the
                     // checkbox is parking a batch into the same configuration —
                     // and clear only the name for the next entry.
-                    setFormData(prev => ({ ...defaultFormData, group_id: prev.group_id, index_campaign_id: prev.index_campaign_id, catch_404: prev.catch_404, is_noindex: prev.is_noindex, admin_access: prev.admin_access, https_only: prev.https_only, cloudflare_proxy: prev.cloudflare_proxy, registrar: prev.registrar, dns_provider: prev.dns_provider, dns_account_id: prev.dns_account_id, cloudflare_create_zone: prev.cloudflare_create_zone, status: prev.status }));
+                    setFormData(prev => ({ ...defaultFormData, group_id: prev.group_id, index_campaign_id: prev.index_campaign_id, root_landing_id: prev.root_landing_id, catch_404: prev.catch_404, is_noindex: prev.is_noindex, admin_access: prev.admin_access, https_only: prev.https_only, cloudflare_proxy: prev.cloudflare_proxy, registrar: prev.registrar, dns_provider: prev.dns_provider, dns_account_id: prev.dns_account_id, cloudflare_create_zone: prev.cloudflare_create_zone, status: prev.status }));
                     setSaveNotice(t('domains.savedAddMore', 'Saved — ready for the next domain'));
                     setTimeout(() => setSaveNotice(''), 3000);
                     nameInputRef.current?.focus();
@@ -1322,7 +1336,19 @@ const Domains = ({ campaigns, user }) => {
                                     <td>
                                         {renderStatusWithCheck(domain)}
                                     </td>
-                                    <td className="cell-text">{domain.index_campaign_name || <span className="italic" style={{ color: 'var(--color-text-muted)' }}>{t('domains.notSelected')}</span>}</td>
+                                    <td className="cell-text">
+                                        {domain.pwa_landing_name ? (
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', color: 'var(--color-primary)' }}>PWA</span>
+                                                <span className="truncate">{domain.pwa_landing_name}</span>
+                                            </span>
+                                        ) : domain.root_landing_name ? (
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)', color: 'var(--color-success, #16a34a)' }}>{t('domains.rootSiteBadge')}</span>
+                                                <span className="truncate">{domain.root_landing_name}</span>
+                                            </span>
+                                        ) : domain.index_campaign_name || <span className="italic" style={{ color: 'var(--color-text-muted)' }}>{t('domains.notSelected')}</span>}
+                                    </td>
                                     <td>
                                         {domain.https_only ? <Check size={16} className="text-green-500 mx-auto" /> : <X size={16} className="mx-auto" style={{ color: 'var(--color-text-muted)' }} />}
                                     </td>
@@ -1374,7 +1400,21 @@ const Domains = ({ campaigns, user }) => {
                         { id: 'status', label: t('domains.status'), render: renderStatusWithCheck },
                         { id: 'https', label: t('domains.https'), render: (d) => d.https_only ? <Check size={16} className="text-green-500" /> : <X size={16} style={{ color: 'var(--color-text-muted)' }} /> },
                         { id: 'ssl', label: t('domains.sslStatus'), render: renderDomainSsl },
-                        { id: 'index', label: t('domains.indexPage'), render: (d) => d.index_campaign_name || <span style={{ color: 'var(--color-text-muted)' }}>{t('domains.notSelected')}</span> },
+                        {
+                            id: 'index',
+                            label: t('domains.indexPage'),
+                            render: (d) => d.pwa_landing_name ? (
+                                <span className="inline-flex items-center gap-1.5">
+                                    <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', color: 'var(--color-primary)' }}>PWA</span>
+                                    <span>{d.pwa_landing_name}</span>
+                                </span>
+                            ) : d.root_landing_name ? (
+                                <span className="inline-flex items-center gap-1.5">
+                                    <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)', color: 'var(--color-success, #16a34a)' }}>{t('domains.rootSiteBadge')}</span>
+                                    <span>{d.root_landing_name}</span>
+                                </span>
+                            ) : (d.index_campaign_name || <span style={{ color: 'var(--color-text-muted)' }}>{t('domains.notSelected')}</span>),
+                        },
                     ]}
                     primaryIds={['status', 'ssl']}
                     emptyState={<div className="text-center py-8" style={{ color: 'var(--color-text-muted)' }}>{t('domains.noDomains')}</div>}
@@ -1483,6 +1523,30 @@ const Domains = ({ campaigns, user }) => {
                                                 {t('domains.catch404')}
                                             </label>
                                         </div>
+                                    </div>
+
+                                    {/* Root static site (Local landing) */}
+                                    <div>
+                                        <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1" style={{ color: 'var(--color-text-secondary)' }}>
+                                            {t('domains.rootSiteLabel')} <HelpTooltip textKey="help.rootSiteTooltip" />
+                                        </label>
+                                        <select
+                                            className="form-select w-full"
+                                            value={formData.root_landing_id}
+                                            onChange={e => setFormData({ ...formData, root_landing_id: e.target.value })}
+                                        >
+                                            <option value="">-- {t('domains.notSelected')} --</option>
+                                            {localLandings.map(l => (
+                                                <option key={l.id} value={l.id}>
+                                                    {l.name}{l.slug ? ` (${l.slug})` : ''}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {formData.root_landing_id && (
+                                            <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>
+                                                {t('domains.rootSiteHint')}
+                                            </p>
+                                        )}
                                     </div>
 
                                     {/* Metadata row */}

@@ -298,6 +298,35 @@ function orbitraValidatePwaLandingRef(PDO $pdo, int $landingId): array
 }
 
 /**
+ * Check that a landings row is eligible to be bound to a domain's root as a
+ * static site (domains.root_landing_id): it must exist, be a non-archived
+ * local landing, and not be a PWA (PWAs have their own root binding with
+ * service-worker scope and organic click attribution).
+ *
+ * @return array{ok:bool, code:string, message:string}
+ */
+function orbitraValidateRootLandingRef(PDO $pdo, int $landingId): array
+{
+    $stmt = $pdo->prepare("SELECT type, is_archived, config_json FROM landings WHERE id = ? LIMIT 1");
+    $stmt->execute([$landingId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$row) {
+        return ['ok' => false, 'code' => 'landing_not_found', 'message' => 'Landing not found'];
+    }
+    if ((int) ($row['is_archived'] ?? 0) === 1) {
+        return ['ok' => false, 'code' => 'landing_archived', 'message' => 'Landing is archived'];
+    }
+    if (($row['type'] ?? '') !== 'local') {
+        return ['ok' => false, 'code' => 'landing_not_local', 'message' => 'Only local landing archives can be served at the domain root'];
+    }
+    $decoded = json_decode((string) ($row['config_json'] ?? ''), true);
+    if (!empty($decoded['pwa'])) {
+        return ['ok' => false, 'code' => 'landing_is_pwa', 'message' => 'PWA landings use the PWA domain binding in the PWA editor'];
+    }
+    return ['ok' => true, 'code' => '', 'message' => ''];
+}
+
+/**
  * Name of the tracking domain bound to a PWA landing (domains.pwa_landing_id),
  * or '' when nothing is bound.
  *
@@ -6873,7 +6902,7 @@ try {
         // Simple landings list for dropdowns (no heavy joins with clicks table)
         case 'landings_simple':
             $stmt = $pdo->query("
-                SELECT l.id, l.name, l.state, l.type, l.group_id, lg.name AS group_name, l.config_json
+                SELECT l.id, l.name, l.slug, l.state, l.type, l.group_id, lg.name AS group_name, l.config_json
                 FROM landings l
                 LEFT JOIN landing_groups lg ON lg.id = l.group_id
                 WHERE l.is_archived = 0
@@ -12182,11 +12211,12 @@ try {
             // and let the binding read as absent rather than break the page.
             try {
                 $stmt = $pdo->query("
-                    SELECT d.*, c.name as index_campaign_name, dg.name as group_name, pl.name as pwa_landing_name
+                    SELECT d.*, c.name as index_campaign_name, dg.name as group_name, pl.name as pwa_landing_name, rl.name as root_landing_name, rl.slug as root_landing_slug
                     FROM domains d
                     LEFT JOIN campaigns c ON d.index_campaign_id = c.id
                     LEFT JOIN domain_groups dg ON dg.id = d.group_id
                     LEFT JOIN landings pl ON pl.id = d.pwa_landing_id
+                    LEFT JOIN landings rl ON rl.id = d.root_landing_id
                     ORDER BY d.created_at DESC
                 ");
             } catch (\Throwable $e) {
@@ -13902,6 +13932,23 @@ try {
                     }
                 }
 
+                // Static-site root binding (domains.root_landing_id). Same
+                // absent=keep sentinel contract as pwa_landing_id so callers
+                // that omit the field never wipe an existing site binding.
+                $rootLandingBinding = false;
+                if (is_array($data) && array_key_exists('root_landing_id', $data)) {
+                    if ($data['root_landing_id'] === null || (string) $data['root_landing_id'] === '' || (int) $data['root_landing_id'] === 0) {
+                        $rootLandingBinding = null;
+                    } else {
+                        $rootCheck = orbitraValidateRootLandingRef($pdo, (int) $data['root_landing_id']);
+                        if (!$rootCheck['ok']) {
+                            echo json_encode(['status' => 'error', 'message' => $rootCheck['message'], 'code' => $rootCheck['code']]);
+                            break;
+                        }
+                        $rootLandingBinding = (int) $data['root_landing_id'];
+                    }
+                }
+
                 if (!$name) {
                     echo json_encode(['status' => 'error', 'message' => 'Имя домена обязательно']);
                     break;
@@ -13928,10 +13975,14 @@ try {
                         // absent = keep (see above), and a pre-migration DB
                         // without domains.pwa_landing_id keeps saving fine.
                         $pwaSetSql = $pwaBinding !== false ? ', pwa_landing_id=?' : '';
-                        $stmt = $pdo->prepare("UPDATE domains SET name=?, index_campaign_id=?, catch_404=?, group_id=?, is_noindex=?, https_only=?, admin_access=?, cloudflare_proxy=?, registrar=?, dns_provider=?, dns_account_id=?, status=?, custom_ssl_cert=?, custom_ssl_key=?, ssl_source=?{$pwaSetSql} WHERE id=?");
+                        $rootSetSql = $rootLandingBinding !== false ? ', root_landing_id=?' : '';
+                        $stmt = $pdo->prepare("UPDATE domains SET name=?, index_campaign_id=?, catch_404=?, group_id=?, is_noindex=?, https_only=?, admin_access=?, cloudflare_proxy=?, registrar=?, dns_provider=?, dns_account_id=?, status=?, custom_ssl_cert=?, custom_ssl_key=?, ssl_source=?{$pwaSetSql}{$rootSetSql} WHERE id=?");
                         $updateParams = [$name, $indexCampId, $catch404, $groupId, $isNoindex, $httpsOnly, $adminAccess, $cfProxy, $registrar, $dnsProvider, $dnsAccountId, $domainStatus, $customSslCert, $customSslKey, $sslSource];
                         if ($pwaBinding !== false) {
                             $updateParams[] = $pwaBinding;
+                        }
+                        if ($rootLandingBinding !== false) {
+                            $updateParams[] = $rootLandingBinding;
                         }
                         $updateParams[] = $id;
                         $stmt->execute($updateParams);
@@ -14045,10 +14096,18 @@ try {
 
                             try {
                                 // New domains start unbound unless the caller
-                                // sent pwa_landing_id — absent=keep does not
-                                // apply here, there is no previous value.
-                                $stmt = $pdo->prepare("INSERT INTO domains (name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, cloudflare_proxy, registrar, dns_provider, dns_account_id, status, custom_ssl_cert, custom_ssl_key, ssl_source, pwa_landing_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                                $stmt->execute([$domainName, $indexCampId, $catch404, $groupId, $isNoindex, $httpsOnly, $sslStatus, $adminAccess, $cfProxy, $registrar, $dnsProvider, $dnsAccountId, $domainStatus, $customSslCert, $customSslKey, $sslSource, $pwaBinding !== false ? $pwaBinding : null]);
+                                // sent pwa_landing_id / root_landing_id —
+                                // append root_landing_id only when sent so a
+                                // pre-migration DB keeps creating domains.
+                                $insertCols = 'name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, cloudflare_proxy, registrar, dns_provider, dns_account_id, status, custom_ssl_cert, custom_ssl_key, ssl_source, pwa_landing_id';
+                                $insertVals = [$domainName, $indexCampId, $catch404, $groupId, $isNoindex, $httpsOnly, $sslStatus, $adminAccess, $cfProxy, $registrar, $dnsProvider, $dnsAccountId, $domainStatus, $customSslCert, $customSslKey, $sslSource, $pwaBinding !== false ? $pwaBinding : null];
+                                if ($rootLandingBinding !== false) {
+                                    $insertCols .= ', root_landing_id';
+                                    $insertVals[] = $rootLandingBinding;
+                                }
+                                $placeholders = implode(', ', array_fill(0, count($insertVals), '?'));
+                                $stmt = $pdo->prepare("INSERT INTO domains ({$insertCols}) VALUES ({$placeholders})");
+                                $stmt->execute($insertVals);
                                 $newId = $pdo->lastInsertId();
                                 orbitraStampOwner($pdo, 'domains', $newId);
                                 $results[] = ['id' => $newId, 'name' => $domainName];

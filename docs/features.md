@@ -44,6 +44,7 @@ A short overview with links to detailed pages. The per-version change history is
 ## Infrastructure
 
 - **Domains and SSL** — automatic Let's Encrypt, Cloudflare (multiple accounts), Namecheap and Dynadot with purchase and parking, backorder. → [Domains and SSL](domains.md)
+- **A static site on the domain root** — a multi-page local landing served from `/` and its own paths, with clean URLs and its own `404.html`. → [Domains and SSL](domains.md)
 - **One-command install** on Ubuntu / Debian, updates from the panel. → [Installation and updates](deployment.md)
 - **Link checks** — the tracker opens its offers and domains on a schedule, follows the redirects and reports what stopped working; Telegram alerts, optional proxies. → [Link checks](link-checks.md)
 - **Migration from Keitaro** with token preservation. → [Migrating from Keitaro](keitaro-migration.md)

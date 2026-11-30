@@ -61,6 +61,10 @@ if ($domain) {
             include 'index.php';
             exit;
         }
+        if (!empty($domain['root_landing_id'])) {
+            include 'index.php';
+            exit;
+        }
         if ($domain['index_campaign_id']) {
             $_GET['campaign_id'] = $domain['index_campaign_id'];
             include 'index.php';
@@ -68,6 +72,17 @@ if ($domain) {
         }
     }
     else {
+        // Static site bound to domain root: delegate unknown paths directly to
+        // index.php without injecting $_GET['campaign'], so index.php can check
+        // real campaign aliases first and otherwise serve the site's HTML pages.
+        if (!empty($domain['root_landing_id'])
+            && $uri !== '/admin' && $uri !== '/admin.php' && $uri !== '/api.php'
+            && strpos($uri, '/frontend/dist/') !== 0
+            && !file_exists(__DIR__ . $uri)) {
+            include 'index.php';
+            exit;
+        }
+
         // Fallback for subpaths on this domain. Route aliased campaign or 404
         if (preg_match('#^/([^/]+)$#', $uri, $matches) && $uri !== '/admin' && $uri !== '/api.php') {
             $alias = $matches[1];

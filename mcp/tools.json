@@ -682,6 +682,17 @@
             ],
             "description": "Campaign to serve on the root path."
           },
+          "root_landing_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Local (non-PWA) landing archive to serve as a multi-page static site directly at the domain root without /lander/<slug>/ prefixes. Live campaign aliases and tracker routes keep priority."
+          },
           "catch_404": {
             "type": "boolean"
           },

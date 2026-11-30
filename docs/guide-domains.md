@@ -29,6 +29,7 @@ The defaults are safe for a tracking domain, so for the first domain you can lea
 | **Group** | Just for sorting the list | — |
 | **Index page** | The campaign shown when someone opens the domain without a path (`https://go.example.com/`) | Usually empty |
 | **Catch 404** | Unknown paths also open the Index page campaign instead of a 404 | Off |
+| **Root static site** | Serves a multi-page local landing archive directly at `/` and its subpaths without `/lander/<slug>/` (campaign aliases and tracker routes keep working) | Usually empty |
 | **Search robots** | *Disallow* adds `noindex` and a `robots.txt` that closes the site | Disallow |
 | **Admin dashboard** | *Deny access* makes the panel and API answer 404 on this domain. Tracking keeps working, the panel stays reachable on other domains and by IP | Deny for tracking domains |
 | **HTTPS-only** | Redirects `http://` to `https://` | On |

@@ -1,0 +1,459 @@
+<?php
+// tests/domain_root_site_test.php
+//
+// Direct "domain root = multi-page static site" binding
+// (domains.root_landing_id, migration 90). A bound domain serves a local
+// landing archive straight from "/" and its subpaths (HTML pages, subfolders,
+// clean URLs, CSS/JS/images without cookies, optional 404.html) without
+// /lander/<slug>/ prefixes, while preserving every tracker route and campaign
+// alias.
+//
+// Run: php tests/domain_root_site_test.php
+
+require_once __DIR__ . '/lib/http.php';
+require_once __DIR__ . '/../core/PwaLanding.php';
+require_once __DIR__ . '/../core/landing_path.php';
+
+$testPassed = true;
+function assertTrue($condition, string $message): bool {
+    global $testPassed;
+    if (!$condition) {
+        fwrite(STDERR, "FAILED: $message\n");
+        $testPassed = false;
+    } else {
+        echo "✓ $message\n";
+    }
+    return (bool) $condition;
+}
+function assertContains(string $needle, $haystack, string $message): bool {
+    global $testPassed;
+    if (strpos((string) $haystack, $needle) === false) {
+        fwrite(STDERR, "FAILED: $message\n  Expected to contain: $needle\n  Actual: " . substr((string) $haystack, 0, 200) . "\n");
+        $testPassed = false;
+    } else {
+        echo "✓ $message\n";
+    }
+    return true;
+}
+function assertNotContains(string $needle, $haystack, string $message): bool {
+    global $testPassed;
+    if (strpos((string) $haystack, $needle) !== false) {
+        fwrite(STDERR, "FAILED: $message\n  Must NOT contain: $needle\n");
+        $testPassed = false;
+    } else {
+        echo "✓ $message\n";
+    }
+    return true;
+}
+function cleanupDir(string $dir): void {
+    if (!is_dir($dir)) {
+        return;
+    }
+    foreach (array_reverse(glob($dir . '/*') ?: []) as $item) {
+        is_dir($item) ? cleanupDir($item) : @unlink($item);
+    }
+    @rmdir($dir);
+}
+
+$repoRoot = dirname(__DIR__);
+$harness = new OrbitraTestHarness($repoRoot);
+$madeDirs = [];
+
+// Force PHP direct asset streaming so we can assert on actual asset bodies
+// under php -S (which does not process nginx's X-Accel-Redirect).
+putenv('ORBITRA_ASSET_FALLBACK=1');
+
+try {
+    $harness->start();
+    // Trigger migrations on the sandboxed DB.
+    $harness->get('/nonexistent-boot-probe');
+    $pdo = $harness->getPdo();
+
+    // ------------------------------------------------------------------
+    // 1. Migration 90 adds domains.root_landing_id.
+    // ------------------------------------------------------------------
+    $dcols = $pdo->query("PRAGMA table_info(domains)")->fetchAll(PDO::FETCH_COLUMN, 1);
+    assertTrue(in_array('root_landing_id', $dcols, true), 'migration 90 added domains.root_landing_id');
+
+    // ------------------------------------------------------------------
+    // Seed a multi-page local landing inside the sandbox working dir.
+    // ------------------------------------------------------------------
+    $slug = 'static-site-' . bin2hex(random_bytes(4));
+    $pdo->prepare("INSERT INTO landings (name, url, type, state, slug, is_archived) VALUES (?, '', 'local', 'active', ?, 0)")
+        ->execute(['Corp Static Site', $slug]);
+    $siteLandingId = (int) $pdo->lastInsertId();
+
+    $siteDir = $harness->getWorkingDir() . '/landings/' . $slug;
+    @mkdir($siteDir . '/css', 0775, true);
+    @mkdir($siteDir . '/img', 0775, true);
+    @mkdir($siteDir . '/blog', 0775, true);
+    $madeDirs[] = $siteDir;
+
+    file_put_contents($siteDir . '/index.html', '<!doctype html><html><head><title>Home</title><link rel="stylesheet" href="/css/style.css"></head><body><h1>Home Page</h1><a href="about.html">About</a><a href="{offer}">CTA</a><span>{subid}</span></body></html>');
+    file_put_contents($siteDir . '/about.html', '<!doctype html><html><head><title>About</title></head><body><h1>About Us</h1><p>sub={subid}</p></body></html>');
+    file_put_contents($siteDir . '/blog/index.html', '<!doctype html><html><head><title>Blog</title><link rel="stylesheet" href="sub.css"></head><body><h1>Blog Index</h1></body></html>');
+    file_put_contents($siteDir . '/blog/post-1.html', '<!doctype html><html><head><title>Post 1</title></head><body><h1>First Post</h1></body></html>');
+    file_put_contents($siteDir . '/404.html', '<!doctype html><html><head><title>Custom 404</title></head><body><h1>Custom Missing Page</h1></body></html>');
+    file_put_contents($siteDir . '/css/style.css', 'body { color: #123456; }');
+    file_put_contents($siteDir . '/blog/sub.css', '.post { margin: 12px; }');
+    file_put_contents($siteDir . '/img/logo.png', "\x89PNG\r\n\x1a\nFAKEPNG");
+    file_put_contents($siteDir . '/.env', 'SECRET=never-expose');
+    file_put_contents($siteDir . '/secret.php', '<?php echo "LEAKED_PHP";');
+
+    // Also seed campaigns + settings for precedence and macro tests.
+    $seedCampaign = static function (int $cid, string $alias, int $oid, string $offerUrl, int $sid) use ($pdo): void {
+        $pdo->prepare("INSERT INTO campaigns (id, name, alias, token, state, is_archived) VALUES (?, ?, ?, ?, 'active', 0)")
+            ->execute([$cid, "Camp $cid", $alias, "tok$cid"]);
+        $pdo->prepare("INSERT INTO offers (id, name, url, is_local, state, is_archived) VALUES (?, ?, ?, 0, 'active', 0)")
+            ->execute([$oid, "Offer $oid", $offerUrl]);
+        $pdo->prepare("INSERT INTO streams (id, campaign_id, offer_id, name, type, position, schema_type, schema_custom_json, is_active, collect_clicks) VALUES (?, ?, ?, ?, 'regular', 1, 'redirect', ?, 1, 1)")
+            ->execute([$sid, $cid, $oid, "Stream $sid", json_encode(['offers' => [['id' => $oid, 'weight' => 100]]])]);
+    };
+    $seedCampaign(42, 'rootcamp', 4200, 'https://offers.example.com/root-campaign', 420);
+    $seedCampaign(9, 'othercamp', 900, 'https://offers.example.com/other-campaign', 90);
+    foreach ([['postback_key', 'testkey90'], ['ignore_prefetch', '0'], ['stats_enabled', '1']] as [$k, $v]) {
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")->execute([$k, $v]);
+    }
+
+    $pdo->prepare("INSERT INTO domains (name, index_campaign_id, catch_404, is_noindex, root_landing_id, status) VALUES ('127.0.0.1', 42, 0, 0, ?, 'OK')")
+        ->execute([$siteLandingId]);
+
+    $getNoFollow = static function (string $path, array $headers = []) use ($harness): array {
+        $ctx = stream_context_create(['http' => [
+            'timeout' => 5,
+            'ignore_errors' => true,
+            'follow_location' => 0,
+            'max_redirects' => 0,
+            'header' => implode("\r\n", $headers),
+        ]]);
+        $body = @file_get_contents($harness->getBaseUrl() . $path, false, $ctx);
+        $raw = $http_response_header ?? [];
+        $code = 0;
+        $flat = [];
+        foreach ($raw as $h) {
+            if (preg_match('#^HTTP/\d\.\d (\d+)#', $h, $m)) {
+                $code = (int) $m[1];
+            }
+            if (strpos($h, ':') !== false) {
+                [$k, $v] = explode(':', $h, 2);
+                $flat[strtolower(trim($k))] = trim($v);
+            }
+        }
+        return ['code' => $code, 'body' => (string) $body, 'headers' => $flat, 'raw' => $raw];
+    };
+
+    $clicksBefore = (int) $pdo->query("SELECT COUNT(*) FROM clicks")->fetchColumn();
+
+    // ------------------------------------------------------------------
+    // 2. Root "/" and secondary pages without /lander/<slug>/.
+    // ------------------------------------------------------------------
+    $home = $getNoFollow('/');
+    assertTrue($home['code'] === 200, 'root "/" serves 200 (outranks index_campaign_id)');
+    assertContains('Home Page', $home['body'], 'root "/" renders index.html');
+    assertNotContains('<base href="/lander/', $home['body'], 'no /lander/<slug>/ <base> tag injected');
+    assertContains('href="/css/style.css"', $home['body'], 'root-relative paths are preserved untouched');
+    assertContains('/index.php?_lp=1', $home['body'], '{offer} macro resolved on root page');
+    assertNotContains('{subid}', $home['body'], '{subid} macro stripped/resolved on root page');
+    assertTrue(!isset($home['headers']['x-robots-tag']), 'is_noindex=0 does NOT force X-Robots-Tag: noindex');
+    $rawHomeHeaders = implode("\n", $home['raw']);
+    assertContains('orbitra_lp=' . $siteLandingId, $rawHomeHeaders, 'root response sets orbitra_lp cookie');
+
+    $about = $getNoFollow('/about.html');
+    assertTrue($about['code'] === 200, '/about.html serves 200 directly at domain root');
+    assertContains('About Us', $about['body'], '/about.html renders secondary page');
+    assertNotContains('{subid}', $about['body'], 'macros resolved on /about.html');
+
+    $aboutClean = $getNoFollow('/about');
+    assertTrue($aboutClean['code'] === 200, 'clean URL /about resolves about.html');
+    assertContains('About Us', $aboutClean['body'], 'clean URL /about renders about.html body');
+
+    // Macro resolution with existing click cookie.
+    $aboutClick = $getNoFollow('/about.html', ['Cookie: orbitra_click=clk_site_123']);
+    assertContains('sub=clk_site_123', $aboutClick['body'], '{subid} resolves from orbitra_click cookie on secondary page');
+
+    // ------------------------------------------------------------------
+    // 3. Subfolders and trailing-slash redirect.
+    // ------------------------------------------------------------------
+    $blogRedirect = $getNoFollow('/blog?utm_source=test');
+    assertTrue($blogRedirect['code'] === 301 && ($blogRedirect['headers']['location'] ?? '') === '/blog/?utm_source=test',
+        '/blog redirects 301 to /blog/ preserving query string');
+
+    $blogIndex = $getNoFollow('/blog/');
+    assertTrue($blogIndex['code'] === 200, '/blog/ serves blog/index.html');
+    assertContains('Blog Index', $blogIndex['body'], '/blog/ renders subdirectory index');
+
+    $blogPost = $getNoFollow('/blog/post-1.html');
+    assertTrue($blogPost['code'] === 200 && strpos($blogPost['body'], 'First Post') !== false,
+        '/blog/post-1.html serves nested page');
+
+    // ------------------------------------------------------------------
+    // 4. Assets served WITHOUT cookies or Referer (Incognito / bot safe).
+    // ------------------------------------------------------------------
+    $css = $getNoFollow('/css/style.css');
+    assertTrue($css['code'] === 200 && strpos($css['body'], '#123456') !== false,
+        '/css/style.css serves 200 with body without cookies or Referer');
+
+    $subCss = $getNoFollow('/blog/sub.css');
+    assertTrue($subCss['code'] === 200 && strpos($subCss['body'], 'margin: 12px') !== false,
+        '/blog/sub.css serves nested CSS without cookies');
+
+    $png = $getNoFollow('/img/logo.png');
+    assertTrue($png['code'] === 200 && strpos($png['body'], 'FAKEPNG') !== false,
+        '/img/logo.png serves image without cookies');
+
+    $missingCss = $getNoFollow('/css/missing.css');
+    assertTrue($missingCss['code'] === 404, 'missing static asset returns 404');
+
+    // None of the static site views above should have logged a click.
+    $clicksAfter = (int) $pdo->query("SELECT COUNT(*) FROM clicks")->fetchColumn();
+    assertTrue($clicksAfter === $clicksBefore, 'static site page and asset views do NOT count as campaign clicks');
+
+    // ------------------------------------------------------------------
+    // 5. Missing pages: custom 404.html, default 404, and Catch 404.
+    // ------------------------------------------------------------------
+    $missCustom = $getNoFollow('/nonexistent-page');
+    assertTrue($missCustom['code'] === 404 && strpos($missCustom['body'], 'Custom Missing Page') !== false,
+        'missing page serves site 404.html with HTTP 404 when catch_404=0');
+
+    unlink($siteDir . '/404.html');
+    $missDefault = $getNoFollow('/a/b/nonexistent');
+    assertTrue($missDefault['code'] === 404 && strpos($missDefault['body'], 'Campaign not specified') === false,
+        'missing deep path without 404.html returns clean HTTP 404');
+
+    // Enable catch_404=1 -> missing page falls through to index_campaign_id.
+    $pdo->exec("UPDATE domains SET catch_404 = 1 WHERE name = '127.0.0.1'");
+    $missCatch = $getNoFollow('/not-in-site');
+    assertTrue($missCatch['code'] === 302 && strpos($missCatch['headers']['location'] ?? '', 'offers.example.com/root-campaign') !== false,
+        'with catch_404=1, missing site path falls through to index_campaign_id');
+    // Existing site page still wins over catch_404.
+    $aboutStillWins = $getNoFollow('/about.html');
+    assertTrue($aboutStillWins['code'] === 200 && strpos($aboutStillWins['body'], 'About Us') !== false,
+        'with catch_404=1, existing site page /about.html still serves from root site');
+    $pdo->exec("UPDATE domains SET catch_404 = 0 WHERE name = '127.0.0.1'");
+
+    // ------------------------------------------------------------------
+    // 6. Security: dotfiles, traversal, and arbitrary PHP files blocked.
+    // ------------------------------------------------------------------
+    $dotEnv = $getNoFollow('/.env');
+    assertTrue($dotEnv['code'] === 404 && strpos($dotEnv['body'], 'never-expose') === false,
+        '/.env inside landing bundle is blocked with 404');
+
+    $traversal = $getNoFollow('/%2e%2e/config.php');
+    assertTrue($traversal['code'] === 404 && strpos($traversal['body'], 'PDO') === false,
+        'path traversal /%2e%2e/config.php is blocked with 404');
+
+    $phpFile = $getNoFollow('/secret.php');
+    assertTrue($phpFile['code'] === 404 && strpos($phpFile['body'], 'LEAKED_PHP') === false,
+        'arbitrary .php file inside static site is not executed or leaked');
+
+    // ------------------------------------------------------------------
+    // 7. is_noindex=1 respected on root static site.
+    // ------------------------------------------------------------------
+    $pdo->exec("UPDATE domains SET is_noindex = 1 WHERE name = '127.0.0.1'");
+    $noindexHome = $getNoFollow('/');
+    assertTrue($noindexHome['code'] === 200 && strpos($noindexHome['headers']['x-robots-tag'] ?? '', 'noindex') !== false,
+        'is_noindex=1 emits X-Robots-Tag: noindex on root static site');
+    $robots = $getNoFollow('/robots.txt');
+    assertTrue($robots['code'] === 200 && strpos($robots['body'], 'Disallow: /') !== false,
+        'is_noindex=1 still intercepts /robots.txt');
+    $pdo->exec("UPDATE domains SET is_noindex = 0 WHERE name = '127.0.0.1'");
+
+    // ------------------------------------------------------------------
+    // 8. Tracker route precedence ALWAYS wins over root static site.
+    // ------------------------------------------------------------------
+    $aliasResp = $getNoFollow('/othercamp');
+    assertTrue($aliasResp['code'] === 302 && strpos($aliasResp['headers']['location'] ?? '', 'offers.example.com/other-campaign') !== false,
+        'live campaign alias /othercamp wins over root static site');
+
+    $explicitCamp = $getNoFollow('/?campaign_id=9');
+    assertTrue($explicitCamp['code'] === 302 && strpos($explicitCamp['headers']['location'] ?? '', 'offers.example.com/other-campaign') !== false,
+        'explicit /?campaign_id=9 wins over root static site');
+
+    $rPrefix = $getNoFollow('/r/othercamp');
+    assertTrue($rPrefix['code'] === 302 && strpos($rPrefix['headers']['location'] ?? '', 'offers.example.com/other-campaign') !== false,
+        '/r/othercamp wins over root static site');
+
+    $lpResp = $getNoFollow('/?_lp=1');
+    assertTrue($lpResp['code'] === 400 && strpos($lpResp['body'], 'Landing transition failed') !== false,
+        '/?_lp=1 reaches landing transition handler (not swallowed by index.html)');
+
+    $landerResp = $getNoFollow('/lander/' . $slug . '/about.html');
+    assertTrue($landerResp['code'] === 200 && strpos($landerResp['body'], 'About Us') !== false,
+        '/lander/<slug>/about.html continues working alongside root binding');
+
+    // ------------------------------------------------------------------
+    // 8b. Review fixes: archived aliases, a foreign cookie, NUL bytes, XML.
+    // ------------------------------------------------------------------
+    // An ARCHIVED campaign keeps its alias in the table but answers
+    // "Campaign not found." on its own. It is not a live alias, so it must
+    // neither take a site page down nor replace the site's own 404.
+    $pdo->prepare("INSERT INTO campaigns (id, name, alias, token, state, is_archived) VALUES (61, 'Archived camp', 'contact', 'tok61', 'active', 1)")->execute();
+    $pdo->prepare("INSERT INTO campaigns (id, name, alias, token, state, is_archived) VALUES (62, 'Archived camp 2', 'archived-only-page', 'tok62', 'active', 1)")->execute();
+    file_put_contents($siteDir . '/contact.html', '<!doctype html><html><body><h1>Contact Page</h1></body></html>');
+    $archivedAlias = $getNoFollow('/contact');
+    assertTrue($archivedAlias['code'] === 200 && strpos($archivedAlias['body'], 'Contact Page') !== false,
+        'clean URL named like an ARCHIVED campaign alias serves the site page');
+    $archivedDead = $getNoFollow('/archived-only-page');
+    assertTrue($archivedDead['code'] === 404,
+        'an archived campaign alias with no site page answers 404');
+    assertNotContains('Campaign not found', $archivedDead['body'],
+        'an archived alias no longer leaks the tracker\'s "Campaign not found." on a site domain');
+    unlink($siteDir . '/contact.html');
+
+    // The site owns its host's root: an orbitra_lp cookie some other landing
+    // left after an earlier campaign visit must not swap the site's own asset.
+    $otherSlug = 'other-lp-' . bin2hex(random_bytes(4));
+    $pdo->prepare("INSERT INTO landings (name, url, type, state, slug, is_archived) VALUES ('Other LP', '', 'local', 'active', ?, 0)")
+        ->execute([$otherSlug]);
+    $otherLandingId = (int) $pdo->lastInsertId();
+    $otherDir = $harness->getWorkingDir() . '/landings/' . $otherSlug;
+    @mkdir($otherDir . '/css', 0775, true);
+    $madeDirs[] = $otherDir;
+    file_put_contents($otherDir . '/index.html', '<html><body>OTHER</body></html>');
+    file_put_contents($otherDir . '/css/style.css', 'body { color: OTHER-LANDING; }');
+    $foreignCookie = $getNoFollow('/css/style.css', ['Cookie: orbitra_lp=' . $otherLandingId]);
+    assertTrue($foreignCookie['code'] === 200 && strpos($foreignCookie['body'], '#123456') !== false,
+        'with a foreign orbitra_lp cookie, /css/style.css still comes from the site');
+    assertNotContains('OTHER-LANDING', $foreignCookie['body'],
+        'a foreign landing\'s same-named asset is not served on the site domain');
+
+    // "%00" in an asset path: 404, never a 500 out of realpath().
+    $nulByte = $getNoFollow('/about.html%00.css');
+    assertTrue($nulByte['code'] === 404 && stripos($nulByte['body'], 'Fatal error') === false,
+        'NUL byte in an asset path answers 404, not a fatal error');
+
+    // A sitemap is part of what a static site ships.
+    file_put_contents($siteDir . '/sitemap.xml', '<?xml version="1.0"?><urlset><url><loc>https://site.example/</loc></url></urlset>');
+    $sitemap = $getNoFollow('/sitemap.xml');
+    assertTrue($sitemap['code'] === 200 && strpos($sitemap['body'], '<urlset>') !== false,
+        'sitemap.xml from the site archive is served');
+
+    // ------------------------------------------------------------------
+    // 9. Stale binding (archived landing) falls through cleanly.
+    // ------------------------------------------------------------------
+    $pdo->prepare("UPDATE landings SET is_archived = 1 WHERE id = ?")->execute([$siteLandingId]);
+    $staleRoot = $getNoFollow('/');
+    assertTrue($staleRoot['code'] === 302 && strpos($staleRoot['headers']['location'] ?? '', 'offers.example.com/root-campaign') !== false,
+        'archived root_landing_id falls through to index_campaign_id');
+    $staleAsset = $getNoFollow('/css/style.css');
+    assertTrue($staleAsset['code'] === 404, 'archived root_landing_id stops serving assets');
+    $pdo->prepare("UPDATE landings SET is_archived = 0 WHERE id = ?")->execute([$siteLandingId]);
+
+    // ------------------------------------------------------------------
+    // 10. API validation and absent=keep contract via api.php (with a
+    //     production-router harness where /api.php is served directly).
+    // ------------------------------------------------------------------
+    $harness->stop();
+    $apiHarness = new OrbitraTestHarness($repoRoot);
+    $apiHarness->useProductionRouter();
+    $apiHarness->start();
+    try {
+        $apdo = $apiHarness->getPdo();
+        $apdo->prepare("INSERT INTO users (username, password, role, is_active, permissions_json) VALUES (?, ?, 'admin', 1, '{}')")
+            ->execute(['root_site_admin', password_hash('pass123', PASSWORD_DEFAULT)]);
+        try { $apdo->exec('DELETE FROM rate_limits'); } catch (\Throwable $e) {}
+        $loginResp = $apiHarness->postWithHeaders('/api.php?action=login', json_encode(['username' => 'root_site_admin', 'password' => 'pass123']), ['Content-Type: application/json']);
+        $loginJson = json_decode($loginResp['body'], true) ?: [];
+        assertTrue(($loginJson['status'] ?? '') === 'success', 'admin login succeeded for API checks');
+        preg_match('/ORBITRASESSID=([^;]+)/', $loginResp['headers']['Set-Cookie'] ?? '', $sm);
+        $sessCookie = 'ORBITRASESSID=' . ($sm[1] ?? '');
+        $csrfToken = (string) ($loginJson['data']['csrf_token'] ?? '');
+
+        $apiPost = static function (string $action, array $payload) use ($apiHarness, $sessCookie, $csrfToken): array {
+            $resp = $apiHarness->postWithHeaders('/api.php?action=' . urlencode($action), json_encode($payload), [
+                'Content-Type: application/json',
+                'Cookie: ' . $sessCookie,
+                'X-CSRF-Token: ' . $csrfToken,
+            ]);
+            return json_decode($resp['body'], true) ?: ['raw' => $resp['body']];
+        };
+        $apiGet = static function (string $action) use ($apiHarness, $sessCookie): array {
+            $resp = $apiHarness->getWithHeaders('/api.php?action=' . urlencode($action), [
+                'Cookie: ' . $sessCookie,
+            ]);
+            return json_decode($resp['body'], true) ?: ['raw' => $resp['body']];
+        };
+
+        // Seed valid & invalid landing types in the API harness DB.
+        $apdo->exec("INSERT INTO landings (name, url, type, state, slug, is_archived) VALUES ('Corp Static Site', '', 'local', 'active', 'corp-site', 0)");
+        $validLpId = (int) $apdo->lastInsertId();
+        $apdo->exec("INSERT INTO landings (name, url, type, state, is_archived) VALUES ('Ext LP', 'https://ext.example', 'redirect', 'active', 0)");
+        $redirectLpId = (int) $apdo->lastInsertId();
+        $apdo->exec("INSERT INTO landings (name, url, type, state, is_archived) VALUES ('Arch LP', '', 'local', 'active', 1)");
+        $archivedLpId = (int) $apdo->lastInsertId();
+        $apdo->prepare("INSERT INTO landings (name, url, type, state, slug, config_json, is_archived) VALUES ('PWA LP', '', 'local', 'active', 'pwa-test-90', ?, 0)")
+            ->execute([json_encode(['pwa' => true])]);
+        $pwaLpId = (int) $apdo->lastInsertId();
+
+        $r1 = $apiPost('save_domain', ['name' => 'bad1.example.test', 'root_landing_id' => $redirectLpId]);
+        assertTrue(($r1['status'] ?? '') === 'error' && ($r1['code'] ?? '') === 'landing_not_local',
+            'save_domain rejects redirect landing for root_landing_id');
+
+        $r2 = $apiPost('save_domain', ['name' => 'bad2.example.test', 'root_landing_id' => $archivedLpId]);
+        assertTrue(($r2['status'] ?? '') === 'error' && ($r2['code'] ?? '') === 'landing_archived',
+            'save_domain rejects archived landing for root_landing_id');
+
+        $r3 = $apiPost('save_domain', ['name' => 'bad3.example.test', 'root_landing_id' => $pwaLpId]);
+        assertTrue(($r3['status'] ?? '') === 'error' && ($r3['code'] ?? '') === 'landing_is_pwa',
+            'save_domain rejects PWA landing for root_landing_id');
+
+        $r4 = $apiPost('save_domain', ['name' => 'bad4.example.test', 'root_landing_id' => 999999]);
+        assertTrue(($r4['status'] ?? '') === 'error' && ($r4['code'] ?? '') === 'landing_not_found',
+            'save_domain rejects nonexistent landing for root_landing_id');
+
+        // Create a domain with root_landing_id directly via save_domain.
+        $rCreate = $apiPost('save_domain', ['name' => 'site.example.test', 'root_landing_id' => $validLpId]);
+        assertTrue(($rCreate['status'] ?? '') === 'success', 'save_domain creates domain with valid root_landing_id');
+        $domId = (int) $apdo->query("SELECT id FROM domains WHERE name = 'site.example.test' LIMIT 1")->fetchColumn();
+        assertTrue((int) $apdo->query("SELECT root_landing_id FROM domains WHERE id = $domId")->fetchColumn() === $validLpId,
+            'created domain persisted root_landing_id');
+
+        // Edit existing domain: absent root_landing_id keeps binding.
+        $apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test']);
+        $kept = (int) $apdo->query("SELECT root_landing_id FROM domains WHERE id = $domId")->fetchColumn();
+        assertTrue($kept === $validLpId, 'save_domain omits root_landing_id -> keeps existing binding');
+
+        // GET domains returns root_landing_name and root_landing_slug.
+        $domList = $apiGet('domains');
+        $foundRow = null;
+        foreach (($domList['data'] ?? []) as $dRow) {
+            if ((int) ($dRow['id'] ?? 0) === $domId) {
+                $foundRow = $dRow;
+                break;
+            }
+        }
+        assertTrue(is_array($foundRow) && ($foundRow['root_landing_name'] ?? '') === 'Corp Static Site' && ($foundRow['root_landing_slug'] ?? '') === 'corp-site',
+            'GET domains includes root_landing_name and root_landing_slug');
+
+        // GET landings_simple includes slug for the domain picker.
+        $lpList = $apiGet('landings_simple');
+        $foundLp = null;
+        foreach (($lpList['data'] ?? []) as $lRow) {
+            if ((int) ($lRow['id'] ?? 0) === $validLpId) {
+                $foundLp = $lRow;
+                break;
+            }
+        }
+        assertTrue(is_array($foundLp) && ($foundLp['slug'] ?? '') === 'corp-site' && (int) ($foundLp['is_pwa'] ?? 1) === 0,
+            'GET landings_simple includes slug and is_pwa=0 for local landing');
+
+        // Detach binding by passing empty string.
+        $apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test', 'root_landing_id' => '']);
+        $detached = $apdo->query("SELECT root_landing_id FROM domains WHERE id = $domId")->fetchColumn();
+        assertTrue($detached === null || $detached === '' || $detached === false,
+            'save_domain with empty root_landing_id detaches binding');
+    } finally {
+        $apiHarness->stop();
+    }
+
+} finally {
+    $harness->stop();
+    foreach ($madeDirs as $d) {
+        cleanupDir($d);
+    }
+}
+
+if (!$testPassed) {
+    exit(1);
+}
+echo "\nAll domain_root_site_test assertions passed.\n";

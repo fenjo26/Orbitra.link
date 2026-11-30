@@ -184,6 +184,7 @@ Keep spare room for peaks: under a long burst of hundreds of new clicks per seco
 - **Domain groups** — organise parked domains ("FB Nutra", "TikTok Landers", …) with inline group creation from the domain modal
 - **Per-domain controls** — admin panel access (deny = panel and API answer 404 on that host while tracking keeps working), HTTPS-only redirect, Cloudflare proxy (SSL from the CF edge, Let's Encrypt issuance skipped), crawler indexing
 - **Index page routing & Catch 404** — serve a campaign on the domain root or catch unknown paths
+- **Static site on the domain root** — a multi-page local landing archive served from `/` and its own paths, without the `/lander/<slug>/` prefix, while campaign links and tracker routes keep working
 - **Registrar / DNS metadata** — registrar, DNS provider and manual status (Disabled serves 404 on the whole host)
 - **Bulk add with URL cleanup** — paste `https://track.example.com/` or a comma-separated list; HTTP(S), slashes and spaces are cleaned automatically
 - **DNS check** — automatic A-record verification with caching

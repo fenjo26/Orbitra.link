@@ -679,6 +679,7 @@ function serveLandingAsset($landingId, $uriPath, $baseDir = null)
         'm4a' => 'audio/mp4',
         'txt' => 'text/plain',
         'pdf' => 'application/pdf',
+        'xml' => 'application/xml',
     ];
 
     if ($landingId <= 0) {
@@ -689,6 +690,14 @@ function serveLandingAsset($landingId, $uriPath, $baseDir = null)
     // tracker's own files, whatever the landing directory happens to contain.
     $ext = strtolower(pathinfo(parse_url($uriPath, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION));
     if ($ext === '' || !isset($mimeTypes[$ext])) {
+        return;
+    }
+
+    // A NUL byte in the request ("%00") is a probe, not a path: realpath()
+    // throws on it in PHP 8, which turned the request into a 500 instead of
+    // the 404 the caller answers when this function returns.
+    $assetRel = ltrim((string) rawurldecode($uriPath), '/');
+    if (strpos($assetRel, "\0") !== false) {
         return;
     }
 
@@ -710,7 +719,7 @@ function serveLandingAsset($landingId, $uriPath, $baseDir = null)
 
     // realpath() collapses "..", so the prefix check below is what actually
     // contains the request — a crafted "/../../config.php" cannot escape.
-    $file = realpath($root . '/' . ltrim(rawurldecode($uriPath), '/'));
+    $file = realpath($root . '/' . $assetRel);
     if ($file === false || !is_file($file) || strpos($file, $root . DIRECTORY_SEPARATOR) !== 0) {
         // Legacy single-nested archives: retry the subdirectory that holds the
         // index, so pages served from there get their css/js/images too. The
@@ -721,7 +730,7 @@ function serveLandingAsset($landingId, $uriPath, $baseDir = null)
             if ($subBase === '__MACOSX' || $subBase[0] === '.') {
                 continue;
             }
-            $candidate = realpath($sub . '/' . ltrim(rawurldecode($uriPath), '/'));
+            $candidate = realpath($sub . '/' . $assetRel);
             if ($candidate !== false && is_file($candidate) && strpos($candidate, $root . DIRECTORY_SEPARATOR) === 0) {
                 $file = $candidate;
                 $nestedHit = true;
@@ -1468,6 +1477,190 @@ function orbitraServePwaRoot(PDO $pdo, $landingId, string $clickId, int $offerId
     }
     $html = str_replace('{vapid_public}', $vapidPublic, $html);
 
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    echo $html;
+    exit;
+}
+
+/**
+ * Resolve a root-bound local landing's on-disk content directory.
+ *
+ * Returns null when the binding is stale (landing deleted, archived, or not a
+ * local bundle, or its directory is gone), so both the page router and the
+ * cookie-less asset passthrough treat it identically to an unbound domain.
+ */
+function orbitraResolveRootLandingDir(PDO $pdo, int $landingId): ?string
+{
+    if ($landingId <= 0) {
+        return null;
+    }
+    // One request asks up to twice (asset passthrough, then the page router),
+    // and every request on a bound domain asks at least once: two queries each
+    // time on the click path is a price not worth paying for a repeat answer.
+    static $resolved = [];
+    if (array_key_exists($landingId, $resolved)) {
+        return $resolved[$landingId];
+    }
+    try {
+        $stmt = $pdo->prepare("SELECT id, type, is_archived FROM landings WHERE id = ? LIMIT 1");
+        $stmt->execute([$landingId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (\Throwable $e) {
+        return $resolved[$landingId] = null;
+    }
+    if (!$row || ($row['type'] ?? '') !== 'local' || (int) ($row['is_archived'] ?? 0) === 1) {
+        return $resolved[$landingId] = null;
+    }
+    $root = realpath(orbitraLandingContentDir(orbitraLandingDir($pdo, $landingId)));
+    return $resolved[$landingId] = (($root !== false && is_dir($root)) ? $root : null);
+}
+
+/**
+ * Serve a multi-page static site bound to a tracking domain's root
+ * (domains.root_landing_id).
+ *
+ * Unlike /lander/<slug>/ and inline campaign pages, the browser URL already
+ * matches the bundle's directory tree ("/", "/about.html", "/blog/post.html"),
+ * so no <base href="/lander/..."> tag or root-relative path rewriting is
+ * injected — relative links, root-relative paths, subfolder pages and #anchors
+ * all resolve natively.
+ *
+ * Page views here are NOT logged as campaign clicks, matching /lander/<slug>/,
+ * while macros ({subid}, {offer}, {lp_url}) still resolve when a click cookie
+ * is present. X-Robots-Tag is NOT hardcoded here: the domain's own is_noindex
+ * setting (emitted in the domain-overrides block) governs crawler indexing.
+ *
+ * Returns false without exiting when the binding is stale or when a path is
+ * not found and $fallthroughOnMiss is true (e.g. domain has Catch 404 enabled).
+ */
+function orbitraServeRootLanding(PDO $pdo, int $landingId, string $uriPath, bool $fallthroughOnMiss = false): bool
+{
+    $root = orbitraResolveRootLandingDir($pdo, $landingId);
+    if ($root === null) {
+        return false;
+    }
+
+    $decoded = rawurldecode($uriPath);
+    if (strpos($decoded, "\0") !== false) {
+        http_response_code(400);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('400 Bad Request');
+    }
+
+    $rel = ltrim($decoded, '/');
+    // Reject dotfiles and hidden directories (.git, .env, .htaccess, ..).
+    if ($rel !== '' && preg_match('#(^|/)\.#', $rel)) {
+        if ($fallthroughOnMiss) {
+            return false;
+        }
+        http_response_code(404);
+        header('Content-Type: text/html; charset=utf-8');
+        echo "<!doctype html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1></body></html>";
+        exit;
+    }
+
+    $resolveHtml = static function (string $candidate) use ($root): ?string {
+        $real = realpath($candidate);
+        if ($real === false || !is_file($real)) {
+            return null;
+        }
+        if (strpos($real, $root . DIRECTORY_SEPARATOR) !== 0) {
+            return null;
+        }
+        if (!preg_match('/\.html?$/i', $real)) {
+            return null;
+        }
+        return $real;
+    };
+
+    $file = null;
+    if ($rel === '') {
+        $file = $resolveHtml($root . '/index.html') ?? $resolveHtml($root . '/index.htm');
+        if ($file === null && is_file($root . '/index.php')) {
+            http_response_code(503);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'This landing is written in PHP. A PHP landing runs only inside a real click, '
+                . 'where the tracker can give it the click context, so it cannot be served as a static root site.';
+            exit;
+        }
+    } elseif (substr($rel, -1) === '/') {
+        $dirRel = rtrim($rel, '/');
+        $file = $resolveHtml($root . '/' . $dirRel . '/index.html')
+            ?? $resolveHtml($root . '/' . $dirRel . '/index.htm');
+    } elseif (preg_match('/\.html?$/i', $rel)) {
+        $file = $resolveHtml($root . '/' . $rel);
+    } else {
+        // Clean URLs: /about -> about.html, or /blog -> 301 /blog/ when blog/index.html exists
+        // so relative asset links inside the subdirectory resolve against /blog/.
+        $file = $resolveHtml($root . '/' . $rel . '.html')
+            ?? $resolveHtml($root . '/' . $rel . '.htm');
+        if ($file === null) {
+            $dirIndex = $resolveHtml($root . '/' . $rel . '/index.html')
+                ?? $resolveHtml($root . '/' . $rel . '/index.htm');
+            if ($dirIndex !== null) {
+                $target = '/' . ltrim($uriPath, '/') . '/';
+                $qs = (string) ($_SERVER['QUERY_STRING'] ?? '');
+                if ($qs !== '') {
+                    $target .= '?' . $qs;
+                }
+                header('Location: ' . $target, true, 301);
+                exit;
+            }
+        }
+    }
+
+    $statusCode = 200;
+    if ($file === null) {
+        if ($fallthroughOnMiss) {
+            return false;
+        }
+        $custom404 = $resolveHtml($root . '/404.html') ?? $resolveHtml($root . '/404.htm');
+        if ($custom404 !== null) {
+            $file = $custom404;
+            $statusCode = 404;
+        } else {
+            http_response_code(404);
+            header('Content-Type: text/html; charset=utf-8');
+            echo "<!doctype html><html><head><title>404 Not Found</title></head><body><h1>404 Not Found</h1></body></html>";
+            exit;
+        }
+    }
+
+    $html = (string) file_get_contents($file);
+
+    $siteClickId = trim((string) ($_COOKIE['orbitra_click'] ?? ''));
+    if ($siteClickId === '') {
+        $siteClickId = trim((string) ($_COOKIE['orbitra_pwa_click'] ?? ''));
+    }
+    $siteToken = '';
+    if ($siteClickId !== '') {
+        $siteSecret = 'orbitra_secret';
+        try {
+            $siteSecretRow = $pdo->query("SELECT value FROM settings WHERE key = 'postback_key' LIMIT 1")->fetchColumn();
+            if (is_string($siteSecretRow) && $siteSecretRow !== '') {
+                $siteSecret = $siteSecretRow;
+            }
+        } catch (\Throwable $e) {
+            // A wrong key only rejects tokens, never accepts.
+        }
+        $siteToken = issueLpToken($siteClickId, $siteSecret);
+    }
+    $html = applyLandingMacros($html, $siteClickId, '', '', [], $siteToken);
+    $html = orbitraInjectPopup(orbitraInjectLpTimer($html, $siteClickId), $siteClickId);
+
+    // Pin orbitra_lp to this landing (and drop any stale offer cookie) so
+    // follow-up asset and order-bridge requests resolve against this site.
+    // Cookie-less visitors still get assets through the domainRootLandingId
+    // passthrough before the static-extension 404 guard.
+    if (!headers_sent()) {
+        $secure = orbitraIsHttps();
+        $opts = ['expires' => time() + 86400, 'path' => '/', 'secure' => $secure, 'httponly' => false, 'samesite' => 'Lax'];
+        setcookie('orbitra_lp', (string) $landingId, $opts);
+        setcookie('orbitra_lo', '', ['expires' => time() - 3600, 'path' => '/']);
+    }
+
+    http_response_code($statusCode);
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store, no-cache, must-revalidate');
     echo $html;
@@ -2544,10 +2737,17 @@ $requestHost = $_SERVER['HTTP_HOST'] ?? '';
 
 // === DOMAIN OVERRIDES & SECURITY ===
 if ($requestHost) {
-    // Look up the domain settings
-    $stmt = $pdo->prepare("SELECT is_noindex, https_only, index_campaign_id, catch_404, pwa_landing_id, pwa_offer_id, status FROM domains WHERE name = ? LIMIT 1");
-    $stmt->execute([explode(':', $requestHost)[0]]); // Strip port if present
-    $domainInfo = $stmt->fetch(PDO::FETCH_ASSOC);
+    // Look up the domain settings (fall back to legacy columns if a DB has not
+    // yet run migration 90 during an in-flight upgrade).
+    try {
+        $stmt = $pdo->prepare("SELECT is_noindex, https_only, index_campaign_id, catch_404, pwa_landing_id, pwa_offer_id, root_landing_id, status FROM domains WHERE name = ? LIMIT 1");
+        $stmt->execute([explode(':', $requestHost)[0]]); // Strip port if present
+        $domainInfo = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (\Throwable $e) {
+        $stmt = $pdo->prepare("SELECT is_noindex, https_only, index_campaign_id, catch_404, pwa_landing_id, pwa_offer_id, status FROM domains WHERE name = ? LIMIT 1");
+        $stmt->execute([explode(':', $requestHost)[0]]);
+        $domainInfo = $stmt->fetch(PDO::FETCH_ASSOC);
+    }
 
     // A manually disabled domain serves nothing: 404 the whole host before any
     // routing, tracking included. router.php gives the same verdict on the dev
@@ -2614,6 +2814,11 @@ if ($requestHost) {
         // block) — remembered alongside the landing id, consumed only when
         // the binding actually serves the root.
         $domainPwaOfferId = (int) ($domainInfo['pwa_offer_id'] ?? 0);
+        // Direct "domain root = multi-page static site" binding
+        // (domains.root_landing_id). Served from "/" and its subpaths after
+        // tracker routes, explicit campaign params, live aliases and PWA root.
+        $domainRootLandingId = (int) ($domainInfo['root_landing_id'] ?? 0);
+        $domainHasCatch404 = !empty($domainInfo['catch_404']) && $domainRootCampaign > 0;
     }
 }
 // ===================================
@@ -3514,6 +3719,12 @@ if ($uriPath !== null) {
                 $orbitraBridgeRoot = orbitraLandingContentDir(orbitraOfferDir($orbitraBridgeOffer));
             }
         }
+        if ($orbitraBridgeRoot === '' && !empty($domainRootLandingId)) {
+            $rootDir = orbitraResolveRootLandingDir($pdo, (int) $domainRootLandingId);
+            if ($rootDir !== null) {
+                $orbitraBridgeRoot = $rootDir;
+            }
+        }
         if ($orbitraBridgeRoot !== '' && is_file($orbitraBridgeRoot . '/' . $orbitraBridgeFile)) {
             require_once __DIR__ . '/core/PhpLanding.php';
             if (!PhpLanding::enabled($pdo)) {
@@ -3543,6 +3754,22 @@ if ($uriPath !== null) {
 // the cookie passthrough: the id in the URL, not the cookie, decides here.
 if ($uriPath !== null && preg_match('#^/offers/(\d+)(?:/(.*))?$#', $uriPath, $offerMatch)) {
     orbitraServeOfferPath($pdo, (int) $offerMatch[1], $offerMatch[2] ?? '');
+}
+
+// Root-bound static site (domains.root_landing_id): its own files are served
+// straight from the bound landing, ahead of the cookie passthrough — the site
+// owns this host's root, so a visitor carrying another landing's orbitra_lp
+// cookie from an earlier campaign visit must not be handed that landing's
+// css/style.css here. No cookie or Referer is needed at all (first visit in
+// Incognito, bots, direct asset links). Only paths with a file extension are
+// looked at: the rest are campaign aliases or the site's clean URLs, and both
+// are resolved further down without touching the landing row.
+if (!empty($domainRootLandingId) && $uriPath !== null && $uriPath !== '/'
+    && preg_match('#\.[A-Za-z0-9]{1,10}$#', $uriPath)) {
+    $rootAssetDir = orbitraResolveRootLandingDir($pdo, (int) $domainRootLandingId);
+    if ($rootAssetDir !== null) {
+        serveLandingAsset((int) $domainRootLandingId, $uriPath, $rootAssetDir);
+    }
 }
 
 if (!empty($_COOKIE['orbitra_lo']) && $uriPath !== null && $uriPath !== '/') {
@@ -4081,6 +4308,37 @@ if (!empty($domainPwaLandingId)
         // normal routing without logging anything.
     }
     unset($domainPwaOk, $domainPwa);
+}
+
+// === Direct "domain root = static site" (domains.root_landing_id) ===
+// Serves a multi-page local landing directly from "/" and its subpaths without
+// /lander/<slug>/ prefixes. Tracker routes (admin, API, postback, click API,
+// pixel, /lander/, /offers/, /?_lp=1), explicit ?campaign=/?campaign_id=,
+// /r/<alias>, live single-segment campaign aliases and PWA root all keep
+// winning above this block.
+if (!empty($domainRootLandingId)
+    && empty($_GET['campaign']) && empty($_GET['campaign_id']) && empty($_GET['fallback_campaign_id'])
+    && !isset($_GET['_lp'])
+    && !preg_match('#^/r/#', (string) ($uriPath ?? ''))) {
+    $rootClaimedByAlias = false;
+    if (!empty($alias)) {
+        try {
+            // Only a live campaign keeps its alias: an archived one answers
+            // "Campaign not found." by itself, and must not take a site page
+            // (or the site's own 404 page) down with it.
+            $stmtAliasCheck = $pdo->prepare("SELECT 1 FROM campaigns WHERE alias = ? AND is_archived = 0 LIMIT 1");
+            $stmtAliasCheck->execute([$alias]);
+            $rootClaimedByAlias = (bool) $stmtAliasCheck->fetchColumn();
+            $stmtAliasCheck->closeCursor();
+        } catch (\Throwable $e) {
+            $rootClaimedByAlias = false;
+        }
+    }
+    if (!$rootClaimedByAlias) {
+        // When Catch 404 is enabled with a default campaign, a missing site
+        // path falls through to that campaign instead of returning a static 404.
+        orbitraServeRootLanding($pdo, (int) $domainRootLandingId, (string) ($uriPath ?? '/'), !empty($domainHasCatch404));
+    }
 }
 
 if (empty($alias) && !$directCampaignId) {
