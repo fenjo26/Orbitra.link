@@ -72,6 +72,15 @@ if ($domain) {
         }
     }
     else {
+        // The bundles' own routes, /lander/<slug>/… and /offers/<id>/…: a
+        // PWA shown by its own path lives there. Production nginx hands every
+        // unknown path to index.php; the dev router used to drop these into
+        // the panel on a domain with nothing bound to its root.
+        if (preg_match('#^/(?:lander|offers)/#', $uri)) {
+            include 'index.php';
+            exit;
+        }
+
         // Static site bound to domain root: delegate unknown paths directly to
         // index.php without injecting $_GET['campaign'], so index.php can check
         // real campaign aliases first and otherwise serve the site's HTML pages.

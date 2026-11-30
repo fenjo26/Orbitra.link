@@ -705,32 +705,40 @@ const Domains = ({ campaigns, user }) => {
 
     // What a domain is used by: the one thing that opens on its root (a PWA,
     // a site or the Index page campaign — the root has a single owner), and
-    // how many campaigns ride the domain through their aliases.
-    const renderUsage = (domain) => (
-        <div className="flex flex-col gap-0.5 min-w-0">
-            {domain.pwa_landing_name ? (
-                <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', color: 'var(--color-primary)' }}>PWA</span>
-                    <span className="truncate">{domain.pwa_landing_name}</span>
+    // how many campaigns ride the domain through their aliases. A PWA shown
+    // by its own /lander/<slug>/ path holds no root: it is named on a line of
+    // its own, under whoever does hold the root.
+    const renderUsage = (domain) => {
+        const pwaInFolder = !!domain.pwa_landing_name && Number(domain.pwa_root) === 0;
+        return (
+            <div className="flex flex-col gap-0.5 min-w-0">
+                {(!pwaInFolder && domain.pwa_landing_name) ? (
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', color: 'var(--color-primary)' }}>PWA</span>
+                        <span className="truncate">{domain.pwa_landing_name}</span>
+                    </span>
+                ) : domain.root_landing_name ? (
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)', color: 'var(--color-success, #16a34a)' }}>{t('domains.rootSiteBadge')}</span>
+                        <span className="truncate">{domain.root_landing_name}</span>
+                    </span>
+                ) : domain.index_campaign_name ? (
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="badge text-[10px]" style={{ background: 'var(--color-bg-hover)', color: 'var(--color-text-secondary)' }}>{t('domains.campaignBadge')}</span>
+                        <span className="truncate">{domain.index_campaign_name}</span>
+                    </span>
+                ) : (
+                    <span className="italic" style={{ color: 'var(--color-text-muted)' }}>{t('domains.rootFree')}</span>
+                )}
+                {pwaInFolder && (
+                    <span className="truncate" style={{ color: 'var(--color-text-muted)' }}>{t('domains.pwaInFolder', { name: domain.pwa_landing_name })}</span>
+                )}
+                <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                    {t('domains.usageCampaigns', { n: domain.campaigns ?? 0 })}
                 </span>
-            ) : domain.root_landing_name ? (
-                <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)', color: 'var(--color-success, #16a34a)' }}>{t('domains.rootSiteBadge')}</span>
-                    <span className="truncate">{domain.root_landing_name}</span>
-                </span>
-            ) : domain.index_campaign_name ? (
-                <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <span className="badge text-[10px]" style={{ background: 'var(--color-bg-hover)', color: 'var(--color-text-secondary)' }}>{t('domains.campaignBadge')}</span>
-                    <span className="truncate">{domain.index_campaign_name}</span>
-                </span>
-            ) : (
-                <span className="italic" style={{ color: 'var(--color-text-muted)' }}>{t('domains.rootFree')}</span>
-            )}
-            <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                {t('domains.usageCampaigns', { n: domain.campaigns ?? 0 })}
-            </span>
-        </div>
-    );
+            </div>
+        );
+    };
 
     // The status badge with the link-check dot next to it.
     const renderStatusWithCheck = (domain) => (

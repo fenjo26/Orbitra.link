@@ -550,8 +550,8 @@ tool(
   {
     name: z.string().describe('Domain name, e.g. track.example.com.'),
     group_id: z.number().int().nullable().optional(),
-    index_campaign_id: z.number().int().nullable().optional().describe('Campaign to serve on the root path. The root has one owner (a campaign, a static site or a PWA): refused with domain_root_taken when a site or a PWA already holds this domain\'s root.'),
-    root_landing_id: z.number().int().nullable().optional().describe('Local (non-PWA) landing archive to serve as a multi-page static site directly at the domain root without /lander/<slug>/ prefixes. Live campaign aliases and tracker routes keep priority. The root has one owner: refused with domain_root_taken when a campaign or a PWA already holds this domain\'s root.'),
+    index_campaign_id: z.number().int().nullable().optional().describe('Campaign to serve on the root path. The root has one owner (a campaign, a static site or a PWA): refused with domain_root_taken when a site or a PWA opening from it already holds this domain\'s root.'),
+    root_landing_id: z.number().int().nullable().optional().describe('Local (non-PWA) landing archive to serve as a multi-page static site directly at the domain root without /lander/<slug>/ prefixes. Live campaign aliases and tracker routes keep priority. The root has one owner: refused with domain_root_taken when a campaign or a PWA opening from it already holds this domain\'s root.'),
     catch_404: z.boolean().optional(),
     is_noindex: z.boolean().optional(),
     https_only: z.boolean().optional(),

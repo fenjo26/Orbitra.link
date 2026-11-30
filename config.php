@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 90;
+    $LATEST_SCHEMA_VERSION = 91;
 
     $schemaVersion = 0;
     try {
@@ -1039,6 +1039,7 @@ try {
         status TEXT DEFAULT 'OK',                        -- 'OK'|'Active'|'Disabled'; Disabled serves 404 on the whole host
         pwa_landing_id INTEGER,                          -- direct 'domain root = this PWA store' binding, no campaign hop
         pwa_offer_id INTEGER,                            -- offer the bound PWA's {lp_url} transitions to (no stream on a direct domain)
+        pwa_root INTEGER NOT NULL DEFAULT 1,             -- 1: the bound PWA opens from the domain root; 0: only by its /lander/<slug>/ path
         root_landing_id INTEGER,                         -- direct 'domain root = this local landing' multi-page static site binding
         owner_user_id INTEGER,                           -- creator, for per-user access scoping
         FOREIGN KEY (index_campaign_id) REFERENCES campaigns(id) ON DELETE SET NULL,
@@ -4604,6 +4605,22 @@ try {
                     $dCols = array_column($pdo->query('PRAGMA table_info(domains)')->fetchAll(PDO::FETCH_ASSOC), 'name');
                     if (!in_array('root_landing_id', $dCols, true)) {
                         $pdo->exec('ALTER TABLE domains ADD COLUMN root_landing_id INTEGER');
+                    }
+                } catch (\Throwable $e) {
+                    // Locked: retried on the next pass through the migration path.
+                }
+            }
+
+            // Migration 91: where a bound PWA lives on its domain
+            // (domains.pwa_root). 1 — the PWA opens from the domain root (the
+            // only way before, and still the default); 0 — only by its own
+            // /lander/<slug>/ path, which leaves the root free for a site or a
+            // campaign.
+            if ($schemaVersion < 91) {
+                try {
+                    $dCols = array_column($pdo->query('PRAGMA table_info(domains)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+                    if (!in_array('pwa_root', $dCols, true)) {
+                        $pdo->exec('ALTER TABLE domains ADD COLUMN pwa_root INTEGER NOT NULL DEFAULT 1');
                     }
                 } catch (\Throwable $e) {
                     // Locked: retried on the next pass through the migration path.

@@ -299,6 +299,24 @@ try {
         'the lander-path copy of the store page declares the same favicon');
 
     // ------------------------------------------------------------------
+    // A PWA shown by its own path (domains.pwa_root = 0) takes no root. The
+    // store answers at /lander/<slug>/ as before, "/" goes back to the
+    // ordinary routing, and the domain's favicon is not the app icon.
+    // ------------------------------------------------------------------
+    $pdo->exec("UPDATE domains SET pwa_root = 0 WHERE name = '127.0.0.1'");
+    $resp = $harness->getWithHeaders('/');
+    assertTrue($resp['code'] === 200 && strpos($resp['body'], 'Root Store App') === false,
+        'with pwa_root = 0 the domain root does not open the store');
+    $resp = $harness->getWithHeaders('/lander/' . $slug . '/');
+    assertContains('Root Store App', $resp['body'], 'the PWA still answers by its own /lander/<slug>/ path');
+    $resp = $harness->getWithHeaders('/favicon.ico');
+    assertTrue($resp['code'] === 200 && $resp['body'] === $brandIcon,
+        'with pwa_root = 0 /favicon.ico is not the app icon: the brand icon answers, as on an unbound host');
+    $pdo->exec("UPDATE domains SET pwa_root = 1 WHERE name = '127.0.0.1'");
+    $resp = $harness->getWithHeaders('/');
+    assertContains('Root Store App', $resp['body'], 'with pwa_root = 1 the root opens the store again');
+
+    // ------------------------------------------------------------------
     // Precedence and staleness.
     // ------------------------------------------------------------------
     $pdo->prepare("UPDATE domains SET index_campaign_id = 42 WHERE name = '127.0.0.1'")->execute();

@@ -680,7 +680,7 @@
                 "type": "null"
               }
             ],
-            "description": "Campaign to serve on the root path. The root has one owner (a campaign, a static site or a PWA): refused with domain_root_taken when a site or a PWA already holds this domain's root."
+            "description": "Campaign to serve on the root path. The root has one owner (a campaign, a static site or a PWA): refused with domain_root_taken when a site or a PWA opening from it already holds this domain's root."
           },
           "root_landing_id": {
             "anyOf": [
@@ -691,7 +691,7 @@
                 "type": "null"
               }
             ],
-            "description": "Local (non-PWA) landing archive to serve as a multi-page static site directly at the domain root without /lander/<slug>/ prefixes. Live campaign aliases and tracker routes keep priority. The root has one owner: refused with domain_root_taken when a campaign or a PWA already holds this domain's root."
+            "description": "Local (non-PWA) landing archive to serve as a multi-page static site directly at the domain root without /lander/<slug>/ prefixes. Live campaign aliases and tracker routes keep priority. The root has one owner: refused with domain_root_taken when a campaign or a PWA opening from it already holds this domain's root."
           },
           "catch_404": {
             "type": "boolean"

@@ -31,6 +31,10 @@ The **server IP** is detected automatically. If the server is behind NAT or has 
 
 The root of a domain — what a visit to `https://domain.com/` opens — has at most one owner: the Index page campaign, a static site, or a PWA bound to the domain. The panel and the API both refuse to add a second one (the API answers `domain_root_taken` with the holder in the way): free the root first, then bind the other. Campaigns and offers that ride the domain through their aliases are not owners, and neither are landings and PWAs opened by their own `/lander/<slug>/` path — there can be any number of those.
 
+A PWA bound to the domain owns its root only while it opens from it. Shown by its own path instead (the "In its folder" choice in the PWA builder), it takes no root: a site or a campaign may own the root above it, and the domain still holds that one PWA.
+
+A site is bound to a domain from either side: the "Root static site" field in the domain form, or the "Domain" block in the landing editor, which lists the domains the site opens from and lets one more be added or removed. A site may open from several domains; a domain holds one site.
+
 The **Used by** column of the domain list shows the owner of each root and how many campaigns ride the domain.
 
 Deleting a landing frees the root it held: its site binding and its PWA binding come off every domain at once, and the domain can take a new landing right away. Restoring a landing from the archive does not give the root back; it is bound anew if the domain is still free.

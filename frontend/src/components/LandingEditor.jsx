@@ -14,6 +14,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAiContext } from './ai/aiContext';
 import { translateLandingError, translateLandingRequestError, describeSanitized } from '../utils/landingErrors';
 import { copyToClipboard as copyUtil } from '../utils/clipboard';
+import { cachedGet, cachedPost } from '../utils/apiCache';
 import LandingReplayTab from './replay/LandingReplayTab';
 
 const API_URL = '/api.php';
@@ -158,6 +159,65 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
     const [fileContent, setFileContent] = useState('');
     const [savingFile, setSavingFile] = useState(false);
     const [uploadingZip, setUploadingZip] = useState(false);
+
+    // Domains whose root opens this landing as a static site
+    // (domains.root_landing_id). The binding used to be reachable only from
+    // the domain's own form, and the operator looking for it here found
+    // nothing but the folder name. A landing may open from as many domains as
+    // it is bound to; the root of a domain has one owner, so a domain whose
+    // root is already held by a PWA opening from it or by an Index page
+    // campaign is switched off. A PWA landing keeps its own domain binding in
+    // the PWA editor, so this block is not shown for it.
+    const [siteDomains, setSiteDomains] = useState([]);
+    const [siteDomainsLoaded, setSiteDomainsLoaded] = useState(false);
+    const [siteDomainBusy, setSiteDomainBusy] = useState(0);
+    const [siteDomainError, setSiteDomainError] = useState('');
+    const landingIsPwa = landing.type === 'local' && (() => {
+        try {
+            return !!((JSON.parse(landing.config_json || '{}') || {}).pwa);
+        } catch {
+            return false;
+        }
+    })();
+    const loadSiteDomains = async () => {
+        const res = await cachedGet('landing_domain_options', { _: Date.now() }, 0);
+        if (res.data?.status === 'success') {
+            setSiteDomains(res.data.data?.domains || []);
+        }
+    };
+    useEffect(() => {
+        if (landing.type === 'local' && landingId && !landingIsPwa && !siteDomainsLoaded) {
+            setSiteDomainsLoaded(true);
+            loadSiteDomains().catch(() => setSiteDomainsLoaded(false));
+        }
+    }, [landing.type, landingId, landingIsPwa, siteDomainsLoaded]);
+    const boundSiteDomains = siteDomains.filter((d) => Number(d.root_landing_id) === Number(landingId));
+    const toggleSiteDomain = async (domainId, bind) => {
+        setSiteDomainBusy(Number(domainId));
+        setSiteDomainError('');
+        try {
+            const res = await cachedPost('save_landing_domain_binding', {
+                domain_id: Number(domainId),
+                landing_id: bind ? landingId : null,
+                current_landing_id: landingId,
+            });
+            if (res.data?.status !== 'success') {
+                const failure = new Error(res.data?.message || 'site binding save failed');
+                failure.payload = res.data || {};
+                throw failure;
+            }
+            await loadSiteDomains();
+        } catch (err) {
+            // A refused binding comes back with a code and the holder of the
+            // root: name it in the operator's language, not the server's English.
+            const payload = err?.payload || {};
+            setSiteDomainError(payload.code === 'domain_root_taken'
+                ? t('domains.rootTaken_' + (['campaign', 'site', 'pwa'].includes(payload.holder) ? payload.holder : 'site'), { name: payload.holder_name ? ` «${payload.holder_name}»` : '' })
+                : t('landingEditor.siteDomainError'));
+        } finally {
+            setSiteDomainBusy(0);
+        }
+    };
     // Code or preview. The preview is an iframe on the landing's own
     // /lander/<slug>/ address; the nonce forces a reload when switching to it, so
     // it never shows the version from before the last save or upload.
@@ -863,6 +923,72 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                                     </div>
                                     <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
                                         {t('landingEditor.slugHint')}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* The domains whose root opens this landing as a static site.
+                                Bound domains come first with the address they answer,
+                                then a picker for a free one. */}
+                            {landing.type === 'local' && !landingIsPwa && (
+                                <div>
+                                    <label className="form-label">{t('landingEditor.siteDomainLabel')}</label>
+                                    {boundSiteDomains.length > 0 && (
+                                        <div className="flex flex-col gap-1.5 mb-2">
+                                            {boundSiteDomains.map((d) => (
+                                                <span key={d.id} className="inline-flex items-center gap-2 text-sm">
+                                                    <a href={`https://${d.name}/`} target="_blank" rel="noopener noreferrer" className="font-mono" style={{ color: 'var(--color-primary)' }}>
+                                                        https://{d.name}/
+                                                    </a>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-ghost btn-icon"
+                                                        disabled={siteDomainBusy === Number(d.id)}
+                                                        onClick={() => toggleSiteDomain(Number(d.id), false)}
+                                                        title={t('landingEditor.siteDomainRemove')}
+                                                    >
+                                                        <X className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {landingId ? (
+                                        <select
+                                            className="form-select"
+                                            value=""
+                                            disabled={siteDomainBusy !== 0}
+                                            onChange={(e) => { if (e.target.value) toggleSiteDomain(Number(e.target.value), true); }}
+                                        >
+                                            <option value="">{boundSiteDomains.length ? t('landingEditor.siteDomainAddAnother') : t('landingEditor.siteDomainAdd')}</option>
+                                            {siteDomains
+                                                .filter((d) => Number(d.root_landing_id) !== Number(landingId))
+                                                .map((d) => {
+                                                    // The root has one owner. A PWA shown by its own
+                                                    // /lander/<slug>/ path holds no root, so only a PWA
+                                                    // opening from the root is in the way.
+                                                    const heldBy = (Number(d.pwa_landing_id) || 0) > 0 && Number(d.pwa_root) !== 0
+                                                        ? 'pwa'
+                                                        : (Number(d.index_campaign_id) || 0) > 0
+                                                            ? 'campaign'
+                                                            : '';
+                                                    return (
+                                                        <option key={d.id} value={String(d.id)} disabled={!!heldBy} style={heldBy ? { color: 'var(--color-text-muted)' } : undefined}>
+                                                            {d.name}{heldBy ? ` — ${t('pwa.domainRootBusy_' + heldBy)}` : ''}
+                                                        </option>
+                                                    );
+                                                })}
+                                        </select>
+                                    ) : (
+                                        <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                                            {t('landingEditor.siteDomainSaveFirst')}
+                                        </p>
+                                    )}
+                                    {siteDomainError && (
+                                        <p className="text-xs mt-1" style={{ color: 'var(--color-danger)' }}>{siteDomainError}</p>
+                                    )}
+                                    <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
+                                        {t('landingEditor.siteDomainHint')}
                                     </p>
                                 </div>
                             )}

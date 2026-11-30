@@ -303,10 +303,11 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
     }, [autoOpenId]);
 
     // The public address of a PWA landing: the bound domain's root when one is
-    // bound (`pwa_domain` rides along with the list), the panel origin's
-    // /lander/<slug>/ otherwise. Same helper the PWA editor footer uses, so the
-    // link copied here and the one shown there cannot drift.
-    const pwaUrlFor = (landing) => pwaLandingUrl(landing.slug, landing.id, landing.pwa_domain || null);
+    // bound (`pwa_domain` rides along with the list), the domain's own
+    // /lander/<slug>/ path when the binding keeps the root free (`pwa_folder`),
+    // the panel origin's /lander/<slug>/ otherwise. Same helper the PWA editor
+    // footer uses, so the link copied here and the one shown there cannot drift.
+    const pwaUrlFor = (landing) => pwaLandingUrl(landing.slug, landing.id, landing.pwa_domain || null, Number(landing.pwa_folder) === 1);
 
     const handleCopyPwaLink = async (landing) => {
         const url = pwaUrlFor(landing);

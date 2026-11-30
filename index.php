@@ -32,12 +32,13 @@ if (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/favi
     $orbitraFavRow = [];
     if ($orbitraFavHost !== '') {
         try {
-            $orbitraFavStmt = $pdo->prepare("SELECT root_landing_id, pwa_landing_id FROM domains WHERE LOWER(name) = ? LIMIT 1");
+            $orbitraFavStmt = $pdo->prepare("SELECT root_landing_id, pwa_landing_id, pwa_root FROM domains WHERE LOWER(name) = ? LIMIT 1");
             $orbitraFavStmt->execute([$orbitraFavHost]);
             $orbitraFavRow = $orbitraFavStmt->fetch(PDO::FETCH_ASSOC) ?: [];
             $orbitraFavStmt->closeCursor();
         } catch (\Throwable $e) {
-            // A database that has not run migration 90 yet has no root_landing_id.
+            // A database that has not run migrations 90 and 91 yet has neither column:
+            // every PWA binding opens from the root there.
             try {
                 $orbitraFavStmt = $pdo->prepare("SELECT pwa_landing_id FROM domains WHERE LOWER(name) = ? LIMIT 1");
                 $orbitraFavStmt->execute([$orbitraFavHost]);
@@ -58,11 +59,13 @@ if (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/favi
     }
 
     // A PWA on the root: its app icon, whatever name the browser asks it under.
-    // The icon goes through serveLandingAsset() for the same reason every other
-    // asset does — extension whitelist and path containment — and only from the
-    // two content trees (/uploads, /assets) or the landing's own folder, so a
-    // crafted icon_url can never make this read a tracker file.
-    if (!empty($orbitraFavRow['pwa_landing_id'])) {
+    // (A PWA shown by its own /lander/<slug>/ path takes no root, so it is not
+    // the domain's icon either.) The icon goes through serveLandingAsset() for
+    // the same reason every other asset does — extension whitelist and path
+    // containment — and only from the two content trees (/uploads, /assets)
+    // or the landing's own folder, so a crafted icon_url can never make this
+    // read a tracker file.
+    if (!empty($orbitraFavRow['pwa_landing_id']) && (int) ($orbitraFavRow['pwa_root'] ?? 1) === 1) {
         $orbitraFavPwaId = (int) $orbitraFavRow['pwa_landing_id'];
         try {
             $orbitraFavIconStmt = $pdo->prepare("SELECT config_json FROM landings WHERE id = ? AND is_archived = 0 AND type = 'local' LIMIT 1");
@@ -2813,9 +2816,9 @@ $requestHost = $_SERVER['HTTP_HOST'] ?? '';
 // === DOMAIN OVERRIDES & SECURITY ===
 if ($requestHost) {
     // Look up the domain settings (fall back to legacy columns if a DB has not
-    // yet run migration 90 during an in-flight upgrade).
+    // yet run migrations 90 and 91 during an in-flight upgrade).
     try {
-        $stmt = $pdo->prepare("SELECT is_noindex, https_only, index_campaign_id, catch_404, pwa_landing_id, pwa_offer_id, root_landing_id, status FROM domains WHERE name = ? LIMIT 1");
+        $stmt = $pdo->prepare("SELECT is_noindex, https_only, index_campaign_id, catch_404, pwa_landing_id, pwa_offer_id, pwa_root, root_landing_id, status FROM domains WHERE name = ? LIMIT 1");
         $stmt->execute([explode(':', $requestHost)[0]]); // Strip port if present
         $domainInfo = $stmt->fetch(PDO::FETCH_ASSOC);
     } catch (\Throwable $e) {
@@ -2889,6 +2892,11 @@ if ($requestHost) {
         // block) — remembered alongside the landing id, consumed only when
         // the binding actually serves the root.
         $domainPwaOfferId = (int) ($domainInfo['pwa_offer_id'] ?? 0);
+        // Where the bound PWA lives on this domain: from the root (the only
+        // way before, and the default) or only by its own /lander/<slug>/ path.
+        // A PWA shown by its own path takes no root: "/" is left to a site,
+        // a campaign or the ordinary routing, exactly like an unbound domain.
+        $domainPwaRoot = (int) ($domainInfo['pwa_root'] ?? 1) === 1;
         // Direct "domain root = multi-page static site" binding
         // (domains.root_landing_id). Served from "/" and its subpaths after
         // tracker routes, explicit campaign params, live aliases and PWA root.
@@ -4233,6 +4241,7 @@ if (isset($_GET['_lp'])) {
 // explicit campaign_id beats the parked-domain setting.
 $orbitraRootPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 if (!empty($domainPwaLandingId)
+    && !empty($domainPwaRoot)
     && ($orbitraRootPath === '/' || $orbitraRootPath === '' || $orbitraRootPath === false)
     && empty($_GET['campaign']) && empty($_GET['campaign_id']) && empty($_GET['fallback_campaign_id'])
     && !isset($_GET['_lp'])) {

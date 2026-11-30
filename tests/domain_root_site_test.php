@@ -510,6 +510,92 @@ try {
         assertTrue($holderOf($both) === 'campaign' && (int) $apdo->query("SELECT COUNT(*) FROM domains WHERE name = 'both.example.test'")->fetchColumn() === 0,
             'a new domain cannot get a site and an Index page campaign on its root at once');
 
+        // ------------------------------------------------------------------
+        // A PWA may live by its own /lander/<slug>/ path on a domain instead of
+        // taking its root (domains.pwa_root = 0, migration 91). Such a PWA is
+        // no owner of the root — a site or a campaign may hold it — and only
+        // the domain's one PWA slot is taken.
+        // ------------------------------------------------------------------
+        $dcols91 = $apdo->query('PRAGMA table_info(domains)')->fetchAll(PDO::FETCH_COLUMN, 1);
+        assertTrue(in_array('pwa_root', $dcols91, true), 'migration 91 added domains.pwa_root');
+        $bindingState = static function () use ($apdo, $domId): array {
+            return $apdo->query("SELECT pwa_landing_id, pwa_root, root_landing_id, index_campaign_id FROM domains WHERE id = $domId")->fetch(PDO::FETCH_ASSOC);
+        };
+        // pwa_config_get takes the landing in the query string, next to the
+        // action: the shared $apiGet helper percent-encodes the whole argument,
+        // so the request is made directly here.
+        $publicLink = static function (int $landingId) use ($apiHarness, $sessCookie): string {
+            $resp = $apiHarness->getWithHeaders('/api.php?action=pwa_config_get&id=' . $landingId, ['Cookie: ' . $sessCookie]);
+            $body = json_decode($resp['body'], true);
+            return (string) ($body['data']['public_url'] ?? ('?' . ($body['message'] ?? 'no answer')));
+        };
+
+        $apdo->prepare("UPDATE domains SET root_landing_id = ?, pwa_landing_id = NULL, index_campaign_id = NULL WHERE id = ?")->execute([$validLpId, $domId]);
+        assertTrue($holderOf($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId, 'root' => false])) === '',
+            'a PWA shown by its own path binds to a domain whose root is a site');
+        $state = $bindingState();
+        assertTrue((int) $state['pwa_landing_id'] === $pwaLpId && (int) $state['pwa_root'] === 0 && (int) $state['root_landing_id'] === $validLpId,
+            'the binding is stored with pwa_root = 0 and the site is left untouched');
+        assertTrue($publicLink($pwaLpId) === 'https://site.example.test/lander/pwa-test-90/',
+            'the link of a PWA in its own path is the domain plus /lander/<slug>/');
+        assertTrue($holderOf($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId, 'root' => true])) === 'site',
+            'moving that PWA to the root is refused while the site holds it');
+        assertTrue($holderOf($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $otherPwaId, 'root' => false])) === 'pwa',
+            'another PWA cannot take the domain, not even by its own path: a domain holds one PWA');
+
+        // A campaign on the root above a PWA shown by its own path: allowed.
+        assertTrue(($apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test', 'root_landing_id' => '', 'index_campaign_id' => 77])['status'] ?? '') === 'success',
+            'an Index page campaign may take the root above a PWA shown by its own path');
+        assertTrue($holderOf($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId, 'root' => true])) === 'campaign',
+            'moving the PWA to the root is refused while a campaign holds it');
+        // The root freed, the PWA moves to it, and the link follows.
+        assertTrue(($apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test', 'index_campaign_id' => '', 'root_landing_id' => ''])['status'] ?? '') === 'success',
+            'the root is freed again');
+        assertTrue(($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId, 'root' => true])['status'] ?? '') === 'success',
+            'with the root free the PWA moves to it');
+        assertTrue((int) $bindingState()['pwa_root'] === 1 && $publicLink($pwaLpId) === 'https://site.example.test/',
+            'a PWA on the root is stored with pwa_root = 1 and its link is the domain root');
+        // A request without "root" keeps the old meaning: the PWA takes the root.
+        $apdo->prepare("UPDATE domains SET pwa_landing_id = NULL, pwa_root = 1 WHERE id = ?")->execute([$domId]);
+        $apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId]);
+        assertTrue((int) $bindingState()['pwa_root'] === 1, 'a binding request without "root" takes the root, as it always did');
+
+        // ------------------------------------------------------------------
+        // The landing editor's own binding: landing_domain_options to list the
+        // domains, save_landing_domain_binding to bind the site to a root or
+        // to unbind it.
+        // ------------------------------------------------------------------
+        $apdo->prepare("UPDATE domains SET root_landing_id = NULL, pwa_landing_id = NULL, index_campaign_id = NULL, pwa_root = 1 WHERE id = ?")->execute([$domId]);
+        $siteOpt = null;
+        foreach (($apiGet('landing_domain_options')['data']['domains'] ?? []) as $o) {
+            if ((int) $o['id'] === $domId) {
+                $siteOpt = $o;
+            }
+        }
+        assertTrue(is_array($siteOpt) && array_key_exists('root_landing_id', $siteOpt) && array_key_exists('pwa_landing_id', $siteOpt)
+            && array_key_exists('pwa_root', $siteOpt) && array_key_exists('index_campaign_id', $siteOpt),
+            'landing_domain_options carries what holds each root and the PWA binding');
+        assertTrue(($apiPost('save_landing_domain_binding', ['domain_id' => $domId, 'landing_id' => $validLpId])['status'] ?? '') === 'success'
+            && (int) $bindingState()['root_landing_id'] === $validLpId,
+            'a site binds to a domain root from the landing editor');
+        $apiPost('save_landing_domain_binding', ['domain_id' => $domId, 'landing_id' => null, 'current_landing_id' => 99999]);
+        assertTrue((int) $bindingState()['root_landing_id'] === $validLpId,
+            'an unbind that names another landing leaves the site where it is');
+        assertTrue(($apiPost('save_landing_domain_binding', ['domain_id' => $domId, 'landing_id' => null, 'current_landing_id' => $validLpId])['status'] ?? '') === 'success'
+            && $bindingState()['root_landing_id'] === null,
+            'the site unbinds from the landing editor');
+        assertTrue($holderOf($apiPost('save_landing_domain_binding', ['domain_id' => $domId, 'landing_id' => 999999])) === ''
+            && ($apiPost('save_landing_domain_binding', ['domain_id' => $domId, 'landing_id' => 999999])['status'] ?? '') === 'error',
+            'a landing that does not exist is refused by the landing editor binding');
+        $apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId, 'root' => true]);
+        assertTrue($holderOf($apiPost('save_landing_domain_binding', ['domain_id' => $domId, 'landing_id' => $validLpId])) === 'pwa',
+            'a site cannot take the root held by a PWA opening from it');
+        $apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId, 'root' => false]);
+        assertTrue(($apiPost('save_landing_domain_binding', ['domain_id' => $domId, 'landing_id' => $validLpId])['status'] ?? '') === 'success'
+            && (int) $bindingState()['root_landing_id'] === $validLpId && (int) $bindingState()['pwa_landing_id'] === $pwaLpId,
+            'a site takes the root above a PWA shown by its own path');
+        $apdo->prepare("UPDATE domains SET root_landing_id = NULL, pwa_landing_id = NULL, index_campaign_id = NULL, pwa_root = 1 WHERE id = ?")->execute([$domId]);
+
         // The picker and the list say who holds what, so the panel can switch
         // taken domains off and show the counts.
         $apdo->prepare("UPDATE domains SET root_landing_id = ?, pwa_landing_id = ? WHERE id = ?")->execute([$validLpId, $pwaLpId, $domId]);
