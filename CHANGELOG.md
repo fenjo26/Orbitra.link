@@ -7,6 +7,38 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.5] — 2026-11-30
+
+A multi-page static site can live on the root of a tracking domain, a domain root gets one owner, and a PWA chooses where it opens on its domain. Asked for in #25.
+
+### Added
+
+- **A multi-page static site on the root of a domain** — a local landing archive served straight from `/` and its own paths: `/about.html`, clean URLs such as `/about`, subfolders (`/blog/post-1.html`, with a 301 from `/blog` to `/blog/`), and a `404.html` of its own when the archive ships one. No `/lander/<slug>/` in the address bar. Pages are served without a `<base>` tag and without path rewriting, so relative links, root-relative paths and `#anchors` resolve natively; CSS, JS, images and fonts come from the archive with no cookie or Referer, so they load in Incognito and for crawlers. Page views are not counted as clicks. The binding is made from either side: the **Root static site** field in the domain form, or the **Domain** block in the landing editor. (#25)
+
+- **A PWA opens from the domain root or by its own path** — a two-way switch under the domain select in the PWA builder, each way with the address it gives: `https://domain/` (the default) or `https://domain/lander/<slug>/`, which leaves the root free for a site or a campaign. The link the builder offers (its footer, the copy button, the Landings row menu) follows the choice.
+
+- **One owner per domain root, and a "Used by" column** — the root of a domain is held by at most one of: the Index page campaign, a static site, or a PWA opening from it. The panel and the API refuse to add a second one (the API answers `domain_root_taken` and names the holder); the domain picker switches off the domains that cannot be taken; the domain list shows who holds each root and how many campaigns ride the domain. Campaigns and offers that ride a domain through their aliases are not owners, and neither are landings and PWAs opened by their own `/lander/<slug>/` path.
+
+- **Two API actions for the landing editor's binding** — `landing_domain_options` and `save_landing_domain_binding`, the twins of the PWA binding's pair.
+
+### Fixed
+
+- **The PWA builder reaches its Reviews step** — "Next" carried a fixed index written for a three-step wizard; after the Screens step was inserted on September 7 it pointed at "Store", so the button was dead exactly there and Reviews could not be reached from the builder at all. "Next" is switched off on the last step now, taken from the step list, and dimmed when it is off.
+
+- **A domain wears its PWA's icon, not the tracker's** — `/favicon.ico` answered with the brand icon on every host where the panel is allowed, and the store page declared an Apple touch icon only, so a PWA on its own domain showed the tracker's logo in the tab. The store page declares its app icon as the favicon, and `/favicon.ico` answers with it; a static site on the root answers with its own `favicon.ico`.
+
+- **A bound PWA's link is the domain** — the public link carried `/lander/<slug>/` after the domain, against what the editor's own hint and the docs promised.
+
+- **A few rough edges in the same router** — `%00` in an asset path answered a 500; a cookie left by another landing's campaign could swap the site's own asset; an archived campaign's alias kept a site page down; `.xml` files of an archive (a sitemap) were not served; and on the dev server `/lander/…` and `/offers/…` fell into the panel on a domain with nothing bound to its root.
+
+### Changed
+
+- **One Save button in every editor** — PWA landings, campaigns, offers, landings and traffic sources: it saves, flashes "Saved!" on the button and keeps the editor open; the operator closes the window when done. "Save and close" and the profile switch "Stay in editor after saving" are gone, with their strings in all nine languages.
+
+- **Deleting a landing frees the root it held** — a delete is an archive, and it used to leave the binding on the domain: the root stopped opening the landing, yet the domain went on counting as taken. The site binding and the PWA binding come off every domain at once, and the domain takes a new landing right away. Restoring a landing from the archive does not give the root back. A binding left dangling by an older version is not an owner any more.
+
+- **The domain form no longer stacks a site and a campaign** — picking one for the root lets go of the other, and with a site on the root "Catch 404" is cleared, since it needs the Index page campaign.
+
 ## [2.2.4] — 2026-11-29
 
 Every time the panel shows is now in the panel's own timezone. An outside report (#24) found the server's UTC in the conversions log and in the Telegram conversion notification; the cause ran wider than the two, so the fix does too.

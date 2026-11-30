@@ -44,7 +44,8 @@ A short overview with links to detailed pages. The per-version change history is
 ## Infrastructure
 
 - **Domains and SSL** — automatic Let's Encrypt, Cloudflare (multiple accounts), Namecheap and Dynadot with purchase and parking, backorder. → [Domains and SSL](domains.md)
-- **A static site on the domain root** — a multi-page local landing served from `/` and its own paths, with clean URLs and its own `404.html`. → [Domains and SSL](domains.md)
+- **A static site on the domain root** — a multi-page local landing served from `/` and its own paths, with clean URLs and its own `404.html`; bound in the domain form or right in the landing editor. Every domain root has one owner (a campaign, a site or a PWA opening from it), shown in the domain list's **Used by** column. → [Domains and SSL](domains.md)
+- **A PWA: from the domain root or by its own path** — a switch under the domain select in the PWA builder, each way with its address; by its own path the PWA leaves the root free for a site or a campaign. → [PWA and Web Push](pwa-push.md)
 - **One-command install** on Ubuntu / Debian, updates from the panel. → [Installation and updates](deployment.md)
 - **Link checks** — the tracker opens its offers and domains on a schedule, follows the redirects and reports what stopped working; Telegram alerts, optional proxies. → [Link checks](link-checks.md)
 - **Migration from Keitaro** with token preservation. → [Migrating from Keitaro](keitaro-migration.md)

@@ -1,4 +1,4 @@
-# Orbitra v2.2.4 Tracker
+# Orbitra v2.2.5 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,17 +11,18 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.4
+## 🆕 What's New in v2.2.5
 
-**Every time the panel shows is in the panel's timezone**: the conversions log and the Telegram notifications no longer show the server's UTC time, and neither do the plain lists and the bot's "today".
+**A multi-page static site on the root of a tracking domain**: a local landing archive answers straight from `/`, by its own paths and with no `/lander/<slug>/`, and every domain root now has one owner.
 
-- 🕐 **Times in your timezone everywhere** — the reports always showed dates in your timezone, but the **conversions log**, domains, users, CRM leads, the alert logs, push subscribers and the last run of the workers printed the stored UTC time as it was. They all follow the timezone picked in the period calendar now, or your profile's when nothing is picked, with the stored UTC time kept next to them (#24)
-- 🔔 **Notifications on the panel's clock** — the Telegram conversion message, the `{time}` and `{date}` macros of channel alerts, the browser push and the bot's `/conversions` and `/sources` took the server's clock; they read the panel's timezone now, the first admin's profile zone (#24)
-- 🤖 **The bot counts "today" on your calendar** — `/stats`, `/campaigns`, `/campaign` and `/top` compared the stored time with the server's date, so for a Moscow panel on a UTC server the day started at 03:00. The day is the panel's now, and in polling mode the Telegram card no longer shows a working bot as not connected east of UTC
-- 🧠 **The ad status cache is fresh again** — east of UTC a cached ad status never counted as fresh (a request to the platform on every toggle), west of UTC it stayed fresh for hours
-- 🌐 **Dates in the language of the panel** — the conversions log printed its dates in the Russian format in every language
+- 🌐 **A static site at the domain root** — bind a local landing archive to a domain and the whole site is served from `/`: pages by their own paths (`/about.html`, `/blog/post-1.html`), clean URLs (`/about`), a `404.html` of its own. Campaign links on the same domain keep working. Bind it in the domain form or right in the landing editor (#25)
+- 📱 **A PWA: from the domain root or by its own path** — a switch under the domain select in the PWA builder, each way with its address. By its own path the PWA leaves the root free for a site or a campaign
+- 👑 **One owner per domain root** — a campaign, a site or a PWA; the panel and the API refuse a second one, and the **Used by** column of the domain list shows who holds each root and how many campaigns ride the domain
+- 🖼 **The domain wears its PWA's icon** — `/favicon.ico` used to answer with the tracker's logo on every domain; it is the app icon now
+- ✅ **The PWA builder reaches Reviews** — "Next" was dead on the Store step since September 7
+- 💾 **One Save button in every editor** — it saves, flashes "Saved!" and keeps the editor open; "Save and close" and the profile switch behind it are gone
 
-Previous release — v2.2.3: a Check checkbox on every link of the Link checks list, and switched-off links stay in the list.
+Previous release — v2.2.4: every time the panel shows is in the panel's timezone.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
