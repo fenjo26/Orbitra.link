@@ -22,7 +22,6 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { currencySymbol } from '../utils/currency';
 import { useAiContext } from './ai/aiContext';
 import { cachedGet } from '../utils/apiCache';
-import { getStayInEditorAfterSave } from '../utils/editorPreferences';
 import { copyToClipboard as copyUtil } from '../utils/clipboard';
 import { translateLandingError, translateLandingRequestError, describeSanitized } from '../utils/landingErrors';
 
@@ -318,7 +317,7 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
             .catch(() => setFunnelBots([]));
     }, [telegramKind, funnelBots]);
 
-    const handleSave = async (forceClose = false) => {
+    const handleSave = async () => {
         if (loading || uploadingZip || saveSuccess) return;
         if (!formData.name) {
             setActiveTab('general');
@@ -365,13 +364,10 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
                     await uploadOfferZip(newId, zip);
                 }
 
+                // A green "Saved!" flash, and the editor stays open: the operator
+                // closes it when done (the same choreography in every editor).
                 setSaveSuccess(true);
-                setTimeout(() => {
-                    setSaveSuccess(false);
-                    if (forceClose || !getStayInEditorAfterSave()) {
-                        onClose(true);
-                    }
-                }, 1000);
+                setTimeout(() => setSaveSuccess(false), 1000);
             } else {
                 const tgErr = { tg_bot_missing: 'offerEditor.tgErrBot', tg_channel_missing: 'offerEditor.tgFillBotChannel', tg_channel_unknown: 'offerEditor.tgErrChannel' }[res.data.code];
                 alert(tgErr ? t(tgErr) : t('offerEditor.saveError') + " " + res.data.message);
@@ -385,7 +381,7 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
 
     const handleFormSubmit = (event) => {
         event.preventDefault();
-        handleSave(false);
+        handleSave();
     };
 
     // Local offer file management functions
@@ -1688,15 +1684,6 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
                     <button type="button" onClick={() => onClose(savedSomething)} className="btn btn-secondary rounded-xl">
                         <X className="w-4 h-4" />
                         {t('common.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleSave(true)}
-                        disabled={loading || uploadingZip || saveSuccess}
-                        className="btn btn-secondary rounded-xl"
-                    >
-                        <Save className="w-4 h-4" />
-                        {t('profile.saveAndClose')}
                     </button>
                     <button
                         type="submit"

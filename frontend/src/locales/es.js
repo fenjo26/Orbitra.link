@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "Confirmar contraseña",
         "confirmPasswordPlaceholder": "Repetir nueva contraseña",
         "passwordsNotMatch": "Las contraseñas no coinciden",
-        "saveSuccess": "Configuración guardada exitosamente",
-        "stayInEditorAfterSave": "Permanecer en el editor después de guardar",
-        "stayInEditorHint": "Mantener abiertas las campañas, páginas de destino y ofertas después de hacer clic en Guardar.",
-        "saveAndClose": "Guardar y cerrar"
+        "saveSuccess": "Configuración guardada exitosamente"
     },
     "setup": {
         "title": "Configuración inicial",

@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "Confirm Password",
         "confirmPasswordPlaceholder": "Repeat new password",
         "passwordsNotMatch": "Passwords do not match",
-        "saveSuccess": "Settings saved successfully",
-        "stayInEditorAfterSave": "Stay in editor after saving",
-        "stayInEditorHint": "Keep campaigns, landings, and offers open after clicking Save instead of returning to the list.",
-        "saveAndClose": "Save & Close"
+        "saveSuccess": "Settings saved successfully"
     },
     "setup": {
         "title": "Initial Setup",

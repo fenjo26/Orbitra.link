@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Smartphone, Trash2, ExternalLink, Loader2, Plus, ImagePlus, GripVertical, Check, Save, Copy, AlertTriangle } from 'lucide-react';
+import { X, Smartphone, Trash2, ExternalLink, Loader2, Plus, ImagePlus, GripVertical, Check, Copy, AlertTriangle } from 'lucide-react';
 import MediaPicker from './common/MediaPicker';
 import CampaignUrlModal from './CampaignUrlModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { cachedGet, cachedPost } from '../utils/apiCache';
-import { getStayInEditorAfterSave } from '../utils/editorPreferences';
 import { copyToClipboard } from '../utils/clipboard';
 import { pwaLandingUrl, pwaPreviewUrl } from '../utils/pwaUrl';
 import axios from 'axios';
@@ -776,7 +775,7 @@ export default function PwaEditor({ landingId, onClose }) {
         }
     };
 
-    const handleSave = async (forceClose = false) => {
+    const handleSave = async () => {
         if (saving || saveSuccess) return;
         setError('');
         if (!name.trim() || !config.app_name.trim()) {
@@ -838,16 +837,13 @@ export default function PwaEditor({ landingId, onClose }) {
             }
 
             // Same save choreography as the other editors: a green "Saved!"
-            // flash on the button, then close unless the operator asked to
-            // stay. The PWA used to keep the modal open with no visible
-            // feedback at all, which read as the click doing nothing.
+            // flash on the button. The editor stays open and the operator
+            // closes it when done, so a four-step wizard can be saved at any
+            // step without losing its place. The PWA once kept the modal open
+            // with no visible feedback at all, which read as the click doing
+            // nothing.
             setSaveSuccess(true);
-            setTimeout(() => {
-                setSaveSuccess(false);
-                if (forceClose || !getStayInEditorAfterSave()) {
-                    onClose(true);
-                }
-            }, 1000);
+            setTimeout(() => setSaveSuccess(false), 1000);
         } catch (e) {
             setError(e?.response?.data?.message || e?.message || t('pwa.saveFailed'));
         } finally {
@@ -974,6 +970,10 @@ export default function PwaEditor({ landingId, onClose }) {
         }
     }, [steps.length, step]);
     const stepValid = (i) => (i === 0 ? canLeaveGeneral : true);
+    // "Next" is switched off on the LAST step, taken from the list. A fixed
+    // index here kept pointing at "Store" after the Screens step was inserted
+    // in front of it, and the Reviews step could not be reached at all.
+    const nextDisabled = step >= steps.length - 1;
 
     const stepper = (
         <div className="flex items-center gap-2">
@@ -1986,8 +1986,8 @@ export default function PwaEditor({ landingId, onClose }) {
                                 type="button"
                                 className="btn btn-primary text-sm"
                                 onClick={handleNext}
-                                disabled={step === 2}
-                                style={stepValid(step) ? undefined : { opacity: 0.55 }}
+                                disabled={nextDisabled}
+                                style={nextDisabled || !stepValid(step) ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
                             >
                                 {t('pwa.next')}
                             </button>
@@ -2162,14 +2162,10 @@ export default function PwaEditor({ landingId, onClose }) {
                         <button type="button" className="btn btn-secondary" onClick={handleClose} disabled={saving || saveSuccess}>
                             {t('common.cancel')}
                         </button>
-                        <button type="button" className="btn btn-secondary" onClick={() => handleSave(true)} disabled={saving || saveSuccess}>
-                            <Save className="w-4 h-4" />
-                            {t('profile.saveAndClose')}
-                        </button>
                         <button
                             type="button"
                             className="btn btn-primary"
-                            onClick={() => handleSave(false)}
+                            onClick={handleSave}
                             disabled={saving || saveSuccess}
                             style={saveSuccess ? { backgroundColor: 'var(--color-success)' } : {}}
                         >

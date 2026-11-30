@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "Подтверждение пароля",
         "confirmPasswordPlaceholder": "Повторите новый пароль",
         "passwordsNotMatch": "Пароли не совпадают",
-        "saveSuccess": "Настройки успешно сохранены",
-        "stayInEditorAfterSave": "Оставаться в редакторе после сохранения",
-        "stayInEditorHint": "Не закрывать кампании, лендинги и офферы после нажатия кнопки «Сохранить».",
-        "saveAndClose": "Сохранить и закрыть"
+        "saveSuccess": "Настройки успешно сохранены"
     },
     "setup": {
         "title": "Первоначальная настройка",

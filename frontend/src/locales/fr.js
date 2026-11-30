@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "Confirmer le mot de passe",
         "confirmPasswordPlaceholder": "Répéter le nouveau mot de passe",
         "passwordsNotMatch": "Les mots de passe ne correspondent pas",
-        "saveSuccess": "Paramètres enregistrés avec succès",
-        "stayInEditorAfterSave": "Rester dans l'éditeur après l'enregistrement",
-        "stayInEditorHint": "Garder les campagnes, pages d'atterrissage et offres ouvertes après avoir cliqué sur Enregistrer.",
-        "saveAndClose": "Enregistrer et fermer"
+        "saveSuccess": "Paramètres enregistrés avec succès"
     },
     "setup": {
         "title": "Configuration initiale",

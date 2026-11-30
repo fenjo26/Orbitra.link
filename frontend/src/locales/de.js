@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "Passwort bestätigen",
         "confirmPasswordPlaceholder": "Neues Passwort wiederholen",
         "passwordsNotMatch": "Passwörter stimmen nicht überein",
-        "saveSuccess": "Einstellungen erfolgreich gespeichert",
-        "stayInEditorAfterSave": "Nach dem Speichern im Editor bleiben",
-        "stayInEditorHint": "Kampagnen, Landingpages und Angebote nach dem Klicken auf Speichern geöffnet lassen.",
-        "saveAndClose": "Speichern & Schließen"
+        "saveSuccess": "Einstellungen erfolgreich gespeichert"
     },
     "setup": {
         "title": "Ersteinrichtung",

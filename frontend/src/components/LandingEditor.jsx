@@ -12,7 +12,6 @@ import CodeSnippetCard from './common/CodeSnippetCard';
 import CodeEditor from './common/CodeEditor';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAiContext } from './ai/aiContext';
-import { getStayInEditorAfterSave } from '../utils/editorPreferences';
 import { translateLandingError, translateLandingRequestError, describeSanitized } from '../utils/landingErrors';
 import { copyToClipboard as copyUtil } from '../utils/clipboard';
 import LandingReplayTab from './replay/LandingReplayTab';
@@ -269,7 +268,7 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
         }
     };
 
-    const handleSave = async (forceClose = false) => {
+    const handleSave = async () => {
         if (loading || saving || uploadingZip || saveSuccess) return;
         if (!landing.name.trim()) {
             setActiveTab('general');
@@ -315,13 +314,10 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                     }
                 }
 
+                // A green "Saved!" flash, and the editor stays open: the operator
+                // closes it when done (the same choreography in every editor).
                 setSaveSuccess(true);
-                setTimeout(() => {
-                    setSaveSuccess(false);
-                    if (forceClose || !getStayInEditorAfterSave()) {
-                        onClose(true);
-                    }
-                }, 1000);
+                setTimeout(() => setSaveSuccess(false), 1000);
             } else {
                 alert(translateLandingError(t, res.data.message, res.data.detail) || t('landingEditor.saveError'));
             }
@@ -336,7 +332,7 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
 
     const handleFormSubmit = (event) => {
         event.preventDefault();
-        handleSave(false);
+        handleSave();
     };
 
     // File operations inside the landing folder. The server re-checks every path
@@ -1299,15 +1295,6 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                     <button onClick={() => onClose(savedSomething)} type="button" className="btn btn-secondary rounded-xl">
                         <X className="w-4 h-4" />
                         {t('common.cancel')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleSave(true)}
-                        disabled={loading || saving || uploadingZip || saveSuccess}
-                        className="btn btn-secondary rounded-xl"
-                    >
-                        <Save className="w-4 h-4" />
-                        {t('profile.saveAndClose')}
                     </button>
                     <button
                         type="submit"

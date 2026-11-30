@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Save, Globe, Clock, Calendar, Lock, KeyRound, ShieldCheck, ShieldOff, Copy, CheckCircle2, Bell } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { getStayInEditorAfterSave, setStayInEditorAfterSave } from '../utils/editorPreferences';
 import { copyToClipboard } from '../utils/clipboard';
 import { TIMEZONE_GROUPS, TIMEZONE_VALUES } from '../utils/timezones';
 import { adoptProfileTimezone } from '../utils/useTimezone';
@@ -25,7 +24,6 @@ const ProfileSettings = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState({ text: '', type: '' });
-    const [stayInEditor, setStayInEditor] = useState(getStayInEditorAfterSave);
     const [currentPasswordError, setCurrentPasswordError] = useState('');
 
     // Two-factor authentication (TOTP). totp_enabled arrives with
@@ -314,29 +312,6 @@ const ProfileSettings = () => {
                             </select>
                         </div>
                     </div>
-                </div>
-
-                <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--color-border)' }}>
-                    <label className="flex items-start gap-3" style={{ cursor: 'pointer' }}>
-                        <input
-                            type="checkbox"
-                            checked={stayInEditor}
-                            onChange={(event) => {
-                                const enabled = event.target.checked;
-                                setStayInEditor(enabled);
-                                setStayInEditorAfterSave(enabled);
-                            }}
-                            style={{ marginTop: '3px' }}
-                        />
-                        <span>
-                            <span style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                                {t('profile.stayInEditorAfterSave')}
-                            </span>
-                            <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '4px', lineHeight: 1.55 }}>
-                                {t('profile.stayInEditorHint')}
-                            </p>
-                        </span>
-                    </label>
                 </div>
 
                 <div style={{ marginTop: '32px', paddingTop: '24px', borderTop: '1px solid var(--color-border)' }}>

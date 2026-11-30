@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "비밀번호 확인",
         "confirmPasswordPlaceholder": "새 비밀번호를 다시 입력하세요",
         "passwordsNotMatch": "비밀번호가 일치하지 않아요",
-        "saveSuccess": "설정이 저장되었어요",
-        "stayInEditorAfterSave": "저장 후 편집기에 머물기",
-        "stayInEditorHint": "저장을 누른 뒤 목록으로 돌아가지 않고 캠페인, 랜딩, 오퍼를 열어 둬요.",
-        "saveAndClose": "저장 후 닫기"
+        "saveSuccess": "설정이 저장되었어요"
     },
     "setup": {
         "title": "초기 설정",

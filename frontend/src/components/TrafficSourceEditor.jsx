@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { X, Save, Plus, Trash2, Info, Check } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { getStayInEditorAfterSave } from '../utils/editorPreferences';
 
 const API_URL = '/api.php';
 
@@ -126,7 +125,7 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
         setFormData(prev => ({ ...prev, parameters: newParams }));
     };
 
-    const handleSubmit = async (forceClose = false) => {
+    const handleSubmit = async () => {
         if (loading || saving || saveSuccess) return;
         if (!formData.name) {
             alert(t('botSettings.fillName'));
@@ -145,13 +144,11 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
             // the freshly created source instead of guessing by name.
             const saved = res.data.data || {};
             if (!currentId && saved.id) setSavedId(saved.id);
-            const shouldClose = forceClose || !getStayInEditorAfterSave();
             if (onSave) onSave(saved, false);
+            // A green "Saved!" flash, and the editor stays open: the operator
+            // closes it when done (the same choreography in every editor).
             setSaveSuccess(true);
-            setTimeout(() => {
-                setSaveSuccess(false);
-                if (shouldClose && onClose) onClose();
-            }, 1000);
+            setTimeout(() => setSaveSuccess(false), 1000);
         } catch (error) {
             console.error('Error saving traffic source:', error);
             alert(t('common.error'));
@@ -488,15 +485,7 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
                     </button>
                     <button
                         type="button"
-                        onClick={() => handleSubmit(true)}
-                        disabled={loading || saving || saveSuccess}
-                        className="btn btn-secondary"
-                    >
-                        {t('profile.saveAndClose')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleSubmit(false)}
+                        onClick={handleSubmit}
                         disabled={loading || saving || saveSuccess}
                         className="btn btn-primary"
                         style={saveSuccess ? { backgroundColor: 'var(--color-success)' } : {}}

@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "Підтвердьте пароль",
         "confirmPasswordPlaceholder": "Повторіть новий пароль",
         "passwordsNotMatch": "Паролі не збігаються",
-        "saveSuccess": "Налаштування успішно збережено",
-        "stayInEditorAfterSave": "Залишатися в редакторі після збереження",
-        "stayInEditorHint": "Не закривати кампанії, лендінги та офери після натискання кнопки «Зберегти».",
-        "saveAndClose": "Зберегти та закрити"
+        "saveSuccess": "Налаштування успішно збережено"
     },
     "setup": {
         "title": "Початкове налаштування",

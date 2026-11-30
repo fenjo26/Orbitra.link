@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "确认密码",
         "confirmPasswordPlaceholder": "重复新密码",
         "passwordsNotMatch": "密码不匹配",
-        "saveSuccess": "设置保存成功",
-        "stayInEditorAfterSave": "保存后停留在编辑器中",
-        "stayInEditorHint": "点击保存后保持广告系列、落地页和优惠处于打开状态，而不是返回列表。",
-        "saveAndClose": "保存并关闭"
+        "saveSuccess": "设置保存成功"
     },
     "setup": {
         "title": "初始设置",

@@ -650,10 +650,7 @@ export default {
         "confirmPassword": "Xác nhận mật khẩu",
         "confirmPasswordPlaceholder": "Nhập lại mật khẩu mới",
         "passwordsNotMatch": "Mật khẩu không khớp",
-        "saveSuccess": "Đã lưu cài đặt thành công",
-        "stayInEditorAfterSave": "Ở lại trình chỉnh sửa sau khi lưu",
-        "stayInEditorHint": "Giữ chiến dịch, landing và offer ở trạng thái mở sau khi nhấn Lưu, không quay về danh sách.",
-        "saveAndClose": "Lưu & Đóng"
+        "saveSuccess": "Đã lưu cài đặt thành công"
     },
     "setup": {
         "title": "Thiết lập ban đầu",

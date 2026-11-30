@@ -17,7 +17,6 @@ import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
 import { currencySymbol } from '../utils/currency';
 import { cachedGet, cachedPost, invalidateCache } from '../utils/apiCache';
-import { getStayInEditorAfterSave } from '../utils/editorPreferences';
 import { buildSnippet, COUNTDOWN_THEMES, EXIT_BUTTON_COLORS, METHOD_INSTALL_HINTS,
          KCLIENT_PHP_DOCS_URL, kclientPhpSecondary, kclientPhpOfferLink, kclientPhpGetOffer } from '../utils/integrationSnippets';
 import { campaignLinkUrl } from '../utils/campaignUrl';
@@ -1936,7 +1935,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         }
     };
 
-    const handleSave = async (forceClose = false) => {
+    const handleSave = async () => {
         if (loading || saveSuccess) return;
         if (!formData.name || !formData.alias) {
             alert(t('editor.fillNameAndAlias'));
@@ -1973,13 +1972,10 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                 setStreamStatsTick(x => x + 1);
                 baselineRef.current = JSON.stringify(nextFormData);
                 setIsDirty(false);
+                // A green "Saved!" flash, and the editor stays open: the operator
+                // closes it when done (the same choreography in every editor).
                 setSaveSuccess(true);
-                setTimeout(() => {
-                    setSaveSuccess(false);
-                    if (forceClose || !getStayInEditorAfterSave()) {
-                        closeEditor(true);
-                    }
-                }, 1000);
+                setTimeout(() => setSaveSuccess(false), 1000);
             } else {
                 alert(`${t('common.error')}: ${res.data.message}`);
             }
@@ -3290,19 +3286,10 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                     </div>
 
                     <div className="flex items-center flex-wrap gap-2">
-                        <button
-                            type="button"
-                            onClick={() => handleSave(true)}
-                            disabled={loading || saveSuccess}
-                            className="btn btn-secondary"
-                        >
-                            {t('profile.saveAndClose')}
-                        </button>
-
                         {/* Save button */}
                         <button
                             type="button"
-                            onClick={() => handleSave(false)}
+                            onClick={handleSave}
                             disabled={loading || saveSuccess}
                             className="btn btn-primary"
                             style={saveSuccess ? { backgroundColor: 'var(--color-success)' } : {}}
