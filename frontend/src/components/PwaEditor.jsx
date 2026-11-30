@@ -647,6 +647,17 @@ export default function PwaEditor({ landingId, onClose }) {
     const handleDomainChange = async (value) => {
         if (domainSaving || value === domainValue) return;
         setDomainChoice(value);
+        // The domain comes first and the switch follows it, never the other
+        // way round: a domain whose root is held by a site or a campaign can
+        // only take the PWA by its own path, so picking one puts the switch
+        // on "in its folder" by itself. The operator never has to go back up
+        // to the switch before the domain can be picked.
+        const picked = value !== '' ? (domains.find((d) => String(d.id) === String(value)) || null) : null;
+        const pickedRootFree = picked === null || ((Number(picked.root_landing_id) || 0) === 0 && (Number(picked.index_campaign_id) || 0) === 0);
+        const wantsFolder = inFolder || !pickedRootFree;
+        if (!inFolder && !pickedRootFree) {
+            setDomainFolder(true);
+        }
         if (!savedId) return; // unsaved PWA: applied by handleSave
         const unbind = value === '';
         const domainId = unbind ? (boundDomain ? boundDomain.id : null) : Number(value);
@@ -656,7 +667,7 @@ export default function PwaEditor({ landingId, onClose }) {
             const res = await cachedPost('save_pwa_domain_binding', {
                 domain_id: domainId,
                 landing_id: unbind ? null : savedId,
-                root: !inFolder,
+                root: !wantsFolder,
             });
             if (res.data?.status !== 'success') {
                 const failure = new Error(res.data?.message || 'binding save failed');
@@ -1243,27 +1254,25 @@ export default function PwaEditor({ landingId, onClose }) {
                                             >
                                                 <option value="">{t('pwa.domainNone')}</option>
                                                 {domains.map((d) => {
-                                                    // The root has one owner. A PWA opening from the
-                                                    // root needs a free one, so a domain whose root is
-                                                    // held by a site or an Index page campaign is
-                                                    // switched off; a PWA shown by its own path needs
-                                                    // no root, and such a domain opens up. Another
-                                                    // PWA's domain is closed either way: a domain holds
-                                                    // one PWA. This PWA's own domain stays selectable.
+                                                    // The domain comes first, the switch follows. A
+                                                    // domain whose root is held by a site or an Index
+                                                    // page campaign is still listed: picking it puts the
+                                                    // PWA in its own path there (the switch and the
+                                                    // request do that by themselves). Only another
+                                                    // PWA's domain is closed: a domain holds one PWA.
                                                     const mine = Number(d.pwa_landing_id) === Number(savedId) && savedId !== null;
+                                                    const otherPwa = !mine && (Number(d.pwa_landing_id) || 0) > 0;
                                                     const rootHeldBy = (Number(d.root_landing_id) || 0) > 0
                                                         ? 'site'
                                                         : (Number(d.index_campaign_id) || 0) > 0
                                                             ? 'campaign'
                                                             : '';
-                                                    const heldBy = mine
-                                                        ? ''
-                                                        : (Number(d.pwa_landing_id) || 0) > 0
-                                                            ? 'pwa'
-                                                            : (inFolder ? '' : rootHeldBy);
+                                                    const note = otherPwa
+                                                        ? t('pwa.domainRootBusy_pwa')
+                                                        : (rootHeldBy ? t('pwa.domainRootBusyOnly_' + rootHeldBy) : '');
                                                     return (
-                                                        <option key={d.id} value={String(d.id)} disabled={!!heldBy} style={heldBy ? { color: 'var(--color-text-muted)' } : undefined}>
-                                                            {d.name}{d.status && d.status !== 'OK' ? ` — ${d.status}` : ''}{heldBy ? ` — ${t('pwa.domainRootBusy_' + heldBy)}` : ''}
+                                                        <option key={d.id} value={String(d.id)} disabled={otherPwa} style={note ? { color: 'var(--color-text-muted)' } : undefined}>
+                                                            {d.name}{d.status && d.status !== 'OK' ? ` — ${d.status}` : ''}{note ? ` — ${note}` : ''}
                                                         </option>
                                                     );
                                                 })}

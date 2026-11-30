@@ -33,7 +33,7 @@ The root of a domain — what a visit to `https://domain.com/` opens — has at 
 
 A PWA bound to the domain owns its root only while it opens from it. Shown by its own path instead (the "In its folder" choice in the PWA builder), it takes no root: a site or a campaign may own the root above it, and the domain still holds that one PWA.
 
-A site is bound to a domain from either side: the "Root static site" field in the domain form, or the "Domain" block in the landing editor, which lists the domains the site opens from and lets one more be added or removed. A site may open from several domains; a domain holds one site.
+A site is bound to a domain from either side: the "Root static site" field in the domain form, or the "Domain" block in the landing editor, where the domain is picked first and the switch under it says how the site answers there: from the domain root or in its folder (the path only). A site may open from several domains; a domain holds one site.
 
 The **Used by** column of the domain list shows the owner of each root and how many campaigns ride the domain.
 

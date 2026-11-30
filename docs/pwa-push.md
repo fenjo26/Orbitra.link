@@ -113,7 +113,7 @@ the storefront from the root, with no hop through a campaign and `/lander/` — 
 
 - The binding is configured in the builder (Domain block) or in the domain card.
 - A bound PWA opens either from the domain root (`https://domain.com/`, the default) or by its own path on the domain (`https://domain.com/lander/<slug>/`): the operator picks one under the domain select in the builder, and the link the builder offers (its footer, the copy button and the Landings row menu) follows the choice. From the root the PWA owns the domain's root; by its own path it takes no root, so a site or a campaign may own the root above it.
-- One PWA per domain, and a domain root has one owner. A PWA opening from the root can be bound only to a domain whose root is free (no site, no Index page campaign, no other PWA); shown by its own path, it can be bound even when a site or a campaign holds the root. The picker switches off the domains that cannot be taken, and the API answers `domain_root_taken`.
+- One PWA per domain, and a domain root has one owner. A PWA opening from the root can be bound only to a domain whose root is free (no site, no Index page campaign, no other PWA); shown by its own path, it can be bound even when a site or a campaign holds the root. The domain comes first and the switch follows it: the picker lists such domains too, with a note, and picking one puts the switch on "In its folder" by itself. Only another PWA's domain is switched off, and the API answers `domain_root_taken` for what it refuses.
 - A PWA opening from the root gives the domain its favicon: the store page declares the app icon, and `/favicon.ico` answers with it.
 - One domain — at most one PWA; one PWA can hang on several
   domains.

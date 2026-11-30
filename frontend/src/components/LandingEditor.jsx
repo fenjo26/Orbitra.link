@@ -219,6 +219,9 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                 throw failure;
             }
             await loadSiteDomains();
+            if (bind) {
+                setSiteWantsRoot(true); // the switch follows the domain just picked
+            }
         } catch (err) {
             // A refused binding comes back with a code and the holder of the
             // root: name it in the operator's language, not the server's English.
@@ -953,116 +956,92 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                                 </div>
                             )}
 
-                            {/* Where a static site answers: the PWA editor's switch, the same two
-                                ways with their addresses. "From the domain root" lists the bound
-                                domains and offers a free one; "In its folder" keeps the path only
-                                and takes the site off every root it was bound to. */}
+                            {/* Where a static site answers. The domain comes first — the picker
+                                and the domains already bound — and the switch under it says how the
+                                site answers there: from the domain root or in its folder. Picking a
+                                domain binds the site to its root and the switch follows; "In its
+                                folder" keeps the path only and takes the site off every root. */}
                             {landing.type === 'local' && !landingIsPwa && (
                                 <div>
                                     <label className="form-label">{t('landingEditor.siteDomainLabel')}</label>
+                                    {landingId ? (
+                                        <select
+                                            className="form-select"
+                                            value=""
+                                            disabled={siteDomainBusy !== 0}
+                                            onChange={(e) => { if (e.target.value) toggleSiteDomain(Number(e.target.value), true); }}
+                                        >
+                                            <option value="">{boundSiteDomains.length ? t('landingEditor.siteDomainAddAnother') : t('landingEditor.siteDomainAdd')}</option>
+                                            {siteDomains
+                                                .filter((d) => Number(d.root_landing_id) !== Number(landingId))
+                                                .map((d) => {
+                                                    // The root has one owner. A PWA shown by its own
+                                                    // /lander/<slug>/ path holds no root, so only a PWA
+                                                    // opening from the root is in the way.
+                                                    const heldBy = (Number(d.pwa_landing_id) || 0) > 0 && Number(d.pwa_root) !== 0
+                                                        ? 'pwa'
+                                                        : (Number(d.index_campaign_id) || 0) > 0
+                                                            ? 'campaign'
+                                                            : '';
+                                                    return (
+                                                        <option key={d.id} value={String(d.id)} disabled={!!heldBy} style={heldBy ? { color: 'var(--color-text-muted)' } : undefined}>
+                                                            {d.name}{heldBy ? ` — ${t('pwa.domainRootBusy_' + heldBy)}` : ''}
+                                                        </option>
+                                                    );
+                                                })}
+                                        </select>
+                                    ) : (
+                                        <span className="block text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                                            {t('landingEditor.siteDomainSaveFirst')}
+                                        </span>
+                                    )}
+                                    {boundSiteDomains.length > 0 && (
+                                        <div className="flex flex-col gap-1 mt-2">
+                                            {boundSiteDomains.map((d) => (
+                                                <span key={d.id} className="inline-flex items-center gap-2 text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                                                    https://{d.name}/
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-ghost btn-icon"
+                                                        disabled={siteDomainBusy === Number(d.id)}
+                                                        onClick={() => toggleSiteDomain(Number(d.id), false)}
+                                                        title={t('landingEditor.siteDomainRemove')}
+                                                    >
+                                                        <X className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {siteDomainError && (
+                                        <p className="text-xs mt-1" style={{ color: 'var(--color-danger)' }}>{siteDomainError}</p>
+                                    )}
                                     <div className="mt-3 flex flex-col gap-2">
                                         <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--color-text-secondary)' }}>
                                             {t('pwa.whereLabel')}
                                         </span>
-                                        <div>
-                                            <label className="flex items-start gap-2" style={{ cursor: 'pointer' }}>
-                                                <input
-                                                    type="radio"
-                                                    name="landing-site-where"
-                                                    className="p-0"
-                                                    checked={siteFromRoot}
-                                                    disabled={siteDomainBusy !== 0}
-                                                    onChange={() => handleSiteWayChange(true)}
-                                                    style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0, accentColor: 'var(--color-primary)' }}
-                                                />
-                                                <span className="min-w-0">
-                                                    <span className="text-sm" style={{ color: 'var(--color-text-primary)' }}>{t('pwa.whereRoot')}</span>
-                                                    {/* No domain yet: say so. One: its address is the next line, with
-                                                        the cross to unbind it. Several: a count, then the list. */}
-                                                    {boundSiteDomains.length === 0 && (
-                                                        <span className="block text-xs font-mono truncate" style={{ color: 'var(--color-text-muted)' }}>
-                                                            {t('landingEditor.siteRootNone')}
-                                                        </span>
-                                                    )}
-                                                    {boundSiteDomains.length > 1 && (
-                                                        <span className="block text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                                                            {t('landingEditor.siteRootSeveral', { n: boundSiteDomains.length })}
-                                                        </span>
-                                                    )}
+                                        <label className="flex items-start gap-2" style={{ cursor: 'pointer' }}>
+                                            <input
+                                                type="radio"
+                                                name="landing-site-where"
+                                                className="p-0"
+                                                checked={siteFromRoot}
+                                                disabled={siteDomainBusy !== 0}
+                                                onChange={() => handleSiteWayChange(true)}
+                                                style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0, accentColor: 'var(--color-primary)' }}
+                                            />
+                                            <span className="min-w-0">
+                                                <span className="text-sm" style={{ color: 'var(--color-text-primary)' }}>{t('pwa.whereRoot')}</span>
+                                                <span className="block text-xs font-mono truncate" style={{ color: 'var(--color-text-muted)' }}>
+                                                    {boundSiteDomains.length === 1
+                                                        ? `https://${boundSiteDomains[0].name}/`
+                                                        : (boundSiteDomains.length > 1 ? t('landingEditor.siteRootSeveral', { n: boundSiteDomains.length }) : t('landingEditor.siteRootNone'))}
                                                 </span>
-                                            </label>
-                                            <div style={{ marginLeft: 26, marginTop: 6 }}>
-                                                {boundSiteDomains.length === 1 && (
-                                                    <span className="inline-flex items-center gap-2 mb-2 text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
-                                                        https://{boundSiteDomains[0].name}/
-                                                        <button
-                                                            type="button"
-                                                            className="btn btn-ghost btn-icon"
-                                                            disabled={siteDomainBusy === Number(boundSiteDomains[0].id)}
-                                                            onClick={() => toggleSiteDomain(Number(boundSiteDomains[0].id), false)}
-                                                            title={t('landingEditor.siteDomainRemove')}
-                                                        >
-                                                            <X className="w-3.5 h-3.5" />
-                                                        </button>
-                                                    </span>
-                                                )}
-                                                {boundSiteDomains.length > 1 && (
-                                                    <div className="flex flex-col gap-1 mb-2">
-                                                        {boundSiteDomains.map((d) => (
-                                                            <span key={d.id} className="inline-flex items-center gap-2 text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
-                                                                https://{d.name}/
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-ghost btn-icon"
-                                                                    disabled={siteDomainBusy === Number(d.id)}
-                                                                    onClick={() => toggleSiteDomain(Number(d.id), false)}
-                                                                    title={t('landingEditor.siteDomainRemove')}
-                                                                >
-                                                                    <X className="w-3.5 h-3.5" />
-                                                                </button>
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                                {landingId ? (
-                                                    <select
-                                                        className="form-select"
-                                                        value=""
-                                                        disabled={siteDomainBusy !== 0}
-                                                        onChange={(e) => { if (e.target.value) toggleSiteDomain(Number(e.target.value), true); }}
-                                                    >
-                                                        <option value="">{boundSiteDomains.length ? t('landingEditor.siteDomainAddAnother') : t('landingEditor.siteDomainAdd')}</option>
-                                                        {siteDomains
-                                                            .filter((d) => Number(d.root_landing_id) !== Number(landingId))
-                                                            .map((d) => {
-                                                                // The root has one owner. A PWA shown by its own
-                                                                // /lander/<slug>/ path holds no root, so only a PWA
-                                                                // opening from the root is in the way.
-                                                                const heldBy = (Number(d.pwa_landing_id) || 0) > 0 && Number(d.pwa_root) !== 0
-                                                                    ? 'pwa'
-                                                                    : (Number(d.index_campaign_id) || 0) > 0
-                                                                        ? 'campaign'
-                                                                        : '';
-                                                                return (
-                                                                    <option key={d.id} value={String(d.id)} disabled={!!heldBy} style={heldBy ? { color: 'var(--color-text-muted)' } : undefined}>
-                                                                        {d.name}{heldBy ? ` — ${t('pwa.domainRootBusy_' + heldBy)}` : ''}
-                                                                    </option>
-                                                                );
-                                                            })}
-                                                    </select>
-                                                ) : (
-                                                    <span className="block text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                                                        {t('landingEditor.siteDomainSaveFirst')}
-                                                    </span>
-                                                )}
-                                                {siteDomainError && (
-                                                    <p className="text-xs mt-1" style={{ color: 'var(--color-danger)' }}>{siteDomainError}</p>
-                                                )}
-                                                <span className="block text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>
+                                                <span className="block text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
                                                     {t('landingEditor.siteDomainHint')}
                                                 </span>
-                                            </div>
-                                        </div>
+                                            </span>
+                                        </label>
                                         <label className="flex items-start gap-2" style={{ cursor: 'pointer' }}>
                                             <input
                                                 type="radio"
