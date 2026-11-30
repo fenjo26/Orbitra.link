@@ -16,9 +16,84 @@ require_once __DIR__ . '/core/accel_symlink.php';
 // tracking-only domain a tracker's icon is a fingerprint that link checkers
 // and ad moderation look for, so those keep answering 404. The file lives in
 // core/, which nginx never serves directly.
+//
+// A domain whose root is a site or a PWA answers with ITS OWN icon first: the
+// site's favicon.ico from the archive, or the app icon of the PWA bound to
+// the root. The brand icon used to win on every admin-accessible host, so a
+// PWA on its own domain showed the tracker's logo in the tab and the bookmarks
+// — the store page declared an Apple touch icon only, which left the browser
+// to ask for /favicon.ico. The functions below are declared further down this
+// file; at file scope they are callable here.
 if (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/favicon.ico') {
     require_once __DIR__ . '/core/admin_access.php';
     $orbitraFavicon = __DIR__ . '/core/branding/favicon.png';
+
+    $orbitraFavHost = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+    $orbitraFavRow = [];
+    if ($orbitraFavHost !== '') {
+        try {
+            $orbitraFavStmt = $pdo->prepare("SELECT root_landing_id, pwa_landing_id FROM domains WHERE LOWER(name) = ? LIMIT 1");
+            $orbitraFavStmt->execute([$orbitraFavHost]);
+            $orbitraFavRow = $orbitraFavStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $orbitraFavStmt->closeCursor();
+        } catch (\Throwable $e) {
+            // A database that has not run migration 90 yet has no root_landing_id.
+            try {
+                $orbitraFavStmt = $pdo->prepare("SELECT pwa_landing_id FROM domains WHERE LOWER(name) = ? LIMIT 1");
+                $orbitraFavStmt->execute([$orbitraFavHost]);
+                $orbitraFavRow = $orbitraFavStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $orbitraFavStmt->closeCursor();
+            } catch (\Throwable $e2) {
+                $orbitraFavRow = [];
+            }
+        }
+    }
+
+    // A static site on the root: its own favicon.ico, when the archive ships one.
+    if (!empty($orbitraFavRow['root_landing_id'])) {
+        $orbitraFavSiteDir = orbitraResolveRootLandingDir($pdo, (int) $orbitraFavRow['root_landing_id']);
+        if ($orbitraFavSiteDir !== null && is_file($orbitraFavSiteDir . '/favicon.ico')) {
+            serveLandingAsset((int) $orbitraFavRow['root_landing_id'], '/favicon.ico', $orbitraFavSiteDir);
+        }
+    }
+
+    // A PWA on the root: its app icon, whatever name the browser asks it under.
+    // The icon goes through serveLandingAsset() for the same reason every other
+    // asset does — extension whitelist and path containment — and only from the
+    // two content trees (/uploads, /assets) or the landing's own folder, so a
+    // crafted icon_url can never make this read a tracker file.
+    if (!empty($orbitraFavRow['pwa_landing_id'])) {
+        $orbitraFavPwaId = (int) $orbitraFavRow['pwa_landing_id'];
+        try {
+            $orbitraFavIconStmt = $pdo->prepare("SELECT config_json FROM landings WHERE id = ? AND is_archived = 0 AND type = 'local' LIMIT 1");
+            $orbitraFavIconStmt->execute([$orbitraFavPwaId]);
+            $orbitraFavCfg = json_decode((string) $orbitraFavIconStmt->fetchColumn(), true);
+            $orbitraFavIconStmt->closeCursor();
+        } catch (\Throwable $e) {
+            $orbitraFavCfg = null;
+        }
+        $orbitraFavIcon = (is_array($orbitraFavCfg) && !empty($orbitraFavCfg['pwa']))
+            ? (is_string($orbitraFavCfg['icon_url'] ?? null) && trim($orbitraFavCfg['icon_url']) !== ''
+                ? trim($orbitraFavCfg['icon_url'])
+                : (is_string($orbitraFavCfg['icon'] ?? null) ? trim($orbitraFavCfg['icon']) : ''))
+            : '';
+        $orbitraFavServe = null; // [content root, path inside it]
+        if ($orbitraFavIcon !== '' && $orbitraFavIcon[0] === '/') {
+            $orbitraFavIconPath = (string) parse_url($orbitraFavIcon, PHP_URL_PATH);
+            if (strpos($orbitraFavIconPath, '/uploads/') === 0) {
+                $orbitraFavServe = [__DIR__ . '/uploads', substr($orbitraFavIconPath, strlen('/uploads'))];
+            } elseif (strpos($orbitraFavIconPath, '/assets/') === 0) {
+                $orbitraFavServe = [__DIR__ . '/assets', substr($orbitraFavIconPath, strlen('/assets'))];
+            }
+        } elseif ($orbitraFavIcon !== '' && strpos($orbitraFavIcon, '/') === false && strpos($orbitraFavIcon, '..') === false) {
+            // An older landing keeps its icon as a bare file name in its own folder.
+            $orbitraFavServe = [orbitraLandingDir($pdo, $orbitraFavPwaId), '/' . $orbitraFavIcon];
+        }
+        if ($orbitraFavServe !== null) {
+            serveLandingAsset($orbitraFavPwaId, $orbitraFavServe[1], $orbitraFavServe[0]);
+        }
+    }
+
     if (is_file($orbitraFavicon) && orbitraHostAdminAllowed($pdo, $_SERVER['HTTP_HOST'] ?? '')) {
         header('Content-Type: image/png');
         header('Content-Length: ' . filesize($orbitraFavicon));

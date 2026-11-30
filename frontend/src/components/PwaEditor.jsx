@@ -593,9 +593,9 @@ export default function PwaEditor({ landingId, onClose }) {
     // The address to paste into an ad campaign. Derived from the CURRENT
     // binding rather than from the save response, so binding a domain in this
     // very editor moves the footer link (and what the copy button puts on the
-    // clipboard) to that domain without another save round-trip. With nothing
-    // bound it stays the panel origin's /lander/<slug>/ — viewable, but the
-    // server address, which is why the footer says so.
+    // clipboard) to that domain's root without another save round-trip. With
+    // nothing bound it stays the panel origin's /lander/<slug>/ — viewable,
+    // but the server address, which is why the footer says so.
     const publicUrl = savedId
         ? (pwaLandingUrl(savedSlug, savedId, boundDomain ? boundDomain.name : null) || previewUrl)
         : '';
@@ -623,8 +623,18 @@ export default function PwaEditor({ landingId, onClose }) {
     // the operator's intent is unambiguous and the domain must serve the PWA
     // right away. A BRAND-NEW PWA has no landing id yet, so the pick is queued
     // in domainChoice and handleSave applies it right after the first save.
-    // Taking a domain already bound to another PWA is allowed — the binding is
-    // overwritten; switching back to "not bound" unbinds (landing_id null).
+    // Taking a domain already bound to another PWA used to be allowed — the
+    // binding was overwritten. It is refused now: a domain's root has one
+    // owner (a PWA, a site or an Index page campaign), and the server answers
+    // domain_root_taken with the holder in the way. Say which one.
+    const bindingErrorMessage = (err) => {
+        const payload = err?.payload;
+        if (payload?.code === 'domain_root_taken') {
+            const holder = ['campaign', 'site', 'pwa'].includes(payload.holder) ? payload.holder : 'site';
+            return t('pwa.domainRootTaken_' + holder, { name: payload.holder_name ? ` «${payload.holder_name}»` : '' });
+        }
+        return t('pwa.domainError');
+    };
     const handleDomainChange = async (value) => {
         if (domainSaving || value === domainValue) return;
         setDomainChoice(value);
@@ -639,7 +649,9 @@ export default function PwaEditor({ landingId, onClose }) {
                 landing_id: unbind ? null : savedId,
             });
             if (res.data?.status !== 'success') {
-                throw new Error(res.data?.message || 'binding save failed');
+                const failure = new Error(res.data?.message || 'binding save failed');
+                failure.payload = res.data || {};
+                throw failure;
             }
             // Re-read the server truth: the backend may also have unbound the
             // domain's previous PWA, and the select must reflect exactly that.
@@ -651,8 +663,8 @@ export default function PwaEditor({ landingId, onClose }) {
                 setDomainChoice(null);
                 setDomainsLoading(false);
             }
-        } catch {
-            setError(t('pwa.domainError'));
+        } catch (err) {
+            setError(bindingErrorMessage(err));
             setDomainChoice(null); // snap back to the last server-known state
         } finally {
             setDomainSaving(false);
@@ -818,7 +830,9 @@ export default function PwaEditor({ landingId, onClose }) {
                         offer_id: (offerChoice !== null && offerChoice !== '') ? Number(offerChoice) : null,
                     });
                     if (bindRes.data?.status !== 'success') {
-                        throw new Error(bindRes.data?.message || 'binding save failed');
+                        const failure = new Error(bindRes.data?.message || 'binding save failed');
+                        failure.payload = bindRes.data || {};
+                        throw failure;
                     }
                     // Re-read the server truth so the selects reflect exactly
                     // what is stored before the flash (and a possible close).
@@ -829,8 +843,8 @@ export default function PwaEditor({ landingId, onClose }) {
                     }
                     setDomainChoice(null);
                     setOfferChoice(null);
-                } catch {
-                    setError(t('pwa.domainError'));
+                } catch (err) {
+                    setError(bindingErrorMessage(err));
                     setSaving(false);
                     return;
                 }
@@ -1158,11 +1172,27 @@ export default function PwaEditor({ landingId, onClose }) {
                                                 onChange={(e) => handleDomainChange(e.target.value)}
                                             >
                                                 <option value="">{t('pwa.domainNone')}</option>
-                                                {domains.map((d) => (
-                                                    <option key={d.id} value={String(d.id)}>
-                                                        {d.name}{d.status && d.status !== 'OK' ? ` — ${d.status}` : ''}
-                                                    </option>
-                                                ))}
+                                                {domains.map((d) => {
+                                                    // A PWA takes the domain root, and the root has one
+                                                    // owner. A domain whose root is held by a site, an
+                                                    // Index page campaign or another PWA is listed but
+                                                    // switched off; this PWA's own domain stays selectable.
+                                                    const mine = Number(d.pwa_landing_id) === Number(savedId) && savedId !== null;
+                                                    const heldBy = mine
+                                                        ? ''
+                                                        : (Number(d.pwa_landing_id) || 0) > 0
+                                                            ? 'pwa'
+                                                            : (Number(d.root_landing_id) || 0) > 0
+                                                                ? 'site'
+                                                                : (Number(d.index_campaign_id) || 0) > 0
+                                                                    ? 'campaign'
+                                                                    : '';
+                                                    return (
+                                                        <option key={d.id} value={String(d.id)} disabled={!!heldBy} style={heldBy ? { color: 'var(--color-text-muted)' } : undefined}>
+                                                            {d.name}{d.status && d.status !== 'OK' ? ` — ${d.status}` : ''}{heldBy ? ` — ${t('pwa.domainRootBusy_' + heldBy)}` : ''}
+                                                        </option>
+                                                    );
+                                                })}
                                             </select>
                                         </Field>
                                     </div>

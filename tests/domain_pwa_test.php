@@ -262,6 +262,43 @@ try {
         '/manifest.webmanifest resolves through the orbitra_lp passthrough');
 
     // ------------------------------------------------------------------
+    // The domain's icon is the PWA's own.
+    //
+    // /favicon.ico used to answer with the tracker's brand icon on every host
+    // where the panel is allowed, and the store page declared an Apple touch
+    // icon only — so a PWA on its own domain wore the tracker's logo in the
+    // tab and the bookmarks (reported 2026-11-30).
+    // ------------------------------------------------------------------
+    $brandIcon = file_get_contents(dirname(__DIR__) . '/core/branding/favicon.png');
+    $resp = $harness->getWithHeaders('/favicon.ico');
+    assertTrue($resp['code'] === 200 && $resp['body'] === $brandIcon,
+        '/favicon.ico of a bound PWA without an app icon still answers the brand icon (bare IP host)');
+
+    $iconFile = 'icon-test-' . bin2hex(random_bytes(4)) . '.png';
+    $iconBytes = "\x89PNG\r\n\x1a\n" . 'PWA-APP-ICON-' . $slug;
+    @mkdir($harness->getWorkingDir() . '/uploads', 0775, true);
+    file_put_contents($harness->getWorkingDir() . '/uploads/' . $iconFile, $iconBytes); // the sandbox goes away with the harness
+    $config['icon_url'] = '/uploads/' . $iconFile;
+    $pdo->prepare("UPDATE landings SET config_json = ? WHERE id = ?")->execute([json_encode($config, JSON_UNESCAPED_UNICODE), $landingId]);
+    PwaLanding::generate($pdo, $landingId);
+    foreach (['index.html', 'manifest.webmanifest'] as $fname) {
+        copy($dir . '/' . $fname, $sandboxDir . '/' . $fname);
+    }
+
+    $resp = $harness->getWithHeaders('/');
+    assertContains('<link rel="icon" type="image/png" href="/uploads/' . $iconFile . '">', $resp['body'],
+        'the store page declares its app icon as the favicon (link rel=icon)');
+    $resp = $harness->getWithHeaders('/favicon.ico');
+    assertTrue($resp['code'] === 200 && $resp['body'] === $iconBytes,
+        '/favicon.ico of a bound PWA answers the PWA\'s own app icon, with no cookie');
+    assertTrue(stripos((string) ($resp['headers']['Content-Type'] ?? ''), 'image/png') !== false,
+        'the PWA icon is served as image/png');
+
+    $resp = $harness->getWithHeaders('/lander/' . $slug . '/');
+    assertContains('<link rel="icon" type="image/png" href="/uploads/' . $iconFile . '">', $resp['body'],
+        'the lander-path copy of the store page declares the same favicon');
+
+    // ------------------------------------------------------------------
     // Precedence and staleness.
     // ------------------------------------------------------------------
     $pdo->prepare("UPDATE domains SET index_campaign_id = 42 WHERE name = '127.0.0.1'")->execute();

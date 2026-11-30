@@ -703,6 +703,35 @@ const Domains = ({ campaigns, user }) => {
         )
     );
 
+    // What a domain is used by: the one thing that opens on its root (a PWA,
+    // a site or the Index page campaign — the root has a single owner), and
+    // how many campaigns ride the domain through their aliases.
+    const renderUsage = (domain) => (
+        <div className="flex flex-col gap-0.5 min-w-0">
+            {domain.pwa_landing_name ? (
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', color: 'var(--color-primary)' }}>PWA</span>
+                    <span className="truncate">{domain.pwa_landing_name}</span>
+                </span>
+            ) : domain.root_landing_name ? (
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)', color: 'var(--color-success, #16a34a)' }}>{t('domains.rootSiteBadge')}</span>
+                    <span className="truncate">{domain.root_landing_name}</span>
+                </span>
+            ) : domain.index_campaign_name ? (
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <span className="badge text-[10px]" style={{ background: 'var(--color-bg-hover)', color: 'var(--color-text-secondary)' }}>{t('domains.campaignBadge')}</span>
+                    <span className="truncate">{domain.index_campaign_name}</span>
+                </span>
+            ) : (
+                <span className="italic" style={{ color: 'var(--color-text-muted)' }}>{t('domains.rootFree')}</span>
+            )}
+            <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+                {t('domains.usageCampaigns', { n: domain.campaigns ?? 0 })}
+            </span>
+        </div>
+    );
+
     // The status badge with the link-check dot next to it.
     const renderStatusWithCheck = (domain) => (
         <span className="inline-flex items-center gap-1.5">
@@ -984,7 +1013,13 @@ const Domains = ({ campaigns, user }) => {
                 setShowModal(false);
                 setFormData(defaultFormData);
             } else {
-                setError(res.data.message || t('common.error'));
+                // A binding refused because the domain root is already held
+                // comes back with a code and the holder in the way: name it
+                // in the operator's language instead of the server's English.
+                const body = res.data || {};
+                setError(body.code === 'domain_root_taken'
+                    ? t('domains.rootTaken_' + (['campaign', 'site', 'pwa'].includes(body.holder) ? body.holder : 'site'), { name: body.holder_name ? ` «${body.holder_name}»` : '' })
+                    : (body.message || t('common.error')));
             }
         } catch (e) {
             setError((e?.message ? String(e.message) : t('common.networkError')));
@@ -1291,7 +1326,7 @@ const Domains = ({ campaigns, user }) => {
                                     <SortIcon colKey="status" />
                                 </button>
                             </th>
-                            <th className="cell-text">{t('domains.indexPage')}</th>
+                            <th className="cell-text">{t('domains.usage')}</th>
                             <th className="cell-text">{t('domains.https')}</th>
                             <th className="cell-text">{t('domains.sslStatus')}</th>
                             <th>
@@ -1337,17 +1372,7 @@ const Domains = ({ campaigns, user }) => {
                                         {renderStatusWithCheck(domain)}
                                     </td>
                                     <td className="cell-text">
-                                        {domain.pwa_landing_name ? (
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', color: 'var(--color-primary)' }}>PWA</span>
-                                                <span className="truncate">{domain.pwa_landing_name}</span>
-                                            </span>
-                                        ) : domain.root_landing_name ? (
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)', color: 'var(--color-success, #16a34a)' }}>{t('domains.rootSiteBadge')}</span>
-                                                <span className="truncate">{domain.root_landing_name}</span>
-                                            </span>
-                                        ) : domain.index_campaign_name || <span className="italic" style={{ color: 'var(--color-text-muted)' }}>{t('domains.notSelected')}</span>}
+                                        {renderUsage(domain)}
                                     </td>
                                     <td>
                                         {domain.https_only ? <Check size={16} className="text-green-500 mx-auto" /> : <X size={16} className="mx-auto" style={{ color: 'var(--color-text-muted)' }} />}
@@ -1401,19 +1426,9 @@ const Domains = ({ campaigns, user }) => {
                         { id: 'https', label: t('domains.https'), render: (d) => d.https_only ? <Check size={16} className="text-green-500" /> : <X size={16} style={{ color: 'var(--color-text-muted)' }} /> },
                         { id: 'ssl', label: t('domains.sslStatus'), render: renderDomainSsl },
                         {
-                            id: 'index',
-                            label: t('domains.indexPage'),
-                            render: (d) => d.pwa_landing_name ? (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', color: 'var(--color-primary)' }}>PWA</span>
-                                    <span>{d.pwa_landing_name}</span>
-                                </span>
-                            ) : d.root_landing_name ? (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <span className="badge text-[10px]" style={{ background: 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)', color: 'var(--color-success, #16a34a)' }}>{t('domains.rootSiteBadge')}</span>
-                                    <span>{d.root_landing_name}</span>
-                                </span>
-                            ) : (d.index_campaign_name || <span style={{ color: 'var(--color-text-muted)' }}>{t('domains.notSelected')}</span>),
+                            id: 'usage',
+                            label: t('domains.usage'),
+                            render: renderUsage,
                         },
                     ]}
                     primaryIds={['status', 'ssl']}
@@ -1507,7 +1522,12 @@ const Domains = ({ campaigns, user }) => {
                                             <select
                                                 className="form-select flex-1"
                                                 value={formData.index_campaign_id}
-                                                onChange={e => setFormData({ ...formData, index_campaign_id: e.target.value })}
+                                                onChange={e => {
+                                                    // The root has a single owner: a campaign picked for "/"
+                                                    // lets go of the site bound there.
+                                                    const campaignId = e.target.value;
+                                                    setFormData(prev => ({ ...prev, index_campaign_id: campaignId, ...(campaignId && prev.root_landing_id ? { root_landing_id: '' } : {}) }));
+                                                }}
                                             >
                                                 <option value="">-- {t('domains.notSelected')} --</option>
                                                 {campaigns.map(c => (
@@ -1533,7 +1553,13 @@ const Domains = ({ campaigns, user }) => {
                                         <select
                                             className="form-select w-full"
                                             value={formData.root_landing_id}
-                                            onChange={e => setFormData({ ...formData, root_landing_id: e.target.value })}
+                                            onChange={e => {
+                                                // The root has a single owner: a site picked for "/" lets
+                                                // go of the Index page campaign (and of Catch 404, which
+                                                // needs that campaign).
+                                                const landingId = e.target.value;
+                                                setFormData(prev => ({ ...prev, root_landing_id: landingId, ...(landingId && (prev.index_campaign_id || prev.catch_404) ? { index_campaign_id: '', catch_404: false } : {}) }));
+                                            }}
                                         >
                                             <option value="">-- {t('domains.notSelected')} --</option>
                                             {localLandings.map(l => (

@@ -112,6 +112,9 @@ A domain can be bound to a PWA directly: a visit to `https://domain.com/` opens
 the storefront from the root, with no hop through a campaign and `/lander/` — a clean install URL.
 
 - The binding is configured in the builder (Domain block) or in the domain card.
+- The link the panel offers for a bound PWA (the builder footer, its copy button and the Landings row menu) is the domain root itself, `https://domain.com/`. The old `https://domain.com/lander/<slug>/` address keeps working for links already in circulation.
+- A PWA takes the domain root, and the root has one owner: it can be bound only to a domain whose root is free (no site, no Index page campaign, no other PWA). The picker lists such domains switched off, and the API answers `domain_root_taken`.
+- The app icon is the domain's favicon: the store page declares it, and `/favicon.ico` answers with it.
 - One domain — at most one PWA; one PWA can hang on several
   domains.
 - Next to the domain an **offer** is selected (`pwa_offer_id`): even without a campaign the

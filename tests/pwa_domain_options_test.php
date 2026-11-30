@@ -99,6 +99,31 @@ try {
     assertTrue(($byName['free.example']['pwa_landing_id'] ?? null) === null, 'an unbound domain reports a null binding');
 
     assertTrue(!array_key_exists('switched-off.example', $byName), 'a Disabled domain is never offered');
+
+    // The public link the panel hands out for a PWA (the editor footer, its
+    // copy button and the Landings row menu read it from the same rule). A
+    // bound domain is the app's address, so the link is the domain root. It
+    // used to carry the /lander/<slug>/ path on a bound domain, which read as
+    // "the binding did nothing": the operator picked the domain and still got
+    // the lander path (reported 2026-11-30). The frontend twin of this rule is
+    // pinned by tests/pwa_public_url_test.mjs.
+    $pdo->prepare("INSERT INTO landings (id, name, type, url, slug, config_json) VALUES (43, 'PWA C', 'local', '', 'pwa-c', ?)")
+        ->execute([json_encode(['pwa' => true])]);
+    $pdo->prepare("INSERT INTO landings (id, name, type, url, slug, config_json) VALUES (44, 'PWA D', 'local', '', 'pwa-d', ?)")
+        ->execute([json_encode(['pwa' => true])]);
+    $addDomain('bound-to-c.example', 43, 'OK');
+
+    $publicUrl = static function (int $landingId) use ($harness, $cookie): string {
+        $resp = $harness->getWithHeaders('/api.php?action=pwa_config_get&id=' . $landingId, ['Cookie: ' . $cookie]);
+        $body = json_decode($resp['body'], true);
+        if (($body['status'] ?? '') !== 'success') {
+            fwrite(STDERR, "pwa_config_get failed: " . $resp['body'] . "\n");
+            exit(1);
+        }
+        return (string) ($body['data']['public_url'] ?? '');
+    };
+    assertTrue($publicUrl(43) === 'https://bound-to-c.example/', 'public_url of a PWA bound to a domain is the domain root');
+    assertTrue($publicUrl(44) === '/lander/pwa-d/', 'public_url of an unbound PWA stays on the lander path');
 } finally {
     $harness->stop();
 }

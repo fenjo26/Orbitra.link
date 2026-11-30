@@ -27,6 +27,14 @@ The **server IP** is detected automatically. If the server is behind NAT or has 
 | **Group** | For sorting; groups can be renamed right in the list |
 | **PWA** | The domain can be bound to a PWA landing — it will serve the app from the root ([PWA and Web Push](pwa-push.md)) |
 
+## One owner per domain root
+
+The root of a domain — what a visit to `https://domain.com/` opens — has at most one owner: the Index page campaign, a static site, or a PWA bound to the domain. The panel and the API both refuse to add a second one (the API answers `domain_root_taken` with the holder in the way): free the root first, then bind the other. Campaigns and offers that ride the domain through their aliases are not owners, and neither are landings and PWAs opened by their own `/lander/<slug>/` path — there can be any number of those.
+
+The **Used by** column of the domain list shows the owner of each root and how many campaigns ride the domain.
+
+Deleting a landing frees the root it held: its site binding and its PWA binding come off every domain at once, and the domain can take a new landing right away. Restoring a landing from the archive does not give the root back; it is bound anew if the domain is still free.
+
 ## SSL
 
 ### Let's Encrypt

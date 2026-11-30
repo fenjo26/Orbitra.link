@@ -365,21 +365,168 @@ function orbitraPwaBoundDomains(PDO $pdo, ?array $landingIds = null): array
 /**
  * The address an operator actually pastes into an ad campaign for a PWA.
  *
- * The path is ALWAYS /lander/<slug>/: it pins the link to THIS app. The bare
- * domain root serves whatever PWA is bound at the moment, so a pasted link
- * would silently change app on a rebind. A domain bound through
- * domains.pwa_landing_id carries the link (https://<domain>/lander/<slug>/);
- * without a binding the fallback is the panel's relative /lander/ path — the
+ * A domain bound through domains.pwa_landing_id IS the app's address: the
+ * link is the domain root (https://<domain>/). That is the page the binding
+ * serves — the install sheet, a service worker with a root scope and the
+ * organic click all belong to "/" — and what the editor's own hint promises.
+ * /lander/<slug>/ stays reachable for links already in circulation and for
+ * the panel's preview; it is just not what the panel hands out any more.
+ * Without a binding the fallback is the panel's relative /lander/ path — the
  * browser resolves it against whichever host the panel is reached on.
  */
 function orbitraPwaPublicUrl(PDO $pdo, int $landingId, string $slug): string
 {
     $bound = orbitraPwaBoundDomains($pdo, [$landingId]);
-    $tail = '/lander/' . ($slug !== '' ? rawurlencode($slug) : (string) $landingId) . '/';
     if (!empty($bound[$landingId])) {
-        return 'https://' . $bound[$landingId] . $tail;
+        return 'https://' . $bound[$landingId] . '/';
     }
-    return $tail;
+    return '/lander/' . ($slug !== '' ? rawurlencode($slug) : (string) $landingId) . '/';
+}
+
+/**
+ * What holds a domain's root just now — the one thing a visit to "/" opens.
+ *
+ * At most one of three bindings may own it: the Index page campaign
+ * (domains.index_campaign_id), a static site (domains.root_landing_id) or a
+ * PWA (domains.pwa_landing_id). Two owners used to be possible — a site and a
+ * PWA on one domain left the site with the sub-paths only, the PWA silently
+ * taking "/" — and nothing in the panel showed it. Campaigns and offers that
+ * merely ride a domain through their aliases are not owners: there can be any
+ * number of those, as there can be of landings and PWAs shown by their own
+ * /lander/<slug>/ path.
+ *
+ * @return array{campaign:int, site:int, pwa:int} the ids, 0 where there is none
+ */
+function orbitraDomainRootHolders(PDO $pdo, int $domainId): array
+{
+    $row = [];
+    try {
+        $stmt = $pdo->prepare("SELECT index_campaign_id, root_landing_id, pwa_landing_id FROM domains WHERE id = ? LIMIT 1");
+        $stmt->execute([$domainId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    } catch (\Throwable $e) {
+        // A database that has not run migration 90 yet has no root_landing_id.
+        try {
+            $stmt = $pdo->prepare("SELECT index_campaign_id, pwa_landing_id FROM domains WHERE id = ? LIMIT 1");
+            $stmt->execute([$domainId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        } catch (\Throwable $e2) {
+            $row = [];
+        }
+    }
+    return [
+        'campaign' => (int) ($row['index_campaign_id'] ?? 0),
+        'site' => (int) ($row['root_landing_id'] ?? 0),
+        'pwa' => (int) ($row['pwa_landing_id'] ?? 0),
+    ];
+}
+
+/**
+ * One root holder, named: ['holder' => 'campaign'|'site'|'pwa', 'id' => int, 'name' => string,
+ * 'archived' => bool]. An archived holder does not really hold the root — the
+ * router stopped serving it the moment it was archived.
+ */
+function orbitraDomainRootHolder(PDO $pdo, string $kind, int $id): array
+{
+    $row = [];
+    try {
+        $stmt = $pdo->prepare($kind === 'campaign'
+            ? "SELECT name, is_archived FROM campaigns WHERE id = ? LIMIT 1"
+            : "SELECT name, is_archived FROM landings WHERE id = ? LIMIT 1");
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    } catch (\Throwable $e) {
+        $row = [];
+    }
+    return [
+        'holder' => $kind,
+        'id' => $id,
+        'name' => (string) ($row['name'] ?? ''),
+        'archived' => (int) ($row['is_archived'] ?? 0) === 1,
+    ];
+}
+
+/**
+ * The binding that already holds a domain's root when $want (a PWA, a site or
+ * an Index page campaign, $wantId) is about to take it.
+ *
+ * Only a NEW owner is checked: re-saving the holder that is already there (its
+ * offer, the rest of the domain row) must keep working, including on a domain
+ * where an older version left two owners. An archived holder is not in the
+ * way: archiving a landing frees its roots (orbitraReleaseDomainRootsForLandings),
+ * and a binding left dangling by an older version must not block a new landing.
+ *
+ * @return array|null the holder in the way, or null when the root is free for $want
+ */
+function orbitraDomainRootConflict(PDO $pdo, int $domainId, string $want, int $wantId): ?array
+{
+    $holders = orbitraDomainRootHolders($pdo, $domainId);
+    // A site or a campaign replaces whatever sat in its own column; a PWA does
+    // not — one PWA per domain, the next one has to be unbound first.
+    foreach (['campaign', 'site', 'pwa'] as $kind) {
+        $sameSlot = $kind === $want && $want !== 'pwa';
+        if (!$sameSlot && $holders[$kind] > 0 && (int) $holders[$kind] !== $wantId) {
+            $holder = orbitraDomainRootHolder($pdo, $kind, (int) $holders[$kind]);
+            if (!$holder['archived']) {
+                return $holder;
+            }
+        }
+    }
+    return null;
+}
+
+/** The refusal every surface answers with when a domain root is already held. */
+function orbitraDomainRootTakenReply(array $taken): void
+{
+    $label = ['campaign' => 'campaign', 'site' => 'landing (site)', 'pwa' => 'PWA'][$taken['holder']] ?? 'binding';
+    echo json_encode([
+        'status' => 'error',
+        'code' => 'domain_root_taken',
+        'holder' => $taken['holder'],
+        'holder_id' => $taken['id'],
+        'holder_name' => $taken['name'],
+        'message' => 'The root of this domain is already used by a ' . $label . ' "' . $taken['name'] . '". Free the domain first, then bind this one.',
+    ]);
+}
+
+/**
+ * Free the domain roots the given landings held, once they are archived.
+ *
+ * A "delete" is an archive, and it used to leave the binding on the domain: the
+ * root stopped opening the landing, yet the domain went on counting as taken,
+ * so a new landing could not be put on it and the domain list kept showing the
+ * name of a landing that no longer existed for the operator. The static-site
+ * binding and the PWA binding (with its offer) come off every domain now, and
+ * the root can be given to a new landing right away. Restoring the landing
+ * from the archive does not give the root back — it is bound anew if it is
+ * still free.
+ *
+ * @param int[] $landingIds
+ * @return int bindings released
+ */
+function orbitraReleaseDomainRootsForLandings(PDO $pdo, array $landingIds): int
+{
+    $landingIds = array_values(array_unique(array_filter(array_map('intval', $landingIds))));
+    if (!$landingIds) {
+        return 0;
+    }
+    $in = implode(',', $landingIds);
+    $released = 0;
+    try {
+        $stmt = $pdo->prepare("UPDATE domains SET pwa_landing_id = NULL, pwa_offer_id = NULL WHERE pwa_landing_id IN ($in)");
+        $stmt->execute();
+        $released += $stmt->rowCount();
+    } catch (\Throwable $e) {
+        // A database that has not run migration 47 yet has no PWA binding.
+    }
+    try {
+        $stmt = $pdo->prepare("UPDATE domains SET root_landing_id = NULL WHERE root_landing_id IN ($in)");
+        $stmt->execute();
+        $released += $stmt->rowCount();
+    } catch (\Throwable $e) {
+        // A database that has not run migration 90 yet has no static-site binding.
+    }
+    return $released;
 }
 
 /**
@@ -8429,8 +8576,10 @@ try {
                     $stmt = $pdo->prepare("UPDATE landings SET is_archived = 1, archived_at = datetime('now') WHERE id = ?");
                     $stmt->execute([$id]);
                     $updated = $stmt->rowCount();
-                    logAudit($pdo, 'DELETE', 'Landing', $id, ['updated' => $updated]);
-                    echo json_encode(['status' => 'success', 'data' => ['updated' => $updated]]);
+                    // The root of a domain this landing held is free again.
+                    $rootsReleased = orbitraReleaseDomainRootsForLandings($pdo, [(int) $id]);
+                    logAudit($pdo, 'DELETE', 'Landing', $id, ['updated' => $updated, 'roots_released' => $rootsReleased]);
+                    echo json_encode(['status' => 'success', 'data' => ['updated' => $updated, 'roots_released' => $rootsReleased]]);
                 } catch (Throwable $e) {
                     echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
                 }
@@ -8469,9 +8618,11 @@ try {
                 $stmt = $pdo->prepare("UPDATE landings SET is_archived = 1, archived_at = datetime('now') WHERE id IN ($placeholders)");
                 $stmt->execute($ids);
                 $updated = $stmt->rowCount();
+                // The roots of the domains these landings held are free again.
+                $rootsReleased = orbitraReleaseDomainRootsForLandings($pdo, $ids);
                 $pdo->commit();
-                logAudit($pdo, 'DELETE', 'Landings (bulk)', null, ['ids' => $ids, 'updated' => $updated]);
-                echo json_encode(['status' => 'success', 'data' => ['updated' => $updated]]);
+                logAudit($pdo, 'DELETE', 'Landings (bulk)', null, ['ids' => $ids, 'updated' => $updated, 'roots_released' => $rootsReleased]);
+                echo json_encode(['status' => 'success', 'data' => ['updated' => $updated, 'roots_released' => $rootsReleased]]);
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
@@ -12213,10 +12364,10 @@ try {
                 $stmt = $pdo->query("
                     SELECT d.*, c.name as index_campaign_name, dg.name as group_name, pl.name as pwa_landing_name, rl.name as root_landing_name, rl.slug as root_landing_slug
                     FROM domains d
-                    LEFT JOIN campaigns c ON d.index_campaign_id = c.id
+                    LEFT JOIN campaigns c ON d.index_campaign_id = c.id AND c.is_archived = 0
                     LEFT JOIN domain_groups dg ON dg.id = d.group_id
-                    LEFT JOIN landings pl ON pl.id = d.pwa_landing_id
-                    LEFT JOIN landings rl ON rl.id = d.root_landing_id
+                    LEFT JOIN landings pl ON pl.id = d.pwa_landing_id AND pl.is_archived = 0
+                    LEFT JOIN landings rl ON rl.id = d.root_landing_id AND rl.is_archived = 0
                     ORDER BY d.created_at DESC
                 ");
             } catch (\Throwable $e) {
@@ -12297,6 +12448,27 @@ try {
                 $updateStmt = $pdo->prepare("UPDATE domains SET dns_status = ?, dns_reason = ?, dns_ip = ?, dns_checked_at = CURRENT_TIMESTAMP WHERE id = ?");
                 foreach ($needsUpdate as $update) {
                     $updateStmt->execute([$update['status'], $update['reason'], $update['ip'], $update['id']]);
+                }
+            }
+
+            // How many campaigns ride each domain (their links live under its
+            // aliases): one grouped count for the whole list, shown beside the
+            // one thing that holds the domain's root.
+            if (!empty($domains)) {
+                try {
+                    $domainIdList = implode(',', array_map('intval', array_column($domains, 'id')));
+                    $campaignsByDomain = [];
+                    if ($domainIdList !== '') {
+                        foreach ($pdo->query("SELECT domain_id, COUNT(*) AS n FROM campaigns WHERE domain_id IN ({$domainIdList}) AND is_archived = 0 GROUP BY domain_id")->fetchAll(PDO::FETCH_ASSOC) as $countRow) {
+                            $campaignsByDomain[(int) $countRow['domain_id']] = (int) $countRow['n'];
+                        }
+                    }
+                    foreach ($domains as &$domainRow) {
+                        $domainRow['campaigns'] = $campaignsByDomain[(int) $domainRow['id']] ?? 0;
+                    }
+                    unset($domainRow);
+                } catch (\Throwable $e) {
+                    // The count is decoration; the list goes out without it.
                 }
             }
 
@@ -13949,6 +14121,35 @@ try {
                     }
                 }
 
+                // One owner per domain root. A site and an Index page campaign
+                // both arrive in this request, so the root is judged by what the
+                // row will hold AFTER the save against what it holds now: a
+                // binding that is new for this domain may not land on a root
+                // that another owner (a PWA included) already holds. Re-saving
+                // the holder that is already there keeps working, as does a
+                // row where an older version left two owners.
+                $rootHoldersNow = $id ? orbitraDomainRootHolders($pdo, (int) $id) : ['campaign' => 0, 'site' => 0, 'pwa' => 0];
+                $rootTargetSite = $rootLandingBinding === false ? $rootHoldersNow['site'] : (int) $rootLandingBinding;
+                $rootTargetCampaign = (int) $indexCampId;
+                $rootTakenBy = null;
+                if ($rootTargetSite > 0 && $rootTargetSite !== $rootHoldersNow['site']) {
+                    if ($rootTargetCampaign > 0) {
+                        $rootTakenBy = orbitraDomainRootHolder($pdo, 'campaign', $rootTargetCampaign);
+                    } elseif ($rootHoldersNow['pwa'] > 0) {
+                        $rootTakenBy = orbitraDomainRootHolder($pdo, 'pwa', $rootHoldersNow['pwa']);
+                    }
+                } elseif ($rootTargetCampaign > 0 && $rootTargetCampaign !== $rootHoldersNow['campaign']) {
+                    if ($rootTargetSite > 0) {
+                        $rootTakenBy = orbitraDomainRootHolder($pdo, 'site', $rootTargetSite);
+                    } elseif ($rootHoldersNow['pwa'] > 0) {
+                        $rootTakenBy = orbitraDomainRootHolder($pdo, 'pwa', $rootHoldersNow['pwa']);
+                    }
+                }
+                if ($rootTakenBy !== null) {
+                    orbitraDomainRootTakenReply($rootTakenBy);
+                    break;
+                }
+
                 if (!$name) {
                     echo json_encode(['status' => 'error', 'message' => 'Имя домена обязательно']);
                     break;
@@ -14293,17 +14494,53 @@ try {
             // endpoint the exact gate the Domains list itself goes through.
             orbitraEnforceResourceAccess($pdo, 'domains', 'GET');
             try {
-                $optionRows = $pdo->query("SELECT id, name, status, pwa_landing_id, pwa_offer_id FROM domains WHERE status != 'Disabled' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
+                // index_campaign_id and root_landing_id ride along so the
+                // picker can switch off the domains whose root is already
+                // held (a PWA takes the root, and the root has one owner). The
+                // joins are live-only: a binding left on the domain by an
+                // archived landing holds nothing and must not switch it off.
+                $optionRows = $pdo->query("SELECT d.id, d.name, d.status, d.pwa_landing_id, d.pwa_offer_id, d.index_campaign_id, d.root_landing_id,
+                    pl.id AS pwa_live, rl.id AS site_live, c.id AS campaign_live
+                    FROM domains d
+                    LEFT JOIN landings pl ON pl.id = d.pwa_landing_id AND pl.is_archived = 0
+                    LEFT JOIN landings rl ON rl.id = d.root_landing_id AND rl.is_archived = 0
+                    LEFT JOIN campaigns c ON c.id = d.index_campaign_id AND c.is_archived = 0
+                    WHERE d.status != 'Disabled' ORDER BY d.name")->fetchAll(PDO::FETCH_ASSOC);
             } catch (\Throwable $e) {
-                // Pre-migration DB: the column does not exist yet — every
-                // domain reports as unbound instead of failing the picker.
-                $optionRows = $pdo->query("SELECT id, name, status FROM domains WHERE status != 'Disabled' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
+                // Pre-migration DB: a column does not exist yet — every domain
+                // reports as unbound instead of failing the picker.
+                try {
+                    $optionRows = $pdo->query("SELECT id, name, status, index_campaign_id FROM domains WHERE status != 'Disabled' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
+                } catch (\Throwable $e2) {
+                    $optionRows = $pdo->query("SELECT id, name, status FROM domains WHERE status != 'Disabled' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($optionRows as &$optionRow) {
+                        $optionRow['index_campaign_id'] = 0;
+                    }
+                    unset($optionRow);
+                }
                 foreach ($optionRows as &$optionRow) {
                     $optionRow['pwa_landing_id'] = null;
                     $optionRow['pwa_offer_id'] = null;
+                    $optionRow['root_landing_id'] = 0;
                 }
                 unset($optionRow);
             }
+            foreach ($optionRows as &$optionRow) {
+                if (array_key_exists('pwa_live', $optionRow)) {
+                    if (empty($optionRow['pwa_live'])) {
+                        $optionRow['pwa_landing_id'] = null;
+                        $optionRow['pwa_offer_id'] = null;
+                    }
+                    if (empty($optionRow['site_live'])) {
+                        $optionRow['root_landing_id'] = 0;
+                    }
+                    if (empty($optionRow['campaign_live'])) {
+                        $optionRow['index_campaign_id'] = 0;
+                    }
+                }
+                unset($optionRow['pwa_live'], $optionRow['site_live'], $optionRow['campaign_live']);
+            }
+            unset($optionRow);
             // `landing_id` is accepted and deliberately IGNORED. It used to filter
             // the list down to the domains already bound to that landing, which
             // made the picker useless the moment it had a landing to ask about:
@@ -14346,6 +14583,15 @@ try {
                     $pwaCheck = orbitraValidatePwaLandingRef($pdo, $bindingLandingId);
                     if (!$pwaCheck['ok']) {
                         echo json_encode(['status' => 'error', 'message' => $pwaCheck['message'], 'code' => $pwaCheck['code']]);
+                        break;
+                    }
+                    // A PWA takes the domain root, and the root has one owner:
+                    // a site, an Index page campaign or another PWA already
+                    // there refuses this binding. (It used to overwrite the
+                    // previous PWA silently.)
+                    $rootTakenBy = orbitraDomainRootConflict($pdo, $bindingDomainId, 'pwa', $bindingLandingId);
+                    if ($rootTakenBy !== null) {
+                        orbitraDomainRootTakenReply($rootTakenBy);
                         break;
                     }
                 }

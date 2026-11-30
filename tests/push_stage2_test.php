@@ -144,8 +144,12 @@ check('local hour is an int in range and the wake is a UTC timestamp',
 
 echo "renderer v19\n";
 
-check('RENDERER_VERSION at v21 (store layout rework: stats strip, action row, desc clamp)', PwaLanding::RENDERER_VERSION === 21);
+// v22: the store page declares its app icon as the favicon (link rel=icon);
+// until then only the Apple touch icon existed, and a PWA on its own domain
+// showed the tracker's logo in the tab.
+check('RENDERER_VERSION at v22 (the store page declares its favicon)', PwaLanding::RENDERER_VERSION === 22);
 $renderer = (string) file_get_contents(__DIR__ . '/../core/PwaLanding.php');
+check('the store page declares the app icon as link rel=icon', strpos($renderer, '<link rel="icon" type="\' . self::iconMime($iconSrc) . \'" href="\' . self::esc($iconSrc) . \'">') !== false);
 check('the webview escape branch is wired to cfg.inapp_escape', strpos($renderer, 'inAppWebview && cfg.inapp_escape') !== false);
 check('the escape URL carries the click id and the _ext marker', strpos($renderer, "searchParams.set('subid', subid)") !== false && strpos($renderer, "searchParams.set('_ext', '1')") !== false);
 check('Android intent and iOS 17 x-safari are both built', strpos($renderer, 'com.android.chrome') !== false && strpos($renderer, 'x-safari-https:') !== false);

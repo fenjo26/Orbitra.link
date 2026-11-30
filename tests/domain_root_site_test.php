@@ -328,6 +328,18 @@ try {
     assertTrue($sitemap['code'] === 200 && strpos($sitemap['body'], '<urlset>') !== false,
         'sitemap.xml from the site archive is served');
 
+    // The site's own favicon.ico wins over the tracker's brand icon on this
+    // host; with none in the archive the brand icon stays the answer.
+    $brandIcon = (string) file_get_contents(dirname(__DIR__) . '/core/branding/favicon.png');
+    $favNoFile = $getNoFollow('/favicon.ico');
+    assertTrue($favNoFile['code'] === 200 && $favNoFile['body'] === $brandIcon,
+        '/favicon.ico of a site domain without a favicon in the archive answers the brand icon');
+    file_put_contents($siteDir . '/favicon.ico', 'SITE-FAVICON-' . $slug);
+    $favSite = $getNoFollow('/favicon.ico');
+    assertTrue($favSite['code'] === 200 && strpos($favSite['body'], 'SITE-FAVICON-') !== false,
+        '/favicon.ico of a site domain answers the site\'s own favicon.ico');
+    unlink($siteDir . '/favicon.ico');
+
     // ------------------------------------------------------------------
     // 9. Stale binding (archived landing) falls through cleanly.
     // ------------------------------------------------------------------
@@ -442,6 +454,140 @@ try {
         $detached = $apdo->query("SELECT root_landing_id FROM domains WHERE id = $domId")->fetchColumn();
         assertTrue($detached === null || $detached === '' || $detached === false,
             'save_domain with empty root_landing_id detaches binding');
+
+        // ------------------------------------------------------------------
+        // One owner per domain root. The root — what a visit to "/" opens —
+        // is held by at most one of: a PWA, a site, the Index page campaign.
+        // A new owner is refused with code domain_root_taken and the holder
+        // in the way; the holder that is already there re-saves as before.
+        // ------------------------------------------------------------------
+        $holderOf = static function (array $r) use (&$testPassed): string {
+            return (($r['status'] ?? '') === 'error' && ($r['code'] ?? '') === 'domain_root_taken') ? (string) ($r['holder'] ?? '') : '';
+        };
+        $apdo->prepare("INSERT INTO campaigns (id, name, alias, token, state, is_archived) VALUES (77, 'Root camp 77', 'rootcamp77', 'tok77', 'active', 0)")->execute();
+
+        // A site holds the root: a PWA and a campaign are both refused.
+        $apdo->prepare("UPDATE domains SET root_landing_id = ?, index_campaign_id = NULL, pwa_landing_id = NULL WHERE id = ?")->execute([$validLpId, $domId]);
+        assertTrue($holderOf($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId])) === 'site',
+            'a PWA cannot take the root of a domain that already serves a site');
+        assertTrue((int) $apdo->query("SELECT pwa_landing_id FROM domains WHERE id = $domId")->fetchColumn() === 0,
+            'the refused PWA binding wrote nothing');
+        assertTrue($holderOf($apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test', 'index_campaign_id' => 77])) === 'site',
+            'an Index page campaign cannot take the root of a domain that already serves a site');
+
+        // A campaign holds the root: a site and a PWA are refused, and the
+        // campaign itself still saves.
+        $apdo->prepare("UPDATE domains SET root_landing_id = NULL, index_campaign_id = 77 WHERE id = ?")->execute([$domId]);
+        assertTrue($holderOf($apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test', 'root_landing_id' => $validLpId, 'index_campaign_id' => 77])) === 'campaign',
+            'a site cannot take the root of a domain whose root is an Index page campaign');
+        assertTrue($holderOf($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId])) === 'campaign',
+            'a PWA cannot take the root of a domain whose root is an Index page campaign');
+        assertTrue(($apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test', 'index_campaign_id' => 77])['status'] ?? '') === 'success',
+            're-saving the campaign that already holds the root is not a conflict');
+
+        // A free root: the PWA binds, re-binding the same PWA is fine, and
+        // another PWA is refused — it used to overwrite the first one silently.
+        $apdo->prepare("UPDATE domains SET index_campaign_id = NULL WHERE id = ?")->execute([$domId]);
+        assertTrue(($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId])['status'] ?? '') === 'success',
+            'a PWA binds to a domain with a free root');
+        assertTrue(($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $pwaLpId, 'offer_id' => null])['status'] ?? '') === 'success',
+            're-binding the PWA that already holds the root is not a conflict');
+        $apdo->prepare("INSERT INTO landings (name, url, type, state, slug, config_json, is_archived) VALUES ('PWA LP 2', '', 'local', 'active', 'pwa-test-90b', ?, 0)")
+            ->execute([json_encode(['pwa' => true])]);
+        $otherPwaId = (int) $apdo->lastInsertId();
+        assertTrue($holderOf($apiPost('save_pwa_domain_binding', ['domain_id' => $domId, 'landing_id' => $otherPwaId])) === 'pwa',
+            'another PWA cannot take the root held by a PWA');
+        assertTrue((int) $apdo->query("SELECT pwa_landing_id FROM domains WHERE id = $domId")->fetchColumn() === $pwaLpId,
+            'the first PWA keeps its domain');
+        assertTrue($holderOf($apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test', 'index_campaign_id' => 77])) === 'pwa',
+            'an Index page campaign cannot take the root held by a PWA');
+        assertTrue($holderOf($apiPost('save_domain', ['id' => $domId, 'name' => 'site.example.test', 'root_landing_id' => $validLpId, 'index_campaign_id' => ''])) === 'pwa',
+            'a site cannot take the root held by a PWA');
+
+        // A brand-new domain cannot get a site and a campaign on its root at once.
+        $apdo->prepare("UPDATE domains SET pwa_landing_id = NULL WHERE id = ?")->execute([$domId]);
+        $both = $apiPost('save_domain', ['name' => 'both.example.test', 'root_landing_id' => $validLpId, 'index_campaign_id' => 77]);
+        assertTrue($holderOf($both) === 'campaign' && (int) $apdo->query("SELECT COUNT(*) FROM domains WHERE name = 'both.example.test'")->fetchColumn() === 0,
+            'a new domain cannot get a site and an Index page campaign on its root at once');
+
+        // The picker and the list say who holds what, so the panel can switch
+        // taken domains off and show the counts.
+        $apdo->prepare("UPDATE domains SET root_landing_id = ?, pwa_landing_id = ? WHERE id = ?")->execute([$validLpId, $pwaLpId, $domId]);
+        $optRow = null;
+        foreach (($apiGet('pwa_domain_options')['data']['domains'] ?? []) as $opt) {
+            if ((int) $opt['id'] === $domId) {
+                $optRow = $opt;
+            }
+        }
+        assertTrue(is_array($optRow) && array_key_exists('index_campaign_id', $optRow) && array_key_exists('root_landing_id', $optRow)
+            && (int) $optRow['root_landing_id'] === $validLpId && (int) $optRow['pwa_landing_id'] === $pwaLpId,
+            'pwa_domain_options rows carry index_campaign_id and root_landing_id next to the PWA binding');
+        $listRow = null;
+        foreach (($apiGet('domains')['data'] ?? []) as $lr) {
+            if ((int) $lr['id'] === $domId) {
+                $listRow = $lr;
+            }
+        }
+        assertTrue(is_array($listRow) && array_key_exists('campaigns', $listRow) && (int) $listRow['campaigns'] === 0,
+            'the domains list carries the number of campaigns riding each domain');
+
+        // ------------------------------------------------------------------
+        // Deleting a landing frees the root it held. A "delete" is an archive,
+        // and it used to leave the binding on the domain: the root stopped
+        // opening the landing, yet the domain went on counting as taken.
+        // ------------------------------------------------------------------
+        $apdo->prepare("INSERT INTO landings (name, url, type, state, slug, is_archived) VALUES ('Site Two', '', 'local', 'active', 'site-two', 0)")->execute();
+        $siteTwoId = (int) $apdo->lastInsertId();
+        $apdo->prepare("INSERT INTO domains (name, status, root_landing_id) VALUES ('rel-site.example.test', 'OK', ?)")->execute([$validLpId]);
+        $relSite = (int) $apdo->lastInsertId();
+        $apdo->prepare("INSERT INTO domains (name, status, pwa_landing_id) VALUES ('rel-pwa.example.test', 'OK', ?)")->execute([$pwaLpId]);
+        $relPwa = (int) $apdo->lastInsertId();
+
+        $del = $apiPost('delete_landing', ['id' => $validLpId]);
+        assertTrue(($del['status'] ?? '') === 'success' && (int) ($del['data']['roots_released'] ?? 0) >= 1,
+            'deleting a site landing reports the domain roots it released');
+        assertTrue($apdo->query("SELECT root_landing_id FROM domains WHERE id = $relSite")->fetchColumn() === null,
+            'deleting a site landing takes it off every domain root');
+        $del = $apiPost('delete_landing', ['id' => $pwaLpId]);
+        assertTrue(($del['status'] ?? '') === 'success',
+            'deleting a PWA landing succeeds');
+        assertTrue($apdo->query("SELECT pwa_landing_id FROM domains WHERE id = $relPwa")->fetchColumn() === null,
+            'deleting a PWA landing unbinds it from every domain');
+
+        // The freed root takes a new landing right away.
+        $r = $apiPost('save_domain', ['id' => $relSite, 'name' => 'rel-site.example.test', 'root_landing_id' => $siteTwoId]);
+        assertTrue(($r['status'] ?? '') === 'success',
+            'a domain whose site was deleted takes a new landing on its root');
+        // The picker does not switch a domain off for an archived holder either.
+        $optFree = null;
+        foreach (($apiGet('pwa_domain_options')['data']['domains'] ?? []) as $opt) {
+            if ((int) $opt['id'] === $relPwa) {
+                $optFree = $opt;
+            }
+        }
+        assertTrue(is_array($optFree) && empty($optFree['pwa_landing_id']) && empty($optFree['root_landing_id']),
+            'pwa_domain_options reports the domain of a deleted PWA as free');
+
+        // A bulk delete frees roots the same way.
+        $apdo->prepare("INSERT INTO domains (name, status, root_landing_id) VALUES ('rel-bulk1.example.test', 'OK', ?)")->execute([$siteTwoId]);
+        $apdo->prepare("INSERT INTO landings (name, url, type, state, slug, is_archived) VALUES ('Site Three', '', 'local', 'active', 'site-three', 0)")->execute();
+        $siteThreeId = (int) $apdo->lastInsertId();
+        $apdo->prepare("INSERT INTO domains (name, status, root_landing_id) VALUES ('rel-bulk2.example.test', 'OK', ?)")->execute([$siteThreeId]);
+        $bulk = $apiPost('bulk_delete_landings', ['ids' => [$siteTwoId, $siteThreeId]]);
+        assertTrue(($bulk['status'] ?? '') === 'success' && (int) ($bulk['data']['roots_released'] ?? 0) >= 2,
+            'a bulk delete releases every root the landings held');
+        assertTrue((int) $apdo->query("SELECT COUNT(*) FROM domains WHERE root_landing_id IN ($siteTwoId, $siteThreeId)")->fetchColumn() === 0,
+            'no domain keeps a binding to a landing deleted in bulk');
+
+        // A binding left dangling by an older version (the landing was archived
+        // before deletes freed roots) is not an owner any more.
+        $apdo->prepare("INSERT INTO domains (name, status, root_landing_id) VALUES ('legacy.example.test', 'OK', ?)")->execute([$validLpId]);
+        $legacy = (int) $apdo->lastInsertId();
+        $apdo->prepare("INSERT INTO landings (name, url, type, state, slug, config_json, is_archived) VALUES ('PWA LP 3', '', 'local', 'active', 'pwa-test-90c', ?, 0)")
+            ->execute([json_encode(['pwa' => true])]);
+        $thirdPwaId = (int) $apdo->lastInsertId();
+        assertTrue(($apiPost('save_pwa_domain_binding', ['domain_id' => $legacy, 'landing_id' => $thirdPwaId])['status'] ?? '') === 'success',
+            'an archived landing left on a domain does not block a new owner');
     } finally {
         $apiHarness->stop();
     }

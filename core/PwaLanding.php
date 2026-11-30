@@ -34,7 +34,7 @@ class PwaLanding
      * page; the lander route regenerates stale statics on the next view, so
      * renderer upgrades reach already-created PWA landings without a re-save.
      */
-    public const RENDERER_VERSION = 21;
+    public const RENDERER_VERSION = 22;
 
     /** Keys the constructor is allowed to persist; everything else is dropped. */
     private static function configKeys(): array
@@ -2662,7 +2662,7 @@ CSS;
 <title>' . self::esc($appName) . '</title>
 <meta name="theme-color" content="' . self::esc($scheme) . '">
 <link rel="manifest" href="manifest.webmanifest">
-' . ($iconSrc !== '' ? '<link rel="apple-touch-icon" href="' . self::esc($iconSrc) . '">' : '') . '
+' . ($iconSrc !== '' ? '<link rel="icon" type="' . self::iconMime($iconSrc) . '" href="' . self::esc($iconSrc) . '">' . "\n" . '<link rel="apple-touch-icon" href="' . self::esc($iconSrc) . '">' : '') . '
 <script>
 (function(){
   var isIOS = window.__PWA_FORCE_IOS === true
