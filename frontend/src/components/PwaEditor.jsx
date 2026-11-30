@@ -1284,10 +1284,14 @@ export default function PwaEditor({ landingId, onClose }) {
                                                                 <input
                                                                     type="radio"
                                                                     name="pwa-domain-where"
+                                                                    className="p-0"
                                                                     checked={inFolder === opt.folder}
                                                                     disabled={domainSaving || blocked}
                                                                     onChange={() => handleFolderChange(opt.folder)}
-                                                                    style={{ marginTop: 3 }}
+                                                                    // Sized explicitly: the panel's shared input rule gives every
+                                                                    // input without padding classes the padding of a text field,
+                                                                    // which turns a bare radio into a large padded tile.
+                                                                    style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0, cursor: blocked ? 'not-allowed' : 'pointer', accentColor: 'var(--color-primary)' }}
                                                                 />
                                                                 <span className="min-w-0">
                                                                     <span className="text-sm" style={{ color: 'var(--color-text-primary)' }}>{t(opt.label)}</span>
