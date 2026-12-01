@@ -5761,6 +5761,9 @@ export default {
     },
     "popup": {
         "title": "Conversion-Popups",
+        "cardSubtitle": "Automatische Popups auf Landingpages & Websites",
+        "cardActive": "Aktiv in {n} Kampagne(n)",
+        "cardOff": "In allen Kampagnen aus",
         "intro": "Ein Popup ist ein Fenster mit einem Button zu Ihrem Angebot. Echte Besucher sehen es nach einigen Sekunden auf der Landingpage, Bots und Moderatoren nie. Es wird in jeder Kampagne einzeln eingeschaltet: Kampagne öffnen → Tab „Popup“.",
         "campaignsTitle": "Kampagnen mit Popup",
         "campaignsEmpty": "Noch keine Kampagne zeigt ein Popup. Öffnen Sie eine Kampagne und schalten Sie es im Tab „Popup“ ein.",

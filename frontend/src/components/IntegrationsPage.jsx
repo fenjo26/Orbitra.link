@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import axios from 'axios';
-import { Terminal, Code, Image as ImageIcon, Copy, CheckCircle2, Server, Globe, Globe2, Zap, Send, Eye, EyeOff, RefreshCw, Trash2, MessageCircle, Bell, BellOff, Clock, Users, Download, Settings, Plus, Edit2, Power, X, ArrowRight, Smartphone, Monitor, Timer, ArrowLeft, Palette, ExternalLink, Shield, DollarSign, Cloud, Database, Tag, Music2, Search, KeyRound, ShoppingCart, User, Grid, ChevronRight, ChevronUp, ChevronDown, Info, Sparkles, Filter, Check } from 'lucide-react';
+import { Terminal, Code, Image as ImageIcon, Copy, CheckCircle2, Server, Globe, Globe2, Zap, Send, Eye, EyeOff, RefreshCw, Trash2, MessageCircle, Bell, BellOff, Clock, Users, Download, Settings, Plus, Edit2, Power, X, ArrowRight, Smartphone, Monitor, Timer, ArrowLeft, Palette, ExternalLink, Shield, DollarSign, Cloud, Database, Tag, Music2, Search, KeyRound, ShoppingCart, User, Grid, ChevronRight, ChevronUp, ChevronDown, Info, Sparkles, Filter, Check, Puzzle } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import { useLanguage } from '../contexts/LanguageContext';
 import { copyToClipboard as copyUtil } from '../utils/clipboard';
@@ -14,6 +14,7 @@ import ExternalPwasPage from './ExternalPwasPage';
 import TelegramFunnelBotsPage from './TelegramFunnelBotsPage';
 import AiSetupForm from './ai/AiSetupForm';
 import LinkChecksSettings from './linkchecks/LinkChecksSettings';
+import PopupSettings from './PopupSettings';
 import { buildSnippet, METHOD_INSTALL_HINTS } from '../utils/integrationSnippets';
 import { campaignLinkUrl } from '../utils/campaignUrl';
 
@@ -87,6 +88,17 @@ const IntegrationsPage = () => {
             .then(res => {
                 if (res.data.status === 'success') {
                     setLinkChecks({ enabled: !!res.data.data.enabled, problem: (res.data.data.failed || 0) + (res.data.data.warning || 0) });
+                }
+            })
+            .catch(() => {});
+    }, []);
+    // Conversion popups card: how many campaigns currently have popups enabled.
+    const [popupActiveCount, setPopupActiveCount] = useState(0);
+    useEffect(() => {
+        axios.get('/api.php', { params: { action: 'popup_overview' } })
+            .then(res => {
+                if (res.data.status === 'success') {
+                    setPopupActiveCount((res.data.data?.items || []).length);
                 }
             })
             .catch(() => {});
@@ -4532,6 +4544,24 @@ const IntegrationsPage = () => {
             code: buildSnippet('back_button', snippetCtx),
             snippetMethod: 'back_button',
         },
+        conversion_popups: {
+            category: 'tools',
+            badge: 'CONVERSION',
+            badgeBg: 'rgba(99, 102, 241, 0.15)',
+            badgeColor: '#6366f1',
+            icon: <Puzzle className="w-5 h-5" />,
+            iconBg: 'rgba(99, 102, 241, 0.1)',
+            iconColor: '#6366f1',
+            title: t('popup.title'),
+            subtitle: t('popup.cardSubtitle'),
+            description: t('popup.intro'),
+            isConnected: popupActiveCount > 0,
+            statText: popupActiveCount > 0
+                ? t('popup.cardActive', { n: popupActiveCount })
+                : t('popup.cardOff'),
+            ctaText: t('popup.configure'),
+            isConversionPopups: true
+        },
         exit_popup: {
             landingTip: 'integrations.landingTipWidget',
             category: 'tools',
@@ -6702,6 +6732,10 @@ $wpdb->query("DELETE FROM " . $wpdb->prefix . "options WHERE option_name LIKE '_
                         ) : activeObj.isLinkChecks ? (
                             <div style={{ padding: '24px', flex: 1, overflow: 'auto' }}>
                                 <LinkChecksSettings embedded />
+                            </div>
+                        ) : activeObj.isConversionPopups ? (
+                            <div style={{ padding: '24px', flex: 1, overflow: 'auto' }}>
+                                <PopupSettings />
                             </div>
                         ) : activeObj.isAiAssistant ? (
                             <div className="page-card" style={{ maxWidth: 560 }}>

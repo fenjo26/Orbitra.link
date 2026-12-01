@@ -5761,6 +5761,9 @@ export default {
     },
     "popup": {
         "title": "Popup chuyển đổi",
+        "cardSubtitle": "Popup tự động trên landing và website",
+        "cardActive": "Đang bật ở {n} chiến dịch",
+        "cardOff": "Đang tắt ở tất cả chiến dịch",
         "intro": "Popup là cửa sổ có nút dẫn tới offer của bạn. Khách thật sẽ thấy popup trên landing sau vài giây; bot và người kiểm duyệt thì không bao giờ thấy. Popup được bật riêng cho từng chiến dịch: mở chiến dịch → tab “Popup”.",
         "campaignsTitle": "Chiến dịch có popup",
         "campaignsEmpty": "Chưa có chiến dịch nào hiển thị popup. Hãy mở một chiến dịch và bật popup trong tab “Popup”.",

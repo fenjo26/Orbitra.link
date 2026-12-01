@@ -5761,6 +5761,9 @@ export default {
     },
     "popup": {
         "title": "Conversion popups",
+        "cardSubtitle": "Auto popups on landings and sites",
+        "cardActive": "Active in {n} campaign(s)",
+        "cardOff": "Off in all campaigns",
         "intro": "A popup is a window with a button to your offer. Real visitors see it on the landing after a few seconds; bots and moderators never do. It is switched on separately in each campaign: open the campaign → the “Popup” tab.",
         "campaignsTitle": "Campaigns with a popup",
         "campaignsEmpty": "No campaign shows a popup yet. Open a campaign and switch it on in the “Popup” tab.",
