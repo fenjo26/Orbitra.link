@@ -1,6 +1,6 @@
 {
-    "version": "2.2.5",
-    "release_notes": "Orbitra 2.2.5: a multi-page static site on the root of a tracking domain. A local landing archive can be served straight from \"/\" and its own paths without /lander/<slug>/ (reported in #25), with clean URLs, subfolders and its own 404 page, bound in the domain form or right in the landing editor. A domain root now has one owner, a campaign, a site or a PWA, and the panel and the API refuse a second one; the domain list shows who holds each root. A PWA bound to a domain opens either from the domain root or by its own path, the link follows the choice, and the domain wears the PWA's own icon instead of the tracker's. The PWA builder reaches its Reviews step again, and every editor has a single Save button that keeps the editor open.",
+    "version": "2.2.6",
+    "release_notes": "Orbitra 2.2.6: Keitaro import keeps \"white page\" streams working. A stream with \"Relation: OR\" (filter_or) now arrives with OR logic instead of AND, so a moderator interceptor with many filters catches moderators again. Keitaro's browser, browser-version and OS lists travel too: Ubuntu, Fedora, OS X and the like fold into Orbitra's OS families, OkHttp, Headless Chrome, Opera Mini, UC Browser, Windows Phone, Tizen and browser versions become User Agent filters, Proxy becomes Bot (medium), and device \"Unknown\" is no longer carried over as desktop. Re-run the import to update streams brought over earlier.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-11-30"
+    "released_at": "2026-12-01"
 }

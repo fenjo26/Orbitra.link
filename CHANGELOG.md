@@ -7,6 +7,26 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.6] — 2026-12-01
+
+Keitaro import: a "white page" stream with "Relation: OR" arrives working. Reported by a user moving a 17-filter moderator interceptor.
+
+### Fixed
+
+- **"Relation: OR" survives the import** — Keitaro keeps a stream's AND/OR in `keitaro_streams.filter_or`, and the importer ignored it, so every OR stream arrived as AND. A white-page interceptor with many filters (browsers, OS, referrers, unreplaced `{{macros}}`, IPs…) then needed all of them to match at once and caught nobody: moderators got the offer. The stream's logic is imported now, on a first import and on a re-import of the same dump.
+
+- **Keitaro's OS list matches** — names such as OS X, Mac, GNU/Linux, Ubuntu, Kubuntu, Fedora, Arch Linux, Chrome OS, "Linux x86_64", "неизвестно" used to be stored verbatim and matched nobody, since Orbitra's OS filter knows families. They fold into macOS, Linux and Unknown. Systems without a family — Windows Phone, Windows RT, Tizen, BlackBerry, CyanogenMod and other Android firmwares — become a User Agent filter on their signature, so they do not pull in all of Windows, Linux or Android.
+
+- **Keitaro's browser list matches** — OkHttp, Headless Chrome, UC Browser, Opera Mini, Openwave, Android Browser, `@empty` and other names Orbitra has no browser family for become a User Agent filter on their signature; Chrome, Firefox, Safari, Edge, Opera, Internet Explorer and the rest stay a Browser filter.
+
+- **Device "Unknown" is not imported as desktop** — the router reads every unrecognised device as desktop, so a Keitaro "Неизвестен" turned into "every desktop visitor". It is left out and named in the import report.
+
+### Added
+
+- **Browser versions and Proxy are imported** — a Keitaro browser-version list (`63.0.3239.84`) becomes a User Agent filter that matches that exact version; Proxy becomes the Bot filter at medium sensitivity, which weighs proxy and VPN signals. Both used to be dropped. Proxy is listed under "migrated approximately" in the report.
+
+A family part and a User Agent part go in as two filters only where that keeps the meaning (include under OR, exclude under AND); otherwise the part that does not fit is named in the report. Streams imported before 2.2.6 keep their old filters — re-run the import to update them.
+
 ## [2.2.5] — 2026-11-30
 
 A multi-page static site can live on the root of a tracking domain, a domain root gets one owner, and a PWA chooses where it opens on its domain. Asked for in #25.

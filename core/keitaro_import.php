@@ -595,8 +595,9 @@ function orbitraKeitaroMapDeviceValue(string $v): string
     return $v !== '' ? ucfirst($v) : '';
 }
 
-function orbitraKeitaroBuildOrbitraFilters(array $keitaroFilters, array &$droppedFilterTypes = [], array &$approxFilterTypes = []): array
+function orbitraKeitaroBuildOrbitraFilters(array $keitaroFilters, array &$droppedFilterTypes = [], array &$approxFilterTypes = [], string $logic = 'and'): array
 {
+    $logic = strtolower($logic) === 'or' ? 'or' : 'and';
     // Best-effort conversion of Keitaro stream filters into Orbitra's filters_json schema.
     // Mapped here: Country, Device, Bot, Language, and sub_id_N / parameter
     // (→ Orbitra's Parameter filter; see index.php streamMatchesFilters()).
@@ -684,13 +685,24 @@ function orbitraKeitaroBuildOrbitraFilters(array $keitaroFilters, array &$droppe
         $isDevice = (strpos($type, 'device') !== false) || (strpos($field, 'device') !== false);
         if ($isDevice) {
             $dv = [];
+            $hadUnknown = false;
             foreach ($payload as $p) {
+                // Keitaro's "Неизвестен" has no Orbitra group: the matcher
+                // folds every unrecognised alias into desktop, so carrying it
+                // over silently turned "unknown device" into "every desktop".
+                if (orbitraKeitaroIsUnknownToken((string) $p)) {
+                    $hadUnknown = true;
+                    continue;
+                }
                 $m = orbitraKeitaroMapDeviceValue((string) $p);
                 if ($m !== '') $dv[] = $m;
             }
             $dv = array_values(array_unique($dv));
             if (!empty($dv)) {
                 $out[] = ['name' => 'Device', 'mode' => $mode, 'payload' => $dv];
+            }
+            if ($hadUnknown) {
+                $droppedFilterTypes['device: unknown'] = ($droppedFilterTypes['device: unknown'] ?? 0) + 1;
             }
             continue;
         }
@@ -729,6 +741,16 @@ function orbitraKeitaroBuildOrbitraFilters(array $keitaroFilters, array &$droppe
             }
         }
 
+        // Browser / browser version / OS / proxy: Keitaro names things Orbitra
+        // only knows as coarse families; see orbitraKeitaroMapUaFamilyFilter().
+        $uaMapped = orbitraKeitaroMapUaFamilyFilter($type, $r, $mode, $logic, $approxFilterTypes, $droppedFilterTypes);
+        if ($uaMapped !== null) {
+            foreach ($uaMapped as $mf) {
+                $out[] = $mf;
+            }
+            continue;
+        }
+
         // Text-like Keitaro filters with a direct Orbitra counterpart.
         $mapped = orbitraKeitaroMapExtraFilter($type, $field, $r, $mode, $approxFilterTypes);
         if ($mapped !== null) {
@@ -746,6 +768,232 @@ function orbitraKeitaroBuildOrbitraFilters(array $keitaroFilters, array &$droppe
         $droppedFilterTypes[$droppedKey] = ($droppedFilterTypes[$droppedKey] ?? 0) + 1;
     }
 
+    return $out;
+}
+
+/** Keitaro's "unknown / not detected" value in any of its spellings. */
+function orbitraKeitaroIsUnknownToken(string $v): bool
+{
+    $v = mb_strtolower(trim($v), 'UTF-8');
+    return in_array($v, ['unknown', 'неизвестен', 'неизвестно', 'неизвестна', 'other', 'undefined', 'n/a', '-'], true);
+}
+
+/**
+ * Keitaro OS name → Orbitra OS family, or '' when no family stands for it
+ * (Windows Phone, Tizen, Windows RT… — caught by User-Agent text instead,
+ * see orbitraKeitaroOsUaTokens()). Orbitra stores only Windows, macOS,
+ * iOS, Android, Linux, Unknown (orbitraUaOsFamily()).
+ */
+function orbitraKeitaroOsFamily(string $v): string
+{
+    $k = mb_strtolower(trim($v), 'UTF-8');
+    if ($k === '' || $k === '@empty' || orbitraKeitaroIsUnknownToken($k)) {
+        return 'Unknown';
+    }
+    if (preg_match('/^(windows phone|windows mobile|windows ce|windows rt)\b/', $k)) {
+        return '';
+    }
+    if (strpos($k, 'windows') === 0) {
+        return 'Windows';
+    }
+    if (in_array($k, ['ios', 'ipados', 'iphone os', 'iphone', 'ipad'], true)) {
+        return 'iOS';
+    }
+    // Only plain Android: CyanogenMod / LineageOS / MIUI are Android
+    // firmwares, and folding them into the family would send every Android
+    // visitor where Keitaro sent only those (they go by UA text instead).
+    if ($k === 'android') {
+        return 'Android';
+    }
+    if (in_array($k, ['os x', 'mac os x', 'mac os', 'macos', 'mac', 'macintosh'], true)) {
+        return 'macOS';
+    }
+    if (strpos($k, 'linux') !== false || strpos($k, 'ubuntu') !== false
+        || in_array($k, ['fedora', 'debian', 'mint', 'centos', 'red hat', 'redhat', 'suse', 'opensuse',
+            'gentoo', 'slackware', 'mandriva', 'mandrake', 'freebsd', 'openbsd', 'netbsd', 'sunos',
+            'chrome os', 'chromeos', 'chromium os', 'mageia', 'pclinuxos', 'puppy', 'knoppix', 'manjaro'], true)) {
+        return 'Linux';
+    }
+    return '';
+}
+
+/** User-Agent text that marks a Keitaro OS with no Orbitra family. */
+function orbitraKeitaroOsUaTokens(string $v): array
+{
+    $k = mb_strtolower(trim($v), 'UTF-8');
+    $map = [
+        'windows phone' => ['Windows Phone'],
+        'windows mobile' => ['Windows Mobile', 'Windows CE'],
+        'windows ce' => ['Windows CE'],
+        'windows rt' => ['/Windows NT [\d.]+; ARM;/'],
+        'tizen' => ['Tizen'],
+        'blackberry' => ['BlackBerry', 'BB10'],
+        'blackberry os' => ['BlackBerry', 'BB10'],
+        'symbian' => ['Symbian', 'SymbOS'],
+        'symbianos' => ['Symbian', 'SymbOS'],
+        'kaios' => ['KAIOS'],
+        'webos' => ['webOS', 'hpwOS'],
+        'bada' => ['Bada'],
+        'sailfish' => ['Sailfish'],
+        'harmonyos' => ['HarmonyOS'],
+        'cyanogenmod' => ['CyanogenMod'],
+        'lineageos' => ['LineageOS'],
+        'miui' => ['MIUI'],
+    ];
+    return $map[$k] ?? [trim($v)];
+}
+
+/** Browser filter values the Orbitra matcher recognises by family name. */
+function orbitraKeitaroBrowserIsFamily(string $v): bool
+{
+    $k = mb_strtolower(trim($v), 'UTF-8');
+    return in_array($k, [
+        'chrome', 'firefox', 'safari', 'edge', 'opera', 'samsung', 'samsung browser', 'samsung internet',
+        'yandex', 'yandex browser', 'internet explorer',
+        'tiktok', 'facebook', 'messenger', 'instagram', 'snapchat', 'pinterest', 'telegram', 'twitter',
+        'wechat', 'webview',
+    ], true);
+}
+
+/** User-Agent text for a Keitaro browser Orbitra has no family for. */
+function orbitraKeitaroBrowserUaTokens(string $v): array
+{
+    $k = mb_strtolower(trim($v), 'UTF-8');
+    if ($k === '@empty' || $k === 'empty') {
+        return ['@empty'];
+    }
+    $map = [
+        'okhttp' => ['okhttp'],
+        'headless chrome' => ['HeadlessChrome'],
+        'headlesschrome' => ['HeadlessChrome'],
+        'uc browser' => ['UCBrowser', 'UCWEB'],
+        'ucbrowser' => ['UCBrowser', 'UCWEB'],
+        'opera mini' => ['Opera Mini'],
+        'opera mobile' => ['Opera Mobi'],
+        'openwave mobile browser' => ['Openwave', 'UP.Browser'],
+        'openwave' => ['Openwave', 'UP.Browser'],
+        // The stock pre-Chrome Android browser: "Android … Safari" with no Chrome.
+        'android browser' => ['/Android(?!.*Chrome).*Safari/'],
+        'phantomjs' => ['PhantomJS'],
+        'curl' => ['curl/'],
+        'wget' => ['Wget/'],
+        'python requests' => ['python-requests'],
+        'python-requests' => ['python-requests'],
+        'java' => ['/^Java\//'],
+        'mobile safari' => ['Mobile/'],
+        'chrome mobile' => ['/Chrome\/[\d.]+ Mobile/'],
+        'puffin' => ['Puffin'],
+        'silk' => ['Silk/'],
+        'maxthon' => ['Maxthon'],
+        'vivaldi' => ['Vivaldi'],
+        'brave' => ['Brave'],
+        'qq browser' => ['QQBrowser'],
+        'miui browser' => ['XiaoMi/MiuiBrowser'],
+        'huawei browser' => ['HuaweiBrowser'],
+    ];
+    return $map[$k] ?? [trim($v)];
+}
+
+/**
+ * Keitaro browser / browser_version / os / proxy filters.
+ *
+ * Orbitra's Browser and OS filters know coarse families only, and it has no
+ * browser-version or proxy filter. A Keitaro moderator stream ("OkHttp,
+ * Headless Chrome, Opera Mini…", "Ubuntu, Fedora, OS X…", browser versions,
+ * proxy) used to lose most of that on import. Now:
+ *
+ *   browser_version → one UserAgent filter ("/63.0.3239.84" in the UA)
+ *   os              → OS families (Ubuntu → Linux, OS X → macOS, …)
+ *   browser         → Browser families
+ *   names with no family (Windows Phone, Tizen, OkHttp, Headless Chrome…)
+ *                   → a UserAgent filter on their UA signature
+ *   proxy           → Bot (medium), reported as approximate
+ *
+ * Family and UA parts can only become two filters when that keeps the
+ * meaning: "include A or B" under OR, or "exclude A or B" under AND
+ * (= exclude A, exclude B). Otherwise a list that mixes both keeps the
+ * part that fits one filter and the rest is reported as dropped.
+ *
+ * Returns null when $type is none of these, else the filters (maybe []).
+ */
+function orbitraKeitaroMapUaFamilyFilter(string $type, array $row, string $mode, string $logic, array &$approxFilterTypes, array &$droppedFilterTypes): ?array
+{
+    $t = str_replace([' ', '-'], '_', $type);
+    $raw = $row['payload'] ?? $row['value'] ?? $row['values'] ?? $row['data'] ?? $row['selected'] ?? null;
+    $bump = static function (array &$bucket, string $key): void {
+        $bucket[$key] = ($bucket[$key] ?? 0) + 1;
+    };
+
+    if (in_array($t, ['proxy', 'is_proxy', 'proxies'], true)) {
+        $bump($approxFilterTypes, 'proxy → Bot');
+        return [['name' => 'Bot', 'mode' => $mode, 'payload' => ['yes'], 'sensitivity' => 'medium']];
+    }
+
+    if (in_array($t, ['browser_version', 'browserversion', 'browser_ver'], true)) {
+        $decoded = is_string($raw) ? orbitraKeitaroJsonDecodeMaybe(trim($raw)) : $raw;
+        if (is_array($decoded) && isset($decoded['values'])) {
+            $raw = $decoded['values'];
+        } elseif (is_array($decoded) && isset($decoded['list'])) {
+            $raw = $decoded['list'];
+        }
+        $tokens = [];
+        foreach (orbitraKeitaroFilterValues($raw, true) as $v) {
+            if (preg_match('/^\d+(\.\d+)*$/', $v)) {
+                // "/63.0.3239.84" not followed by another digit: Chrome/63.0.3239.84
+                $tokens[] = '/\/' . preg_quote($v, '/') . '(?![\d])/';
+            }
+        }
+        if ($tokens === []) {
+            $bump($droppedFilterTypes, 'browser_version (range)');
+            return [];
+        }
+        return [['name' => 'UserAgent', 'mode' => $mode, 'payload' => array_values(array_unique($tokens))]];
+    }
+
+    $isOs = in_array($t, ['os', 'operating_system', 'os_family'], true);
+    $isBrowser = in_array($t, ['browser', 'browsers', 'browser_name'], true);
+    if (!$isOs && !$isBrowser) {
+        return null;
+    }
+
+    $family = [];
+    $ua = [];
+    foreach (orbitraKeitaroFilterValues($raw) as $v) {
+        if ($isOs) {
+            $f = orbitraKeitaroOsFamily($v);
+            if ($f !== '') {
+                $family[] = $f;
+            } else {
+                $ua = array_merge($ua, orbitraKeitaroOsUaTokens($v));
+            }
+        } else {
+            if (orbitraKeitaroBrowserIsFamily($v)) {
+                $family[] = trim($v);
+            } else {
+                $ua = array_merge($ua, orbitraKeitaroBrowserUaTokens($v));
+            }
+        }
+    }
+    $family = array_values(array_unique($family));
+    $ua = array_values(array_unique($ua));
+    $name = $isOs ? 'OS' : 'Browser';
+
+    $out = [];
+    if ($family !== [] && $ua !== []) {
+        $canSplit = ($logic === 'or' && $mode === 'include') || ($logic === 'and' && $mode === 'exclude');
+        $out[] = ['name' => $name, 'mode' => $mode, 'payload' => $family];
+        if ($canSplit) {
+            $out[] = ['name' => 'UserAgent', 'mode' => $mode, 'payload' => $ua];
+            $bump($approxFilterTypes, strtolower($name) . ' → ' . $name . ' + User Agent');
+        } else {
+            $bump($droppedFilterTypes, strtolower($name) . ': ' . implode(', ', array_slice($ua, 0, 5)));
+        }
+    } elseif ($family !== []) {
+        $out[] = ['name' => $name, 'mode' => $mode, 'payload' => $family];
+    } elseif ($ua !== []) {
+        $out[] = ['name' => 'UserAgent', 'mode' => $mode, 'payload' => $ua];
+        $bump($approxFilterTypes, strtolower($name) . ' → User Agent');
+    }
     return $out;
 }
 
@@ -785,7 +1033,8 @@ function orbitraKeitaroFilterValues($raw, bool $splitText = false): array
  *   empty_referrer  → Referer "@empty"
  *   search_engine   → Referer contains the engine (approximate, reported)
  *   keyword         → Keyword (Parameter "keyword" when it uses "@empty")
- *   os, browser, ip, connection_type, operator → same-named Orbitra filters
+ *   ip, connection_type, operator → same-named Orbitra filters
+ *   (os and browser: orbitraKeitaroMapUaFamilyFilter())
  */
 function orbitraKeitaroMapExtraFilter(string $type, string $field, array $row, string $mode, array &$approxFilterTypes): ?array
 {
@@ -852,16 +1101,6 @@ function orbitraKeitaroMapExtraFilter(string $type, string $field, array $row, s
                 }
             }
             return $one('Keyword', $vals);
-        case 'os':
-            $osMap = ['ios' => 'iOS', 'ipados' => 'iOS', 'android' => 'Android', 'windows' => 'Windows',
-                'mac os x' => 'macOS', 'mac os' => 'macOS', 'macos' => 'macOS', 'os x' => 'macOS', 'linux' => 'Linux'];
-            $vals = [];
-            foreach (orbitraKeitaroFilterValues($raw) as $v) {
-                $vals[] = $osMap[strtolower($v)] ?? $v;
-            }
-            return $one('OS', array_values(array_unique($vals)));
-        case 'browser':
-            return $one('Browser', orbitraKeitaroFilterValues($raw));
         case 'ip':
             return $one('IP', orbitraKeitaroFilterValues($raw, true));
         case 'connection_type':
@@ -948,6 +1187,31 @@ function orbitraKeitaroMapParameterFilter(string $type, array $row, string $mode
         }
     }
     return $out;
+}
+
+/**
+ * Keitaro stream filter combination → Orbitra filters_logic ('and' | 'or').
+ *
+ * Keitaro keeps "Отношение: И / ИЛИ" in keitaro_streams.filter_or (1 = OR).
+ * The importer used to ignore it, so every OR stream arrived as AND: a
+ * "white page" interceptor with 17 OR'ed moderator filters then demanded all
+ * 17 at once and stopped catching anyone. Other spellings seen in exports
+ * (filters_or, filter_logic, filters_logic) are read too.
+ */
+function orbitraKeitaroStreamFilterLogic(array $row): string
+{
+    foreach (['filter_or', 'filters_or'] as $k) {
+        if (array_key_exists($k, $row) && $row[$k] !== null) {
+            $v = strtolower(trim((string) $row[$k]));
+            return in_array($v, ['1', 'true', 'yes', 'on', 'or'], true) ? 'or' : 'and';
+        }
+    }
+    foreach (['filter_logic', 'filters_logic'] as $k) {
+        if (array_key_exists($k, $row) && $row[$k] !== null) {
+            return strtolower(trim((string) $row[$k])) === 'or' ? 'or' : 'and';
+        }
+    }
+    return 'and';
 }
 
 /**
@@ -1095,6 +1359,7 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
         $hasLandingKeitaroId = orbitraKeitaroSqliteHasColumn($pdo, 'landings', 'keitaro_id');
         $hasTrafficSourceKeitaroId = orbitraKeitaroSqliteHasColumn($pdo, 'traffic_sources', 'keitaro_id');
         $hasStreamKeitaroId = orbitraKeitaroSqliteHasColumn($pdo, 'streams', 'keitaro_id');
+        $hasStreamFiltersLogic = orbitraKeitaroSqliteHasColumn($pdo, 'streams', 'filters_logic');
 
         $dbDomainsByKeitaroId = orbitraKeitaroLoadKeitaroIdMap($pdo, 'domains');
         $dbAffiliateByKeitaroId = orbitraKeitaroLoadKeitaroIdMap($pdo, 'affiliate_networks');
@@ -1770,6 +2035,12 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
                     (campaign_id, offer_id, name, weight, is_active, type, position, filters_json, schema_type, action_payload, schema_custom_json, keitaro_id)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
+                // Keitaro's AND/OR per stream, written separately so the
+                // statements above keep working on a streams table that
+                // predates the filters_logic column.
+                $stmtLogic = $hasStreamFiltersLogic
+                    ? $pdo->prepare("UPDATE streams SET filters_logic = ? WHERE id = ?")
+                    : null;
                 $stmtUpd = null;
                 if ($hasStreamKeitaroId) {
                     $stmtUpd = $pdo->prepare("
@@ -1845,7 +2116,8 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
                         $position = 1000000 + max(0, $position);
                     }
 
-                    $filters = orbitraKeitaroBuildOrbitraFilters($filtersByStream[$kStreamId] ?? [], $droppedFilterTypes, $approxFilterTypes);
+                    $filtersLogic = orbitraKeitaroStreamFilterLogic($r);
+                    $filters = orbitraKeitaroBuildOrbitraFilters($filtersByStream[$kStreamId] ?? [], $droppedFilterTypes, $approxFilterTypes, $filtersLogic);
                     if ($type === 'regular') {
                         foreach ($filters as $ff) {
                             if (($ff['name'] ?? '') === 'Bot' && ($ff['mode'] ?? '') === 'include') {
@@ -2015,6 +2287,9 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
                                 $existingStreamId,
                             ]);
                         }
+                        if ($stmtLogic) {
+                            $stmtLogic->execute([$filtersLogic, $existingStreamId]);
+                        }
                         $result['imported']['streams']['updated']++;
                         continue;
                     }
@@ -2033,6 +2308,9 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
                         $customJson,
                         $kStreamId > 0 ? $kStreamId : null,
                     ]);
+                    if ($stmtLogic) {
+                        $stmtLogic->execute([$filtersLogic, (int) $pdo->lastInsertId()]);
+                    }
                     $result['imported']['streams']['inserted']++;
                 }
 

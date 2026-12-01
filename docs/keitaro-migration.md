@@ -11,12 +11,22 @@ Orbitra transfers settings from Keitaro — affiliate networks, offers, domains,
 | Domains | Domains | Parking, HTTPS-only |
 | Groups | Campaign groups | Name |
 | Campaigns | Campaigns | Alias, **Click API token**, state, source |
-| Streams | Streams | Type, position, weight, schema, action, filters (including `sub_id_N` and parameter filters), "allow / deny" modes, associations with offers and landing pages |
+| Streams | Streams | Type, position, weight, schema, action, filters (including `sub_id_N` and parameter filters), "allow / deny" modes, AND / OR relation, associations with offers and landing pages |
 | Campaign postbacks | S2S Postbacks | URL, method, statuses |
 | Landing pages | Landing pages | Names and URLs |
 | Sources | Sources | Parameters |
 
 Not transferred: clicks and conversions, users, local landing files (only records about them). Filters that cannot be transferred are listed in the import report.
+
+Some Keitaro filters have no exact twin and are translated (since v2.2.6):
+
+- **OS** — Keitaro names fold into Orbitra families: OS X / Mac → macOS; Ubuntu, Fedora, Arch, Chrome OS, "Linux x86_64"… → Linux; "unknown" → Unknown. Windows Phone, Windows RT, Tizen, BlackBerry and Android firmwares such as CyanogenMod become a **User Agent** filter on their signature.
+- **Browser** — OkHttp, Headless Chrome, UC Browser, Opera Mini, Openwave, Android Browser and `@empty` become a **User Agent** filter; Chrome, Firefox, Safari, Edge, Opera, Internet Explorer stay a Browser filter.
+- **Browser version** — a **User Agent** filter that matches the exact version (`/63.0.3239.84`).
+- **Proxy** — the **Bot** filter at medium sensitivity (it weighs proxy and VPN signals). Listed as approximate in the report.
+- **Device "Unknown"** — not transferred: Orbitra counts an unrecognised device as desktop.
+
+Where one Keitaro filter turns into two (a family part and a User Agent part), that happens only when the meaning holds — "allow" under OR, "deny" under AND; otherwise the part left out is named in the report. Streams imported before v2.2.6 keep their old filters: run the import again to update them.
 
 Keitaro's source and affiliate-network templates are already built into Orbitra — there is no need to transfer them ([Traffic sources and affiliate networks](sources-and-networks.md)).
 

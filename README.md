@@ -1,4 +1,4 @@
-# Orbitra v2.2.5 Tracker
+# Orbitra v2.2.6 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,18 +11,16 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.5
+## 🆕 What's New in v2.2.6
 
-**A multi-page static site on the root of a tracking domain**: a local landing archive answers straight from `/`, by its own paths and with no `/lander/<slug>/`, and every domain root now has one owner.
+**Keitaro import keeps white-page streams working**: a stream with "Relation: OR" arrives with OR, and Keitaro's browser, browser-version, OS and proxy filters travel.
 
-- 🌐 **A static site at the domain root** — bind a local landing archive to a domain and the whole site is served from `/`: pages by their own paths (`/about.html`, `/blog/post-1.html`), clean URLs (`/about`), a `404.html` of its own. Campaign links on the same domain keep working. Bind it in the domain form or right in the landing editor (#25)
-- 📱 **A PWA: from the domain root or by its own path** — a switch under the domain select in the PWA builder, each way with its address. By its own path the PWA leaves the root free for a site or a campaign
-- 👑 **One owner per domain root** — a campaign, a site or a PWA; the panel and the API refuse a second one, and the **Used by** column of the domain list shows who holds each root and how many campaigns ride the domain
-- 🖼 **The domain wears its PWA's icon** — `/favicon.ico` used to answer with the tracker's logo on every domain; it is the app icon now
-- ✅ **The PWA builder reaches Reviews** — "Next" was dead on the Store step since September 7
-- 💾 **One Save button in every editor** — it saves, flashes "Saved!" and keeps the editor open; "Save and close" and the profile switch behind it are gone
+- 🔀 **"Relation: OR" is imported** — it used to arrive as AND, so a moderator interceptor with many filters needed all of them at once and caught nobody
+- 🖥 **Keitaro's OS and browser names match** — Ubuntu, Fedora, OS X fold into Orbitra's families; OkHttp, Headless Chrome, Opera Mini, Windows Phone, Tizen and browser versions become User Agent filters
+- 🛡 **Proxy → Bot**, and device "Unknown" is no longer imported as desktop
+- ♻️ Re-run the import to update streams brought over earlier
 
-Previous release — v2.2.4: every time the panel shows is in the panel's timezone.
+Previous release — v2.2.5: a multi-page static site on the root of a tracking domain.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

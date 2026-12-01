@@ -249,6 +249,37 @@ if (!class_exists(PDO::class) || !in_array('sqlite', PDO::getAvailableDrivers(),
         count(array_filter($res['warnings'], static fn($w) => str_contains($w, 'double_meta redirect imported as meta_refresh'))) === 1,
         implode(' | ', $res['warnings']));
 
+    // Keitaro "Отношение: ИЛИ" (keitaro_streams.filter_or) must arrive as
+    // filters_logic = 'or' — on first import and on re-import (update path).
+    $orDump = "CREATE TABLE `keitaro_streams` (\n"
+        . "  `id` int(11) NOT NULL AUTO_INCREMENT,\n"
+        . "  `campaign_id` int(11) DEFAULT NULL,\n"
+        . "  `name` varchar(150) DEFAULT NULL,\n"
+        . "  `state` varchar(20) DEFAULT 'active',\n"
+        . "  `type` varchar(20) DEFAULT 'regular',\n"
+        . "  `position` int(11) DEFAULT '1',\n"
+        . "  `filter_or` tinyint(1) DEFAULT '0',\n"
+        . "  PRIMARY KEY (`id`)\n"
+        . ") ENGINE=InnoDB;"
+        . "INSERT INTO `keitaro_streams` VALUES "
+        . "(301,21,'white-or','active','forced',1,1),"
+        . "(302,21,'offer-and','active','regular',2,0);\n"
+        . $campaignsDump;
+    file_put_contents($dumpFile2, $orDump);
+    $logicOf = static function (string $name) use ($pdo): string {
+        $st = $pdo->prepare("SELECT filters_logic FROM streams WHERE name = ?");
+        $st->execute([$name]);
+        return (string) $st->fetchColumn();
+    };
+    orbitraKeitaroImportSqlDump($pdo, $dumpFile2, $importOpts(['import_streams' => true]));
+    check('filter_or=1 → filters_logic or', $logicOf('white-or') === 'or', $logicOf('white-or'));
+    check('filter_or=0 → filters_logic and', $logicOf('offer-and') === 'and', $logicOf('offer-and'));
+    $pdo->exec("UPDATE streams SET filters_logic = 'and' WHERE name = 'white-or'");
+    orbitraKeitaroImportSqlDump($pdo, $dumpFile2, $importOpts(['import_streams' => true]));
+    check('re-import (update path) restores filters_logic or', $logicOf('white-or') === 'or', $logicOf('white-or'));
+    check('helper: missing column → and', orbitraKeitaroStreamFilterLogic(['id' => 1]) === 'and');
+    check('helper: filter_logic=OR → or', orbitraKeitaroStreamFilterLogic(['filter_logic' => 'OR']) === 'or');
+
     // Deleted/paused campaigns must arrive archived/disabled, and a re-import
     // must not die on the alias UNIQUE index because of archived rows.
     $campaignsDump2 = "CREATE TABLE `keitaro_campaigns` (\n"
