@@ -23,7 +23,7 @@
   .dashboard {
     margin: 40px auto;
   }
-  input,
+  input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea,
   .input {
@@ -1181,7 +1181,7 @@ textarea,
 }
 
 /* Default padding for inputs without Tailwind classes */
-input:not([class*="p-"]):not([class*="px-"]):not([class*="py-"]):not([class*="pl-"]):not([class*="pr-"]),
+input:not([type="checkbox"]):not([type="radio"]):not([class*="p-"]):not([class*="px-"]):not([class*="py-"]):not([class*="pl-"]):not([class*="pr-"]),
 select:not([class*="p-"]):not([class*="px-"]):not([class*="py-"]):not([class*="pl-"]):not([class*="pr-"]),
 textarea:not([class*="p-"]):not([class*="px-"]):not([class*="py-"]):not([class*="pl-"]):not([class*="pr-"]) {
   padding: 14px 18px;
@@ -1192,7 +1192,7 @@ textarea::placeholder {
   color: var(--color-text-muted);
 }
 
-input:focus,
+input:not([type="checkbox"]):not([type="radio"]):focus,
 select:focus,
 textarea:focus,
 .input:focus {
@@ -1468,6 +1468,16 @@ input[type="checkbox"] {
   height: 20px;
   accent-color: var(--color-primary);
   border-radius: 6px;
+}
+
+input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: var(--color-primary);
+  cursor: pointer;
 }
 
 a {

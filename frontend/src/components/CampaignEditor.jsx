@@ -2991,7 +2991,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                     return (
                         <label
                             key={mode}
-                            className="flex items-start gap-2 text-xs cursor-pointer p-2.5 rounded-xl border transition"
+                            className="flex items-start gap-2.5 text-xs cursor-pointer p-3 rounded-xl border transition"
                             style={{
                                 borderColor: selected ? 'color-mix(in srgb, var(--color-primary) 45%, transparent)' : 'var(--color-border)',
                                 backgroundColor: selected ? 'color-mix(in srgb, var(--color-primary) 7%, transparent)' : 'transparent',
@@ -2999,7 +2999,9 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                         >
                             <input
                                 type="radio"
-                                className="mt-0.5"
+                                name={`offer_selection_${stream.id || idx}`}
+                                className="mt-0.5 w-4 h-4 shrink-0"
+                                style={{ accentColor: 'var(--color-primary)' }}
                                 checked={selected}
                                 onChange={() => updateStream(idx, 'offer_selection', mode)}
                             />
