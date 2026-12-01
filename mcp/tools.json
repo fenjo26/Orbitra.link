@@ -183,13 +183,22 @@
                       },
                       "type": {
                         "type": "string",
-                        "description": "e.g. 'regular'."
+                        "description": "regular | intercepting (checked first) | fallback (served last)"
                       },
                       "position": {
                         "type": "integer"
                       },
                       "filters": {
-                        "type": "array"
+                        "type": "array",
+                        "description": "Each: {name, mode: include|exclude, payload: [values], param (Parameter), sensitivity (Bot)}"
+                      },
+                      "filters_logic": {
+                        "type": "string",
+                        "enum": [
+                          "and",
+                          "or"
+                        ],
+                        "description": "'or' = one matching filter is enough; 'and' (default) = all must match"
                       },
                       "schema_type": {
                         "type": "string",
@@ -572,13 +581,22 @@
                 },
                 "type": {
                   "type": "string",
-                  "description": "e.g. 'regular'."
+                  "description": "regular | intercepting (checked first) | fallback (served last)"
                 },
                 "position": {
                   "type": "integer"
                 },
                 "filters": {
-                  "type": "array"
+                  "type": "array",
+                  "description": "Each: {name, mode: include|exclude, payload: [values], param (Parameter), sensitivity (Bot)}"
+                },
+                "filters_logic": {
+                  "type": "string",
+                  "enum": [
+                    "and",
+                    "or"
+                  ],
+                  "description": "'or' = one matching filter is enough; 'and' (default) = all must match"
                 },
                 "schema_type": {
                   "type": "string",
@@ -2453,13 +2471,22 @@
                 },
                 "type": {
                   "type": "string",
-                  "description": "e.g. 'regular'."
+                  "description": "regular | intercepting (checked first) | fallback (served last)"
                 },
                 "position": {
                   "type": "integer"
                 },
                 "filters": {
-                  "type": "array"
+                  "type": "array",
+                  "description": "Each: {name, mode: include|exclude, payload: [values], param (Parameter), sensitivity (Bot)}"
+                },
+                "filters_logic": {
+                  "type": "string",
+                  "enum": [
+                    "and",
+                    "or"
+                  ],
+                  "description": "'or' = one matching filter is enough; 'and' (default) = all must match"
                 },
                 "schema_type": {
                   "type": "string",

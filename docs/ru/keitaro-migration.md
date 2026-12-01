@@ -20,11 +20,13 @@ Orbitra переносит из Keitaro настройки — партнёрк�
 
 У некоторых фильтров Keitaro нет точного двойника, их импорт переводит (с v2.2.6):
 
-- **ОС** — названия Keitaro складываются в семейства Orbitra: OS X / Mac → macOS; Ubuntu, Fedora, Arch, Chrome OS, «Linux x86_64»… → Linux; «неизвестно» → Unknown. Windows Phone, Windows RT, Tizen, BlackBerry и прошивки Android вроде CyanogenMod становятся фильтром **User Agent** по их сигнатуре.
-- **Браузеры** — OkHttp, Headless Chrome, UC Browser, Opera Mini, Openwave, Android Browser и `@empty` становятся фильтром **User Agent**; Chrome, Firefox, Safari, Edge, Opera, Internet Explorer остаются фильтром «Браузер».
+- **ОС** — названия Keitaro складываются в семейства Orbitra: OS X / Mac → macOS; Ubuntu, Fedora, Arch, Chrome OS, «Linux x86_64»… → Linux; «неизвестно» → Unknown. Windows Phone, Windows RT, Tizen, BlackBerry, прошивки Android вроде CyanogenMod, FreeBSD и SunOS становятся фильтром **User Agent** по их сигнатуре.
+- **Браузеры** — OkHttp, Headless Chrome, UC Browser, Opera Mini, Openwave, Android Browser и `@empty` становятся фильтром **User Agent**; Chrome, Firefox, Safari, Edge, Opera, Internet Explorer остаются фильтром «Браузер». «Mobile Safari» — это Safari только на iPhone и iPad.
 - **Версии браузера** — фильтр **User Agent** на точную версию (`/63.0.3239.84`).
 - **Прокси** — фильтр **Бот** со средней чувствительностью (он учитывает признаки прокси и VPN). В отчёте помечается как приблизительный.
 - **Устройство «Неизвестен»** — не переносится: Orbitra считает нераспознанное устройство десктопом.
+- **Creative ID и Ad Campaign ID** — фильтр «Параметр» на `creative_id` / `ad_campaign_id`: неподставленный `{{макрос}}` там ловится.
+- **User Agent** — строки переносятся целыми; список режется по переводам строки, а не по `;` внутри самой строки User-Agent.
 
 Один фильтр Keitaro превращается в два (семейство + User Agent) только там, где смысл сохраняется: «разрешить» при ИЛИ, «запретить» при И; иначе невошедшая часть называется в отчёте. Потоки, перенесённые до v2.2.6, остаются со старыми фильтрами: чтобы обновить их, запустите импорт ещё раз.
 

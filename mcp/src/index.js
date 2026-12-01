@@ -276,9 +276,16 @@ const streamSchema = z
     offer_id: z.number().int().nullable().optional(),
     weight: z.number().int().optional(),
     is_active: z.union([z.number().int(), z.boolean()]).optional(),
-    type: z.string().optional().describe("e.g. 'regular'."),
+    type: z.string().optional().describe("regular | intercepting (checked first) | fallback (served last)"),
     position: z.number().int().optional(),
-    filters: z.array(z.any()).optional(),
+    // The filter shape is spelled out for assistants: without it a model has
+    // to guess the format from what orbitra_get_campaign returns, and OR
+    // streams quietly arrived as AND.
+    filters: z
+      .array(z.any())
+      .optional()
+      .describe('Each: {name, mode: include|exclude, payload: [values], param (Parameter), sensitivity (Bot)}'),
+    filters_logic: z.enum(['and', 'or']).optional().describe("'or' = one matching filter is enough; 'and' (default) = all must match"),
     schema_type: z.string().optional().describe("e.g. 'redirect'."),
     action_payload: z.string().optional(),
     schema_custom: z

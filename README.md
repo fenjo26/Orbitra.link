@@ -18,6 +18,7 @@ Orbitra is a modern traffic management and conversion tracking system. A simpler
 - 🔀 **"Relation: OR" is imported** — it used to arrive as AND, so a moderator interceptor with many filters needed all of them at once and caught nobody
 - 🖥 **Keitaro's OS and browser names match** — Ubuntu, Fedora, OS X fold into Orbitra's families; OkHttp, Headless Chrome, Opera Mini, Windows Phone, Tizen and browser versions become User Agent filters
 - 🛡 **Proxy → Bot**, and device "Unknown" is no longer imported as desktop
+- 🧾 **Creative ID, Ad Campaign ID and full User-Agent strings travel** — a `{{macro}}` in `creative_id` is caught, and a User-Agent list is no longer cut at every `;`
 - ♻️ Re-run the import to update streams brought over earlier
 
 Previous release — v2.2.5: a multi-page static site on the root of a tracking domain.

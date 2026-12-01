@@ -768,7 +768,18 @@ function orbitraKeitaroBuildOrbitraFilters(array $keitaroFilters, array &$droppe
         $droppedFilterTypes[$droppedKey] = ($droppedFilterTypes[$droppedKey] ?? 0) + 1;
     }
 
-    return $out;
+    // Two Keitaro filters can land on the same Orbitra one (Bot and Proxy
+    // both become "Bot, yes, medium"): it is written once.
+    $seen = [];
+    foreach ($out as $i => $f) {
+        $key = json_encode($f, JSON_UNESCAPED_UNICODE);
+        if (isset($seen[$key])) {
+            unset($out[$i]);
+        }
+        $seen[$key] = true;
+    }
+
+    return array_values($out);
 }
 
 /** Keitaro's "unknown / not detected" value in any of its spellings. */
@@ -808,13 +819,28 @@ function orbitraKeitaroOsFamily(string $v): string
     if (in_array($k, ['os x', 'mac os x', 'mac os', 'macos', 'mac', 'macintosh'], true)) {
         return 'macOS';
     }
+    // Only Linux and its distributions. The BSDs and SunOS are no Linux:
+    // Orbitra reports a FreeBSD or SunOS visitor as OS "Unknown", so a
+    // "Linux" filter made from them would never match (they go by UA text).
     if (strpos($k, 'linux') !== false || strpos($k, 'ubuntu') !== false
-        || in_array($k, ['fedora', 'debian', 'mint', 'centos', 'red hat', 'redhat', 'suse', 'opensuse',
-            'gentoo', 'slackware', 'mandriva', 'mandrake', 'freebsd', 'openbsd', 'netbsd', 'sunos',
-            'chrome os', 'chromeos', 'chromium os', 'mageia', 'pclinuxos', 'puppy', 'knoppix', 'manjaro'], true)) {
+        || in_array($k, ['fedora', 'debian', 'mint', 'centos', 'red hat', 'redhat', 'rhel', 'suse', 'opensuse',
+            'gentoo', 'slackware', 'mandriva', 'mandrake', 'arch', 'archlinux', 'arch linux', 'kubuntu', 'xubuntu',
+            'lubuntu', 'vectorlinux', 'chrome os', 'chromeos', 'chromium os', 'mageia', 'pclinuxos', 'puppy',
+            'knoppix', 'manjaro'], true)) {
         return 'Linux';
     }
     return '';
+}
+
+/**
+ * A Keitaro name with no curated signature, as a User-Agent pattern that
+ * matches the name as whole words. Not a bare "contains": a short name
+ * such as "IE" would then sit inside "like Gecko" and send everyone over.
+ */
+function orbitraKeitaroUaWordPattern(string $v): string
+{
+    $name = preg_replace('/\s+/', '\\s+', preg_quote(trim($v, " .-_/"), '/'));
+    return '/\b' . $name . '\b/';
 }
 
 /** User-Agent text that marks a Keitaro OS with no Orbitra family. */
@@ -839,20 +865,46 @@ function orbitraKeitaroOsUaTokens(string $v): array
         'cyanogenmod' => ['CyanogenMod'],
         'lineageos' => ['LineageOS'],
         'miui' => ['MIUI'],
+        // The Unixes Orbitra files under OS "Unknown".
+        'freebsd' => ['FreeBSD'],
+        'openbsd' => ['OpenBSD'],
+        'netbsd' => ['NetBSD'],
+        'sunos' => ['SunOS'],
+        'solaris' => ['Solaris'],
+        'aix' => ['AIX'],
+        'hp-ux' => ['HP-UX'],
+        'hpux' => ['HP-UX'],
+        'irix' => ['Irix'],
     ];
-    return $map[$k] ?? [trim($v)];
+    return $map[$k] ?? [orbitraKeitaroUaWordPattern($v)];
 }
 
-/** Browser filter values the Orbitra matcher recognises by family name. */
-function orbitraKeitaroBrowserIsFamily(string $v): bool
+/**
+ * Keitaro browser name → the family name Orbitra's matcher stores, or ''
+ * when Orbitra has no family for it. The names browserMatchesToken() knows
+ * are kept as Keitaro spells them ("Yandex Browser", "Samsung Browser");
+ * the in-app names (TikTok, Facebook…) it recognises by their User-Agent
+ * signatures. Only names the matcher would miss are translated:
+ * "Samsung Internet" is "Samsung Browser" to it, and IE / IE Mobile land on
+ * the family orbitraUaBrowserFamily() reports for Trident and MSIE.
+ */
+function orbitraKeitaroBrowserFamily(string $v): string
 {
     $k = mb_strtolower(trim($v), 'UTF-8');
+    $canonical = [
+        'samsung internet' => 'Samsung Browser',
+        'internet explorer' => 'Internet Explorer', 'ie' => 'Internet Explorer', 'msie' => 'Internet Explorer',
+        'ie mobile' => 'Internet Explorer',
+    ];
+    if (isset($canonical[$k])) {
+        return $canonical[$k];
+    }
     return in_array($k, [
-        'chrome', 'firefox', 'safari', 'edge', 'opera', 'samsung', 'samsung browser', 'samsung internet',
+        'chrome', 'firefox', 'safari', 'edge', 'opera', 'samsung', 'samsung browser',
         'yandex', 'yandex browser', 'internet explorer',
         'tiktok', 'facebook', 'messenger', 'instagram', 'snapchat', 'pinterest', 'telegram', 'twitter',
         'wechat', 'webview',
-    ], true);
+    ], true) ? trim($v) : '';
 }
 
 /** User-Agent text for a Keitaro browser Orbitra has no family for. */
@@ -868,6 +920,8 @@ function orbitraKeitaroBrowserUaTokens(string $v): array
         'headlesschrome' => ['HeadlessChrome'],
         'uc browser' => ['UCBrowser', 'UCWEB'],
         'ucbrowser' => ['UCBrowser', 'UCWEB'],
+        'uc browser mini' => ['UCBrowser', 'UCWEB'],
+        'uc' => ['UCBrowser', 'UCWEB'],
         'opera mini' => ['Opera Mini'],
         'opera mobile' => ['Opera Mobi'],
         'openwave mobile browser' => ['Openwave', 'UP.Browser'],
@@ -880,18 +934,23 @@ function orbitraKeitaroBrowserUaTokens(string $v): array
         'python requests' => ['python-requests'],
         'python-requests' => ['python-requests'],
         'java' => ['/^Java\//'],
-        'mobile safari' => ['Mobile/'],
+        // Safari on iPhone / iPad only: "Mobile/15E148 Safari". A bare
+        // "Mobile/" sits in every Android Chrome UA too ("… Mobile Safari/").
+        'mobile safari' => ['/Mobile\/[0-9A-Za-z]+ Safari/'],
         'chrome mobile' => ['/Chrome\/[\d.]+ Mobile/'],
+        // EdgeHTML ("Edge/18…") is no "Edge" to orbitraUaBrowserFamily().
+        'edge legacy' => ['Edge/'],
+        'edge mobile' => ['EdgA/', 'EdgiOS/'],
         'puffin' => ['Puffin'],
         'silk' => ['Silk/'],
         'maxthon' => ['Maxthon'],
         'vivaldi' => ['Vivaldi'],
         'brave' => ['Brave'],
         'qq browser' => ['QQBrowser'],
-        'miui browser' => ['XiaoMi/MiuiBrowser'],
+        'miui browser' => ['XiaoMi/MiuiBrowser', 'MiuiBrowser/'],
         'huawei browser' => ['HuaweiBrowser'],
     ];
-    return $map[$k] ?? [trim($v)];
+    return $map[$k] ?? [orbitraKeitaroUaWordPattern($v)];
 }
 
 /**
@@ -967,8 +1026,9 @@ function orbitraKeitaroMapUaFamilyFilter(string $type, array $row, string $mode,
                 $ua = array_merge($ua, orbitraKeitaroOsUaTokens($v));
             }
         } else {
-            if (orbitraKeitaroBrowserIsFamily($v)) {
-                $family[] = trim($v);
+            $f = orbitraKeitaroBrowserFamily($v);
+            if ($f !== '') {
+                $family[] = $f;
             } else {
                 $ua = array_merge($ua, orbitraKeitaroBrowserUaTokens($v));
             }
@@ -1000,8 +1060,10 @@ function orbitraKeitaroMapUaFamilyFilter(string $type, array $row, string $mode,
 /**
  * Keitaro payload values as plain strings. IP-style lists also come as one
  * text with ";" or new lines between values (Keitaro's textarea format).
+ * $splitSemicolon off: only line breaks separate values, for strings that
+ * may legally carry ";" themselves (User-Agent).
  */
-function orbitraKeitaroFilterValues($raw, bool $splitText = false): array
+function orbitraKeitaroFilterValues($raw, bool $splitText = false, bool $splitSemicolon = true): array
 {
     $vals = [];
     foreach (orbitraKeitaroParseList($raw) as $v) {
@@ -1009,7 +1071,7 @@ function orbitraKeitaroFilterValues($raw, bool $splitText = false): array
             continue;
         }
         $v = (string) $v;
-        $parts = $splitText ? preg_split('/[;\r\n]+/', $v) : [$v];
+        $parts = $splitText ? preg_split($splitSemicolon ? '/[;\r\n]+/' : '/[\r\n]+/', $v) : [$v];
         foreach ($parts as $p) {
             $p = trim($p);
             if ($p !== '') {
@@ -1018,6 +1080,22 @@ function orbitraKeitaroFilterValues($raw, bool $splitText = false): array
         }
     }
     return array_values(array_unique($vals));
+}
+
+/**
+ * User-Agent filter values. A User-Agent string carries ";" and ", " of its
+ * own ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) …"), so its list is cut on
+ * line breaks only. Splitting it like an IP list used to turn every full
+ * string into fragments, the first of which ("Mozilla/5.0 (Windows NT 10.0")
+ * then matched every Windows browser, not the one string Keitaro listed.
+ */
+function orbitraKeitaroUserAgentValues($raw): array
+{
+    if (is_string($raw)) {
+        $decoded = orbitraKeitaroJsonDecodeMaybe(trim($raw));
+        $raw = is_array($decoded) ? $decoded : preg_split('/\r\n|\n|\r/', $raw);
+    }
+    return orbitraKeitaroFilterValues($raw, true, false);
 }
 
 /**
@@ -1056,7 +1134,7 @@ function orbitraKeitaroMapExtraFilter(string $type, string $field, array $row, s
         case 'user_agent':
         case 'useragent':
         case 'ua':
-            return $one('UserAgent', orbitraKeitaroFilterValues($raw, true));
+            return $one('UserAgent', orbitraKeitaroUserAgentValues($raw));
         case 'referrer':
         case 'referer':
             return $one('Referer', orbitraKeitaroFilterValues($raw, true));
@@ -1148,6 +1226,13 @@ function orbitraKeitaroMapParameterFilter(string $type, array $row, string $mode
 
     if (preg_match('/^sub_?id_?(\d{1,2})$/', $type, $m)) {
         $f = $make('sub_id_' . (int) $m[1], $cleanValues($payloadRaw));
+        return $f ? [$f] : [];
+    }
+    // Keitaro's own "Creative ID" and "Ad Campaign ID" filters read the URL
+    // parameters of the same names. They used to be counted as dropped, and
+    // an unreplaced {{macro}} caught by them had to be re-added by hand.
+    if (in_array($type, ['creative_id', 'ad_campaign_id'], true)) {
+        $f = $make($type, $cleanValues($payloadRaw));
         return $f ? [$f] : [];
     }
     if (!in_array($type, ['parameter', 'param', 'custom_param', 'custom_parameter', 'params'], true)) {

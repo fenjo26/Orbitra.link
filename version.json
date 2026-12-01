@@ -1,6 +1,6 @@
 {
     "version": "2.2.6",
-    "release_notes": "Orbitra 2.2.6: Keitaro import keeps \"white page\" streams working. A stream with \"Relation: OR\" (filter_or) now arrives with OR logic instead of AND, so a moderator interceptor with many filters catches moderators again. Keitaro's browser, browser-version and OS lists travel too: Ubuntu, Fedora, OS X and the like fold into Orbitra's OS families, OkHttp, Headless Chrome, Opera Mini, UC Browser, Windows Phone, Tizen and browser versions become User Agent filters, Proxy becomes Bot (medium), and device \"Unknown\" is no longer carried over as desktop. Re-run the import to update streams brought over earlier.",
+    "release_notes": "Orbitra 2.2.6: Keitaro import keeps \"white page\" streams working. A stream with \"Relation: OR\" (filter_or) now arrives with OR logic instead of AND, so a moderator interceptor with many filters catches moderators again. Keitaro's browser, browser-version and OS lists travel too: Ubuntu, Fedora, OS X and the like fold into Orbitra's OS families, OkHttp, Headless Chrome, Opera Mini, UC Browser, Windows Phone, Tizen and browser versions become User Agent filters, Proxy becomes Bot (medium), and device \"Unknown\" is no longer carried over as desktop. Full User-Agent strings stay whole and Keitaro's Creative ID / Ad Campaign ID filters travel as Parameter filters. Re-run the import to update streams brought over earlier.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-01"
 }

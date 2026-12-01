@@ -20,11 +20,13 @@ Not transferred: clicks and conversions, users, local landing files (only record
 
 Some Keitaro filters have no exact twin and are translated (since v2.2.6):
 
-- **OS** — Keitaro names fold into Orbitra families: OS X / Mac → macOS; Ubuntu, Fedora, Arch, Chrome OS, "Linux x86_64"… → Linux; "unknown" → Unknown. Windows Phone, Windows RT, Tizen, BlackBerry and Android firmwares such as CyanogenMod become a **User Agent** filter on their signature.
-- **Browser** — OkHttp, Headless Chrome, UC Browser, Opera Mini, Openwave, Android Browser and `@empty` become a **User Agent** filter; Chrome, Firefox, Safari, Edge, Opera, Internet Explorer stay a Browser filter.
+- **OS** — Keitaro names fold into Orbitra families: OS X / Mac → macOS; Ubuntu, Fedora, Arch, Chrome OS, "Linux x86_64"… → Linux; "unknown" → Unknown. Windows Phone, Windows RT, Tizen, BlackBerry, Android firmwares such as CyanogenMod, FreeBSD and SunOS become a **User Agent** filter on their signature.
+- **Browser** — OkHttp, Headless Chrome, UC Browser, Opera Mini, Openwave, Android Browser and `@empty` become a **User Agent** filter; Chrome, Firefox, Safari, Edge, Opera, Internet Explorer stay a Browser filter. "Mobile Safari" is Safari on an iPhone or iPad only.
 - **Browser version** — a **User Agent** filter that matches the exact version (`/63.0.3239.84`).
 - **Proxy** — the **Bot** filter at medium sensitivity (it weighs proxy and VPN signals). Listed as approximate in the report.
 - **Device "Unknown"** — not transferred: Orbitra counts an unrecognised device as desktop.
+- **Creative ID and Ad Campaign ID** — the Parameter filter on `creative_id` / `ad_campaign_id`, so an unreplaced `{{macro}}` there is caught.
+- **User Agent** — the strings are kept whole; a list is cut on line breaks, never on the `;` inside a User-Agent string.
 
 Where one Keitaro filter turns into two (a family part and a User Agent part), that happens only when the meaning holds — "allow" under OR, "deny" under AND; otherwise the part left out is named in the report. Streams imported before v2.2.6 keep their old filters: run the import again to update them.
 

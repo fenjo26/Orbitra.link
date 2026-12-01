@@ -15,15 +15,21 @@ Keitaro import: a "white page" stream with "Relation: OR" arrives working. Repor
 
 - **"Relation: OR" survives the import** — Keitaro keeps a stream's AND/OR in `keitaro_streams.filter_or`, and the importer ignored it, so every OR stream arrived as AND. A white-page interceptor with many filters (browsers, OS, referrers, unreplaced `{{macros}}`, IPs…) then needed all of them to match at once and caught nobody: moderators got the offer. The stream's logic is imported now, on a first import and on a re-import of the same dump.
 
-- **Keitaro's OS list matches** — names such as OS X, Mac, GNU/Linux, Ubuntu, Kubuntu, Fedora, Arch Linux, Chrome OS, "Linux x86_64", "неизвестно" used to be stored verbatim and matched nobody, since Orbitra's OS filter knows families. They fold into macOS, Linux and Unknown. Systems without a family — Windows Phone, Windows RT, Tizen, BlackBerry, CyanogenMod and other Android firmwares — become a User Agent filter on their signature, so they do not pull in all of Windows, Linux or Android.
+- **Keitaro's OS list matches** — names such as OS X, Mac, GNU/Linux, Ubuntu, Kubuntu, Fedora, Arch Linux, Chrome OS, "Linux x86_64", "неизвестно" used to be stored verbatim and matched nobody, since Orbitra's OS filter knows families. They fold into macOS, Linux and Unknown. Systems without a family — Windows Phone, Windows RT, Tizen, BlackBerry, CyanogenMod and other Android firmwares, and the BSDs and SunOS, which Orbitra files under Unknown — become a User Agent filter on their signature, so they do not pull in all of Windows, Linux or Android.
 
-- **Keitaro's browser list matches** — OkHttp, Headless Chrome, UC Browser, Opera Mini, Openwave, Android Browser, `@empty` and other names Orbitra has no browser family for become a User Agent filter on their signature; Chrome, Firefox, Safari, Edge, Opera, Internet Explorer and the rest stay a Browser filter.
+- **Keitaro's browser list matches** — OkHttp, Headless Chrome, UC Browser, Opera Mini, Openwave, Android Browser, `@empty` and other names Orbitra has no browser family for become a User Agent filter on their signature; Chrome, Firefox, Safari, Edge, Opera, Internet Explorer and the rest stay a Browser filter. "Mobile Safari" is Safari on an iPhone or iPad only (the bare `Mobile/` sits in every Android Chrome UA too), and a name with no signature of its own is matched as whole words, so a short one cannot hide inside another word of a UA.
+
+- **Full User-Agent strings stay whole** — a Keitaro User Agent list was cut like an IP list, on every `;`. "Mozilla/5.0 (Windows NT 10.0; Win64; x64) …" arrived as fragments, and the first one matched every Windows browser instead of the one string Keitaro had. The list is cut on line breaks only.
+
+- **Creative ID and Ad Campaign ID filters are imported** — Keitaro's own filters on these two parameters become Orbitra's Parameter filter, so an unreplaced `{{macro}}` in `creative_id` or `ad_campaign_id` is caught without adding the filter back by hand.
 
 - **Device "Unknown" is not imported as desktop** — the router reads every unrecognised device as desktop, so a Keitaro "Неизвестен" turned into "every desktop visitor". It is left out and named in the import report.
 
 ### Added
 
-- **Browser versions and Proxy are imported** — a Keitaro browser-version list (`63.0.3239.84`) becomes a User Agent filter that matches that exact version; Proxy becomes the Bot filter at medium sensitivity, which weighs proxy and VPN signals. Both used to be dropped. Proxy is listed under "migrated approximately" in the report.
+- **Browser versions and Proxy are imported** — a Keitaro browser-version list (`63.0.3239.84`) becomes a User Agent filter that matches that exact version; Proxy becomes the Bot filter at medium sensitivity, which weighs proxy and VPN signals. Both used to be dropped. Proxy is listed under "migrated approximately" in the report, and a stream with both Bot and Proxy gets one Bot filter, not two.
+
+- **Assistants can set stream filters without guessing** — the campaign tools of the built-in assistant and the MCP connector now say in their schema that a stream has `filters_logic` (`and` / `or`) and what a filter looks like (`name`, `mode`, `payload`, `param` for Parameter, `sensitivity` for Bot). A model used to have to infer both from what `orbitra_get_campaign` returns.
 
 A family part and a User Agent part go in as two filters only where that keeps the meaning (include under OR, exclude under AND); otherwise the part that does not fit is named in the report. Streams imported before 2.2.6 keep their old filters — re-run the import to update them.
 
