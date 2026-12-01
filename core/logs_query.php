@@ -395,6 +395,10 @@ function orbitraLogsBuildQuery(string $type, array $f, string $dbTzOffset, int $
             break;
         case 'postbacks':
             // Campaign name via JOIN — the old per-row lookup was one query per row.
+            // request_uri / params_json may be absent on minimal test schemas.
+            $rawCols = (!array_key_exists('_pb_has_raw', $f) || !empty($f['_pb_has_raw']))
+                ? "pb.request_uri,\n                    pb.params_json,"
+                : "NULL AS request_uri,\n                    NULL AS params_json,";
             $sql = "
                 SELECT
                     pb.id,
@@ -411,6 +415,7 @@ function orbitraLogsBuildQuery(string $type, array $f, string $dbTzOffset, int $
                     pb.remote_ip,
                     pb.source,
                     pb.matched,
+                    $rawCols
                     $cur
                 FROM incoming_postbacks_log pb
                 LEFT JOIN campaigns c ON pb.campaign_id = c.id
@@ -442,6 +447,17 @@ function orbitraLogsBuildQuery(string $type, array $f, string $dbTzOffset, int $
  */
 function orbitraLogsFetchPage(PDO $pdo, string $type, array $f, int $limit, int $offset, string $dbTzOffset, int $tzOffsetSeconds): array
 {
+    if ($type === 'postbacks' && !array_key_exists('_pb_has_raw', $f)) {
+        try {
+            $cols = [];
+            foreach ($pdo->query("PRAGMA table_info(incoming_postbacks_log)")->fetchAll(PDO::FETCH_ASSOC) as $c) {
+                $cols[$c['name']] = true;
+            }
+            $f['_pb_has_raw'] = isset($cols['request_uri'], $cols['params_json']);
+        } catch (\Throwable $e) {
+            $f['_pb_has_raw'] = false;
+        }
+    }
     [$sql, $params] = orbitraLogsBuildQuery($type, $f, $dbTzOffset, $tzOffsetSeconds);
     $limit = max(1, min(ORBITRA_LOGS_PAGE_MAX, $limit));
     $offset = max(0, $offset);

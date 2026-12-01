@@ -104,7 +104,7 @@ Many networks also have a "test postback" button that fires a request with a fak
 
 ![The conversion log](images/guides/pb-03-conversions.webp)
 
-**⚙ → Logs → Incoming Postbacks** lists every request that arrived, including rejected ones, with the reason. It is the first place to look when "the network says it sent, the tracker shows nothing".
+**⚙ → Logs → Incoming Postbacks** lists every request that arrived, including rejected ones, with the reason. It is the first place to look when "the network says it sent, the tracker shows nothing". Open the **Request** column to see the exact URL the network sent — an unreplaced `{subid}` macro is visible right there; keys and tokens in it are hidden until you press **Reveal keys**.
 
 ## Sending conversions back to the traffic source (S2S)
 

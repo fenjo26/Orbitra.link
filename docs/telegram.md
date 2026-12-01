@@ -55,6 +55,7 @@ Commands without an argument change nothing: `/notify` shows the current state i
 
 - **On a conversion** — campaign, status, amount and currency, country with a flag, time in the panel's time zone (the first admin's profile zone, like the digests — not the server's).
 - **Daily digest** — clicks, conversions, revenue, cost, profit and the top 3 campaigns. Send time is `telegram_daily_time` in the integration settings. The digest is sent by the poller (for webhook mode too), at most once a day.
+- **On a lost postback** — a postback that came through the keyed route but carries no click id, or one this tracker never issued: the reason, the subid it brought, the status and amount. It shows a broken subid macro in a network the same day, not at reconciliation. On by default (Integrations → Telegram, *Unmatched postback alerts*), at most one message per reason a minute, to the chats subscribed to conversion notifications. Requests to `/postback.php` and browser pixels never alert: neither proves the sender holds the key.
 
 ## Telegram channels as offers — separate funnel bots
 

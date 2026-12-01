@@ -8,6 +8,7 @@ import LinkCheckMark from './linkchecks/LinkCheckMark';
 import { useLinkChecksIndex } from './linkchecks/useLinkChecks';
 import MobileCards from './common/MobileCards';
 import Dialog from './common/Dialog';
+import SearchableSelect from './common/SearchableSelect';
 import { useLanguage } from '../contexts/LanguageContext';
 import { cachedGet, cachedPost, invalidateCache } from '../utils/apiCache';
 import DynadotDomainTools from './DynadotDomainTools';
@@ -127,6 +128,13 @@ const Domains = ({ campaigns, user }) => {
     const [domainGroups, setDomainGroups] = useState([]);
     const [localLandings, setLocalLandings] = useState([]);
     const [showGroupsModal, setShowGroupsModal] = useState(false);
+
+    const campaignOptions = useMemo(() => (campaigns || []).map(c => ({
+        value: String(c.id),
+        label: c.name,
+        sublabel: c.alias || '',
+        searchText: `${c.name || ''} ${c.alias || ''} ${c.id} ${c.group_name || ''}`,
+    })), [campaigns]);
     // Limited to selected groups / domains: registrar tools, server-wide
     // checks and group management are hidden (the API refuses them too).
     const domainsScoped = isScopedResource(user, 'domains');
@@ -1527,21 +1535,20 @@ const Domains = ({ campaigns, user }) => {
                                             {t('domains.indexPageLabel')} <HelpTooltip textKey="help.indexCampaignTooltip" />
                                         </label>
                                         <div className="flex items-center gap-3">
-                                            <select
-                                                className="form-select flex-1"
+                                            <SearchableSelect
+                                                className="flex-1 min-w-0"
+                                                testId="domain-index-campaign"
                                                 value={formData.index_campaign_id}
-                                                onChange={e => {
+                                                onChange={(campaignId) => {
                                                     // The root has a single owner: a campaign picked for "/"
                                                     // lets go of the site bound there.
-                                                    const campaignId = e.target.value;
                                                     setFormData(prev => ({ ...prev, index_campaign_id: campaignId, ...(campaignId && prev.root_landing_id ? { root_landing_id: '' } : {}) }));
                                                 }}
-                                            >
-                                                <option value="">-- {t('domains.notSelected')} --</option>
-                                                {campaigns.map(c => (
-                                                    <option key={c.id} value={c.id}>{c.name} ({c.alias})</option>
-                                                ))}
-                                            </select>
+                                                options={campaignOptions}
+                                                emptyLabel={`-- ${t('domains.notSelected')} --`}
+                                                searchPlaceholder={t('domains.searchCampaignPlaceholder')}
+                                                noResultsText={t('picker.noResults')}
+                                            />
                                             <label className="inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap cursor-pointer">
                                                 <input
                                                     type="checkbox"

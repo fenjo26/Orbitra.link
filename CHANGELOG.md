@@ -7,6 +7,32 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.7] — 2026-12-01
+
+Popups that do not fight the landing, a postback log that shows what a network really sent, and a Telegram alert the day a subid breaks. The popup and log parts take what was useful in slimTDS v0.9.0; the rest comes from a user moving over from Keitaro.
+
+### Added
+
+- **Lost postback alerts in Telegram** — a postback that came through the keyed route but carries no click id, or one this tracker never issued, now pings the chats subscribed to conversion notifications: the reason, the subid it brought, the status and the amount. A subid macro a network never replaces is seen the same day, not at reconciliation. On by default (Integrations → Telegram), at most one message per reason a minute. Requests to `/postback.php` and browser pixels never alert: neither proves the sender holds the key, and an alert on them would let anyone flood the chats.
+
+- **The incoming postback log shows the request** — Logs → Postbacks gains a **Request** column that unfolds the exact URL and parameters a network sent, so "we sent everything" can be checked against what arrived. The postback key in the path and token-like parameters (`token`, `secret`, `api_key`, `auth`, `sign`…) are shown as `[hidden]` until **Reveal keys** is pressed: a screenshot of the log for a support chat leaks nothing.
+
+- **Popups speak 29 languages** (11 before) — Arabic, Hebrew, Hindi, Indonesian, Vietnamese, Thai, Korean, Japanese, Romanian, Czech, Hungarian, Dutch, Swedish, Greek, Bulgarian, Kazakh, Uzbek and Azerbaijani joined the built-in texts of all seven verticals, and Arabic and Hebrew get a right-to-left layout. A visitor from a Tier-2 country no longer gets an English popup.
+
+- **Partners: CliProxy** — a proxies card on the Partners page.
+
+### Changed
+
+- **Three popup designs that are actually different** — Card is a bright card, Gift a dark showcase card with an accent strip, Alert a header bar in the accent color; until now Card and Gift differed by the button color alone. The settings preview shows each enabled design and switches between them when several are on.
+
+- **A popup no longer fights the page** — it renders in its own Shadow DOM, so a landing's CSS cannot break its layout; it locks the page scroll while it is open, iOS Safari included, and puts everything back on close; and it waits until the visitor stops typing in a form instead of dropping over a half-filled order form.
+
+- **A campaign is found, not looked for** — the Index page campaign of a domain is picked from a list with a search by name, alias or ID. A user with hundreds of campaigns called "Copy #N" reported scrolling that list by eye; Ctrl+F never saw a closed dropdown.
+
+- **Landings are one click away in a stream** — a new stream starts as "Direct redirect to offer" and shows offers only, which read as "a landing cannot be added". A hint under the offers switches the stream to "Landing + Offer", where the **Landings** block sits next to **Offers**, as in Keitaro's "Landings and offers" schema.
+
+- **Keitaro import: streams and landing pages are on by default** — a stream that shows a landing arrives empty unless its landing is imported with it, so the two now ride along with campaigns.
+
 ## [2.2.6] — 2026-12-01
 
 Keitaro import: a "white page" stream with "Relation: OR" arrives working. Reported by a user moving a 17-filter moderator interceptor.

@@ -24,7 +24,8 @@ Bots and safe-page visitors never see the popup at all: the server decides befor
   2. **Text & amount** — your own headline, body and button label; the `{amount}`, `{currency}` and `{country}` macros resolve from the click's geo. The amount is set in US dollars for bonus verticals and converted to the visitor's currency with a "nice" rounding (250 → 200 € / 7 500 000 ₫); discount verticals treat it as a percentage.
   3. **Image** — the vertical's picture by default, or any Gallery image.
   4. **When to show** — delay, once-per-N-hours frequency, scroll-depth and exit-intent triggers, and the activity gate: two *different* actions, one of them pointer/touch (mouse move or tap). Scroll or keyboard alone never qualifies — a bot scripted to scroll still never sees the popup.
-- **Advanced** (collapsed): designs — Card, Gift (bottom sheet), Alert, a random enabled one per show; animation, position, accent color, the language mode (auto / forced / whitelist of the 11 built-in).
+- **Advanced** (collapsed): designs — Card (a bright card), Gift (a dark showcase card), Alert (a header bar in the accent color), three different layouts, a random enabled one per show; animation, position, accent color, the language mode (auto / forced / whitelist of the 29 built-in). The preview shows each enabled design, with a switch above it when several are on.
+- **On the page** — the popup renders in its own Shadow DOM, so the landing's CSS cannot break it; it locks the page scroll while open (iOS Safari included) and puts everything back on close; it waits for a visitor who is typing in a form; Arabic, Hebrew, Farsi and Urdu get a right-to-left layout.
 - **Reset to template** — undo everything the template didn't ask for.
 
 ## The button is a real funnel step

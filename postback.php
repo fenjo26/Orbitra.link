@@ -302,6 +302,12 @@ try {
 }
 
 if (!$clickId) {
+    if ($source === 'postback') {
+        try {
+            notifyUnmatchedPostback($pdo, 'Missing subid', null, $originalStatus, $payout, $currency, (string) ($_SERVER['REMOTE_ADDR'] ?? ''), $source);
+        } catch (\Throwable $e) {
+        }
+    }
     orbitraPostbackExit(400, "Missing subid.", ['result' => 'rejected', 'error' => 'Missing subid']);
     return;
 }
@@ -376,6 +382,12 @@ if (!$clickData) {
             'original_status' => $originalStatus,
         ]);
         return;
+    }
+    if ($source === 'postback') {
+        try {
+            notifyUnmatchedPostback($pdo, 'Click ID not found in database', $clickId, $originalStatus, $payout, $currency, (string) ($_SERVER['REMOTE_ADDR'] ?? ''), $source);
+        } catch (\Throwable $e) {
+        }
     }
     orbitraPostbackExit(404, "Click ID not found in database.", [
         'result' => 'rejected',

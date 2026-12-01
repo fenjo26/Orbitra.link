@@ -6598,6 +6598,17 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                             </>
                                                                         );
                                                                     })()}
+                                                                    <p className="text-[11px] flex items-center gap-1 flex-wrap mb-0" style={{ color: 'var(--color-text-muted)' }}>
+                                                                        <span>{t('editor.needLandingHint')}</span>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => updateStream(idx, 'schema_type', 'landing_offer')}
+                                                                            className="font-medium underline cursor-pointer"
+                                                                            style={{ color: 'var(--color-primary)', background: 'none', border: 'none', padding: 0 }}
+                                                                        >
+                                                                            {t('editor.landingOffer')}
+                                                                        </button>
+                                                                    </p>
                                                                 </div>
                                                             )}
                                                         </div>

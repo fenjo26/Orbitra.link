@@ -1,4 +1,4 @@
-# Orbitra v2.2.6 Tracker
+# Orbitra v2.2.7 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,17 +11,19 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.6
+## 🆕 What's New in v2.2.7
 
-**Keitaro import keeps white-page streams working**: a stream with "Relation: OR" arrives with OR, and Keitaro's browser, browser-version, OS and proxy filters travel.
+**Popups that do not fight the landing, a postback log that shows what a network really sent, and a Telegram alert the day a subid breaks.**
 
-- 🔀 **"Relation: OR" is imported** — it used to arrive as AND, so a moderator interceptor with many filters needed all of them at once and caught nobody
-- 🖥 **Keitaro's OS and browser names match** — Ubuntu, Fedora, OS X fold into Orbitra's families; OkHttp, Headless Chrome, Opera Mini, Windows Phone, Tizen and browser versions become User Agent filters
-- 🛡 **Proxy → Bot**, and device "Unknown" is no longer imported as desktop
-- 🧾 **Creative ID, Ad Campaign ID and full User-Agent strings travel** — a `{{macro}}` in `creative_id` is caught, and a User-Agent list is no longer cut at every `;`
-- ♻️ Re-run the import to update streams brought over earlier
+- 🔔 **Lost postback alerts in Telegram** — a postback with the key but without a usable click id pings you the same day; at most one message per reason a minute, on by default
+- 📄 **The incoming postback log shows the request** — the exact URL and parameters a network sent, with keys and tokens hidden until you press "Reveal keys"
+- 🗨 **Popups speak 29 languages** (11 before), with a right-to-left layout for Arabic and Hebrew
+- 🎨 **Three popup designs that are really different** — and the popup now sits in its own Shadow DOM, locks the page scroll while open and waits until the visitor stops typing
+- 🔎 **A campaign is found, not looked for** — the Index page campaign of a domain is picked from a list with a search by name, alias or ID
+- 🧩 **Landings are one click away in a stream** — a hint under the offers switches the stream to "Landing + Offer"
+- ♻️ **Keitaro import** — streams and landing pages are on by default
 
-Previous release — v2.2.5: a multi-page static site on the root of a tracking domain.
+Previous release — v2.2.6: Keitaro import keeps white-page streams working.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

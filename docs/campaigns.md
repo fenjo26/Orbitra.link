@@ -84,6 +84,8 @@ A stream's filters are combined with **AND** (all must match) or **OR** (one is 
 | **Action** | Do nothing, 404, show text, show HTML, send to another campaign (the click is written to both) |
 | **Cloaking** | Splits traffic between a safe page and a money page — see [Cloaking](cloaking.md) |
 
+A new stream starts as *Direct redirect to offer*, so it shows offers only. To add a landing, switch the stream's schema to *Landing + Offer* (the hint under the offers does it in one click): the stream gains a **Landings** block next to **Offers**, as in Keitaro's "Landings and offers" schema.
+
 **Offer selection** in the "Landing + Offer" schema:
 
 - **After the click** (the default for new streams) — the offer is chosen when the visitor actually leaves the landing. LP clicks, LP CTR, and time to offer are honest.

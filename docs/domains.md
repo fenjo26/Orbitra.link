@@ -14,7 +14,7 @@ The **server IP** is detected automatically. If the server is behind NAT or has 
 
 | Field | Meaning |
 |---|---|
-| **Index page** | The campaign that opens when the domain is visited without an alias |
+| **Index page** | The campaign that opens when the domain is visited without an alias. The list has a search by name, alias or ID |
 | **Catch 404** | Nonexistent paths of the domain also open the Index campaign instead of a 404 |
 | **Root static site** | A local (non-PWA) landing archive served directly at `/` and its subpaths (multi-page HTML, subfolders, CSS/JS/images, clean URLs and optional `404.html`) without `/lander/<slug>/`. Page views are not counted as clicks; live campaign aliases, explicit `?campaign_id=`, `/r/`, `/lander/`, `/offers/`, postbacks and admin routes keep priority. `{offer}` works only for a visitor who arrived through a campaign link. On nginx the tracker's own root files win over same-named site files (`sw.js`, `robots.txt`, any `.txt` or `.json` file), and folders named `data/`, `var/`, `core/`, `vendor/` are not reachable |
 | **Search robots** | Disallow (default: `noindex` and a `robots.txt` with `Disallow: /`) or allow indexing |

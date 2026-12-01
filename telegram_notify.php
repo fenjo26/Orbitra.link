@@ -23,6 +23,8 @@ if (!function_exists('botText')) {
 // sendPeriodicSummary both call it, and whichever runs first must not decide
 // whether the class exists for the other.
 require_once __DIR__ . '/core/AdminPushNotify.php';
+// Which lost postbacks get an alert and how often (no side effects on load).
+require_once __DIR__ . '/core/PostbackAlertGate.php';
 
 function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $currency = 'USD')
 {
@@ -71,6 +73,73 @@ function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $curren
             'payout' => $payout,
             'currency' => $currency,
             'country' => trim($flag . ' ' . $country),
+            'time' => $time,
+        ]);
+        sendTelegramNotification($token, $chat['chat_id'], $msg);
+    }
+}
+
+/**
+ * Alerts subscribed Telegram chats when a postback that came through the
+ * keyed route cannot be attributed (missing subid or unknown click_id). At
+ * most one message per reason a minute; which requests qualify is decided by
+ * orbitraUnmatchedPostbackAlertAllowed() (core/PostbackAlertGate.php).
+ */
+function notifyUnmatchedPostback($pdo, string $reason, ?string $clickId, ?string $status, $payout, string $currency, string $remoteIp = '', string $source = 'postback'): void
+{
+    global $postback_key;
+    if (!orbitraUnmatchedPostbackAlertAllowed((string) ($_SERVER['REQUEST_URI'] ?? ''), (string) ($postback_key ?? ''), $source)) {
+        return;
+    }
+
+    $stmt = $pdo->query("SELECT value FROM settings WHERE key = 'telegram_notify_unmatched_postbacks'");
+    $enabled = $stmt ? $stmt->fetchColumn() : false;
+    if ($enabled !== false && $enabled !== '1') {
+        return;
+    }
+
+    $stmt = $pdo->query("SELECT value FROM settings WHERE key = 'telegram_bot_token'");
+    $token = $stmt ? (string) $stmt->fetchColumn() : '';
+    if ($token === '') {
+        return;
+    }
+
+    $stmt = $pdo->query("SELECT chat_id, language FROM telegram_bot_chats WHERE notify_conversions = 1 AND is_active = 1");
+    $chats = $stmt ? $stmt->fetchAll() : [];
+    if (!$chats) {
+        return;
+    }
+
+    // 60-second cooldown per reason, without touching SQLite
+    $cooldownFile = orbitraUnmatchedPostbackCooldownFile($pdo);
+    $now = time();
+    $last = is_file($cooldownFile) ? json_decode((string) file_get_contents($cooldownFile), true) : [];
+    if (!is_array($last)) {
+        $last = [];
+    }
+    if (isset($last[$reason]) && ($now - (int) $last[$reason]) < 60) {
+        return;
+    }
+    $last[$reason] = $now;
+    @file_put_contents($cooldownFile, json_encode($last), LOCK_EX);
+
+    $time = AdminPushNotify::panelClock($pdo)->format('H:i:s');
+    $safeReason = orbitraTelegramEscape($reason);
+    $safeSubid = orbitraTelegramEscape($clickId !== null && $clickId !== '' ? $clickId : '—');
+    $safeStatus = orbitraTelegramEscape($status !== null && $status !== '' ? (string) $status : '—');
+    $safePayout = is_numeric($payout) ? (string) $payout : '0';
+    $safeCurrency = orbitraTelegramEscape($currency !== '' ? $currency : 'USD');
+    $safeIp = orbitraTelegramEscape($remoteIp !== '' ? $remoteIp : '—');
+
+    foreach ($chats as $chat) {
+        $lang = $chat['language'] ?: 'ru';
+        $msg = botText($lang, 'unmatched_postback', [
+            'reason' => $safeReason,
+            'subid' => $safeSubid,
+            'status' => $safeStatus,
+            'payout' => $safePayout,
+            'currency' => $safeCurrency,
+            'ip' => $safeIp,
             'time' => $time,
         ]);
         sendTelegramNotification($token, $chat['chat_id'], $msg);

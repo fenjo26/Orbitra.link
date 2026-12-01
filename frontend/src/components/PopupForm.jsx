@@ -14,7 +14,11 @@ import { POPUP_VERTICALS, POPUP_DEFAULTS, presetImage } from '../utils/popupDefa
 
 const DESIGNS = ['card', 'gift', 'alert'];
 const ANIMATIONS = ['none', 'fade', 'zoom', 'slide'];
-const POPUP_LANGS = ['en', 'ru', 'es', 'pt', 'fr', 'de', 'it', 'pl', 'tr', 'uk', 'zh'];
+const POPUP_LANGS = [
+    'en', 'ru', 'es', 'pt', 'fr', 'de', 'it', 'pl', 'tr', 'uk', 'zh',
+    'ar', 'he', 'hi', 'id', 'vi', 'th', 'ko', 'ja', 'ro', 'cs', 'hu',
+    'nl', 'sv', 'el', 'bg', 'kk', 'uz', 'az',
+];
 const FREQUENCIES = ['0', '1', '6', '24', '168'];
 // Same defaults popup.js uses; money verticals quote dollars, the rest a percentage.
 const DEFAULT_AMOUNT = { neutral: 100, gambling: 250, betting: 100, nutra: 50, ecom: 40, finance: 3000, crypto: 100 };
@@ -41,33 +45,101 @@ export function PopupPreview({ value }) {
     const v = { ...POPUP_DEFAULTS, ...(value || {}) };
     const vertical = v.popup_vertical || 'neutral';
     const texts = parseTexts(v.popup_custom_texts);
-    const design = String(v.popup_designs || 'card').split(',').find(d => DESIGNS.includes(d)) || 'card';
+    const enabledDesigns = String(v.popup_designs || 'card').split(',').filter(d => DESIGNS.includes(d));
+    const available = enabledDesigns.length ? enabledDesigns : ['card'];
+    const [pickedDesign, setPickedDesign] = useState(available[0]);
+    const design = available.includes(pickedDesign) ? pickedDesign : available[0];
     const accent = v.popup_accent || DESIGN_ACCENT[design];
     const amount = String(v.popup_amount || DEFAULT_AMOUNT[vertical]);
     const fill = (s) => String(s || '').replaceAll('{amount}', amount).replaceAll('{currency}', '$').replaceAll('{country}', 'USA');
     const title = fill(texts.title || t(`popup.sample.${vertical}.title`));
     const text = fill(texts.text || t(`popup.sample.${vertical}.text`));
     const button = fill(texts.button || t(`popup.sample.${vertical}.button`));
+    const imgSrc = v.popup_image || presetImage(v.popup_vertical);
+    const isGift = design === 'gift';
+    const isAlert = design === 'alert';
 
     return (
-        <div style={{
-            borderRadius: 14, padding: '22px 14px', display: 'flex', justifyContent: 'center',
-            background: 'repeating-linear-gradient(45deg, var(--color-bg-secondary), var(--color-bg-secondary) 10px, transparent 10px, transparent 20px)',
-        }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {available.length > 1 && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {available.map(d => {
+                        const active = d === design;
+                        return (
+                            <button
+                                key={d}
+                                type="button"
+                                onClick={() => setPickedDesign(d)}
+                                style={{
+                                    padding: '4px 10px',
+                                    borderRadius: 999,
+                                    fontSize: 11.5,
+                                    fontWeight: active ? 600 : 500,
+                                    cursor: 'pointer',
+                                    border: active ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
+                                    background: active ? 'var(--color-primary-light, var(--color-bg-secondary))' : 'var(--color-bg-card)',
+                                    color: active ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                                }}
+                            >
+                                {t(`popup.design_${d}`)}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
             <div style={{
-                width: '100%', maxWidth: 300, background: '#fff', color: '#0f172a', textAlign: 'center',
-                borderRadius: design === 'alert' ? 14 : 20, border: design === 'alert' ? `3px solid ${accent}` : 'none',
-                padding: 16, boxShadow: '0 18px 44px rgba(2,6,23,.28)',
-                fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif',
+                borderRadius: 14, padding: '22px 14px', display: 'flex', justifyContent: 'center',
+                background: 'repeating-linear-gradient(45deg, var(--color-bg-secondary), var(--color-bg-secondary) 10px, transparent 10px, transparent 20px)',
             }}>
-                <img src={v.popup_image || presetImage(v.popup_vertical)} alt=""
-                    style={{ display: 'block', width: '100%', height: 130, objectFit: 'cover', borderRadius: 12, margin: '0 0 12px', background: '#f1f5f9' }} />
-                <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.25, marginBottom: 6, overflowWrap: 'anywhere' }}>{title}</div>
-                <div style={{ fontSize: 12.5, lineHeight: 1.45, color: '#475569', marginBottom: 14, overflowWrap: 'anywhere' }}>{text}</div>
                 <div style={{
-                    padding: '11px 12px', borderRadius: 11, color: '#fff', fontWeight: 700, fontSize: 14,
-                    background: `linear-gradient(135deg, ${accent}, ${accent}cc)`, overflowWrap: 'anywhere',
-                }}>{button}</div>
+                    position: 'relative', overflow: 'hidden',
+                    width: '100%', maxWidth: 300,
+                    background: isGift ? 'linear-gradient(160deg, #0f172a 0%, #1e1b4b 100%)' : '#fff',
+                    color: isGift ? '#f8fafc' : '#0f172a',
+                    textAlign: 'center',
+                    borderRadius: isAlert ? 14 : 20,
+                    border: isAlert ? `2px solid ${accent}` : isGift ? '1px solid rgba(255,255,255,.14)' : 'none',
+                    padding: isAlert ? 0 : 16,
+                    boxShadow: isGift ? '0 22px 50px rgba(2,6,23,.55)' : '0 18px 44px rgba(2,6,23,.28)',
+                    fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif',
+                }}>
+                    {isGift && (
+                        <div style={{ position: 'absolute', inset: '0 0 auto 0', height: 4, background: `linear-gradient(90deg, ${accent}, ${accent}cc)` }} />
+                    )}
+                    {isAlert ? (
+                        <>
+                            <div style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)`, color: '#fff', padding: '12px 14px', textAlign: 'left' }}>
+                                <div style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{title}</div>
+                            </div>
+                            <div style={{ padding: 14 }}>
+                                <img src={imgSrc} alt=""
+                                    style={{ display: 'block', width: '100%', height: 120, objectFit: 'cover', borderRadius: 10, margin: '0 0 10px', background: '#f1f5f9' }} />
+                                <div style={{ fontSize: 12.5, lineHeight: 1.45, color: '#475569', marginBottom: 12, overflowWrap: 'anywhere' }}>{text}</div>
+                                <div style={{
+                                    padding: '10px 12px', borderRadius: 10, color: '#fff', fontWeight: 700, fontSize: 13.5,
+                                    background: `linear-gradient(135deg, ${accent}, ${accent}cc)`, overflowWrap: 'anywhere',
+                                }}>{button}</div>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <img src={imgSrc} alt=""
+                                style={{
+                                    display: 'block', width: '100%', height: 130, objectFit: 'cover', borderRadius: 12,
+                                    margin: '0 0 12px', background: isGift ? '#1e293b' : '#f1f5f9',
+                                    border: isGift ? '1px solid rgba(255,255,255,.1)' : 'none',
+                                }} />
+                            <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.25, marginBottom: 6, overflowWrap: 'anywhere' }}>{title}</div>
+                            <div style={{ fontSize: 12.5, lineHeight: 1.45, color: isGift ? '#cbd5e1' : '#475569', marginBottom: 14, overflowWrap: 'anywhere' }}>{text}</div>
+                            <div style={{
+                                padding: '11px 12px', borderRadius: 11, color: '#fff', fontWeight: 700, fontSize: 14,
+                                background: `linear-gradient(135deg, ${accent}, ${accent}cc)`,
+                                boxShadow: isGift ? `0 10px 24px -6px ${accent}` : 'none',
+                                overflowWrap: 'anywhere',
+                            }}>{button}</div>
+                        </>
+                    )}
+                </div>
             </div>
         </div>
     );

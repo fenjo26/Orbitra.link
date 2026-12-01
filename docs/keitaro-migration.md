@@ -111,7 +111,7 @@ scp root@IP_KEITARO:/root/keitaro_orbitra_full.sql.gz $env:USERPROFILE\Downloads
 **⚙ → Migrations → Import from Keitaro (SQL dump)**:
 
 1. Choose a `.sql.gz` or `.sql` file. The dump is not executed as SQL — it is only parsed.
-2. Check what to import. **Keep campaign IDs** (Orbitra ID = Keitaro ID) only works on a clean installation where the campaign table is empty, including the archive.
+2. Check what to import. Campaigns, streams, landing pages, offers, domains and affiliate networks are on by default; a stream that shows a landing arrives empty unless landing pages are imported with it. **Keep campaign IDs** (Orbitra ID = Keitaro ID) only works on a clean installation where the campaign table is empty, including the archive.
 3. **Show preview** — a dry run without writing: how many objects of each type will be imported and which filters do not transfer.
 4. **Import into Orbitra**.
 

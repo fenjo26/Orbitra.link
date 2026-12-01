@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Activity, ArrowRightLeft, ShieldAlert, TerminalSquare, ServerCrash, FileStack, Filter, ChevronDown, Download, Columns3, Plus, X, Video } from 'lucide-react';
+import { Activity, ArrowRightLeft, ShieldAlert, TerminalSquare, ServerCrash, FileStack, Filter, ChevronDown, Download, Columns3, Plus, X, Video, Eye, EyeOff } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { localizedCountryName } from '../utils/countryNames';
 import MobileCards from './common/MobileCards';
@@ -14,6 +14,50 @@ import ClickDirection from './ClickDirection';
 import { useTimezone } from '../utils/useTimezone';
 
 const API_URL = '/api.php';
+
+// Masks postback keys in /{key}/postback and sensitive query/JSON fields by
+// default so screenshots shared in support chats do not leak secrets.
+const SENSITIVE_PARAM_RE = /token|secret|password|pass|api[_-]?key|auth|cookie|sig(nature)?|^key$/i;
+
+const maskPostbackUri = (uri, reveal) => {
+    if (!uri) return '';
+    if (reveal) return String(uri);
+    let out = String(uri).replace(/^(\/)([^/?#]+)(\/postback(?:\.php)?(?:$|[?#]))/i, '$1[hidden]$3');
+    const qIdx = out.indexOf('?');
+    if (qIdx !== -1) {
+        const base = out.slice(0, qIdx + 1);
+        const qs = out.slice(qIdx + 1).replace(/(^|&)([^=&]+)=([^&#]*)/g, (m, sep, k) => {
+            let decoded = k;
+            try { decoded = decodeURIComponent(k); } catch { /* keep raw */ }
+            return SENSITIVE_PARAM_RE.test(decoded) ? `${sep}${k}=[hidden]` : m;
+        });
+        out = base + qs;
+    }
+    return out;
+};
+
+const maskPostbackParams = (paramsJson, reveal) => {
+    if (!paramsJson) return '';
+    try {
+        const parsed = typeof paramsJson === 'string' ? JSON.parse(paramsJson) : paramsJson;
+        if (!parsed || typeof parsed !== 'object') return String(paramsJson);
+        if (reveal) return JSON.stringify(parsed, null, 2);
+        const redact = (obj) => {
+            if (Array.isArray(obj)) return obj.map(redact);
+            if (obj && typeof obj === 'object') {
+                const out = {};
+                for (const [k, v] of Object.entries(obj)) {
+                    out[k] = SENSITIVE_PARAM_RE.test(k) ? '[hidden]' : redact(v);
+                }
+                return out;
+            }
+            return obj;
+        };
+        return JSON.stringify(redact(parsed), null, 2);
+    } catch {
+        return reveal ? String(paramsJson) : '[hidden]';
+    }
+};
 
 // Keitaro-style column customization for the traffic log. Base ids drive the
 // resize handles and localStorage widths; `field` is the CSV export field the
@@ -85,6 +129,8 @@ const parseStoredColumns = () => {
 const LogsPage = () => {
     const { t, language } = useLanguage();
     const [timezone] = useTimezone();
+    const [revealPostbackSecrets, setRevealPostbackSecrets] = useState(false);
+    const [expandedPostbackKey, setExpandedPostbackKey] = useState(null);
 
     // W3: Initialize from URL params (for deep-linking from diagnostics panel)
     const [activeTab, setActiveTab] = useState(() => {
@@ -765,6 +811,7 @@ const LogsPage = () => {
                                 <th className="text-right">{t('logs.colPayout')}</th>
                                 <th>{t('logs.colResult')}</th>
                                 <th>{t('logs.colError')}</th>
+                                <th>{t('logs.colRequest')}</th>
                                 <th>{t('logs.colSource')}</th>
                             </tr>
                         </thead>
@@ -796,35 +843,79 @@ const LogsPage = () => {
                                     postback: t('logs.sourcePostback'),
                                     pixel: t('logs.sourcePixel')
                                 };
+                                const rowKey = log.id ?? i;
+                                const maskedUri = maskPostbackUri(log.request_uri, revealPostbackSecrets);
+                                const isExpanded = expandedPostbackKey === rowKey;
+                                const hasDetails = Boolean(log.request_uri || log.params_json);
                                 return (
-                                    <tr key={i}>
-                                        <td>{log.created_at}</td>
-                                        <td className="font-mono text-xs">{log.remote_ip || '-'}</td>
-                                        <td>{renderClickIdLink(log.click_id)}</td>
-                                        <td>{log.campaign_name || '-'}</td>
-                                        <td>
-                                            {log.status ? (
-                                                <span className={`status-badge ${log.status === 'sale' || log.status === 'lead' ? 'status-active' : 'status-inactive'}`}>
-                                                    {log.status}
+                                    <React.Fragment key={rowKey}>
+                                        <tr>
+                                            <td>{log.created_at}</td>
+                                            <td className="font-mono text-xs">{log.remote_ip || '-'}</td>
+                                            <td>{renderClickIdLink(log.click_id)}</td>
+                                            <td>{log.campaign_name || '-'}</td>
+                                            <td>
+                                                {log.status ? (
+                                                    <span className={`status-badge ${log.status === 'sale' || log.status === 'lead' ? 'status-active' : 'status-inactive'}`}>
+                                                        {log.status}
+                                                    </span>
+                                                ) : '-'}
+                                            </td>
+                                            <td>{log.original_status || '-'}</td>
+                                            <td className={`text-right font-medium ${log.payout > 0 ? 'text-[var(--color-success)]' : 'text-[var(--color-text-muted)]'}`}>
+                                                {parseFloat(log.payout) > 0 ? `${log.payout} ${log.currency}` : '0.00'}
+                                            </td>
+                                            <td>
+                                                <span className={`status-badge ${resultClasses[log.result] || 'status-inactive'}`}>
+                                                    {resultLabels[log.result] || log.result}
                                                 </span>
-                                            ) : '-'}
-                                        </td>
-                                        <td>{log.original_status || '-'}</td>
-                                        <td className={`text-right font-medium ${log.payout > 0 ? 'text-[var(--color-success)]' : 'text-[var(--color-text-muted)]'}`}>
-                                            {parseFloat(log.payout) > 0 ? `${log.payout} ${log.currency}` : '0.00'}
-                                        </td>
-                                        <td>
-                                            <span className={`status-badge ${resultClasses[log.result] || 'status-inactive'}`}>
-                                                {resultLabels[log.result] || log.result}
-                                            </span>
-                                        </td>
-                                        <td className="truncate max-w-xs" title={log.error || ''}>{log.error || '-'}</td>
-                                        <td>
-                                            <span className="text-xs text-[var(--color-text-muted)]">
-                                                {sourceLabels[log.source] || log.source}
-                                            </span>
-                                        </td>
-                                    </tr>
+                                            </td>
+                                            <td className="truncate max-w-xs" title={log.error || ''}>{log.error || '-'}</td>
+                                            <td className="max-w-xs">
+                                                {hasDetails ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setExpandedPostbackKey(isExpanded ? null : rowKey)}
+                                                        className="inline-flex items-center gap-1 max-w-[220px] font-mono text-[11px] text-left cursor-pointer"
+                                                        style={{ color: 'var(--color-primary)', background: 'none', border: 'none', padding: 0 }}
+                                                        title={maskedUri}
+                                                    >
+                                                        <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                                                        <span className="truncate">{maskedUri || t('logs.viewParams')}</span>
+                                                    </button>
+                                                ) : '-'}
+                                            </td>
+                                            <td>
+                                                <span className="text-xs text-[var(--color-text-muted)]">
+                                                    {sourceLabels[log.source] || log.source}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        {isExpanded && hasDetails && (
+                                            <tr>
+                                                <td colSpan={11} style={{ background: 'var(--color-bg-soft)', padding: '12px 16px' }}>
+                                                    <div className="space-y-2 text-xs">
+                                                        {maskedUri && (
+                                                            <div>
+                                                                <div className="font-semibold mb-1" style={{ color: 'var(--color-text-muted)' }}>{t('logs.colRequest')}</div>
+                                                                <code className="block break-all p-2 rounded-lg font-mono text-[11px]" style={{ background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', color: 'var(--color-text-primary)' }}>
+                                                                    {maskedUri}
+                                                                </code>
+                                                            </div>
+                                                        )}
+                                                        {log.params_json && (
+                                                            <div>
+                                                                <div className="font-semibold mb-1" style={{ color: 'var(--color-text-muted)' }}>{t('logs.postbackParams')}</div>
+                                                                <pre className="m-0 p-2 rounded-lg font-mono text-[11px] overflow-x-auto" style={{ background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', color: 'var(--color-text-primary)' }}>
+                                                                    {maskPostbackParams(log.params_json, revealPostbackSecrets)}
+                                                                </pre>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </React.Fragment>
                                 );
                             })}
                         </tbody>
@@ -1028,6 +1119,17 @@ const LogsPage = () => {
                                 </>
                             )}
                         </>
+                    )}
+                    {activeTab === 'postbacks' && (
+                        <button
+                            type="button"
+                            onClick={() => setRevealPostbackSecrets(v => !v)}
+                            className={`btn flex items-center gap-2 text-xs ${revealPostbackSecrets ? 'btn-primary' : 'btn-secondary'}`}
+                            title={t('logs.secretsHint')}
+                        >
+                            {revealPostbackSecrets ? <EyeOff size={14} /> : <Eye size={14} />}
+                            <span>{revealPostbackSecrets ? t('logs.hideSecrets') : t('logs.revealSecrets')}</span>
+                        </button>
                     )}
                     {!isReplays && <a
                         href={exportHref}

@@ -14,6 +14,10 @@
  * (one of them pointer/touch — scroll or keyboard alone never qualify),
  * scroll depth and desktop exit-intent, plus once-per-N-hours frequency.
  *
+ * Rendering is isolated in a Shadow DOM (so landing CSS cannot break the
+ * popup), locks background page scroll (including iOS Safari), never interrupts
+ * active form input, and supports RTL languages automatically.
+ *
  * The offer button is the tracker's signed landing→offer transition, so a
  * popup press completes the funnel like any CTA: offer_at, conversions and
  * the popup CTR metric all land on the same click.
@@ -25,12 +29,12 @@
     window.__orbitraPopup = true;
 
     // === Text packs =========================================================
-    // 7 verticals × languages. {amount} {currency} {country} are macros;
+    // 7 verticals × 29 languages. {amount} {currency} {country} are macros;
     // amounts are per-vertical defaults the operator can override in
     // settings. `money: true` packs quote {amount} in US dollars and get it
     // converted to the visitor's currency (geo.rate, rounded to a "nice"
-    // number) — 250 must not become "250 ₫". The others quote a percentage. Extendable: add a language key and it starts working —
-    // an unknown visitor language falls back to English.
+    // number) — 250 must not become "250 ₫". The others quote a percentage.
+    // An unknown visitor language falls back to English.
     var TEXTS = {
         neutral: {
             amount: 100,
@@ -45,7 +49,25 @@
             pl: { title: ["Chwileczkę — czeka bonus", "Zanim wyjdziesz: bonus {amount} {currency}"], text: "Nowi odwiedzający mogą otrzymać bonus {amount} {currency}. Zobacz, zanim wyjdziesz.", button: "Zobacz bonus" },
             tr: { title: ["Bekle — bir bonus var", "Ayrılmadan önce: {amount} {currency} bonus"], text: "Yeni ziyaretçiler {amount} {currency} bonus alabilir. Ayrılmadan önce bir göz at.", button: "Bonusu gör" },
             uk: { title: ["Зачекайте — для вас є бонус", "Перед тим як піти: бонус {amount} {currency}"], text: "Новим відвідувачам доступний бонус {amount} {currency}. Загляньте, перш ніж піти.", button: "Переглянути бонус" },
-            zh: { title: ["等一下——有一份奖励", "离开前：{amount} {currency} 奖励"], text: "新访客可获得 {amount} {currency} 奖励，离开前不妨看看。", button: "查看奖励" }
+            zh: { title: ["等一下——有一份奖励", "离开前：{amount} {currency} 奖励"], text: "新访客可获得 {amount} {currency} 奖励，离开前不妨看看。", button: "查看奖励" },
+            ar: { title: ["انتظر — لديك مكافأة متاحة", "قبل أن تغادر: مكافأة {amount} {currency}"], text: "يمكن للزوار الجدد الحصول على مكافأة {amount} {currency}. ألقِ نظرة قبل المغادرة.", button: "عرض المكافأة" },
+            he: { title: ["רגע — מחכה לך בונוס", "לפני שעוזבים: בונוס של {amount} {currency}"], text: "מבקרים חדשים יכולים לקבל בונוס של {amount} {currency}. שווה להציץ לפני שיוצאים.", button: "לצפייה בבונוס" },
+            hi: { title: ["रुकिए — आपके लिए बोनस उपलब्ध है", "जाने से पहले: {amount} {currency} का बोनस"], text: "नए विज़िटर्स को {amount} {currency} तक का बोनस मिल सकता है। जाने से पहले ज़रूर देखें।", button: "बोनस देखें" },
+            id: { title: ["Tunggu — ada bonus tersedia", "Sebelum pergi: bonus {amount} {currency}"], text: "Pengunjung baru bisa mendapatkan bonus {amount} {currency}. Cek dulu sebelum keluar.", button: "Lihat bonus" },
+            vi: { title: ["Khoan đã — có ưu đãi dành cho bạn", "Trước khi rời đi: thưởng {amount} {currency}"], text: "Khách mới có thể nhận thưởng {amount} {currency}. Xem ngay trước khi rời trang.", button: "Xem ưu đãi" },
+            th: { title: ["เดี๋ยวก่อน — มีโบนัสสำหรับคุณ", "ก่อนออกไป: โบนัส {amount} {currency}"], text: "ผู้เข้าชมใหม่สามารถรับโบนัส {amount} {currency} ลองดูก่อนออกจากหน้านี้", button: "ดูโบนัส" },
+            ko: { title: ["잠깐만요 — 보너스가 준비되어 있어요", "떠나기 전에: {amount} {currency} 보너스"], text: "신규 방문자는 {amount} {currency} 보너스를 받을 수 있어요. 나가기 전에 확인해 보세요.", button: "보너스 보기" },
+            ja: { title: ["お待ちください — 特典があります", "離れる前に：{amount} {currency} ボーナス"], text: "初めての方に {amount} {currency} のボーナスをご用意しています。ぜひご確認ください。", button: "特典を見る" },
+            ro: { title: ["Așteaptă — ai un bonus disponibil", "Înainte să pleci: bonus de {amount} {currency}"], text: "Vizitatorii noi pot primi un bonus de {amount} {currency}. Aruncă o privire înainte să ieși.", button: "Vezi bonusul" },
+            cs: { title: ["Počkejte — čeká na vás bonus", "Než odejdete: bonus {amount} {currency}"], text: "Noví návštěvníci mohou získat bonus {amount} {currency}. Podívejte se, než odejdete.", button: "Zobrazit bonus" },
+            hu: { title: ["Várj — bónusz vár rád", "Mielőtt kilépsz: {amount} {currency} bónusz"], text: "Az új látogatók {amount} {currency} bónuszt kaphatnak. Nézd meg, mielőtt távozol.", button: "Bónusz megtekintése" },
+            nl: { title: ["Wacht — er is een bonus beschikbaar", "Voordat je gaat: {amount} {currency} bonus"], text: "Nieuwe bezoekers kunnen een bonus van {amount} {currency} ontvangen. Bekijk het even voordat je vertrekt.", button: "Bekijk bonus" },
+            sv: { title: ["Vänta — en bonus finns tillgänglig", "Innan du går: {amount} {currency} bonus"], text: "Nya besökare kan få en bonus på {amount} {currency}. Ta en titt innan du lämnar sidan.", button: "Se bonusen" },
+            el: { title: ["Περίμενε — υπάρχει διαθέσιμο μπόνους", "Πριν φύγεις: μπόνους {amount} {currency}"], text: "Οι νέοι επισκέπτες μπορούν να λάβουν μπόνους {amount} {currency}. Ρίξε μια ματιά πριν φύγεις.", button: "Δες το μπόνους" },
+            bg: { title: ["Изчакайте — има бонус за вас", "Преди да излезете: бонус {amount} {currency}"], text: "Новите посетители могат да получат бонус от {amount} {currency}. Погледнете преди да напуснете.", button: "Виж бонуса" },
+            kk: { title: ["Күте тұрыңыз — сізге бонус бар", "Кетпес бұрын: {amount} {currency} бонус"], text: "Жаңа келушілерге {amount} {currency} бонус қолжетімді. Шықпас бұрын қарап шығыңыз.", button: "Бонусты көру" },
+            uz: { title: ["Shoshilmang — siz uchun bonus bor", "Ketishdan oldin: {amount} {currency} bonus"], text: "Yangi tashrif buyuruvchilar {amount} {currency} bonus olishlari mumkin. Chiqishdan oldin ko‘rib chiqing.", button: "Bonusni ko‘rish" },
+            az: { title: ["Gözləyin — sizin üçün bonus var", "Çıxmazdan əvvəl: {amount} {currency} bonus"], text: "Yeni ziyarətçilər {amount} {currency} bonus əldə edə bilərlər. Çıxmazdan əvvəl baxın.", button: "Bonusa bax" }
         },
         gambling: {
             amount: 250,
@@ -60,7 +82,25 @@
             pl: { title: ['Twój pakiet powitalny czeka', 'Darmowe spiny — jedno dotknięcie'], text: 'Zarejestruj się w niecałą minutę i otrzymaj bonus {amount} {currency} oraz darmowe spiny do pierwszego depozytu.', button: 'Zagraj teraz' },
             tr: { title: ['Hoş geldin paketin seni bekliyor', 'Bedava dönüşler bir dokunuş ötede'], text: 'Bir dakikadan kısa sürede kayıt ol, ilk yatırımına {amount} {currency} bonus ve bedava dönüşler kazan.', button: 'Hemen oyna' },
             uk: { title: ['Ваш вітальний пакет чекає', 'Фріспіни — за один клік'], text: 'Реєстрація за хвилину — і на перший депозит ви отримаєте бонус {amount} {currency} та фріспіни.', button: 'Грати' },
-            zh: { title: ['您的新手礼包在等你', '免费旋转——一键即得'], text: '一分钟内注册，首存即获 {amount} {currency} 奖励和免费旋转。', button: '立即游戏' }
+            zh: { title: ['您的新手礼包在等你', '免费旋转——一键即得'], text: '一分钟内注册，首存即获 {amount} {currency} 奖励和免费旋转。', button: '立即游戏' },
+            ar: { title: ['باقة الترحيب بانتظارك', 'لفّات مجانية بضغطة واحدة'], text: 'سجّل خلال دقيقة واحصل على مكافأة {amount} {currency} بالإضافة إلى لفّات مجانية مع أول إيداع.', button: 'العب الآن' },
+            he: { title: ['חבילת הפתיחה שלך מחכה', 'ספינים חינם במרחק קליק'], text: 'הירשם תוך פחות מדקה וקבל בונוס של {amount} {currency} וספינים חינם בהפקדה הראשונה.', button: 'שחק עכשיו' },
+            hi: { title: ['आपका वेलकम पैक तैयार है', 'फ्री स्पिन्स — बस एक टैप दूर'], text: 'एक मिनट से कम में रजिस्टर करें और पहले डिपॉज़िट पर {amount} {currency} बोनस व फ्री स्पिन्स पाएं।', button: 'अभी खेलें' },
+            id: { title: ['Paket sambutanmu sudah siap', 'Putaran gratis tinggal satu klik'], text: 'Daftar kurang dari semenit dan dapatkan bonus {amount} {currency} plus putaran gratis di deposit pertama.', button: 'Main sekarang' },
+            vi: { title: ['Gói chào mừng đang chờ bạn', 'Vòng quay miễn phí chỉ một chạm'], text: 'Đăng ký chưa đầy 1 phút để nhận thưởng {amount} {currency} cùng vòng quay miễn phí cho lần nạp đầu.', button: 'Chơi ngay' },
+            th: { title: ['แพ็กเกจต้อนรับรอคุณอยู่', 'ฟรีสปินแค่คลิกเดียว'], text: 'สมัครภายในหนึ่งนาที รับโบนัส {amount} {currency} พร้อมฟรีสปินสำหรับการฝากครั้งแรก', button: 'เล่นเลย' },
+            ko: { title: ['웰컴 패키지가 기다리고 있어요', '무료 스핀 — 한 번의 탭으로'], text: '1분 만에 가입하고 첫 입금 시 {amount} {currency} 보너스와 무료 스핀을 받아보세요.', button: '지금 플레이' },
+            ja: { title: ['ウェルカムパックをご用意', 'フリースピンを今すぐ獲得'], text: '1分以内の登録で、初回入金時に {amount} {currency} ボーナス＋フリースピンを進呈。', button: '今すぐプレイ' },
+            ro: { title: ['Pachetul tău de bun venit te așteaptă', 'Rotiri gratuite la un click'], text: 'Înregistrează-te într-un minut și primești bonus {amount} {currency} plus rotiri gratuite la prima depunere.', button: 'Joacă acum' },
+            cs: { title: ['Váš uvítací balíček čeká', 'Volná zatočení na jedno kliknutí'], text: 'Zaregistrujte se za minutu a získejte bonus {amount} {currency} a volná zatočení k prvnímu vkladu.', button: 'Hrát hned' },
+            hu: { title: ['Az üdvözlő csomagod már vár', 'Ingyen pörgetések egy kattintásra'], text: 'Regisztrálj egy perc alatt, és szerezz {amount} {currency} bónuszt plusz ingyen pörgetéseket az első befizetésre.', button: 'Játék most' },
+            nl: { title: ['Je welkomstpakket staat klaar', 'Gratis spins met één tik'], text: 'Registreer binnen een minuut en ontvang {amount} {currency} bonus plus gratis spins bij je eerste storting.', button: 'Nu spelen' },
+            sv: { title: ['Ditt välkomstpaket väntar', 'Free spins ett klick bort'], text: 'Registrera dig på under en minut och få {amount} {currency} i bonus plus free spins vid första insättningen.', button: 'Spela nu' },
+            el: { title: ['Το πακέτο καλωσορίσματος σε περιμένει', 'Δωρεάν περιστροφές με ένα πάτημα'], text: 'Κάνε εγγραφή σε λιγότερο από ένα λεπτό και πάρε μπόνους {amount} {currency} και δωρεάν περιστροφές στην πρώτη κατάθεση.', button: 'Παίξε τώρα' },
+            bg: { title: ['Вашият начален пакет ви очаква', 'Безплатни завъртания с един клик'], text: 'Регистрирайте се за минута и вземете бонус {amount} {currency} плюс безплатни завъртания при първи депозит.', button: 'Играй сега' },
+            kk: { title: ['Сәлемдесу пакеті сізді күтуде', 'Фриспиндер — бір басуда'], text: 'Бір минутта тіркеліп, алғашқы депозитке {amount} {currency} бонус және фриспиндер алыңыз.', button: 'Ойнау' },
+            uz: { title: ['Xush kelibsiz paketingiz tayyor', 'Frispinlar — bir bosishda'], text: 'Bir daqiqada ro‘yxatdan o‘ting va birinchi depozitga {amount} {currency} bonus hamda frispinlar oling.', button: 'Hozir o‘ynash' },
+            az: { title: ['Xoş gəldin paketiniz hazırdır', 'Frispinlər — bir toxunuşda'], text: 'Bir dəqiqəyə qeydiyyatdan keçin və ilk depozitə {amount} {currency} bonus və frispinlər qazanın.', button: 'İndi oyna' }
         },
         betting: {
             amount: 100,
@@ -75,7 +115,25 @@
             pl: { title: ['Darmowy zakład: {amount} {currency}', 'Nie zostawiaj darmowego zakładu'], text: 'Zarejestruj się i postaw pierwszy kupon z darmowym zakładem {amount} {currency} — ryzyko bierzemy na siebie.', button: 'Obstaw teraz' },
             tr: { title: ['Ücretsiz kupon: {amount} {currency}', 'Ücretsiz kuponunu kullanmadan gitme'], text: 'Kayıt ol ve ilk bahsini {amount} {currency} ücretsiz kuponla oyna — risk bizde, kazanç senin.', button: 'Bahis yap' },
             uk: { title: ['Фрібет на {amount} {currency}', 'Не залишайте фрібет невикористаним'], text: 'Реєструйтесь і робіть першу ставку фрібетом {amount} {currency} — ризик за наш рахунок, виграш ваш.', button: 'Зробити ставку' },
-            zh: { title: ['免费投注：{amount} {currency}', '别浪费您的免费注单'], text: '注册即享 {amount} {currency} 免费投注——输赢风险由我们承担。', button: '立即投注' }
+            zh: { title: ['免费投注：{amount} {currency}', '别浪费您的免费注单'], text: '注册即享 {amount} {currency} 免费投注——输赢风险由我们承担。', button: '立即投注' },
+            ar: { title: ['رهان مجاني: {amount} {currency}', 'لا تترك رهانك المجاني دون استخدام'], text: 'سجّل وضع أول رهان لك برهان مجاني بقيمة {amount} {currency} — المخاطرة علينا والربح لك.', button: 'راهن الآن' },
+            he: { title: ['הימור חינם: {amount} {currency}', 'אל תשאיר את ההימור החינמי ללא שימוש'], text: 'הירשם ושלח את ההימור הראשון שלך עם הימור חינם של {amount} {currency} — הסיכון עלינו.', button: 'שלח הימור' },
+            hi: { title: ['फ्री बेट: {amount} {currency}', 'अपना फ्री बेट यूं ही न छोड़ें'], text: 'साइन अप करें और {amount} {currency} के फ्री बेट के साथ अपना पहला दांव लगाएं — जोखिम हमारा।', button: 'बेट लगाएं' },
+            id: { title: ['Taruhan gratis: {amount} {currency}', 'Jangan biarkan taruhan gratismu hangus'], text: 'Daftar dan pasang taruhan pertamamu dengan taruhan gratis {amount} {currency} — risikonya kami tanggung.', button: 'Pasang taruhan' },
+            vi: { title: ['Cược miễn phí: {amount} {currency}', 'Đừng bỏ lỡ vé cược miễn phí'], text: 'Đăng ký và đặt kèo đầu tiên với cược miễn phí {amount} {currency} — rủi ro chúng tôi chịu.', button: 'Đặt cược ngay' },
+            th: { title: ['เดิมพันฟรี: {amount} {currency}', 'อย่าปล่อยสิทธิ์เดิมพันฟรีทิ้งไว้'], text: 'สมัครและวางเดิมพันแรกด้วยฟรีเบต {amount} {currency} — เราออกทุนให้ ชนะรับเต็ม', button: 'วางเดิมพัน' },
+            ko: { title: ['무료 베팅: {amount} {currency}', '무료 베팅 혜택을 놓치지 마세요'], text: '가입 후 {amount} {currency} 무료 베팅으로 첫 베팅을 해보세요 — 부담 없이 시작할 수 있어요.', button: '베팅하기' },
+            ja: { title: ['フリーベット：{amount} {currency}', '無料ベットをお忘れなく'], text: '登録して {amount} {currency} のフリーベットで初回ベットを体験しましょう。', button: '今すぐベット' },
+            ro: { title: ['Pariu gratuit: {amount} {currency}', 'Nu lăsa pariul gratuit nefolosit'], text: 'Înregistrează-te și plasează primul bilet cu un pariu gratuit de {amount} {currency} — riscul e al nostru.', button: 'Pariază acum' },
+            cs: { title: ['Sázka zdarma: {amount} {currency}', 'Nenechte svou sázku zdarma propadnout'], text: 'Zaregistrujte se a vsaďte první tiket se sázkou zdarma {amount} {currency} — riziko neseme my.', button: 'Vsadit hned' },
+            hu: { title: ['Ingyenes fogadás: {amount} {currency}', 'Ne hagyd veszni az ingyenes fogadásod'], text: 'Regisztrálj és tedd meg az első fogadásod {amount} {currency} ingyenes fogadással — a kockázat a miénk.', button: 'Fogadás most' },
+            nl: { title: ['Gratis weddenschap: {amount} {currency}', 'Laat je gratis weddenschap niet liggen'], text: 'Meld je aan en plaats je eerste weddenschap met {amount} {currency} free bet — wij nemen het risico.', button: 'Nu wedden' },
+            sv: { title: ['Gratisspel: {amount} {currency}', 'Lämna inte ditt gratisspel oanvänt'], text: 'Registrera dig och lägg ditt första spel med ett gratisspel på {amount} {currency} — vi står för insatsen.', button: 'Lägg spel' },
+            el: { title: ['Δωρεάν στοίχημα: {amount} {currency}', 'Μην αφήσεις το δωρεάν στοίχημά σου'], text: 'Κάνε εγγραφή και παίξε το πρώτο σου δελτίο με δωρεάν στοίχημα {amount} {currency} — το ρίσκο είναι δικό μας.', button: 'Παίξε στοίχημα' },
+            bg: { title: ['Безплатен залог: {amount} {currency}', 'Не оставяйте безплатния залог неизползван'], text: 'Регистрирайте се и направете първия си залог с {amount} {currency} фрийбет — рискът е за наша сметка.', button: 'Заложи сега' },
+            kk: { title: ['{amount} {currency} фрибет', 'Фрибетіңізді босқа қалдырмаңыз'], text: 'Тіркеліп, алғашқы бәсті {amount} {currency} фрибетпен тігіңіз — тәуекел біздің мойнымызда.', button: 'Бәс тігу' },
+            uz: { title: ['{amount} {currency} fribet', 'Fribetingizni ishlatmasdan qoldirmang'], text: 'Ro‘yxatdan o‘ting va birinchi garovni {amount} {currency} fribet bilan tiking — tavakkal bizdan.', button: 'Garov tikish' },
+            az: { title: ['{amount} {currency} fribet', 'Fribetinizi istifadəsiz qoymayın'], text: 'Qeydiyyatdan keçin və ilk mərcinizi {amount} {currency} fribetlə edin — risk bizdən, uduş sizdən.', button: 'Mərc et' }
         },
         nutra: {
             amount: 50,
@@ -89,7 +147,25 @@
             pl: { title: ["-{amount}% na zamówienie", "Zanim wyjdziesz: -{amount}% rabatu"], text: "Zamów teraz i otrzymaj -{amount}% od regularnej ceny.", button: "Zamów z rabatem" },
             tr: { title: ["Siparişinde %{amount} indirim", "Ayrılmadan önce: %{amount} indirim"], text: "Şimdi sipariş ver, normal fiyattan %{amount} indirim kazan.", button: "İndirimle sipariş ver" },
             uk: { title: ["Знижка -{amount}% на замовлення", "Перед тим як піти: знижка -{amount}%"], text: "Оформіть замовлення зараз і отримайте знижку -{amount}% від звичайної ціни.", button: "Замовити зі знижкою" },
-            zh: { title: ["订单立减 {amount}%", "离开前：立减 {amount}%"], text: "立即下单，即享原价立减 {amount}% 优惠。", button: "立即下单" }
+            zh: { title: ["订单立减 {amount}%", "离开前：立减 {amount}%"], text: "立即下单，即享原价立减 {amount}% 优惠。", button: "立即下单" },
+            ar: { title: ["خصم {amount}% على طلبك", "قبل أن تغادر: خصم {amount}%"], text: "اطلب الآن واحصل على خصم {amount}% من السعر العادي.", button: "اطلب بخصم" },
+            he: { title: ["{amount}% הנחה על ההזמנה", "לפני שעוזבים: {amount}% הנחה"], text: "הזמן עכשיו וקבל {amount}% הנחה מהמחיר הרגיל.", button: "להזמנה בהנחה" },
+            hi: { title: ["आपके ऑर्डर पर {amount}% की छूट", "जाने से पहले: {amount}% छूट"], text: "अभी ऑर्डर करें और नियमित कीमत पर {amount}% की छूट पाएं।", button: "छूट के साथ ऑर्डर करें" },
+            id: { title: ["Diskon {amount}% untuk pesananmu", "Sebelum pergi: diskon {amount}%"], text: "Pesan sekarang dan dapatkan potongan {amount}% dari harga normal.", button: "Pesan dengan diskon" },
+            vi: { title: ["Giảm {amount}% cho đơn hàng", "Trước khi rời đi: giảm {amount}%"], text: "Đặt hàng ngay hôm nay để nhận ưu đãi giảm {amount}% so với giá gốc.", button: "Đặt hàng ưu đãi" },
+            th: { title: ["ลด {amount}% สำหรับออเดอร์ของคุณ", "ก่อนออกไป: ลดพิเศษ {amount}%"], text: "สั่งซื้อตอนนี้รับส่วนลด {amount}% จากราคาปกติทันที", button: "สั่งซื้อพร้อมส่วนลด" },
+            ko: { title: ["주문 시 {amount}% 할인", "떠나기 전에: {amount}% 할인"], text: "지금 주문하시면 정가에서 {amount}% 할인 혜택을 받으실 수 있어요.", button: "할인가로 주문" },
+            ja: { title: ["ご注文が {amount}% オフ", "離れる前に：{amount}% 割引"], text: "今すぐご注文いただくと通常価格から {amount}% オフになります。", button: "割引で注文する" },
+            ro: { title: ["-{amount}% la comanda ta", "Înainte să pleci: -{amount}% reducere"], text: "Comandă acum și primești -{amount}% reducere din prețul obișnuit.", button: "Comandă cu reducere" },
+            cs: { title: ["Sleva {amount}% na objednávku", "Než odejdete: sleva {amount}%"], text: "Objednejte nyní a získejte slevu {amount}% z běžné ceny.", button: "Objednat se slevou" },
+            hu: { title: ["-{amount}% a rendelésedből", "Mielőtt kilépsz: -{amount}% kedvezmény"], text: "Rendelj most, és szerezz {amount}% kedvezményt a normál árból.", button: "Rendelés kedvezménnyel" },
+            nl: { title: ["-{amount}% op je bestelling", "Voordat je gaat: -{amount}% korting"], text: "Bestel nu en ontvang {amount}% korting op de normale prijs.", button: "Met korting bestellen" },
+            sv: { title: ["-{amount}% på din beställning", "Innan du går: -{amount}% rabatt"], text: "Beställ nu och få {amount}% rabatt på ordinarie pris.", button: "Beställ med rabatt" },
+            el: { title: ["Έκπτωση -{amount}% στην παραγγελία σου", "Πριν φύγεις: έκπτωση -{amount}%"], text: "Παράγγειλε τώρα και κέρδισε -{amount}% από την κανονική τιμή.", button: "Παραγγελία με έκπτωση" },
+            bg: { title: ["-{amount}% отстъпка за поръчката", "Преди да излезете: -{amount}% отстъпка"], text: "Поръчайте сега и получете -{amount}% отстъпка от редовната цена.", button: "Поръчай с отстъпка" },
+            kk: { title: ["Тапсырысқа -{amount}% жеңілдік", "Кетпес бұрын: -{amount}% жеңілдік"], text: "Қазір тапсырыс беріп, әдеттегі бағадан -{amount}% жеңілдік алыңыз.", button: "Жеңілдікпен тапсырыс беру" },
+            uz: { title: ["Buyurtmangizga -{amount}% chegirma", "Ketishdan oldin: -{amount}% chegirma"], text: "Hozir buyurtma bering va odatiy narxdan -{amount}% chegirma oling.", button: "Chegirma bilan buyurtma" },
+            az: { title: ["Sifarişinizə -{amount}% endirim", "Çıxmazdan əvvəl: -{amount}% endirim"], text: "İndi sifariş edin və adi qiymətdən -{amount}% endirim qazanın.", button: "Endirimlə sifariş et" }
         },
         ecom: {
             amount: 40,
@@ -103,7 +179,25 @@
             pl: { title: ["Oszczędź dziś {amount}%", "Zanim wyjdziesz — {amount}% rabatu"], text: "Otrzymaj -{amount}% na zamówienie. Rabat zastosujesz jednym dotknięciem.", button: "Zastosuj rabat" },
             tr: { title: ["Bugün %{amount} tasarruf et", "Ayrılmadan önce — %{amount} indirim"], text: "Siparişinde %{amount} indirim kazan. İndirim tek dokunuşla uygulanır.", button: "İndirimi uygula" },
             uk: { title: ["Сьогодні знижка {amount}%", "Перед тим як піти — знижка {amount}%"], text: "Отримайте -{amount}% на замовлення. Знижка застосовується одним дотиком.", button: "Застосувати знижку" },
-            zh: { title: ["今天立省 {amount}%", "离开前——立减 {amount}%"], text: "订单可享 {amount}% 优惠，一键即可使用。", button: "使用优惠" }
+            zh: { title: ["今天立省 {amount}%", "离开前——立减 {amount}%"], text: "订单可享 {amount}% 优惠，一键即可使用。", button: "使用优惠" },
+            ar: { title: ["وفّر {amount}% اليوم", "قبل أن تغادر — خصم {amount}%"], text: "احصل على خصم {amount}% على طلبك. يُطبَّق الخصم بضغطة واحدة.", button: "تطبيق الخصم" },
+            he: { title: ["חסוך {amount}% היום", "לפני שעוזבים — {amount}% הנחה"], text: "קבל {amount}% הנחה על ההזמנה. ההנחה מופעלת בלחיצה אחת.", button: "הפעל הנחה" },
+            hi: { title: ["आज {amount}% बचाएं", "जाने से पहले — {amount}% छूट"], text: "अपने ऑर्डर पर {amount}% की बचत करें। छूट एक टैप में लागू होती है।", button: "डिस्काउंट लागू करें" },
+            id: { title: ["Hemat {amount}% hari ini", "Sebelum pergi — diskon {amount}%"], text: "Dapatkan -{amount}% untuk pesananmu. Diskon aktif dalam satu ketukan.", button: "Pakai diskon" },
+            vi: { title: ["Tiết kiệm {amount}% hôm nay", "Trước khi rời đi — giảm {amount}%"], text: "Nhận giảm {amount}% cho đơn hàng của bạn. Áp dụng chỉ với một chạm.", button: "Áp dụng ưu đãi" },
+            th: { title: ["ประหยัด {amount}% วันนี้", "ก่อนออกไป — ลด {amount}%"], text: "รับส่วนลด {amount}% สำหรับคำสั่งซื้อของคุณ ใช้สิทธิ์ได้ในคลิกเดียว", button: "ใช้ส่วนลด" },
+            ko: { title: ["오늘 {amount}% 절약하세요", "떠나기 전에 — {amount}% 할인"], text: "주문에 {amount}% 할인을 받으세요. 한 번의 탭으로 바로 적용됩니다.", button: "할인 적용" },
+            ja: { title: ["本日 {amount}% お得", "離れる前に — {amount}% オフ"], text: "ご注文が {amount}% オフに。ワンタップで割引が適用されます。", button: "割引を適用" },
+            ro: { title: ["Economisește {amount}% azi", "Înainte să pleci — {amount}% reducere"], text: "Primești -{amount}% la comanda ta. Reducerea se aplică dintr-o atingere.", button: "Aplică reducerea" },
+            cs: { title: ["Ušetřete dnes {amount}%", "Než odejdete — sleva {amount}%"], text: "Získejte -{amount}% na svou objednávku. Sleva se uplatní jedním kliknutím.", button: "Uplatnit slevu" },
+            hu: { title: ["Spórolj ma {amount}%-ot", "Mielőtt kilépsz — {amount}% kedvezmény"], text: "Kapj -{amount}% kedvezményt a rendelésedre egyetlen kattintással.", button: "Kedvezmény aktiválása" },
+            nl: { title: ["Bespaar vandaag {amount}%", "Voordat je gaat — {amount}% korting"], text: "Krijg -{amount}% op je bestelling. De korting wordt met één tik toegepast.", button: "Korting toepassen" },
+            sv: { title: ["Spara {amount}% idag", "Innan du går — {amount}% rabatt"], text: "Få -{amount}% på din beställning. Rabatten aktiveras med ett klick.", button: "Aktivera rabatt" },
+            el: { title: ["Εξοικονόμησε {amount}% σήμερα", "Πριν φύγεις — έκπτωση {amount}%"], text: "Κέρδισε -{amount}% στην παραγγελία σου με ένα μόνο πάτημα.", button: "Εφαρμογή έκπτωσης" },
+            bg: { title: ["Спестете {amount}% днес", "Преди да излезете — {amount}% отстъпка"], text: "Вземете -{amount}% за поръчката си. Отстъпката се прилага с едно докосване.", button: "Приложи отстъпка" },
+            kk: { title: ["Бүгін {amount}% үнемдеңіз", "Кетпес бұрын — {amount}% жеңілдік"], text: "Тапсырысыңызға -{amount}% алыңыз. Жеңілдік бір басумен қолданылады.", button: "Жеңілдікті қолдану" },
+            uz: { title: ["Bugun {amount}% tejang", "Ketishdan oldin — {amount}% chegirma"], text: "Buyurtmangizga -{amount}% oling. Chegirma bir bosishda qo‘llaniladi.", button: "Chegirmani qo‘llash" },
+            az: { title: ["Bu gün {amount}% qənaət edin", "Çıxmazdan əvvəl — {amount}% endirim"], text: "Sifarişinizdə -{amount}% qazanın. Endirim bir toxunuşla tətbiq olunur.", button: "Endirimi tətbiq et" }
         },
         finance: {
             amount: 3000,
@@ -118,7 +212,25 @@
             pl: { title: ["Pożyczki do {amount} {currency}", "Sprawdź swoją ofertę pożyczki"], text: "Sprawdź, ile możesz otrzymać — do {amount} {currency}. Wniosek online w kilka minut, bez wizyty w oddziale.", button: "Sprawdź ofertę" },
             tr: { title: ["{amount} {currency} kadar kredi", "Kredi teklifini kontrol et"], text: "Ne kadar alabileceğini gör — {amount} {currency} kadar. Şubeye gitmeden, birkaç dakikada online başvur.", button: "Teklifi gör" },
             uk: { title: ["Позики до {amount} {currency}", "Дізнайтеся свою пропозицію щодо позики"], text: "Дізнайтеся, скільки можна отримати — до {amount} {currency}. Заявка онлайн за кілька хвилин, без візитів до офісу.", button: "Дізнатися умови" },
-            zh: { title: ["最高 {amount} {currency} 贷款", "查看您的贷款方案"], text: "看看您最多能贷多少——最高 {amount} {currency}。几分钟在线申请，无需前往网点。", button: "查看方案" }
+            zh: { title: ["最高 {amount} {currency} 贷款", "查看您的贷款方案"], text: "看看您最多能贷多少——最高 {amount} {currency}。几分钟在线申请，无需前往网点。", button: "查看方案" },
+            ar: { title: ["تمويل حتى {amount} {currency}", "تحقّق من عرض التمويل الخاص بك"], text: "اعرف كم يمكنك الحصول عليه — حتى {amount} {currency}. قدّم عبر الإنترنت خلال دقائق دون زيارة الفرع.", button: "عرض التفاصيل" },
+            he: { title: ["הלוואות עד {amount} {currency}", "בדוק את הצעת ההלוואה שלך"], text: "גלה כמה תוכל לקבל — עד {amount} {currency}. בקשה אונליין תוך דקות, ללא הגעה לסניף.", button: "לבדיקת ההצעה" },
+            hi: { title: ["{amount} {currency} तक का लोन", "अपना लोन ऑफर जांचें"], text: "जानें आपको कितना मिल सकता है — {amount} {currency} तक। कुछ ही मिनटों में ऑनलाइन आवेदन करें।", button: "ऑफर देखें" },
+            id: { title: ["Pinjaman hingga {amount} {currency}", "Cek penawaran pinjamanmu"], text: "Lihat berapa yang bisa kamu dapatkan — hingga {amount} {currency}. Ajukan online dalam beberapa menit.", button: "Cek penawaran" },
+            vi: { title: ["Khoản vay đến {amount} {currency}", "Kiểm tra hạn mức vay của bạn"], text: "Xem bạn có thể nhận tối đa {amount} {currency}. Đăng ký trực tuyến chỉ vài phút, không cần đến quầy.", button: "Xem điều kiện" },
+            th: { title: ["สินเชื่อสูงสุด {amount} {currency}", "ตรวจสอบข้อเสนอสินเชื่อของคุณ"], text: "ดูวงเงินที่คุณสามารถรับได้สูงสุด {amount} {currency} สมัครออนไลน์ได้ในไม่กี่นาที", button: "ดูข้อเสนอ" },
+            ko: { title: ["최대 {amount} {currency} 대출", "맞춤 대출 조건 확인하기"], text: "최대 {amount} {currency}까지 가능 한도를 확인하세요. 지점 방문 없이 몇 분 만에 온라인 신청.", button: "조건 확인" },
+            ja: { title: ["最大 {amount} {currency} の融資", "ローン条件をチェック"], text: "最大 {amount} {currency} までご利用可能。来店不要で数分でオンライン申込できます。", button: "条件を見る" },
+            ro: { title: ["Împrumuturi până la {amount} {currency}", "Verifică oferta ta de credit"], text: "Vezi cât poți obține — până la {amount} {currency}. Aplici online în câteva minute, fără drumuri la sucursală.", button: "Vezi oferta" },
+            cs: { title: ["Půjčky až do {amount} {currency}", "Zkontrolujte svou nabídku půjčky"], text: "Zjistěte, kolik můžete získat — až {amount} {currency}. Žádost online za pár minut, bez návštěvy pobočky.", button: "Zobrazit nabídku" },
+            hu: { title: ["Hitel akár {amount} {currency}-ig", "Nézd meg a hitelajánlatod"], text: "Nézd meg, mennyit kaphatsz — akár {amount} {currency}. Online igénylés pár perc alatt, fióklátogatás nélkül.", button: "Ajánlat megtekintése" },
+            nl: { title: ["Leningen tot {amount} {currency}", "Bekijk je leenaanbod"], text: "Zie hoeveel je kunt krijgen — tot {amount} {currency}. Vraag in enkele minuten online aan.", button: "Bekijk aanbod" },
+            sv: { title: ["Lån upp till {amount} {currency}", "Kolla ditt låneerbjudande"], text: "Se hur mycket du kan få — upp till {amount} {currency}. Ansök online på några minuter utan kontorsbesök.", button: "Se erbjudande" },
+            el: { title: ["Δάνεια έως {amount} {currency}", "Δες την προσφορά δανείου σου"], text: "Δες πόσα μπορείς να πάρεις — έως {amount} {currency}. Αίτηση online σε λίγα λεπτά, χωρίς επίσκεψη σε κατάστημα.", button: "Δες την προσφορά" },
+            bg: { title: ["Кредити до {amount} {currency}", "Проверете вашата оферта за кредит"], text: "Вижте колко можете да получите — до {amount} {currency}. Онлайн заявка за минути, без посещение на офис.", button: "Виж условията" },
+            kk: { title: ["{amount} {currency} дейін қарыз", "Қарыз ұсынысын тексеріңіз"], text: "{amount} {currency} дейін қанша ала алатыныңызды біліңіз. Бірнеше минутта онлайн өтінім.", button: "Шарттарды көру" },
+            uz: { title: ["{amount} {currency} gacha qarz", "Qarz taklifingizni tekshiring"], text: "{amount} {currency} gacha qancha olishingiz mumkinligini ko‘ring. Ofisga bormasdan bir necha daqiqada onlayn ariza.", button: "Shartlarni ko‘rish" },
+            az: { title: ["{amount} {currency}-dək kredit", "Kredit təklifinizi yoxlayın"], text: "{amount} {currency}-dək nə qədər ala biləcəyinizi görün. Filiala getmədən bir neçə dəqiqəyə onlayn müraciət edin.", button: "Təklifə bax" }
         },
         crypto: {
             amount: 100,
@@ -132,7 +244,25 @@
             pl: { title: ['+{amount}% do pierwszego depozytu', 'Twój bonus krypto jest aktywny'], text: 'Zdeponuj dziś i otrzymaj bonus +{amount}% zaliczony od razu. Handluj topowymi kryptowalutami od pierwszego dnia.', button: 'Zacznij handlować' },
             tr: { title: ['İlk yatırımına +%{amount}', 'Kripto bonusun aktif'], text: 'Bugün yatır, +%{amount} bonus anında hesabına geçsin. İlk günden en iyi coinlerle işlem yap.', button: 'İşleme başla' },
             uk: { title: ['+{amount}% до першого депозиту', 'Ваш крипто-бонус активний'], text: 'Поповніть рахунок сьогодні — бонус +{amount}% зарахується миттєво. Торгуйте топовими монетами з першого дня.', button: 'Почати торгівлю' },
-            zh: { title: ['首存加赠 {amount}%', '您的加密奖励已激活'], text: '今日充值即享 +{amount}% 奖励，实时到账，第一天起交易主流币。', button: '开始交易' }
+            zh: { title: ['首存加赠 {amount}%', '您的加密奖励已激活'], text: '今日充值即享 +{amount}% 奖励，实时到账，第一天起交易主流币。', button: '开始交易' },
+            ar: { title: ['+{amount}% على أول إيداع لك', 'مكافأة الكريبتو الخاصة بك مفعّلة'], text: 'أودع اليوم واحصل على مكافأة +{amount}% تُضاف فوراً. تداول أبرز العملات من اليوم الأول.', button: 'ابدأ التداول' },
+            he: { title: ['+{amount}% על ההפקדה הראשונה', 'בונוס הקריפטו שלך פעיל'], text: 'הפקד היום וקבל בונוס +{amount}% ישירות לחשבון. סחור במטבעות המובילים מהיום הראשון.', button: 'התחל לסחור' },
+            hi: { title: ['पहले डिपॉज़िट पर +{amount}%', 'आपका क्रिप्टो बोनस सक्रिय है'], text: 'आज डिपॉज़िट करें और +{amount}% बोनस तुरंत पाएं। पहले दिन से टॉप कॉइन्स में ट्रेड करें।', button: 'ट्रेडिंग शुरू करें' },
+            id: { title: ['+{amount}% untuk deposit pertama', 'Bonus kriptomu sudah aktif'], text: 'Deposit hari ini dan dapatkan bonus +{amount}% langsung masuk. Trading koin teratas mulai hari pertama.', button: 'Mulai trading' },
+            vi: { title: ['+{amount}% cho lần nạp đầu tiên', 'Thưởng crypto của bạn đã kích hoạt'], text: 'Nạp tiền hôm nay để nhận thưởng +{amount}% cộng ngay lập tức. Giao dịch các đồng coin hàng đầu ngay từ ngày đầu.', button: 'Bắt đầu giao dịch' },
+            th: { title: ['รับเพิ่ม +{amount}% สำหรับการฝากครั้งแรก', 'โบนัสคริปโตของคุณพร้อมใช้งานแล้ว'], text: 'ฝากเงินวันนี้รับโบนัส +{amount}% ทันที เทรดเหรียญยอดนิยมได้ตั้งแต่วันแรก', button: 'เริ่มเทรด' },
+            ko: { title: ['첫 입금 시 +{amount}% 보너스', '크립토 보너스가 활성화되었어요'], text: '오늘 입금하면 +{amount}% 보너스가 즉시 지급됩니다. 첫날부터 주요 코인을 거래해 보세요.', button: '거래 시작' },
+            ja: { title: ['初回入金に +{amount}% ボーナス', '暗号資産ボーナスが有効です'], text: '本日ご入金いただくと +{amount}% ボーナスを即時付与。初日から主要銘柄を取引できます。', button: '取引を始める' },
+            ro: { title: ['+{amount}% la prima depunere', 'Bonusul tău crypto este activ'], text: 'Depune azi și primești bonus +{amount}% creditat instant. Tranzacționează cele mai populare monede din prima zi.', button: 'Începe să tranzacționezi' },
+            cs: { title: ['+{amount}% k prvnímu vkladu', 'Váš krypto bonus je aktivní'], text: 'Vložte dnes a získejte bonus +{amount}% připsaný okamžitě. Obchodujte hlavní kryptoměny od prvního dne.', button: 'Začít obchodovat' },
+            hu: { title: ['+{amount}% az első befizetésre', 'A kriptobónuszod aktív'], text: 'Fizess be ma, és a +{amount}% bónusz azonnal jóváírásra kerül. Kereskedj a top coinokkal az első naptól.', button: 'Kereskedés indítása' },
+            nl: { title: ['+{amount}% op je eerste storting', 'Je cryptobonus is actief'], text: 'Stort vandaag en ontvang direct +{amount}% bonus. Handel vanaf dag één in de topmunten.', button: 'Start met handelen' },
+            sv: { title: ['+{amount}% på din första insättning', 'Din kryptobonus är aktiv'], text: 'Sätt in idag och få +{amount}% i bonus direkt. Handla de största kryptovalutorna från dag ett.', button: 'Börja handla' },
+            el: { title: ['+{amount}% στην πρώτη κατάθεση', 'Το crypto μπόνους σου είναι ενεργό'], text: 'Κατάθεσε σήμερα και πάρε μπόνους +{amount}% άμεσα. Κάνε συναλλαγές στα κορυφαία νομίσματα από την πρώτη μέρα.', button: 'Ξεκίνα συναλλαγές' },
+            bg: { title: ['+{amount}% към първия депозит', 'Вашият крипто бонус е активен'], text: 'Депозирайте днес и получете +{amount}% бонус веднага. Търгувайте топ монети от първия ден.', button: 'Започни търговия' },
+            kk: { title: ['Алғашқы депозитке +{amount}%', 'Крипто-бонусыңыз белсенді'], text: 'Бүгін шотты толтырыңыз — +{amount}% бонус бірден түседі. Бірінші күннен топ монеталармен сауда жасаңыз.', button: 'Сауданы бастау' },
+            uz: { title: ['Birinchi depozitga +{amount}%', 'Kripto bonusingiz faol'], text: 'Bugun hisobni to‘ldiring — +{amount}% bonus darhol qo‘shiladi. Birinchi kundanoq top koinlar bilan savdo qiling.', button: 'Savdoni boshlash' },
+            az: { title: ['İlk depozitə +{amount}%', 'Kripto bonusunuz aktivdir'], text: 'Bu gün depozit edin — +{amount}% bonus dərhal hesabınıza köçsün. İlk gündən top koinlərlə ticarət edin.', button: 'Ticarətə başla' }
         }
     };
 
@@ -186,19 +316,80 @@
         return (Date.now() - seen) >= cfg.frequencyHours * 3600 * 1000;
     }
 
+    // Locks background page scrolling while the popup is visible, including
+    // iOS Safari where overflow:hidden alone does not stop touch scrolling.
+    // Restores only the exact inline properties we touched.
+    function lockPageScroll() {
+        var root = document.documentElement;
+        var body = document.body;
+        if (!root || !body) { return function () {}; }
+        var x = window.scrollX || window.pageXOffset || 0;
+        var y = window.scrollY || window.pageYOffset || 0;
+        var saved = [];
+        function setProp(el, prop, val) {
+            saved.push([el, prop, el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop)]);
+            el.style.setProperty(prop, val, 'important');
+        }
+        var gutter = Math.max(0, (window.innerWidth || 0) - (root.clientWidth || 0));
+        var padRight = 0;
+        try { padRight = parseFloat(window.getComputedStyle(body).paddingRight) || 0; } catch (e) {}
+        setProp(root, 'scroll-behavior', 'auto');
+        setProp(root, 'overflow', 'hidden');
+        setProp(root, 'overscroll-behavior', 'none');
+        setProp(body, 'position', 'fixed');
+        setProp(body, 'top', (-y) + 'px');
+        setProp(body, 'left', (-x) + 'px');
+        setProp(body, 'width', '100%');
+        setProp(body, 'overflow', 'hidden');
+        if (gutter > 0) { setProp(body, 'padding-right', (padRight + gutter) + 'px'); }
+
+        var released = false;
+        return function () {
+            if (released) { return; }
+            released = true;
+            for (var i = saved.length - 1; i >= 1; i--) {
+                var s = saved[i];
+                if (s[2]) { s[0].style.setProperty(s[1], s[2], s[3]); }
+                else { s[0].style.removeProperty(s[1]); }
+            }
+            try { window.scrollTo(x, y); } catch (e) {}
+            if (saved[0]) {
+                var s0 = saved[0];
+                if (s0[2]) { s0[0].style.setProperty(s0[1], s0[2], s0[3]); }
+                else { s0[0].style.removeProperty(s0[1]); }
+            }
+        };
+    }
+
+    // Never interrupt a visitor actively typing in a landing form.
+    function isTypingInForm() {
+        var el = document.activeElement;
+        if (!el || el === document.body || el === document.documentElement) { return false; }
+        var tag = (el.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { return true; }
+        if (el.isContentEditable) { return true; }
+        try {
+            if (el.closest && el.closest('input,textarea,select,[contenteditable="true"]')) { return true; }
+        } catch (e) {}
+        return false;
+    }
+
     // === Language & copy ====================================================
     function resolveLanguage(cfg, pack) {
         var allowed = null;
         if (cfg.languages) {
             allowed = {};
             String(cfg.languages).split(',').forEach(function (l) {
-                var k = String(l).trim().toLowerCase();
+                var k = String(l).trim().toLowerCase().replace(/_/g, '-');
                 if (k) { allowed[k] = true; }
             });
         }
         function pick(code) {
             if (!code) { return null; }
-            code = String(code).toLowerCase();
+            code = String(code).toLowerCase().replace(/_/g, '-')
+                .replace(/^iw(?=-|$)/, 'he')
+                .replace(/^in(?=-|$)/, 'id')
+                .replace(/^no(?=-|$)/, 'nb');
             if (pack[code]) { return (!allowed || allowed[code]) ? code : null; }
             var base = code.split('-')[0];
             if (pack[base] && (!allowed || allowed[base] || allowed[code])) { return base; }
@@ -289,22 +480,46 @@
     }
 
     // === Rendering ==========================================================
+    // Three genuinely distinct visual designs:
+    //   card  — clean bright card with generous photo & soft shadow
+    //   gift  — dark midnight/VIP showcase card with accent glow
+    //   alert — high-contrast banner header bar in the accent color
     var CSS = ''
-        + '.opp-root{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}'
+        + ':host{all:initial}'
+        + '*,*::before,*::after{box-sizing:border-box}'
+        + '.opp-root{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}'
         + '.opp-root.opp-pos-bottom{align-items:flex-end;padding:0}'
-        + '.opp-card{position:relative;box-sizing:border-box;width:100%;max-width:380px;background:#fff;border-radius:20px;padding:26px 22px 22px;text-align:center;box-shadow:0 24px 64px rgba(2,6,23,.35);color:#0f172a}'
+        + '.opp-card{position:relative;width:100%;max-width:380px;background:#fff;border-radius:20px;padding:24px 22px 22px;text-align:center;box-shadow:0 24px 64px rgba(2,6,23,.38);color:#0f172a;overflow:hidden}'
         + '.opp-pos-bottom .opp-card{max-width:520px;border-radius:24px 24px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}'
-        + '.opp-card.opp-design-alert{border:3px solid var(--opp-accent)}'
-        + '.opp-close{position:absolute;z-index:1;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.9);color:#64748b;font-size:20px;line-height:30px;cursor:pointer;font-family:inherit}'
-        + '.opp-close:hover{background:#f1f5f9;color:#475569}'
-        + '.opp-img{display:block;width:88px;height:88px;margin:0 auto 12px;-webkit-user-drag:none;user-select:none}'
-        + '.opp-img.opp-photo{width:100%;height:168px;object-fit:cover;border-radius:14px;margin:0 0 16px;background:#f1f5f9}'
+        + '.opp-close{position:absolute;z-index:2;top:10px;right:10px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#64748b;font-size:20px;line-height:30px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;transition:background .15s ease,color .15s ease}'
+        + '.opp-root[dir="rtl"] .opp-close{right:auto;left:10px}'
+        + '.opp-close:hover{background:#f1f5f9;color:#0f172a}'
+        + '.opp-img{display:block;width:88px;height:88px;margin:0 auto 14px;-webkit-user-drag:none;user-select:none}'
+        + '.opp-img.opp-photo{width:100%;height:172px;object-fit:cover;border-radius:14px;margin:0 0 16px;background:#f1f5f9}'
         + '.opp-pos-bottom .opp-img.opp-photo{height:150px}'
-        + '.opp-title{margin:0 0 8px;font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.01em}'
-        + '.opp-text{margin:0 0 18px;font-size:14.5px;line-height:1.5;color:#475569}'
-        + '.opp-btn{display:block;width:100%;box-sizing:border-box;padding:14px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--opp-accent),var(--opp-accent-2));color:#fff;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:0 10px 24px -8px var(--opp-accent);transition:transform .12s ease,box-shadow .12s ease}'
+        + '.opp-title{margin:0 0 8px;font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}'
+        + '.opp-text{margin:0 0 18px;font-size:14.5px;line-height:1.5;color:#475569;overflow-wrap:anywhere}'
+        + '.opp-btn{display:block;width:100%;padding:14px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--opp-accent),var(--opp-accent-2));color:#fff;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:0 10px 24px -8px var(--opp-accent);transition:transform .12s ease,box-shadow .12s ease;overflow-wrap:anywhere}'
         + '.opp-btn:hover{transform:translateY(-1px);box-shadow:0 14px 28px -8px var(--opp-accent)}'
-        + '.opp-note{margin:10px 0 0;font-size:11.5px;color:#94a3b8}'
+        /* Design: gift (dark VIP showcase) */
+        + '.opp-design-gift .opp-card{background:linear-gradient(160deg,#0f172a 0%,#1e1b4b 100%);color:#f8fafc;border:1px solid rgba(255,255,255,.14);box-shadow:0 28px 70px rgba(2,6,23,.65)}'
+        + '.opp-design-gift .opp-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--opp-accent),var(--opp-accent-2))}'
+        + '.opp-design-gift .opp-close{background:rgba(255,255,255,.12);color:#cbd5e1}'
+        + '.opp-design-gift .opp-close:hover{background:rgba(255,255,255,.22);color:#fff}'
+        + '.opp-design-gift .opp-img.opp-photo{background:#1e293b;border:1px solid rgba(255,255,255,.1)}'
+        + '.opp-design-gift .opp-text{color:#cbd5e1}'
+        + '.opp-design-gift .opp-btn{box-shadow:0 12px 30px -6px var(--opp-accent)}'
+        /* Design: alert (accent header bar) */
+        + '.opp-design-alert .opp-card{padding:0;border:2px solid var(--opp-accent);border-radius:16px}'
+        + '.opp-design-alert .opp-alert-bar{background:linear-gradient(135deg,var(--opp-accent),var(--opp-accent-2));color:#fff;padding:16px 46px 14px 20px;text-align:left}'
+        + '.opp-root[dir="rtl"].opp-design-alert .opp-alert-bar{padding:16px 20px 14px 46px;text-align:right}'
+        + '.opp-design-alert .opp-alert-bar .opp-title{margin:0;font-size:17px;color:#fff}'
+        + '.opp-design-alert .opp-close{top:11px;right:11px;background:rgba(255,255,255,.2);color:#fff}'
+        + '.opp-root[dir="rtl"].opp-design-alert .opp-close{right:auto;left:11px}'
+        + '.opp-design-alert .opp-close:hover{background:rgba(255,255,255,.35);color:#fff}'
+        + '.opp-design-alert .opp-body{padding:18px 20px 20px}'
+        + '.opp-pos-bottom.opp-design-alert .opp-body{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}'
+        /* Animations */
         + '.opp-root.opp-anim-fade .opp-card{animation:opp-fade .25s ease both}'
         + '.opp-root.opp-anim-zoom .opp-card{animation:opp-zoom .28s cubic-bezier(.2,.9,.3,1.2) both}'
         + '.opp-root.opp-anim-slide .opp-card{animation:opp-slide .3s cubic-bezier(.2,.9,.3,1.1) both}'
@@ -343,37 +558,64 @@
             : 'card';
         var accent = cfg.accent || DESIGN_ACCENT[design] || DESIGN_ACCENT.card;
         var variant = design + '.' + copy.titleIdx;
+        var isRtl = /^(ar|he|fa|ur)(-|$)/i.test(copy.lang || '');
 
-        if (!document.getElementById('opp-style')) {
-            var style = document.createElement('style');
-            style.id = 'opp-style';
-            style.textContent = CSS;
-            (document.head || document.documentElement).appendChild(style);
-        }
+        var host = document.createElement('div');
+        host.id = 'opp-root';
+        host.lang = copy.lang;
+        host.dir = isRtl ? 'rtl' : 'ltr';
+
+        // Isolate popup markup and styles inside a Shadow DOM so landing CSS
+        // cannot break layout; fall back to light DOM if unsupported.
+        var container = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+        var style = document.createElement('style');
+        style.textContent = CSS;
+        container.appendChild(style);
 
         var root = document.createElement('div');
-        root.id = 'opp-root';
         root.className = 'opp-root opp-anim-' + (cfg.animation || 'zoom')
             + (cfg.position === 'bottom' ? ' opp-pos-bottom' : '')
             + (' opp-design-' + design);
+        root.dir = isRtl ? 'rtl' : 'ltr';
         root.style.setProperty('--opp-accent', accent);
         root.style.setProperty('--opp-accent-2', darken(accent, accent));
 
         var href = offerUrl(cfg);
-        root.innerHTML =
-            '<div class="opp-card" role="dialog" aria-modal="true">'
-            + '<button type="button" class="opp-close" aria-label="Close">&times;</button>'
-            + '<img class="opp-img' + (/^data:/.test(copy.art) ? '' : ' opp-photo') + '" alt="" src="' + copy.art.replace(/"/g, '&quot;') + '">'
-            + '<h3 class="opp-title"></h3>'
-            + '<p class="opp-text"></p>'
-            + (href ? '<a class="opp-btn" href="' + href.replace(/"/g, '&quot;') + '" rel="noopener"></a>' : '')
-            + '</div>';
+        var imgClass = 'opp-img' + (/^data:/.test(copy.art) ? '' : ' opp-photo');
+        var imgTag = '<img class="' + imgClass + '" alt="" src="' + copy.art.replace(/"/g, '&quot;') + '">';
+        var btnTag = href ? '<a class="opp-btn" href="' + href.replace(/"/g, '&quot;') + '" rel="noopener"></a>' : '';
+
+        if (design === 'alert') {
+            root.innerHTML =
+                '<div class="opp-card" role="dialog" aria-modal="true">'
+                + '<button type="button" class="opp-close" aria-label="Close">&times;</button>'
+                + '<div class="opp-alert-bar"><h3 class="opp-title"></h3></div>'
+                + '<div class="opp-body">'
+                + imgTag
+                + '<p class="opp-text"></p>'
+                + btnTag
+                + '</div>'
+                + '</div>';
+        } else {
+            root.innerHTML =
+                '<div class="opp-card" role="dialog" aria-modal="true">'
+                + '<button type="button" class="opp-close" aria-label="Close">&times;</button>'
+                + imgTag
+                + '<h3 class="opp-title"></h3>'
+                + '<p class="opp-text"></p>'
+                + btnTag
+                + '</div>';
+        }
         // textContent, not innerHTML interpolation: the copy may carry quotes
         // and angle brackets from operator custom texts.
         root.querySelector('.opp-title').textContent = copy.title;
         root.querySelector('.opp-text').textContent = copy.text;
         var btn = root.querySelector('.opp-btn');
         if (btn) { btn.textContent = copy.button; }
+        container.appendChild(root);
+
+        var previousFocus = document.activeElement;
+        var unlockScroll = lockPageScroll();
 
         function report(event) {
             var q = cfg.endpoint + '?action=popup&subid=' + encodeURIComponent(cfg.subid || '')
@@ -389,7 +631,13 @@
         }
         function detach() {
             document.removeEventListener('keydown', onKey);
-            if (root.parentNode) { root.parentNode.removeChild(root); }
+            unlockScroll();
+            if (host.parentNode) { host.parentNode.removeChild(host); }
+            try {
+                if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+                    previousFocus.focus({ preventScroll: true });
+                }
+            } catch (e) {}
         }
         function onKey(e) { if (e.key === 'Escape' || e.keyCode === 27) { close(); } }
 
@@ -403,7 +651,7 @@
             });
         }
 
-        (document.body || document.documentElement).appendChild(root);
+        (document.body || document.documentElement).appendChild(host);
         // Frequency is written at SHOW time: a visitor who never saw it (left
         // before the gates opened) deserves one on the next page.
         storeSet('orbitra_pp', String(Date.now()), Math.max(1, (cfg.frequencyHours || 24) * 3600));
@@ -467,9 +715,18 @@
             if (document.hidden !== true) { elapsedBefore += now - last; }
             last = now;
             if (elapsedBefore < delayLeft) { return; }
+            if (isTypingInForm()) { return; }
             if (checkActivity()) {
                 clearInterval(poll);
-                var fire = function () { show(cfg); };
+                var fire = function () {
+                    if (isTypingInForm()) {
+                        setTimeout(function () {
+                            if (!document.getElementById('opp-root') && !isTypingInForm()) { show(cfg); }
+                        }, 1000);
+                        return;
+                    }
+                    show(cfg);
+                };
                 if (document.hidden === true) {
                     document.addEventListener('visibilitychange', function onVis() {
                         if (document.hidden !== true) {

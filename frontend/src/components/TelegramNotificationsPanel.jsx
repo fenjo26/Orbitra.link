@@ -35,6 +35,7 @@ export default function TelegramNotificationsPanel() {
                 setSettings(d);
                 setForm({
                     notify_conversions: !!d.notify_conversions,
+                    notify_unmatched_postbacks: d.notify_unmatched_postbacks !== false,
                     daily_time: d.daily_time || '21:00',
                     weekly_time: d.weekly_time || '21:00',
                     monthly_time: d.monthly_time || '21:00',
@@ -105,6 +106,7 @@ export default function TelegramNotificationsPanel() {
         try {
             await axios.post(`${API_URL}?action=save_telegram_settings`, {
                 notify_conversions: form.notify_conversions,
+                notify_unmatched_postbacks: form.notify_unmatched_postbacks,
                 daily_time: form.daily_time,
                 weekly_time: form.weekly_time,
                 monthly_time: form.monthly_time,
@@ -317,6 +319,20 @@ export default function TelegramNotificationsPanel() {
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" checked={form.notify_conversions} onChange={(e) => setForm({ ...form, notify_conversions: e.target.checked })} className="sr-only peer" />
+                            <div className="w-11 h-6 bg-[var(--color-border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500" />
+                        </label>
+                    </label>
+
+                    <label className="flex items-center justify-between cursor-pointer">
+                        <div className="flex items-center gap-3">
+                            {form.notify_unmatched_postbacks ? <Bell size={18} style={{ color: 'var(--color-warning, #f59e0b)' }} /> : <BellOff size={18} style={{ color: 'var(--color-text-muted)' }} />}
+                            <div>
+                                <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text-primary)' }}>{t('telegram.notifyUnmatchedPostbacks')}</div>
+                                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{t('telegram.notifyUnmatchedPostbacksDesc')}</div>
+                            </div>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" checked={form.notify_unmatched_postbacks} onChange={(e) => setForm({ ...form, notify_unmatched_postbacks: e.target.checked })} className="sr-only peer" />
                             <div className="w-11 h-6 bg-[var(--color-border)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500" />
                         </label>
                     </label>

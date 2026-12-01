@@ -63,9 +63,11 @@ const MigrationsPage = () => {
     const [kImportOffers, setKImportOffers] = useState(true);
     const [kImportCompanies, setKImportCompanies] = useState(true);
     const [kImportTrafficSources, setKImportTrafficSources] = useState(false);
-    const [kImportLandings, setKImportLandings] = useState(false);
+    // A stream that shows a landing arrives empty unless its landing is
+    // imported too, so landings ride along with campaigns and streams.
+    const [kImportLandings, setKImportLandings] = useState(true);
     const [kImportCampaigns, setKImportCampaigns] = useState(true);
-    const [kImportStreams, setKImportStreams] = useState(false);
+    const [kImportStreams, setKImportStreams] = useState(true);
     const [kImportCampaignPostbacks, setKImportCampaignPostbacks] = useState(false);
     const [kPreserveCampaignIds, setKPreserveCampaignIds] = useState(false);
     const [kLoading, setKLoading] = useState(false);

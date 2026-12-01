@@ -23263,7 +23263,7 @@ try {
 
         // === TELEGRAM BOT API ===
         case 'telegram_settings':
-            $stmt = $pdo->query("SELECT key, value FROM settings WHERE key IN ('telegram_bot_token', 'telegram_webhook_set', 'telegram_notify_conversions', 'telegram_daily_time', 'telegram_weekly_time', 'telegram_monthly_time', 'telegram_mode', 'telegram_poll_last_run', 'telegram_poll_last_error', 'telegram_last_connect_error')");
+            $stmt = $pdo->query("SELECT key, value FROM settings WHERE key IN ('telegram_bot_token', 'telegram_webhook_set', 'telegram_notify_conversions', 'telegram_notify_unmatched_postbacks', 'telegram_daily_time', 'telegram_weekly_time', 'telegram_monthly_time', 'telegram_mode', 'telegram_poll_last_run', 'telegram_poll_last_error', 'telegram_last_connect_error')");
             $settings = [];
             foreach ($stmt->fetchAll() as $row) {
                 $settings[$row['key']] = $row['value'];
@@ -23330,6 +23330,7 @@ try {
                         ? !$diag['poll_stale']
                         : ($settings['telegram_webhook_set'] ?? '0') === '1',
                     'notify_conversions' => ($settings['telegram_notify_conversions'] ?? '1') === '1',
+                    'notify_unmatched_postbacks' => ($settings['telegram_notify_unmatched_postbacks'] ?? '1') === '1',
                     'daily_time' => $settings['telegram_daily_time'] ?? '21:00',
                     'weekly_time' => $settings['telegram_weekly_time'] ?? '21:00',
                     'monthly_time' => $settings['telegram_monthly_time'] ?? '21:00',
@@ -23488,6 +23489,8 @@ try {
 
                 $token = trim($data['token'] ?? '');
                 $notifyConversions = $data['notify_conversions'] ?? true;
+                $hasNotifyUnmatched = array_key_exists('notify_unmatched_postbacks', $data);
+                $notifyUnmatched = $hasNotifyUnmatched ? !empty($data['notify_unmatched_postbacks']) : true;
                 $dailyTime = $data['daily_time'] ?? '21:00';
                 // Weekly/monthly digest schedule: only the time is chosen —
                 // they summarise the last complete week/month, so they go out
@@ -23606,6 +23609,9 @@ try {
 
                 // Save other settings
                 $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")->execute(['telegram_notify_conversions', $notifyConversions ? '1' : '0']);
+                if ($hasNotifyUnmatched) {
+                    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")->execute(['telegram_notify_unmatched_postbacks', $notifyUnmatched ? '1' : '0']);
+                }
                 $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")->execute(['telegram_daily_time', $dailyTime]);
                 $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")->execute(['telegram_weekly_time', $weeklyTime]);
                 $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)")->execute(['telegram_monthly_time', $monthlyTime]);

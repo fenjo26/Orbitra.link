@@ -74,7 +74,7 @@ The payout is converted to the tracker's base currency (rates in `core/CurrencyR
 
 ### Incoming postback log
 
-**⚙ → Logs → Postbacks** — every incoming request with its outcome: whether the click was found, the resulting status, the amount. The click ID opens the click card.
+**⚙ → Logs → Postbacks** — every incoming request with its outcome: whether the click was found, the resulting status, the amount. The click ID opens the click card. The **Request** column unfolds the exact URL and parameters the network sent: what a partner "sent" when they say they did, and what went wrong when the subid is an unreplaced macro. The postback key in the path and token-like parameters (`token`, `secret`, `api_key`, `auth`, `sign`…) are shown as `[hidden]` until you press **Reveal keys**, so a screenshot of the log for a support chat does not leak them. A request that arrived with the key but without a usable click id can also alert you in Telegram ([Telegram bot](telegram.md)).
 
 ## Outgoing S2S postbacks (to the traffic source)
 
