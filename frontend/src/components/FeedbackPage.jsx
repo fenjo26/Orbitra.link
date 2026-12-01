@@ -182,6 +182,13 @@ const partners = [
         descKey: 'feedback.partnerPortproofDesc',
         logoChip: '#FFFFFF',
     },
+    {
+        name: 'CliProxy',
+        url: 'https://cliproxy.com/?kwd=ty-Orbitra',
+        logo: '/partners/cliproxy-logo.png',
+        descKey: 'feedback.partnerCliproxyDesc',
+        logoChip: '#FFFFFF',
+    },
 ];
 
 const FeedbackPage = () => {

@@ -636,6 +636,7 @@ export default {
         "partnerProxylaneDesc": "ProxyLane ofrece proxies residenciales y móviles de más de 28 M de dispositivos reales en 195 países: 98,7 % de IP con riesgo bajo según Scamalytics, segmentación por ciudad e ISP, sesiones sticky hasta 72 horas. 20 % de descuento en la primera compra con el código ORBITRA20.",
         "partnerDeiterDesc": "deiter-shop.ru reúne en un solo sitio todo lo que necesita un profesional del tráfico online: proxies, servidores, programas de afiliados, casos y artículos. Cada servicio tiene reseñas a las que puedes sumar la tuya, y el código DEITER da descuento en casi todos.",
         "partnerPortproofDesc": "Portproof vende proxies móviles 4G/5G y residenciales facturados por GB. Un solo saldo y un solo inicio de sesión cubren ambos grupos, por HTTP o SOCKS5 — sin cuentas separadas.",
+        "partnerCliproxyDesc": "CliProxy ofrece un pool de IP frescas de 195+ países y regiones: prueba gratis, líneas privadas dedicadas, planes permanentes y recursos limpios y de calidad a buen precio.",
     },
     "profile": {
         "title": "Configuración de perfil",

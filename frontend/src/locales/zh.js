@@ -636,6 +636,7 @@ export default {
         "partnerProxylaneDesc": "ProxyLane 提供住宅与移动代理，覆盖 195 个国家的 2800 万+ 真实设备：98.7% 的 IP 被 Scamalytics 评为低风险，支持城市和运营商定向，粘性会话最长 72 小时。首次购买使用代码 ORBITRA20 立减 20%。",
         "partnerDeiterDesc": "deiter-shop.ru 把在线流量从业者需要的服务聚在一处：代理、服务器、联盟计划、案例与文章。每个服务都有评价（可添加自己的），代码 DEITER 在几乎所有服务都有折扣。",
         "partnerPortproofDesc": "Portproof 出售按 GB 计费的 4G/5G 移动与住宅代理。一个余额、一个登录即可覆盖两个池，支持 HTTP 或 SOCKS5——无需管理多个账号。",
+        "partnerCliproxyDesc": "CliProxy 提供 195+ 国家和地区的新鲜 IP 池：免费试用、专属私有线路、永久套餐，以及干净优质的资源，性价比出色。",
     },
     "profile": {
         "title": "配置文件设置",

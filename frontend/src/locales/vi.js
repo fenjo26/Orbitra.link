@@ -635,7 +635,8 @@ export default {
         "partnerHuoxingDesc": "Huoxing Shop (火星小铺) là cửa hàng tự phục vụ bán tài khoản mạng xã hội và quảng cáo: Facebook, Instagram, TikTok, X, Telegram và Discord, cùng Business Manager và tài khoản quảng cáo. Tồn kho cập nhật trực tiếp, tự thanh toán và bảo hành đăng nhập lần đầu trong 24 giờ.",
         "partnerProxylaneDesc": "ProxyLane cung cấp proxy dân cư và di động từ hơn 28 triệu thiết bị thật tại 195 quốc gia: 98,7% IP được Scamalytics đánh giá rủi ro thấp, nhắm mục tiêu theo thành phố và ISP, sticky session tới 72 giờ. Giảm 20% cho lần mua đầu với mã ORBITRA20.",
         "partnerDeiterDesc": "deiter-shop.ru tập hợp ở một nơi mọi dịch vụ mà người làm traffic online cần: proxy, máy chủ, chương trình affiliate, case study và bài viết. Mỗi dịch vụ đều có đánh giá và bạn có thể viết thêm đánh giá của mình; mã DEITER được giảm giá ở hầu hết các dịch vụ.",
-        "partnerPortproofDesc": "Portproof bán proxy di động 4G/5G và dân cư, tính phí theo GB. Chỉ một số dư và một lần đăng nhập cho cả hai kho, qua HTTP hoặc SOCKS5 — không phải xoay xở nhiều tài khoản."
+        "partnerPortproofDesc": "Portproof bán proxy di động 4G/5G và dân cư, tính phí theo GB. Chỉ một số dư và một lần đăng nhập cho cả hai kho, qua HTTP hoặc SOCKS5 — không phải xoay xở nhiều tài khoản.",
+        "partnerCliproxyDesc": "CliProxy cung cấp pool IP mới nhất từ 195+ quốc gia và khu vực: dùng thử miễn phí, đường truyền riêng, gói vĩnh viễn và tài nguyên sạch, chất lượng với giá hợp lý.",
     },
     "profile": {
         "title": "Cài đặt hồ sơ",

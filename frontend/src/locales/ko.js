@@ -636,6 +636,7 @@ export default {
         "partnerProxylaneDesc": "ProxyLane은 195개 국가의 2,800만 개 이상 실제 기기에서 나오는 주거용 및 모바일 Proxy를 제공해요. IP의 98.7%가 Scamalytics에서 낮은 위험으로 평가되었고, 도시 및 ISP 단위 타겟팅과 최대 72시간 스티키 세션을 지원해요. 코드 ORBITRA20으로 첫 구매 20% 할인을 받을 수 있어요.",
         "partnerDeiterDesc": "deiter-shop.ru은 온라인 트래픽 실무자에게 필요한 모든 서비스를 한곳에 모읍니다: 프록시, 서버, 제휴 프로그램, 케이스, 아티클. 모든 서비스에 리뷰가 있고(직접 추가할 수도 있음) 프로모 코드 DEITER로 거의 모든 곳에서 할인을 받을 수 있습니다.",
         "partnerPortproofDesc": "Portproof는 GB 단위 과금되는 모바일 4G/5G 및 리지덴셜 프록시를 판매합니다. 하나의 잔고와 하나의 로그인으로 두 풀을 모두 사용할 수 있고, HTTP와 SOCKS5를 지원합니다 — 별도 계정이 필요 없습니다.",
+        "partnerCliproxyDesc": "CliProxy는 195개 이상 국가 및 지역의 최신 IP 풀을 제공합니다: 무료 체험, 전용 프라이빗 라인, 영구 요금제, 합리적인 가격의 깨끗한 고품질 리소스.",
     },
     "profile": {
         "title": "프로필 설정",
