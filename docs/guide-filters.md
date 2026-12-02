@@ -40,10 +40,12 @@ Every filter applies on every entry point: the campaign link, KClient / Tracking
 
 ## Several filters: AND / OR
 
-When a stream has more than one filter, the **AND / OR** switch above the list decides how they combine:
+The **AND / OR** switch sits next to *Filters* in every stream, the way Keitaro's "Relation" does, and decides how the filters combine (with one filter or none it changes nothing):
 
 - **AND** — all filters must match (Germany **and** mobile);
 - **OR** — one is enough (country = DE **or** browser language = de).
+
+A new stream starts with **AND**. A moderator interceptor that lists many things to catch (bots, unreplaced `{{macros}}`, moderator IPs, referers…) needs **OR**, or nothing ever matches all of them at once.
 
 ![Two filters combined with AND](images/guides/fl-03-and.webp)
 

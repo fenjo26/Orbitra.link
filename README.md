@@ -1,4 +1,4 @@
-# Orbitra v2.2.7 Tracker
+# Orbitra v2.2.8 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,19 +11,15 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.7
+## 🆕 What's New in v2.2.8
 
-**Popups that do not fight the landing, a postback log that shows what a network really sent, and a Telegram alert the day a subid breaks.**
+**Three small fixes to the editor.**
 
-- 🔔 **Lost postback alerts in Telegram** — a postback with the key but without a usable click id pings you the same day; at most one message per reason a minute, on by default
-- 📄 **The incoming postback log shows the request** — the exact URL and parameters a network sent, with keys and tokens hidden until you press "Reveal keys"
-- 🗨 **Popups speak 29 languages** (11 before), with a right-to-left layout for Arabic and Hebrew
-- 🎨 **Three popup designs that are really different** — and the popup now sits in its own Shadow DOM, locks the page scroll while open and waits until the visitor stops typing
-- 🔎 **A campaign is found, not looked for** — the Index page campaign of a domain is picked from a list with a search by name, alias or ID
-- 🧩 **Landings are one click away in a stream** — a hint under the offers switches the stream to "Landing + Offer"
-- ♻️ **Keitaro import** — streams and landing pages are on by default
+- 🔀 **AND / OR is always in view** — the switch next to "Filters" sits in every stream, as Keitaro's "Relation" does; it used to appear only from the second filter on
+- 🏠 **Conversion popups moved to Integrations** — the overview and the template for new popups have a card of their own
+- ⚪ **Radio buttons look like radio buttons again** — they no longer inherit the width and padding of a text field
 
-Previous release — v2.2.6: Keitaro import keeps white-page streams working.
+Previous release — v2.2.7: popups that do not fight the landing, the request behind every postback, lost-postback alerts.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

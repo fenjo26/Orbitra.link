@@ -7,6 +7,20 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.8] — 2026-12-02
+
+Three small fixes to the editor. The first comes from a Keitaro user who was told to "press OR" in his stream and could not find the switch.
+
+### Changed
+
+- **AND / OR is always in view** — the switch next to *Filters* used to appear from the second filter on, so a stream with no filters yet, or one, showed nothing to press. It now sits in every stream the way Keitaro's "Relation" does; with one filter or none it changes nothing. New streams still start with AND.
+
+- **Conversion popups moved to Integrations** — the overview (which campaigns run a popup and how it is doing) and the template for new popups left Settings → Plugins for a card of their own: Integrations → Conversion popups.
+
+### Fixed
+
+- **Radio buttons look like radio buttons again** — a global rule for inputs gave every radio the width and the padding of a text field, so they drew as little tiles ("the dots cannot be clicked"). Checkboxes and radios are now excluded from that rule.
+
 ## [2.2.7] — 2026-12-01
 
 Popups that do not fight the landing, a postback log that shows what a network really sent, and a Telegram alert the day a subid breaks. The popup and log parts take what was useful in slimTDS v0.9.0; the rest comes from a user moving over from Keitaro.

@@ -1,6 +1,6 @@
 {
-    "version": "2.2.7",
-    "release_notes": "Orbitra 2.2.7: popups that do not fight the landing, a postback log that shows what a network really sent, and a Telegram alert the day a subid breaks. A postback that came through the keyed route but carries no usable click id now pings the subscribed Telegram chats (at most one message per reason a minute, on by default). The incoming postback log gains a Request column with the exact URL and parameters a network sent, keys and tokens hidden until you reveal them. Popups speak 29 languages with right-to-left layout for Arabic and Hebrew, come in three genuinely different designs, render in their own Shadow DOM, lock the page scroll while open and wait until the visitor stops typing in a form. The Index page campaign of a domain is picked from a list with a search, a hint switches a stream to Landing + Offer in one click, and the Keitaro import has streams and landing pages on by default.",
+    "version": "2.2.8",
+    "release_notes": "Orbitra 2.2.8: three small fixes to the editor. The AND / OR switch next to Filters is always in view, the way Keitaro's Relation is: it used to appear only from the second filter on, so a stream with no filters yet showed nothing to press. Conversion popups moved from Settings to a card of their own under Integrations (the overview and the template for new popups). Radio buttons look like radio buttons again: a global input rule had given them the width and padding of a text field.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-01"
+    "released_at": "2026-12-02"
 }

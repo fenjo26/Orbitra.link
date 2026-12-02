@@ -1,6 +1,6 @@
 # Conversion popups
 
-A popup with an offer button on your landings. Every campaign owns its popup: it is switched on and tuned on the editor's **Popup** tab (a dot next to the tab name glows while it is on) and saves with the campaign's usual **Save** button. A copied campaign carries its popup along. **Settings → Plugins** is the overview page: which campaigns run a popup and how it is doing (template, shows, clicks, CTR over 7 days, a *Configure* button that opens the campaign straight at the Popup tab), plus the **template for new popups** — the starting point a campaign's popup is pre-filled from the first time you enable it.
+A popup with an offer button on your landings. Every campaign owns its popup: it is switched on and tuned on the editor's **Popup** tab (a dot next to the tab name glows while it is on) and saves with the campaign's usual **Save** button. A copied campaign carries its popup along. **Integrations → Conversion popups** is the overview page: which campaigns run a popup and how it is doing (template, shows, clicks, CTR over 7 days, a *Configure* button that opens the campaign straight at the Popup tab), plus the **template for new popups** — the starting point a campaign's popup is pre-filled from the first time you enable it.
 
 > Upgrading from a pre-v1.8.0 install: the old global switch is gone. If it was on, every campaign that relied on it has its popup switched on after the update; otherwise popups stay off everywhere.
 
@@ -44,4 +44,4 @@ Available from day one in the report customizer:
 | **Popup closed** | Visitors who dismissed the popup without clicking |
 | **Popup conversions** | Conversions on clicks that came through the popup button |
 
-The report builder also gains the **Popup variant** dimension (design × text) — group by it to compare variants. The Settings → Plugins list shows the short version (shows, clicks, CTR) per campaign.
+The report builder also gains the **Popup variant** dimension (design × text) — group by it to compare variants. The Integrations → Conversion popups list shows the short version (shows, clicks, CTR) per campaign.
