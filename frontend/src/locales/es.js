@@ -3110,6 +3110,10 @@ export default {
         "networkError": "Error de red"
     },
     "help": {
+        "filtersLogicTitle": "¿Cómo funcionan AND y OR?",
+        "filtersLogicAnd": "la visita debe cumplir todos los filtros a la vez. Cuantos más filtros, menos visitas pasan.",
+        "filtersLogicOr": "basta con cumplir uno cualquiera.",
+        "filtersLogicExample": "Ejemplo: filtros «bot», «IP de la lista», «referer de moderación». Con AND solo entra en el flujo quien cumple los tres a la vez, algo casi imposible. Con OR entra cualquiera de ellos. Para interceptar la moderación casi siempre se usa OR.",
         "campaignBannerTitle": "¿Qué es una campaña?",
         "campaignBanner": "Una campaña es la entidad principal del rastreador. Recibe tráfico a través de una URL única, lo dirige a través de flujos (reglas) a ofertas y páginas de destino. Cada campaña puede tener múltiples transmisiones con diferentes reglas de orientación, filtros geográficos y pruebas A/B.",
         "offerBannerTitle": "¿Qué es una oferta?",

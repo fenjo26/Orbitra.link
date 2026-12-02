@@ -22,11 +22,16 @@ const InfoBanner = ({ storageKey, title, children, icon: Icon = Lightbulb, varia
     useEffect(() => {
         const stored = localStorage.getItem(`help_dismissed_${storageKey}`);
         if (stored === '1') setDismissed(true);
+        // Several copies of one banner can be on screen; closing one closes them all.
+        const onDismiss = (e) => { if (e.detail === storageKey) setDismissed(true); };
+        window.addEventListener('help-banner-dismissed', onDismiss);
+        return () => window.removeEventListener('help-banner-dismissed', onDismiss);
     }, [storageKey]);
 
     const handleDismiss = () => {
         setDismissed(true);
         localStorage.setItem(`help_dismissed_${storageKey}`, '1');
+        window.dispatchEvent(new CustomEvent('help-banner-dismissed', { detail: storageKey }));
     };
 
     if (dismissed) {

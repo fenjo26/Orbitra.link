@@ -3110,6 +3110,10 @@ export default {
         "networkError": "Netzwerkfehler"
     },
     "help": {
+        "filtersLogicTitle": "Wie funktionieren AND und OR?",
+        "filtersLogicAnd": "ein Besuch muss alle Filter gleichzeitig erfüllen. Je mehr Filter, desto weniger Besuche kommen durch.",
+        "filtersLogicOr": "ein beliebiger Filter genügt.",
+        "filtersLogicExample": "Beispiel: Filter „Bot“, „IP aus Liste“, „Moderations-Referrer“. Mit AND gelangt nur ein Besuch in den Stream, der alle drei zugleich erfüllt, das kommt kaum vor. Mit OR genügt einer davon. Zum Abfangen der Moderation braucht man fast immer OR.",
         "campaignBannerTitle": "Was ist eine Kampagne?",
         "campaignBanner": "Eine Kampagne ist die Haupteinheit im Tracker. Es empfängt Datenverkehr über eine eindeutige URL und leitet ihn über Streams (Regeln) an Angebote und Zielseiten weiter. Jede Kampagne kann mehrere Streams mit unterschiedlichen Targeting-Regeln, Geofiltern und A/B-Tests haben.",
         "offerBannerTitle": "Was ist ein Angebot?",

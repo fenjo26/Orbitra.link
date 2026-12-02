@@ -3110,6 +3110,10 @@ export default {
         "networkError": "Lỗi mạng"
     },
     "help": {
+        "filtersLogicTitle": "AND và OR hoạt động thế nào?",
+        "filtersLogicAnd": "lượt truy cập phải khớp tất cả bộ lọc cùng lúc. Càng nhiều bộ lọc, càng ít lượt đi qua.",
+        "filtersLogicOr": "chỉ cần khớp một bộ lọc bất kỳ.",
+        "filtersLogicExample": "Ví dụ: bộ lọc “bot”, “IP trong danh sách”, “referrer kiểm duyệt”. Với AND, chỉ lượt khớp cả ba cùng lúc mới vào luồng, điều gần như không xảy ra. Với OR, khớp một trong số đó là đủ. Để chặn kiểm duyệt, hầu như luôn dùng OR.",
         "campaignBannerTitle": "Chiến dịch là gì?",
         "campaignBanner": "Chiến dịch là thực thể chính trong tracker. Chiến dịch nhận traffic qua một URL duy nhất, rồi định tuyến qua các luồng (quy tắc) tới offer và landing. Mỗi chiến dịch có thể có nhiều luồng với quy tắc nhắm mục tiêu, bộ lọc geo và thử nghiệm A/B khác nhau.",
         "offerBannerTitle": "Offer là gì?",

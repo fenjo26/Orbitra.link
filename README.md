@@ -1,4 +1,4 @@
-# Orbitra v2.2.8 Tracker
+# Orbitra v2.2.9 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,15 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.8
+## 🆕 What's New in v2.2.9
 
-**Three small fixes to the editor.**
+**AND and OR explained right where you pick them.**
 
-- 🔀 **AND / OR is always in view** — the switch next to "Filters" sits in every stream, as Keitaro's "Relation" does; it used to appear only from the second filter on
-- 🏠 **Conversion popups moved to Integrations** — the overview and the template for new popups have a card of their own
-- ⚪ **Radio buttons look like radio buttons again** — they no longer inherit the width and padding of a text field
+- 💡 **A short hint under the AND / OR switch** — what each one does and why catching moderation needs OR, with an example; close it once and it stays closed
 
-Previous release — v2.2.7: popups that do not fight the landing, the request behind every postback, lost-postback alerts.
+Previous release — v2.2.8: the AND / OR switch is always in view, popups under Integrations, radios that look like radios.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

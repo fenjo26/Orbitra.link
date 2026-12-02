@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import GeoSelector from './GeoSelector';
 import FilterValueSelector from './FilterValueSelector';
 import HelpTooltip from './HelpTooltip';
+import InfoBanner from './InfoBanner';
 import { ArrowLeft, Plus, Check, Link, Copy, Settings, Trash2, ChevronDown, ChevronUp, ChevronsDownUp, ChevronsUpDown, AlertCircle, AlertTriangle, X, Shield, Globe, MousePointerClick, TrendingUp, Activity, BarChart2, BarChart3, DollarSign, RefreshCw, FileText, MoreVertical, Play, Code, Edit3, Eye, Info, Search, SlidersHorizontal } from 'lucide-react';
 import CampaignReports from './CampaignReports';
 import ConversionsLogModal from './ConversionsLogModal';
@@ -6649,6 +6650,16 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                             </div>
                                                             <button onClick={() => openFilterModal(idx)} className="text-xs" style={{ color: 'var(--color-primary)' }}>{t('editor.addFilter')}</button>
                                                         </div>
+                                                        {/* How AND / OR work, in plain words. Only in the first stream that has
+                                                            filters (not repeated per stream), and once closed it stays closed
+                                                            everywhere — the hover hint on the switch is still there. */}
+                                                        {idx === formData.streams.findIndex(st => st.type !== 'fallback') && (
+                                                            <InfoBanner storageKey="filters_logic" title={t('help.filtersLogicTitle')}>
+                                                                <p className="mb-1"><b>AND</b> — {t('help.filtersLogicAnd')}</p>
+                                                                <p className="mb-1"><b>OR</b> — {t('help.filtersLogicOr')}</p>
+                                                                <p className="mb-0">{t('help.filtersLogicExample')}</p>
+                                                            </InfoBanner>
+                                                        )}
                                                         {stream.filters && stream.filters.length > 0 ? (
                                                             <div className="space-y-1">
                                                                 {stream.filters.map((f, fIdx) => (

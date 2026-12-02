@@ -3110,6 +3110,10 @@ export default {
         "networkError": "Erreur réseau"
     },
     "help": {
+        "filtersLogicTitle": "Comment fonctionnent AND et OR ?",
+        "filtersLogicAnd": "la visite doit remplir tous les filtres à la fois. Plus il y a de filtres, moins de visites passent.",
+        "filtersLogicOr": "il suffit de remplir un seul filtre.",
+        "filtersLogicExample": "Exemple : filtres « bot », « IP de la liste », « référent de modération ». Avec AND, seule une visite qui remplit les trois à la fois entre dans le flux, ce qui n’arrive presque jamais. Avec OR, n’importe laquelle suffit. Pour intercepter la modération, il faut presque toujours OR.",
         "campaignBannerTitle": "Qu'est-ce qu'une campagne ?",
         "campaignBanner": "Une campagne est l'entité principale du tracker. Il reçoit le trafic via une URL unique, l'achemine via des flux (règles) vers des offres et des pages de destination. Chaque campagne peut comporter plusieurs flux avec des règles de ciblage, des filtres géographiques et des tests A/B différents.",
         "offerBannerTitle": "Qu'est-ce qu'une offre ?",

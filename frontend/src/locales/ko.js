@@ -3110,6 +3110,10 @@ export default {
         "networkError": "네트워크 오류"
     },
     "help": {
+        "filtersLogicTitle": "AND와 OR는 어떻게 작동하나요?",
+        "filtersLogicAnd": "방문이 모든 필터를 동시에 충족해야 해요. 필터가 많을수록 통과하는 방문이 줄어요.",
+        "filtersLogicOr": "필터 중 하나만 충족해도 돼요.",
+        "filtersLogicExample": "예: 필터 “봇”, “목록의 IP”, “심사 리퍼러”. AND면 세 가지를 모두 동시에 충족한 방문만 스트림에 들어가는데, 그런 경우는 거의 없어요. OR면 그중 하나만 맞아도 들어가요. 심사 트래픽을 걸러낼 때는 거의 항상 OR를 써요.",
         "campaignBannerTitle": "캠페인이란?",
         "campaignBanner": "캠페인은 트래커의 핵심 항목이에요. 고유 URL로 트래픽을 받아 스트림(규칙)을 거쳐 오퍼와 랜딩 페이지로 보내요. 각 캠페인에는 서로 다른 타겟팅 규칙, 지역 필터, A/B 테스트를 가진 여러 스트림을 둘 수 있어요.",
         "offerBannerTitle": "오퍼란?",

@@ -7,6 +7,14 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.9] — 2026-12-02
+
+The same Keitaro user found the switch after 2.2.8, then asked what AND and OR actually do.
+
+### Added
+
+- **A hint under the AND / OR switch** — the first stream with filters in a campaign shows a short, closable note: AND means a visit must match every filter at once, OR means one is enough, with an example of why a moderation interceptor (bot, IP list, moderation referrer) needs OR. It is shown once per campaign, not in every stream, and closing it hides it everywhere for good; the hover hint on the switch stays. Translated into all 9 interface languages.
+
 ## [2.2.8] — 2026-12-02
 
 Three small fixes to the editor. The first comes from a Keitaro user who was told to "press OR" in his stream and could not find the switch.

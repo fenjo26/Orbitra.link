@@ -3110,6 +3110,10 @@ export default {
         "networkError": "网络错误"
     },
     "help": {
+        "filtersLogicTitle": "AND 和 OR 如何工作？",
+        "filtersLogicAnd": "访问必须同时满足所有筛选条件。条件越多，通过的访问越少。",
+        "filtersLogicOr": "满足任意一个条件即可。",
+        "filtersLogicExample": "示例：筛选条件“机器人”“列表中的 IP”“审核来源”。用 AND 时，只有同时满足三项的访问才会进入该流，这几乎不会发生。用 OR 时，满足其中任意一项即可。拦截审核流量几乎总是用 OR。",
         "campaignBannerTitle": "什么是活动？",
         "campaignBanner": "活动是跟踪器中的主要实体。它通过唯一的 URL 接收流量，通过流（规则）将其路由到优惠和登陆页面。每个营销活动可以有多个具有不同定位规则、地理过滤器和 A/B 测试的流。",
         "offerBannerTitle": "什么是报价？",

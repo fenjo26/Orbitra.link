@@ -1,6 +1,6 @@
 {
-    "version": "2.2.8",
-    "release_notes": "Orbitra 2.2.8: three small fixes to the editor. The AND / OR switch next to Filters is always in view, the way Keitaro's Relation is: it used to appear only from the second filter on, so a stream with no filters yet showed nothing to press. Conversion popups moved from Settings to a card of their own under Integrations (the overview and the template for new popups). Radio buttons look like radio buttons again: a global input rule had given them the width and padding of a text field.",
+    "version": "2.2.9",
+    "release_notes": "Orbitra 2.2.9: AND and OR explained where you pick them. Under the AND / OR switch next to Filters, the first stream of a campaign shows a short hint: AND means a visit must match every filter at once, OR means any one filter is enough, with an example of why catching moderation (bots, a list of IPs, a moderation referrer) needs OR. Close it once and it stays closed in every campaign; the hover hint on the switch is still there.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-02"
 }
