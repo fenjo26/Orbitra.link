@@ -27,7 +27,6 @@
 - [Geo databases](guide-geo-databases.md)
 - [AI assistant (MCP)](guide-mcp.md)
 - [AI assistant in the panel](guide-ai-assistant.md)
-- [AI assistant (chat in the panel)](ai-assistant.md)
 
 **Getting started**
 - [Quick start](getting-started.md)
@@ -71,6 +70,7 @@
 - [Administration](administration.md)
 - [Telegram bot](telegram.md)
 - [MCP](mcp.md)
+- [AI assistant](ai-assistant.md)
 - [REST API](api.md)
 
 **For developers**

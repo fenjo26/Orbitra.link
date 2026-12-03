@@ -18,7 +18,7 @@ Press **Create Stream → Intercepting**.
 
 ![The Create Stream menu](images/guides/wp-03-create-stream-menu.webp)
 
-A new intercepting stream starts with **OR** already selected (since 2.2.10). In its schema pick the white page offer.
+A new intercepting stream starts with **OR** already selected (since 2.2.10), and a stream made through the API, MCP or the assistant gets OR too when the call does not say which logic to use. In its schema pick the white page offer.
 
 ![A new intercepting stream: OR is already on](images/guides/wp-04-new-intercept-or.webp)
 

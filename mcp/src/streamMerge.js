@@ -52,3 +52,18 @@ export function mergeStreamsForUpdate(current, incoming, deleteIds = []) {
   out.push(...added);
   return out;
 }
+
+// filters_logic of a stream being saved — the twin of
+// orbitraStreamLogicForSave() in core/StreamFilters.php, which api.php applies
+// on every save. What the stream says wins; then what an existing stream was
+// saved with (stored); and a stream that says nothing gets OR when it is
+// intercepting (a list of things to catch: one hit is enough) and AND
+// otherwise. Before this the normaliser forced AND unless "or" was spelled
+// out, so an interceptor added through update_campaign caught almost nobody.
+export function streamLogicForSave(logic, type, stored) {
+  const said = (v) => {
+    const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
+    return s === 'or' || s === 'and' ? s : null;
+  };
+  return said(logic) ?? said(stored) ?? (type === 'intercepting' ? 'or' : 'and');
+}

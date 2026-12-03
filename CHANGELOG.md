@@ -21,6 +21,7 @@ The AI assistant makes landing pages again, and the beginner guides catch up wit
 
 ### Changed
 
+- **Intercepting streams start with OR everywhere** — the editor has started them on OR since 2.2.10; now the API (`save_campaign`), MCP and the assistant give a new intercepting stream OR too when the call does not say which logic to use, and a regular stream AND. An interceptor asked from an assistant ("set up a white-page catch: bots, desktop…") used to arrive with AND and catch almost nobody. A saved stream sent back without `filters_logic` keeps the logic it was saved with — it used to fall back to AND, quietly undoing an OR. One rule, `orbitraStreamLogicForSave()` in `core/StreamFilters.php`, with a twin in the Node MCP server; `tests/intercepting_stream_default_logic_test.php` pins it over HTTP and against that twin.
 - **The wiki no longer publishes internal documents** — `cli/wiki_sync.py` skips specs and runbooks (`TZ_*`, `STAND_*`, `DIAG_*`, `acceptance-*`, load tests, the Media Core spec) and removes copies an earlier sync left there.
 
 ## [2.2.10] — 2026-12-03

@@ -7,7 +7,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { apiGet, apiPost, config } from './client.js';
-import { mergeStreamsForUpdate } from './streamMerge.js';
+import { mergeStreamsForUpdate, streamLogicForSave } from './streamMerge.js';
 
 const server = new McpServer({ name: 'orbitra-mcp', version: '0.9.9.2' });
 
@@ -73,7 +73,7 @@ function normalizeStreamForSave(s) {
     type: s.type ?? 'regular',
     position: s.position ?? 0,
     filters: s.filters ?? parse(s.filters_json, []),
-    filters_logic: s.filters_logic === 'or' ? 'or' : 'and',
+    filters_logic: streamLogicForSave(s.filters_logic, s.type ?? 'regular'),
     schema_type: s.schema_type ?? 'redirect',
     action_payload: s.action_payload ?? '',
     schema_custom: toSchemaObject(s.schema_custom ?? parse(s.schema_custom_json, {})),
@@ -285,7 +285,12 @@ const streamSchema = z
       .array(z.any())
       .optional()
       .describe('Each: {name, mode: include|exclude, payload: [values], param (Parameter), sensitivity (Bot)}'),
-    filters_logic: z.enum(['and', 'or']).optional().describe("'or' = one matching filter is enough; 'and' (default) = all must match"),
+    filters_logic: z
+      .enum(['and', 'or'])
+      .optional()
+      .describe(
+        "'or' = one matching filter is enough (the default for an intercepting stream); 'and' (the default for other streams) = all must match. Leave it out on an existing stream to keep what it has."
+      ),
     schema_type: z.string().optional().describe("e.g. 'redirect'."),
     action_payload: z.string().optional(),
     schema_custom: z

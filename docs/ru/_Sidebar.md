@@ -27,7 +27,6 @@
 - [Гео-базы](guide-geo-databases.md)
 - [ИИ-ассистент (MCP)](guide-mcp.md)
 - [ИИ-ассистент в панели: пошагово](guide-ai-assistant.md)
-- [ИИ-ассистент (чат в панели)](ai-assistant.md)
 
 **Начало работы**
 - [Быстрый старт](getting-started.md)
@@ -71,6 +70,7 @@
 - [Администрирование](administration.md)
 - [Telegram-бот](telegram.md)
 - [MCP](mcp.md)
+- [ИИ-ассистент](ai-assistant.md)
 - [REST API](api.md)
 
 **Разработчикам**

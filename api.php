@@ -5617,27 +5617,42 @@ try {
                     // rotation keys), then hand the cron-owned weights back —
                     // the editor round-trips a stale copy, and a save must
                     // never resurrect weights the optimiser already moved.
+                    // The logic of the streams already saved, by id: a stream
+                    // sent back without filters_logic keeps it (see below).
+                    $oldStreamLogic = [];
                     if (is_array($streams) && $id) {
-                        $stmtOldStreams = $pdo->prepare("SELECT id, schema_custom_json FROM streams WHERE campaign_id = ?");
+                        $stmtOldStreams = $pdo->prepare("SELECT id, schema_custom_json, filters_logic FROM streams WHERE campaign_id = ?");
                         $stmtOldStreams->execute([$id]);
                         $oldStreamRows = $stmtOldStreams->fetchAll(PDO::FETCH_ASSOC);
+                        foreach ($oldStreamRows as $oldRow) {
+                            $oldStreamLogic[(int) $oldRow['id']] = $oldRow['filters_logic'] ?? null;
+                        }
                         $streams = orbitraSanitizeAutoConfigs($pdo, (int) $id, $streams);
                         $streams = orbitraMergeAutoWeights($oldStreamRows, $streams);
                     }
 
                     // Streams keep their IDs across saves (core/stream_stats.php
                     // explains what the old delete-and-reinsert broke).
-                    $savedStreamIds = orbitraSaveCampaignStreams($pdo, (int) $id, is_array($streams) ? $streams : [], static function (array $str): array {
+                    $savedStreamIds = orbitraSaveCampaignStreams($pdo, (int) $id, is_array($streams) ? $streams : [], static function (array $str) use ($oldStreamLogic): array {
                         // Convert offer_id = 0 to NULL to avoid FOREIGN KEY constraint error
                         $offerId = !empty($str['offer_id']) ? (int) $str['offer_id'] : null;
+                        $type = $str['type'] ?? 'regular';
                         return [
                             $offerId,
                             $str['weight'] ?? 100,
                             $str['is_active'] ?? 1,
-                            $str['type'] ?? 'regular',
+                            $type,
                             $str['position'] ?? 0,
                             json_encode(orbitraNormalizeStreamFilters($str['filters'] ?? [])),
-                            (($str['filters_logic'] ?? 'and') === 'or') ? 'or' : 'and',
+                            // What the stream says, else what it was saved with,
+                            // else OR for an intercepting stream and AND for the
+                            // rest: one rule for the editor, the API, MCP and the
+                            // assistant (core/StreamFilters.php).
+                            orbitraStreamLogicForSave(
+                                $str['filters_logic'] ?? null,
+                                (string) $type,
+                                $oldStreamLogic[(int) ($str['id'] ?? 0)] ?? null
+                            ),
                             $str['schema_type'] ?? 'redirect',
                             $str['action_payload'] ?? '',
                             orbitraEncodeSchemaCustom($str['schema_custom'] ?? []),

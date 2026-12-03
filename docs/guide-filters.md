@@ -45,7 +45,7 @@ The **AND / OR** switch sits next to *Filters* in every stream, the way Keitaro'
 - **AND** — all filters must match (Germany **and** mobile);
 - **OR** — one is enough (country = DE **or** browser language = de).
 
-A new regular stream starts with **AND**, a new intercepting stream with **OR**. A moderator interceptor that lists many things to catch (bots, unreplaced `{{macros}}`, moderator IPs, referers…) needs **OR**, or nothing ever matches all of them at once. Step by step: [White page for moderation](guide-white-page.md).
+A new regular stream starts with **AND**, a new intercepting stream with **OR**. A stream created through the API, MCP or the assistant gets the same: one that does not say which logic to use is read as AND, or as OR when it is intercepting, and a saved stream sent without the field keeps the logic it has. A moderator interceptor that lists many things to catch (bots, unreplaced `{{macros}}`, moderator IPs, referers…) needs **OR**, or nothing ever matches all of them at once. Step by step: [White page for moderation](guide-white-page.md).
 
 ![Two filters combined with AND](images/guides/fl-03-and.webp)
 

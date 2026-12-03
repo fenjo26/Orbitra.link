@@ -18,6 +18,29 @@ function orbitraStreamFilterLogic(array $stream): string
 }
 
 /**
+ * filters_logic of a stream being saved. What the stream says wins; then
+ * what an existing stream was saved with ($stored); and a stream that says
+ * nothing at all gets OR when it is intercepting — it is a list of things to
+ * catch and one hit is enough, the default the editor starts it on — and
+ * AND otherwise.
+ *
+ * The server used to fall back to AND unless "or" was spelled out, so an
+ * interceptor made through the API, MCP or the assistant caught almost
+ * nobody, and a saved OR turned back into AND whenever a caller sent the
+ * stream without the field.
+ */
+function orbitraStreamLogicForSave($logic, string $type, $stored = null): string
+{
+    foreach ([$logic, $stored] as $candidate) {
+        $candidate = is_scalar($candidate) ? strtolower(trim((string) $candidate)) : '';
+        if ($candidate === 'or' || $candidate === 'and') {
+            return $candidate;
+        }
+    }
+    return $type === 'intercepting' ? 'or' : 'and';
+}
+
+/**
  * Combine per-filter verdicts under the stream's logic.
  *
  * $votes holds one bool per filter that actually voted. Filters that

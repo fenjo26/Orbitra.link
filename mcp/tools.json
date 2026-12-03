@@ -198,7 +198,7 @@
                           "and",
                           "or"
                         ],
-                        "description": "'or' = one matching filter is enough; 'and' (default) = all must match"
+                        "description": "'or' = one matching filter is enough (the default for an intercepting stream); 'and' (the default for other streams) = all must match. Leave it out on an existing stream to keep what it has."
                       },
                       "schema_type": {
                         "type": "string",
@@ -596,7 +596,7 @@
                     "and",
                     "or"
                   ],
-                  "description": "'or' = one matching filter is enough; 'and' (default) = all must match"
+                  "description": "'or' = one matching filter is enough (the default for an intercepting stream); 'and' (the default for other streams) = all must match. Leave it out on an existing stream to keep what it has."
                 },
                 "schema_type": {
                   "type": "string",
@@ -2486,7 +2486,7 @@
                     "and",
                     "or"
                   ],
-                  "description": "'or' = one matching filter is enough; 'and' (default) = all must match"
+                  "description": "'or' = one matching filter is enough (the default for an intercepting stream); 'and' (the default for other streams) = all must match. Leave it out on an existing stream to keep what it has."
                 },
                 "schema_type": {
                   "type": "string",

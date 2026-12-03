@@ -9,6 +9,8 @@
 //
 // Moved out of mcp.php unchanged except for paths (this file lives in core/).
 
+require_once __DIR__ . '/StreamFilters.php';
+
 if (!function_exists('mcpTools')) {
 
 // ---------------------------------------------------------------------------
@@ -262,7 +264,9 @@ function mcpNormalizeStream(array $s): array
         'type' => $s['type'] ?? 'regular',
         'position' => $s['position'] ?? 0,
         'filters' => $s['filters'] ?? $parse($s['filters_json'] ?? null, []),
-        'filters_logic' => ($s['filters_logic'] ?? 'and') === 'or' ? 'or' : 'and',
+        // A stream that says nothing gets OR when it is intercepting, like
+        // one made in the editor; a stored one carries its saved logic.
+        'filters_logic' => orbitraStreamLogicForSave($s['filters_logic'] ?? null, (string) ($s['type'] ?? 'regular')),
         'schema_type' => $s['schema_type'] ?? 'redirect',
         'action_payload' => $s['action_payload'] ?? '',
         'schema_custom' => mcpSchemaCustomObject($s['schema_custom'] ?? $parse($s['schema_custom_json'] ?? null, [])),
