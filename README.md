@@ -1,4 +1,4 @@
-# Orbitra v2.2.10 Tracker
+# Orbitra v2.2.11 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,16 +11,12 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.10
+## 🆕 What's New in v2.2.11
 
-**Catching moderation: easier to set up, easier to check.**
+- 🤖 **The AI assistant makes landing pages again** — creating, copying, translating and editing local landings and offers through the assistant or MCP failed since 2.1.3 with a misleading "proc_open" message
+- 📘 **Five new guides with screenshots** — [Analytics](docs/guide-analytics.md), [Campaign rules](docs/guide-campaign-rules.md), [Link checks](docs/guide-link-checks.md), [Team access](docs/guide-team-access.md), [AI assistant](docs/guide-ai-assistant.md)
 
-- 🔀 **A new intercepting stream starts with OR** — one hit is enough for a white-page interceptor; regular streams keep AND, saved streams are untouched
-- 🌍 **"Unknown" in the Country filter works** — it matches visitors whose country could not be resolved (with a geo database)
-- 🧪 **Traffic Simulation: a Referer field, and the trace names the filter that matched**
-- 📘 **New guides with screenshots** — [White page for moderation](docs/guide-white-page.md) and [Keitaro filters in Orbitra](docs/guide-keitaro-filters.md)
-
-Previous release — v2.2.9: a closable hint that explains AND and OR.
+Previous release — v2.2.10: catching moderation is easier to set up and to check.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

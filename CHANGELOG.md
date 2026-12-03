@@ -7,6 +7,22 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.11] — 2026-12-03
+
+The AI assistant makes landing pages again, and the beginner guides catch up with the last month of features.
+
+### Fixed
+
+- **The AI assistant and MCP can create and edit local landings and offers** — `core/LocalPageActions.php` declared `orbitraActiveCampaignsUsingEntity()`, a name api.php already uses for its own delete guard. api.php loads that file for every landing or offer action the assistant runs, so "make a landing page", a copy, a translation or a single file edit died on a "cannot redeclare" fatal with nothing on the output; the chat then showed the misleading "This server disables proc_open()". The helper has a name of its own now. Broken since 2.1.3; `tests/local_page_actions_test.php`, `tests/ai_agent_test.php` and `tests/mcp_integration_tools_test.php` pass again.
+
+### Added
+
+- **Five beginner guides with screenshots, in English and Russian** — *Analytics and comparison*, *Campaign rules*, *Link checks*, *Team access* (users, "+ Selected" levels, groups, hidden finance) and *AI assistant in the panel* (connecting a provider, summaries, changing a split, a landing page in one message with a preview, a stop-loss rule).
+
+### Changed
+
+- **The wiki no longer publishes internal documents** — `cli/wiki_sync.py` skips specs and runbooks (`TZ_*`, `STAND_*`, `DIAG_*`, `acceptance-*`, load tests, the Media Core spec) and removes copies an earlier sync left there.
+
 ## [2.2.10] — 2026-12-03
 
 Catching moderation: easier to set up, easier to check, and documented step by step. From the same Keitaro user's questions.

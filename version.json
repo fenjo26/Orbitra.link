@@ -1,6 +1,6 @@
 {
-    "version": "2.2.10",
-    "release_notes": "Orbitra 2.2.10: catching moderation is easier to set up and to check. A new intercepting stream starts with OR, since a white-page interceptor is a list of things to catch and one hit is enough; regular streams keep AND and saved streams are untouched. The Country filter's \"Unknown\" value now matches visitors whose country could not be resolved (with a geo database installed); it used to be listed and never match. Traffic Simulation gets a Referer field, and under OR its trace names the filter that let the visit in. Two new guides with screenshots: White page for moderation, step by step, and Keitaro filters in Orbitra.",
+    "version": "2.2.11",
+    "release_notes": "Orbitra 2.2.11: the AI assistant and the MCP connector can create and edit local landings and offers again. A helper in core/LocalPageActions.php shared its name with one in api.php, so every \"make a landing page\", copy, translation or file edit made through the assistant stopped with an empty error (\"This server disables proc_open()\" in the chat). Also: five new guides with screenshots — Analytics and comparison, Campaign rules, Link checks, Team access, and the AI assistant in the panel.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-03"
 }

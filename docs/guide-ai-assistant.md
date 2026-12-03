@@ -6,14 +6,16 @@ A chat built into Orbitra: ask in plain words — "how did Germany do this week?
 
 Click the round button in the bottom-right corner of any page. Without a key the chat opens on the setup step (only admins can set it up; other users see "ask your administrator").
 
-![Connecting a provider](images/guides/ai-01-setup.webp)
-
-1. **Provider** — OpenAI, Anthropic (Claude), Google Gemini, DeepSeek, GLM (Zhipu / z.ai), OpenRouter, Ollama (a model on your own server) or any OpenAI-compatible address.
+1. **Provider** — OpenAI, Anthropic (Claude), Google Gemini, DeepSeek, GLM (Zhipu / z.ai, including the **GLM Coding Plan**), OpenRouter, Ollama (a model on your own server) or any OpenAI-compatible address.
 2. **API key** — *Where to get a key* opens the provider's key page. The key is stored only in your tracker.
 3. **Model** — *Load list* asks the provider for its chat models. Each provider starts on an economical model marked "recommended to start": enough for reports and everyday tasks, several times cheaper.
 4. **Save and check** — one tiny test call; a wrong key or model is reported right away.
 
-The same settings are in **Integrations → AI assistant**, together with **Before the assistant changes something**:
+The same settings are in **Integrations → AI assistant**, together with **Before the assistant changes something**. Here it is connected to the GLM Coding Plan with the `glm-5.3-flash` model:
+
+![The assistant connected to GLM Coding Plan](images/guides/ai-01-settings.webp)
+
+The confirmation modes:
 
 - *Ask me before every change* (the default, safer);
 - *Ask only before deleting and bulk actions*.
@@ -24,9 +26,11 @@ The chat greets you with your own numbers — today's clicks, conversions and pr
 
 ![The greeting with ready requests](images/guides/ai-02-greeting.webp)
 
-Ask about numbers in plain words. The assistant pulls the report and explains it:
+Ask about numbers in plain words. The assistant pulls the reports and explains them:
 
-![A question about Germany, answered from the reports](images/guides/ai-03-report.webp)
+![Today's summary by campaign](images/guides/ai-03-summary.webp)
+
+![A week-on-week comparison for one country](images/guides/ai-04-report.webp)
 
 It also knows which page you have open: with a campaign, landing or offer editor open, "this campaign" or "here" needs no name.
 
@@ -34,9 +38,27 @@ It also knows which page you have open: with a campaign, landing or offer editor
 
 Anything that changes the tracker is shown as a card in plain words — what will be created or changed, old → new values — with **Run** and **Cancel**. Nothing happens until you press **Run**.
 
-![A rule waiting for confirmation](images/guides/ai-04-confirm.webp)
+**The split of a campaign.** "Give Keto Slim 70% and Keto Max 30%" — the card shows the current shares and the new ones:
 
-![Done: the rule is on](images/guides/ai-05-done.webp)
+![Changing offer shares: 50% → 70% and 50% → 30%](images/guides/ai-05-split-confirm.webp)
+
+![Done: the new split is on](images/guides/ai-06-split-done.webp)
+
+**A landing page in one message.** "Make a landing page in German for the Keto Slim offer…" — the card lists the files the assistant is about to create, and **Preview HTML** shows the page right in the chat before anything is saved:
+
+![A new landing waiting for confirmation, with a preview](images/guides/ai-07-landing-confirm.webp)
+
+![Done: the landing is created](images/guides/ai-08-landing-done.webp)
+
+The result is an ordinary local landing in **Landings**: edit it, attach it to a stream with the *Landing + Offer* schema, or ask the assistant to do that.
+
+![The landing the assistant made, on a phone](images/guides/ai-08b-landing-page.webp)
+
+**A stop-loss rule.** The card spells out the rule as the Rules tab would:
+
+![A rule waiting for confirmation](images/guides/ai-09-rule-confirm.webp)
+
+![Done: the rule is on](images/guides/ai-10-rule-done.webp)
 
 When several actions wait together, each has a checkbox: untick one and the rest run. After a change, the page behind the chat reloads what it shows.
 

@@ -32,8 +32,13 @@ const ORBITRA_LOCAL_AI_MAX_FILE_BYTES = 524288;
 /**
  * Active campaigns whose active streams reference $entityId as a landing or offer.
  * Returns [['id' => int, 'name' => string], ...].
+ *
+ * Named apart from api.php's orbitraActiveCampaignsUsingEntity() (same idea,
+ * list-of-ids signature): api.php loads this file, and the shared name was a
+ * fatal "cannot redeclare" — every AI / MCP landing and offer create or write
+ * through api.php died with an empty response.
  */
-function orbitraActiveCampaignsUsingEntity(PDO $pdo, string $kind, int $entityId): array
+function orbitraLocalPageActiveCampaigns(PDO $pdo, string $kind, int $entityId): array
 {
     if ($entityId <= 0 || !in_array($kind, ['landing', 'offer'], true)) {
         return [];
@@ -356,7 +361,7 @@ function orbitraLocalLandingWriteFile(PDO $pdo, array $in): array
         return ['ok' => false, 'message' => 'Landing #' . $id . ' is not a local landing'];
     }
 
-    $activeCampaigns = orbitraActiveCampaignsUsingEntity($pdo, 'landing', $id);
+    $activeCampaigns = orbitraLocalPageActiveCampaigns($pdo, 'landing', $id);
     if ($activeCampaigns) {
         $names = implode(', ', array_map(static fn($c) => '#' . $c['id'] . ' "' . $c['name'] . '"', $activeCampaigns));
         return [
@@ -514,7 +519,7 @@ function orbitraLocalOfferWriteFile(PDO $pdo, array $in): array
         return ['ok' => false, 'message' => 'Offer #' . $id . ' is not a local offer'];
     }
 
-    $activeCampaigns = orbitraActiveCampaignsUsingEntity($pdo, 'offer', $id);
+    $activeCampaigns = orbitraLocalPageActiveCampaigns($pdo, 'offer', $id);
     if ($activeCampaigns) {
         $names = implode(', ', array_map(static fn($c) => '#' . $c['id'] . ' "' . $c['name'] . '"', $activeCampaigns));
         return [
