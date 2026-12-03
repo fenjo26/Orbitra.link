@@ -2,7 +2,7 @@
 
 Orbitra — self-hosted трекер трафика и конверсий: кампании и потоки, клоакинг, лендинги и PWA, постбеки, импорт расходов, отчёты. Работает на одном недорогом VPS (PHP + SQLite + Nginx) и совместим с Keitaro по Click API, токенам кампаний и шаблонам.
 
-Документация актуальна для **v2.2.11**. Что поменялось в каждой версии — [CHANGELOG](../CHANGELOG.md).
+Документация актуальна для **v2.2.11**. Что поменялось в каждой версии — [CHANGELOG](../../CHANGELOG.md).
 
 ```bash
 wget -O orbitra-install.sh https://raw.githubusercontent.com/fenjo26/Orbitra.link/main/install.sh && bash orbitra-install.sh
@@ -35,11 +35,11 @@ wget -O orbitra-install.sh https://raw.githubusercontent.com/fenjo26/Orbitra.lin
 ## Трафик
 
 - [Кампании и потоки](campaigns.md) — фильтры, схемы, ротация, тестовые ссылки
-- [Клоакинг](cloaking.md) · [How the cloaker works](cloak-how-it-works.md) (EN)
+- [Клоакинг](cloaking.md) · [How the cloaker works](../cloak-how-it-works.md) (EN)
 - [Проверка браузера](browser-check.md) — боты, виртуалки и эмуляторы по противоречиям в браузере
-- [Landing pages](landing-pages.md) (EN) — типы лендингов, `{offer}`, макросы, JS-адаптер, LeadForge
-- [Tracking Client (PHP)](tracking-client-php.md) (EN) — `kclient.php`
-- [PWA-лендинги и Web Push](pwa-push.md) · [PWA Funnel](pwa-funnel.md) (EN)
+- [Landing pages](../landing-pages.md) (EN) — типы лендингов, `{offer}`, макросы, JS-адаптер, LeadForge
+- [Tracking Client (PHP)](../tracking-client-php.md) (EN) — `kclient.php`
+- [PWA-лендинги и Web Push](pwa-push.md) · [PWA Funnel](../pwa-funnel.md) (EN)
 - [Галерея контента](content-gallery.md)
 - [Записи сессий и карта кликов](session-recordings.md) — записи реальных визитов, карта кликов и скролла, лимиты хранения
 
@@ -50,7 +50,7 @@ wget -O orbitra-install.sh https://raw.githubusercontent.com/fenjo26/Orbitra.lin
 - [Facebook / Meta](facebook.md) (EN) — импорт расходов и Conversions API
 - [Dolphin / Fbtool](dolphin-fbtool.md) — приём расходов через Keitaro Admin API
 - [Источники трафика и партнёрские сети](sources-and-networks.md)
-- [Affiliate network offer parameters](affiliate-network-parameters.md) (EN)
+- [Affiliate network offer parameters](../affiliate-network-parameters.md) (EN)
 
 ## Аналитика
 
@@ -60,7 +60,7 @@ wget -O orbitra-install.sh https://raw.githubusercontent.com/fenjo26/Orbitra.lin
 ## Инфраструктура
 
 - [Домены и SSL](domains.md)
-- [Cloudflare](cloudflare.md) · [Cloudflare Full Strict SSL](CLOUDFLARE_FULL_STRICT_SSL.md) (EN)
+- [Cloudflare](cloudflare.md) · [Cloudflare Full Strict SSL](../CLOUDFLARE_FULL_STRICT_SSL.md) (EN)
 
 ## Управление и интеграции
 
@@ -72,8 +72,8 @@ wget -O orbitra-install.sh https://raw.githubusercontent.com/fenjo26/Orbitra.lin
 ## Для разработчиков
 
 - [Архитектура](architecture.md) — устройство, кроны, база, разработка, выпуск версии
-- [LeadForge subid validation](leadforge-subid-validation.md) (EN)
-- [Архив устаревших документов](archive/README.md)
+- [LeadForge subid validation](../leadforge-subid-validation.md) (EN)
+- [Архив устаревших документов](../archive/README.md)
 
 ## Поддержка
 

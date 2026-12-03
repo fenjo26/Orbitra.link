@@ -13,7 +13,7 @@ The AI assistant makes landing pages again, and the beginner guides catch up wit
 
 ### Fixed
 
-- **The AI assistant and MCP can create and edit local landings and offers** — `core/LocalPageActions.php` declared `orbitraActiveCampaignsUsingEntity()`, a name api.php already uses for its own delete guard. api.php loads that file for every landing or offer action the assistant runs, so "make a landing page", a copy, a translation or a single file edit died on a "cannot redeclare" fatal with nothing on the output; the chat then showed the misleading "This server disables proc_open()". The helper has a name of its own now. Broken since 2.1.3; `tests/local_page_actions_test.php`, `tests/ai_agent_test.php` and `tests/mcp_integration_tools_test.php` pass again.
+- **The AI assistant and MCP can create and edit local landings and offers** — `core/LocalPageActions.php` declared `orbitraActiveCampaignsUsingEntity()`, a name api.php already uses for its own delete guard. api.php loads that file for every landing or offer action the assistant runs, so "make a landing page", a copy, a translation or a single file edit died on a "cannot redeclare" fatal with nothing on the output; the chat then showed the misleading "This server disables proc_open()". The helper has a name of its own now. Broken since 2.1.3. The test suite stayed green through all of it: no test sent these actions through api.php, and the three tests that load the file on its own passed before the fix as well. `tests/local_page_actions_http_test.php` sends them now, and is red on 2.2.9 and 2.2.10, the last two releases with the bug.
 
 ### Added
 
