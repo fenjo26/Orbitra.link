@@ -2161,7 +2161,24 @@
           "landings": {
             "type": "array",
             "items": {
-              "$ref": "#/properties/offers/items"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "description": "Offer or landing ID."
+                },
+                "weight": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "New weight: share of traffic in %."
+                }
+              },
+              "required": [
+                "id",
+                "weight"
+              ],
+              "additionalProperties": false
             },
             "minItems": 1,
             "description": "Landings to re-weigh: [{id, weight}]."

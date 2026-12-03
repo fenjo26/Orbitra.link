@@ -1001,10 +1001,89 @@ tool(
   async (a) => asText(await apiPost('link_check_now', { ids: a.ids }))
 );
 
+// ---- published schemas ------------------------------------------------------
+
+// tools/list (and the tools.json manifest generated from it) carries each tool's
+// arguments as JSON Schema, and clients read that document as the contract. zod 3's
+// converter wrote it one way; zod 4's built-in toJSONSchema describes the same zod
+// types another way: every integer carries the safe-integer bounds, a plain object has
+// no additionalProperties, "anything" is {} rather than true, records get propertyNames,
+// and the keys come in another order. Every schema is written back into the shape
+// clients have always seen, so a zod upgrade does not move the contract.
+// (manifest.js --check fails when this stops holding.)
+const SAFE_INTEGER = 9007199254740991;
+const KEY_ORDER = [
+  'type',
+  'enum',
+  'items',
+  'minItems',
+  'maxItems',
+  'minLength',
+  'maxLength',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'anyOf',
+  'properties',
+  'required',
+  'additionalProperties',
+  'default',
+  'description',
+];
+const isEmptyObject = (v) =>
+  Boolean(v) && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0;
+
+function toContractSchema(node, isRoot = false) {
+  if (Array.isArray(node)) return node.map((item) => toContractSchema(item));
+  if (!node || typeof node !== 'object' || isEmptyObject(node)) return node;
+  const out = {};
+  for (const [key, value] of Object.entries(node)) {
+    if ((key === 'minimum' && value === -SAFE_INTEGER) || (key === 'maximum' && value === SAFE_INTEGER)) continue;
+    if (key === 'propertyNames' || (key === 'items' && isEmptyObject(value))) continue;
+    if (key === 'additionalProperties' && isEmptyObject(value)) {
+      // A .passthrough() object: zod 3 wrote true. A record of anything: zod 3 kept {}.
+      out.additionalProperties = 'properties' in node ? true : value;
+      continue;
+    }
+    // The keys of a properties map are argument names (a tool may well have one called
+    // "type" or "items"); only schema keywords are ordered.
+    if (key === 'properties' && value && typeof value === 'object' && !Array.isArray(value)) {
+      out.properties = Object.fromEntries(Object.entries(value).map(([name, schema]) => [name, toContractSchema(schema)]));
+      continue;
+    }
+    out[key] = toContractSchema(value);
+  }
+  // zod 3's converter marked a plain object that has fields with additionalProperties:
+  // false (unknown keys are dropped when the arguments are parsed); zod 4 leaves the key out.
+  if (out.type === 'object' && !isEmptyObject(out.properties) && !('additionalProperties' in out)) {
+    out.additionalProperties = false;
+  }
+  if (isRoot) out.$schema = 'http://json-schema.org/draft-07/schema#';
+  const rank = (key) => (KEY_ORDER.indexOf(key) === -1 ? KEY_ORDER.length : KEY_ORDER.indexOf(key));
+  return Object.fromEntries(Object.keys(out).sort((a, b) => rank(a) - rank(b)).map((key) => [key, out[key]]));
+}
+
+// The server converts schemas inside its tools/list handler, so the one place to put
+// the published shape back is the way out: the transport.
+function publishContractSchemas(message) {
+  const tools = message?.result?.tools;
+  if (!Array.isArray(tools)) return message;
+  return {
+    ...message,
+    result: {
+      ...message.result,
+      tools: tools.map((t) => (t.inputSchema ? { ...t, inputSchema: toContractSchema(t.inputSchema, true) } : t)),
+    },
+  };
+}
+
 // ---- boot ------------------------------------------------------------------
 
 async function main() {
   const transport = new StdioServerTransport();
+  const send = transport.send.bind(transport);
+  transport.send = (...args) => send(publishContractSchemas(args[0]), ...args.slice(1));
   await server.connect(transport);
   // stderr is safe for logging (stdout is the MCP transport).
   console.error('[orbitra-mcp] ready. URL:', config().url || '(ORBITRA_URL not set)');
