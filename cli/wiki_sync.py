@@ -89,6 +89,11 @@ PAGE_NAMES = {
     "guide-filters.md": "Guide-stream-filters",
     "guide-white-page.md": "Guide-white-page-for-moderation",
     "guide-keitaro-filters.md": "Guide-Keitaro-filters-in-Orbitra",
+    "guide-analytics.md": "Guide-analytics-and-comparison",
+    "guide-campaign-rules.md": "Guide-campaign-rules",
+    "guide-link-checks.md": "Guide-link-checks",
+    "guide-team-access.md": "Guide-team-access",
+    "guide-ai-assistant.md": "Guide-AI-assistant-in-the-panel",
     "guide-cloaking.md": "Guide-cloaking-for-beginners",
     "guide-landings.md": "Guide-landing-pages",
     "guide-pwa.md": "Guide-PWA-apps",
@@ -102,6 +107,12 @@ PAGE_NAMES = {
     "guide-leadforge.md": "Guide-LeadForge",
     "guide-crm.md": "Guide-CRM",
 }
+
+# Internal working documents kept in docs/ — specs (ТЗ), acceptance lists,
+# stand and diagnostics runbooks. They are for the team, not for users, and
+# must never be published to the public wiki; the sync removes any copy an
+# earlier run left there. Matched against the file name.
+INTERNAL_RE = re.compile(r"^(TZ_|STAND_|DIAG_|acceptance-|loadtest|media-core)", re.IGNORECASE)
 
 # Screenshots and other images are embedded from the repository's raw host:
 # a github.com/…/blob/… link is an HTML page and would not render inline.
@@ -122,7 +133,8 @@ def main():
         sys.exit(f"{wiki} is not a git clone of the wiki (no .git)")
 
     sources = sorted(f for f in os.listdir(DOCS)
-                     if f.endswith(".md") and not f.startswith("_"))
+                     if f.endswith(".md") and not f.startswith("_")
+                     and not INTERNAL_RE.match(f))
     texts = {f: open(os.path.join(DOCS, f), encoding="utf-8").read() for f in sources}
 
     # Drift guard: the "current for vX" line in the index pages is the first

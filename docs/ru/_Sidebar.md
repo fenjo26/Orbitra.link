@@ -10,6 +10,10 @@
 - [Фильтры](guide-filters.md)
 - [Вайт для модерации](guide-white-page.md)
 - [Фильтры Keitaro в Orbitra](guide-keitaro-filters.md)
+- [Аналитика и сравнение](guide-analytics.md)
+- [Правила кампаний](guide-campaign-rules.md)
+- [Проверки ссылок](guide-link-checks.md)
+- [Доступ для команды](guide-team-access.md)
 - [Клоакинг: основы](guide-cloaking.md)
 - [Лендинги](guide-landings.md)
 - [PWA](guide-pwa.md)
@@ -22,6 +26,7 @@
 - [Словарь](glossary.md)
 - [Гео-базы](guide-geo-databases.md)
 - [ИИ-ассистент (MCP)](guide-mcp.md)
+- [ИИ-ассистент в панели: пошагово](guide-ai-assistant.md)
 - [ИИ-ассистент (чат в панели)](ai-assistant.md)
 
 **Начало работы**

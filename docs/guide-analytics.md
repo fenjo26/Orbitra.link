@@ -1,0 +1,70 @@
+# Analytics: reports and comparison
+
+Everything about "how is it going" lives under **Analytics** in the top menu. It has four tabs:
+
+| Tab | Answers |
+|---|---|
+| **Reports** | Which country / offer / source / sub_id brings money — a table you group and filter |
+| **Trend** | How a metric moved day by day (or hour by hour), and against an earlier period |
+| **Compare** | Which of several campaigns, offers, landings or creatives does better — side by side |
+| **Cohort** | How campaigns launched in one month behave over the following months |
+
+All numbers are counted the same way everywhere (dashboard, campaign list, reports, the AI assistant). Times are shown in the zone picked in the date picker — your profile's zone by default.
+
+## Reports: find what makes money
+
+**Analytics → Reports → By campaigns.** Pick a campaign at the top right (or leave *All campaigns*) and a period.
+
+- **Group by** — one or several levels: campaign, offer, landing, source, country, device, OS, browser, `sub_id_1…5`, creative ID, domain, day, hour and more. Two levels (say, *Country → Offer*) answer "which offer works in which country".
+- **Columns** — which metrics to show.
+- **Filters** — any dimension with `=`, `!=`, contains, in list.
+- **Compare** — adds the change against the previous period (or a week / a month ago) under every number. Green is better: for cost and cost-per-result a drop is green.
+- **Export CSV** — the table as it is on screen.
+
+![A report grouped by country, with period comparison](images/guides/an-01-report-compare.webp)
+
+The second sub-tab, **Conversions**, is the conversion log: every postback with its status, payout and click.
+
+## Trend: how it moved
+
+**Analytics → Trend** draws metrics over time. Group by days, weeks, months, hours or day of week; narrow it to campaigns, offers, landings or any click field with **Add filter**.
+
+![Trend controls with period comparison on](images/guides/an-02-trend-controls.webp)
+
+Pick the metrics in the **Metrics** row (keep 3–4 for a readable chart). **Compare periods** overlays an earlier period as dashed lines:
+
+- **Previous period** — the same length right before;
+- **Week ago (−7d)** — the same weekdays a week ago, the fair comparison for a weekly rhythm;
+- **Month ago (−28d)** or **Custom dates**.
+
+For *today*, **Match elapsed hours** compares today until now with the same hours of the earlier day — no more "today looks bad" at 11 am.
+
+![Trend chart: solid line is now, dashed is the previous period](images/guides/an-03-trend-chart.webp)
+
+The cards above the chart show the totals and their change; the table below has the same numbers per day with a delta under each.
+
+## Compare: put options side by side
+
+**Analytics → Compare** draws up to 8 series on one chart and sums them up in a table. Modes: **Campaigns**, **Offers**, **Landing pages**, **Creatives**, **Periods** (several weeks on top of each other) and **Segments** (any combination of filters, e.g. "DE + iOS" vs "DE + Android").
+
+![Three campaigns on one chart](images/guides/an-04-compare-chart.webp)
+
+- **Normalize (%)** — puts series of different sizes on one scale, so a small campaign's shape is visible next to a big one.
+- **+ 2nd axis** — a second metric (say, clicks and CR together).
+- **Overlay prev period (dashed)** — each series against its own past.
+
+The **Comparison Summary** marks the leader in each column and shows every series' difference from the first one (the baseline):
+
+![Comparison summary](images/guides/an-05-compare-summary.webp)
+
+## Quick recipes
+
+- **Which offer to keep in the split?** Reports → group by *Offer* → columns CR, EPC, Profit. Or Compare → *Offers*.
+- **Did yesterday's change help?** Trend → Compare periods → *Week ago* (same weekday), metric Profit.
+- **iOS or Android?** Compare → *Segments*: one series with *OS = iOS*, another with *OS = Android*.
+- **Which creative burns money?** Reports → group by *Creative ID*, or Compare → *Creatives*.
+- **The campaign list itself** has **Compare** next to the date picker: the change against the previous period under every number in the table.
+
+To get the same numbers in plain words, ask the [AI assistant](guide-ai-assistant.md): "How did Germany do this week compared to last week?"
+
+Reference: [Reports, logs and metrics](reports.md), [Metrics cheat sheet](guide-metrics.md).

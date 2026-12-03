@@ -58,6 +58,10 @@
 12. [LeadForge](guide-leadforge.md) и [CRM](guide-crm.md) — для офферов с формой заказа
 13. [Шпаргалка по метрикам](guide-metrics.md) и [Словарь](glossary.md)
 14. [Гео-базы](guide-geo-databases.md) — поставьте в первый же день
-15. [ИИ-ассистент (MCP)](guide-mcp.md) — управляйте трекером обычными словами
+15. [ИИ-ассистент в панели](guide-ai-assistant.md) и [через MCP](guide-mcp.md) — управляйте трекером обычными словами
+16. [Аналитика: отчёты и сравнение](guide-analytics.md)
+17. [Правила кампаний](guide-campaign-rules.md) — пусть трекер следит за цифрами
+18. [Проверки ссылок](guide-link-checks.md) — узнать, что оффер или домен сломался
+19. [Доступ для команды](guide-team-access.md) — если вы работаете с баерами
 
 > 💡 Хотите сначала потыкать без установки? Демо: [demo.orbitra.link/admin.php](https://demo.orbitra.link/admin.php) (логин `admin`, пароль `password`, данные периодически сбрасываются).

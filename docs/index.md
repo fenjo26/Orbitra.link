@@ -21,7 +21,9 @@ New to Orbitra? Start with **[Beginner's guide: start here](guide-start-here.md)
 - [Content Gallery](guide-gallery.md) · [Creatives and creative testing](guide-creatives.md)
 - [Metrics cheat sheet](guide-metrics.md) · [Glossary of abbreviations](glossary.md)
 - [LeadForge: landings with an order form](guide-leadforge.md) · [CRM and anti-shaving](guide-crm.md)
-- [Geo databases](guide-geo-databases.md) · [AI assistant (MCP)](guide-mcp.md)
+- [Analytics: reports and comparison](guide-analytics.md) · [Campaign rules](guide-campaign-rules.md) · [Link checks](guide-link-checks.md)
+- [Team access: users and permissions](guide-team-access.md)
+- [Geo databases](guide-geo-databases.md) · [AI assistant in the panel](guide-ai-assistant.md) · [AI assistant (MCP)](guide-mcp.md)
 - 🇷🇺 [Все гайды на русском](ru/guide-start-here.md)
 
 ## Getting started
@@ -71,7 +73,7 @@ New to Orbitra? Start with **[Beginner's guide: start here](guide-start-here.md)
 ## For developers
 
 - [Architecture](architecture.md) — internals, crons, the database, development, releasing a version
-- Technical specs and write-ups: [load and SQLite](TZ_LOAD_PERFORMANCE.md), [SSL chains and privacy](TZ_SSL_CHAIN_AND_PRIVACY.md), [Web Push](TZ_PWA_PUSH.md), [logs, geo, streams](TZ_LOGS_GEO_STREAMS.md), [Media Core v1](media-core-v1.md), [LeadForge subid validation](leadforge-subid-validation.md) (EN)
+- [LeadForge subid validation](leadforge-subid-validation.md)
 - [Archive of outdated documents](archive/README.md)
 
 ## Support

@@ -58,6 +58,10 @@ The full list of abbreviations (CPA, RevShare, FTD, EPC…) is in the [Glossary]
 12. [LeadForge](guide-leadforge.md) and the [CRM](guide-crm.md) — for offers sold through an order form
 13. [Metrics cheat sheet](guide-metrics.md) and the [Glossary](glossary.md)
 14. [Geo databases](guide-geo-databases.md) — install them on day one
-15. [AI assistant (MCP)](guide-mcp.md) — manage the tracker in plain language
+15. [AI assistant in the panel](guide-ai-assistant.md) and [through MCP](guide-mcp.md) — manage the tracker in plain language
+16. [Analytics: reports and comparison](guide-analytics.md)
+17. [Campaign rules](guide-campaign-rules.md) — let the tracker watch the numbers
+18. [Link checks](guide-link-checks.md) — know when an offer or a domain breaks
+19. [Team access](guide-team-access.md) — when you work with buyers
 
 > 💡 Want to click around before installing? The live demo is at [demo.orbitra.link/admin.php](https://demo.orbitra.link/admin.php) (login `admin`, password `password`, data is reset from time to time).

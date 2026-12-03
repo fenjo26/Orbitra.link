@@ -10,6 +10,10 @@
 - [Filters](guide-filters.md)
 - [White page for moderation](guide-white-page.md)
 - [Keitaro filters in Orbitra](guide-keitaro-filters.md)
+- [Analytics & comparison](guide-analytics.md)
+- [Campaign rules](guide-campaign-rules.md)
+- [Link checks](guide-link-checks.md)
+- [Team access](guide-team-access.md)
 - [Cloaking basics](guide-cloaking.md)
 - [Landings](guide-landings.md)
 - [PWA](guide-pwa.md)
@@ -22,6 +26,7 @@
 - [Glossary](glossary.md)
 - [Geo databases](guide-geo-databases.md)
 - [AI assistant (MCP)](guide-mcp.md)
+- [AI assistant in the panel](guide-ai-assistant.md)
 - [AI assistant (chat in the panel)](ai-assistant.md)
 
 **Getting started**
