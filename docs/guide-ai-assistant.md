@@ -40,19 +40,46 @@ Anything that changes the tracker is shown as a card in plain words — what wil
 
 When several actions wait together, each has a checkbox: untick one and the rest run. After a change, the page behind the chat reloads what it shows.
 
-## What to ask
+## What you can do with it
 
-Reports:
+Ask in your own words — the phrasings below are examples, not commands. Anything that changes the tracker comes back as a card for **Run** / **Cancel** first.
+
+### Summaries and reports
+- "Give me today's summary" — clicks, conversions, spend, profit, the best and the worst campaign.
 - "How did Germany do this week compared to last week?"
 - "Which offers in campaign 12 spend without sales over 3 days?"
-- "What should I improve in this campaign?"
+- "Break campaign 7 down by country and device for yesterday"
+- "Which creatives burned the most money this week?"
+- "Show the last 20 conversions of campaign 4" · "Are there clicks on campaign 9 in the last hour?"
 
-Changes:
+### Campaigns and streams
+- "Create a campaign 'DE Keto — FB' with source Facebook, offers Keto Slim and Keto Max 50/50"
+- "Copy campaign 4 for Austria" · "Create 10 test campaigns for DE with source PropellerAds"
+- "Add offer 'Keto Max — DE' to campaign 4 and give it 30%" — attach offers and landings to a campaign and set the split
 - "Give stream 3 seventy percent of the traffic in campaign 12, the rest to stream 2"
 - "Switch stream 2 off" · "Pause campaign 7 — and its ads too"
-- "Add a rule: if campaign 7 spends $100 without conversions in 24 h — pause it" (see [Campaign rules](guide-campaign-rules.md))
-- "Create 10 test campaigns for DE with source PropellerAds"
+- "Set up a white-page interceptor in campaign 4: bots, desktop and `sub_id_1={{age}}` to offer 1"
+
+### Offers, landings and texts
+- "Create an offer 'Keto Slim — DE' with this link: …"
+- "Make a landing page for a keto offer in German: headline, three benefits, a form button" — the assistant writes the HTML/CSS into a new local landing and shows a preview in the confirmation card
+- "Copy landing 'GR casino' and translate it into Polish"
+- "On landing 5 change the button text to 'Jetzt bestellen'"
 - "Make 4 headline variants for landing 'GR casino' and start a test"
+A landing or offer that an active campaign uses is never overwritten: the assistant makes a copy and works on it.
+
+### Domains and integration
+- "Add domain go.example.com and tell me when DNS points here" · "Issue the SSL certificate"
+- "Move campaigns 4, 5 and 6 to domain go2.example.com"
+- "Give me the KClient PHP code for campaign 4" — ready-to-paste integration snippets
+
+### Automation and monitoring
+- "Add a stop-loss: if campaign 7 spends $100 without conversions in 24 h — pause it" ([Campaign rules](guide-campaign-rules.md))
+- "Which offers or domains are broken right now?" · "Check offer 9 again" ([Link checks](guide-link-checks.md))
+- "Is the Telegram bot connected?" · "How is the server doing — disk, database size?"
+
+### CRM (admins)
+- "Any shaving in the CRM this week?" · "Show the evidence for lead 1543" · "Mark lead 1543 as approved"
 
 ## Safety and access
 
