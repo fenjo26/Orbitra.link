@@ -10,9 +10,11 @@ Everything opened from the ⚙ menu in the panel's top right corner.
 
 There are two roles: **admin** (full access) and **user** (per-resource permissions). The account created at installation cannot be deleted, nor can the last remaining admin. Users have permission templates: media buyer, video editor / designer, developer, or custom permissions.
 
-Permissions are granted per resource: campaigns, offers, landings, sources, affiliate networks, domains, logs, gallery, push. Levels are **full**, **read-only**, **no access**. For campaigns there are also **own + assigned** and **assigned only** — then the user sees and edits only those campaigns everywhere: in lists, reports, logs, conversions, on the dashboard. Financial data can be hidden separately: costs, revenue, payouts.
+Permissions are granted per resource: campaigns, offers, landings, sources, affiliate networks, domains, logs, gallery, push. Levels are **Full**, **Read only** and **No access**. Campaigns, offers, landings and domains also have **Full + Selected** and **Read only + Selected**: the admin checks whole groups and/or individual items, and the user sees those plus whatever they create themselves — nothing else, in lists, by direct link or over the API. Groups are resolved live: an item added to a checked group appears for the user, one taken out disappears. Statistics, logs and conversions follow the campaign scope. Financial data can be hidden separately: costs, revenue, payouts.
 
-Permissions are enforced on the server. Actions not assigned to any resource are admin-only (full list in [REST API](api.md#action-catalog)). Globally dangerous operations (clearing statistics, Keitaro import, conversion import, retro-remapping) are unavailable to users with "own + assigned" access.
+A user limited to selected items cannot reshape what was shared with them: creating, renaming and deleting groups needs full access to the section, only an item's creator can move it to another group, and a campaign takes offers, landings and a domain only from the user's own scope. The **How access rights work** panel on the Users page explains the levels with examples.
+
+Permissions are enforced on the server. Actions not assigned to any resource are admin-only (full list in [REST API](api.md#action-catalog)). Globally dangerous operations (clearing statistics, Keitaro import, conversion import, retro-remapping) are unavailable to users limited to selected campaigns.
 
 ### Profile
 

@@ -87,6 +87,8 @@ PAGE_NAMES = {
     "guide-postbacks.md": "Guide-postbacks",
     "guide-streams.md": "Guide-streams-and-traffic-distribution",
     "guide-filters.md": "Guide-stream-filters",
+    "guide-white-page.md": "Guide-white-page-for-moderation",
+    "guide-keitaro-filters.md": "Guide-Keitaro-filters-in-Orbitra",
     "guide-cloaking.md": "Guide-cloaking-for-beginners",
     "guide-landings.md": "Guide-landing-pages",
     "guide-pwa.md": "Guide-PWA-apps",
