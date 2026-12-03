@@ -668,8 +668,14 @@ function orbitraKeitaroBuildOrbitraFilters(array $keitaroFilters, array &$droppe
         if ($isCountry) {
             $cc = [];
             foreach ($payload as $p) {
+                // Keitaro's "Неизвестно" → Orbitra's Unknown, which the
+                // router matches against visitors with no resolved country.
+                if (orbitraKeitaroIsUnknownToken((string) $p) || in_array(strtolower(trim((string) $p)), ['@empty', 'xx', 'zz', '--'], true)) {
+                    $cc[] = 'Unknown';
+                    continue;
+                }
                 $p = strtoupper(trim((string) $p));
-                if ($p === '' || $p === '@empty') continue;
+                if ($p === '') continue;
                 // Keep 2-letter ISO2 (Orbitra stores country_code).
                 if (preg_match('/^[A-Z]{2}$/', $p)) {
                     $cc[] = $p;

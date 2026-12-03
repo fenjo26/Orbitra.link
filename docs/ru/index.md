@@ -2,7 +2,7 @@
 
 Orbitra — self-hosted трекер трафика и конверсий: кампании и потоки, клоакинг, лендинги и PWA, постбеки, импорт расходов, отчёты. Работает на одном недорогом VPS (PHP + SQLite + Nginx) и совместим с Keitaro по Click API, токенам кампаний и шаблонам.
 
-Документация актуальна для **v2.2.9**. Что поменялось в каждой версии — [CHANGELOG](../CHANGELOG.md).
+Документация актуальна для **v2.2.10**. Что поменялось в каждой версии — [CHANGELOG](../CHANGELOG.md).
 
 ```bash
 wget -O orbitra-install.sh https://raw.githubusercontent.com/fenjo26/Orbitra.link/main/install.sh && bash orbitra-install.sh
@@ -15,7 +15,7 @@ wget -O orbitra-install.sh https://raw.githubusercontent.com/fenjo26/Orbitra.lin
 - [Первая кампания по шагам](guide-first-campaign.md) — домен, партнёрка, оффер, источник, кампания, тестовая ссылка, постбек
 - [Подключение домена](guide-domains.md) · [Офферы и партнёрки](guide-offers-networks.md)
 - [Постбеки: что написать менеджеру партнёрки](guide-postbacks.md)
-- [Потоки: как распределяется трафик](guide-streams.md) · [Фильтры потоков](guide-filters.md)
+- [Потоки: как распределяется трафик](guide-streams.md) · [Фильтры потоков](guide-filters.md) · [Вайт для модерации](guide-white-page.md) · [Фильтры Keitaro в Orbitra](guide-keitaro-filters.md)
 - [Клоакинг для новичков](guide-cloaking.md) · [Лендинги](guide-landings.md)
 - [PWA-приложения](guide-pwa.md) · [Пуши пользователям PWA](guide-push.md)
 - [Галерея контента](guide-gallery.md) · [Креативы и их тестирование](guide-creatives.md)

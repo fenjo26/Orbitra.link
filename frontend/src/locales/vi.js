@@ -1829,6 +1829,8 @@ export default {
         "language": "Ngôn ngữ trình duyệt (Accept-Language)",
         "urlParams": "Tham số URL (tùy chọn)",
         "urlParamsHint": "Giống trong liên kết click: xxx=__PLACEMENT__&sub_id_1=abc. Bộ lọc Tham số URL dùng giá trị này.",
+        "referer": "Referer (tùy chọn)",
+        "refererHint": "Trang mà lượt truy cập đến từ đó. Bộ lọc Referer dùng giá trị này; để trống là truy cập trực tiếp.",
         "webdriverFlag": "Cờ tự động hóa (navigator.webdriver)",
         "desktop": "Máy tính",
         "mobile": "Di động",

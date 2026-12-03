@@ -49,7 +49,7 @@ The full list of abbreviations (CPA, RevShare, FTD, EPC…) is in the [Glossary]
 3. [Offers and affiliate networks](guide-offers-networks.md)
 4. [Postbacks: what they are and what to tell your affiliate manager](guide-postbacks.md)
 5. [Streams: how traffic is distributed inside a campaign](guide-streams.md)
-6. [Stream filters](guide-filters.md)
+6. [Stream filters](guide-filters.md), [white page for moderation](guide-white-page.md) and [Keitaro filters in Orbitra](guide-keitaro-filters.md)
 7. [Cloaking for beginners](guide-cloaking.md)
 8. [Landing pages](guide-landings.md)
 9. [PWA apps](guide-pwa.md) and [push notifications to PWA users](guide-push.md)

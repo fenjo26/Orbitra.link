@@ -16749,6 +16749,19 @@ try {
                     }
                     if ($filterTrace !== [] && orbitraStreamFilterLogic($stream) === 'or') {
                         $trace[] = "  [Filter Satisfied] Stream '{$name}' matched at least one filter (logic: OR)";
+                        // Name the filter(s) that let the visit in: "matched at least
+                        // one" left a user with 17 OR'ed filters guessing which.
+                        foreach ($filterTrace as $ft) {
+                            if ($ft['result'] === 'abstain' || $ft['name'] === 'Bot' && $ft['result'] !== 'match') {
+                                continue;
+                            }
+                            if (($ft['mode'] === 'include') === ($ft['result'] === 'match')) {
+                                $trace[] = "  [Filter Matched] Stream '{$name}' "
+                                    . ($ft['mode'] === 'include' ? '' : 'NOT ')
+                                    . "{$ft['name']} IN {$ft['payload']}"
+                                    . ($ft['note'] !== '' ? " — {$ft['note']}" : '');
+                            }
+                        }
                     }
                     if ($gatePasses($stream)) {
                         $trace[] = "  [Cloak Gate] Stream '{$name}': clean visitor — the router skips this stream and goes on below it.";

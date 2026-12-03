@@ -8,6 +8,8 @@
 - [Postbacks](guide-postbacks.md)
 - [Streams](guide-streams.md)
 - [Filters](guide-filters.md)
+- [White page for moderation](guide-white-page.md)
+- [Keitaro filters in Orbitra](guide-keitaro-filters.md)
 - [Cloaking basics](guide-cloaking.md)
 - [Landings](guide-landings.md)
 - [PWA](guide-pwa.md)

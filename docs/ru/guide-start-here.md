@@ -49,7 +49,7 @@
 3. [Офферы и партнёрки](guide-offers-networks.md)
 4. [Постбеки: что это и что написать менеджеру партнёрки](guide-postbacks.md)
 5. [Потоки: как распределяется трафик в кампании](guide-streams.md)
-6. [Фильтры потоков](guide-filters.md)
+6. [Фильтры потоков](guide-filters.md), [вайт для модерации](guide-white-page.md) и [фильтры Keitaro в Orbitra](guide-keitaro-filters.md)
 7. [Клоакинг для новичков](guide-cloaking.md)
 8. [Лендинги](guide-landings.md)
 9. [PWA-приложения](guide-pwa.md) и [пуши пользователям PWA](guide-push.md)

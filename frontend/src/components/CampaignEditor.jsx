@@ -913,7 +913,8 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         isp: '',
         js_executed: true,
         webdriver: false,
-        url_params: ''
+        url_params: '',
+        referer: ''
     });
 
     // Pixel states
@@ -2118,7 +2119,12 @@ const CampaignEditor = ({ campaignId, onClose }) => {
             offer_id: 0,
             action_payload: '',
             filters: [],
-            filters_logic: 'and',
+            // An intercepting stream is a catch-list (bots, moderators, IPs,
+            // referrers…): one hit is enough, so it starts with OR. Users
+            // coming from Keitaro set "Relation: OR" there and kept getting
+            // AND here, which caught nobody. Other streams keep AND; streams
+            // already saved are untouched.
+            filters_logic: type === 'intercepting' ? 'or' : 'and',
             schema_custom: { landings: [], offers: [] },
             // "After the click" is the honest default: offer_id (and offer_at)
             // land on the click only when the visitor actually leaves through
@@ -7144,6 +7150,18 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                     data-sim-url-params
                                 />
                                 <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>{t('simulation.urlParamsHint')}</p>
+                            </div>
+                            <div>
+                                <label className="form-label">{t('simulation.referer')}</label>
+                                <input
+                                    type="text"
+                                    value={trafficSimForm.referer}
+                                    onChange={(e) => setTrafficSimForm({ ...trafficSimForm, referer: e.target.value })}
+                                    className="form-input font-mono"
+                                    placeholder="https://target.my.com/"
+                                    data-sim-referer
+                                />
+                                <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>{t('simulation.refererHint')}</p>
                             </div>
                             <div className="flex flex-wrap gap-4">
                                 <label className="form-checkbox-label">

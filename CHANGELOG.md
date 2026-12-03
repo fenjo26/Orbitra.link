@@ -7,6 +7,24 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.10] — 2026-12-03
+
+Catching moderation: easier to set up, easier to check, and documented step by step. From the same Keitaro user's questions.
+
+### Changed
+
+- **A new intercepting stream starts with OR** — an interceptor is a list of things to catch (bots, moderator IPs, referrers, unreplaced `{{macros}}`…), and one hit is enough. Under the old default AND, "Desktop + Bot" sent only desktop bots to the white page, and switching Bot to "Deny" to make it "work" quietly sent bots to the offer. Regular streams still start with AND; streams already saved keep their logic.
+
+### Fixed
+
+- **"Unknown" in the Country filter matches** — the filter offered **Add 'Unknown'** (and the Keitaro import carries "Неизвестно" over to it), yet a visitor with an unresolved country never matched: include mode failed closed before the list was read. It matches now, in Allow and in Deny. Without a geo database every visitor is unresolved, so there the filter keeps not voting rather than sending a whole campaign to the white page.
+
+### Added
+
+- **Referer in Traffic Simulation** — a field in ⚙ → Traffic Simulation and in the campaign editor's simulator, so the Referrer filter can be checked like the rest. The API already took it.
+- **The trace names the filter that matched** — under OR the simulation used to say only "matched at least one filter"; it now lists each filter that let the visit in, with the value it saw (`sub_id_1={{age}}`, the bot reason…).
+- **Two guides, with screenshots, in English and Russian** — *White page for moderation* (two streams, Allow vs Deny, AND vs OR, a typical filter set, checking each kind of visit in the simulation, and the questions that keep coming up) and *Keitaro filters in Orbitra* (what each Keitaro filter becomes, for moving streams by hand).
+
 ## [2.2.9] — 2026-12-02
 
 The same Keitaro user found the switch after 2.2.8, then asked what AND and OR actually do.

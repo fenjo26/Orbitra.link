@@ -108,6 +108,15 @@ if (!function_exists('filterTokenEquals')) {
     }
 }
 
+if (!function_exists('orbitraCountryTokenIsUnknown')) {
+    /** A Country filter value that stands for "country not determined". */
+    function orbitraCountryTokenIsUnknown(string $token): bool
+    {
+        $t = mb_strtolower(trim($token), 'UTF-8');
+        return in_array($t, ['unknown', 'неизвестно', '@empty', 'xx', 'zz', '--'], true);
+    }
+}
+
 if (!function_exists('browserMatchesToken')) {
     // Match a Browser filter token against the detected browser name and raw UA.
     // Supports standard browsers (by detected name) and in-app browsers like
@@ -347,6 +356,23 @@ if (!function_exists('streamMatchesFilters')) {
                     //   the visitor IS in the excluded list, so exclusion keeps
                     //   its old permissive behavior.
                     if ($country === '' || $country === 'Unknown' || $country === 'Local') {
+                        // "Unknown" picked in the filter (the editor's
+                        // "Add 'Unknown'", Keitaro's "Неизвестно") is a
+                        // value of its own: it matches exactly these
+                        // visitors, in either mode. It used to be listed and
+                        // never matched, so "NL, JP, Unknown" on a moderation
+                        // interceptor let unresolved visitors through.
+                        // Only with a working geo database: without one every
+                        // visitor is "unknown", and the filter must abstain
+                        // rather than send the whole campaign to a white page.
+                        if (orbitraCountryFilterGeoReady()) {
+                            foreach ($payload as $item) {
+                                if (orbitraCountryTokenIsUnknown((string) $item)) {
+                                    $matched = true;
+                                    break 2;
+                                }
+                            }
+                        }
                         if ($mode !== 'include' || !orbitraCountryFilterGeoReady()) {
                             $record($f, $mode, 'abstain', $payload, 'country undetermined');
                             continue 2;

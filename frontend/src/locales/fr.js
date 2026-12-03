@@ -1829,6 +1829,8 @@ export default {
         "language": "Langues du navigateur (Accepter-Langue)",
         "urlParams": "Paramètres d’URL (facultatif)",
         "urlParamsHint": "Comme dans le lien de clic : xxx=__PLACEMENT__&sub_id_1=abc. Utilisés par le filtre « Paramètre d’URL ».",
+        "referer": "Référent (facultatif)",
+        "refererHint": "La page d’où vient la visite. Utilisé par le filtre « Référent » ; vide = visite directe.",
         "webdriverFlag": "Indicateur d’automatisation (navigator.webdriver)",
         "desktop": "Bureau",
         "mobile": "Mobile",

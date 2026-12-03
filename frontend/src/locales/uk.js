@@ -1829,6 +1829,8 @@ export default {
         "language": "Мови браузера (Accept-Language)",
         "urlParams": "Параметри URL (необов’язково)",
         "urlParamsHint": "Як у посиланні кліку: xxx=__PLACEMENT__&sub_id_1=abc. Використовуються фільтром «Параметр URL».",
+        "referer": "Реферер (необов’язково)",
+        "refererHint": "Сторінка, з якої прийшов візит. Використовується фільтром «Реферер»; порожньо — прямий захід.",
         "webdriverFlag": "Ознака автоматизації (navigator.webdriver)",
         "desktop": "Робочий стіл",
         "mobile": "мобільний",

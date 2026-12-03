@@ -1829,6 +1829,8 @@ export default {
         "language": "Browser Languages (Accept-Language)",
         "urlParams": "URL parameters (optional)",
         "urlParamsHint": "As in the click link: xxx=__PLACEMENT__&sub_id_1=abc. Used by the URL Parameter filter.",
+        "referer": "Referer (optional)",
+        "refererHint": "The page the visit comes from. Used by the Referer filter; leave empty for a direct visit.",
         "webdriverFlag": "Automation flag (navigator.webdriver)",
         "desktop": "Desktop",
         "mobile": "Mobile",

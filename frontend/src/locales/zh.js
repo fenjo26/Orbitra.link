@@ -1829,6 +1829,8 @@ export default {
         "language": "浏览器语言（接受语言）",
         "urlParams": "URL 参数（可选）",
         "urlParamsHint": "与点击链接相同：xxx=__PLACEMENT__&sub_id_1=abc。供“URL 参数”过滤器使用。",
+        "referer": "来源页（可选）",
+        "refererHint": "访问来自的页面。供“Referer”过滤器使用；留空表示直接访问。",
         "webdriverFlag": "自动化标志（navigator.webdriver）",
         "desktop": "桌面",
         "mobile": "手机",

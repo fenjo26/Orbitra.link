@@ -1829,6 +1829,8 @@ export default {
         "language": "브라우저 언어 (Accept-Language)",
         "urlParams": "URL 파라미터 (선택)",
         "urlParamsHint": "클릭 링크와 같은 형식: xxx=__PLACEMENT__&sub_id_1=abc. URL 파라미터 필터에 사용됩니다.",
+        "referer": "리퍼러 (선택)",
+        "refererHint": "방문이 들어온 페이지입니다. 리퍼러 필터에 사용되며, 비워 두면 직접 방문입니다.",
         "webdriverFlag": "자동화 플래그 (navigator.webdriver)",
         "desktop": "데스크톱",
         "mobile": "모바일",

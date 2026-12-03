@@ -32,7 +32,7 @@ Every filter has:
 | **Referrer** | Where the visitor came from | — |
 | **Day of Week**, **Time** | The visitor's local time (time zone from the geo database) | Only 9:00–21:00 |
 
-The country picker also has **Insert from geo profile** (ready sets like EU or CIS, editable under **⚙ → Geo profiles**) and **Add 'Unknown'** for visitors whose country could not be determined.
+The country picker also has **Insert from geo profile** (ready sets like EU or CIS, editable under **⚙ → Geo profiles**) and **Add 'Unknown'** for visitors whose country could not be determined (it matches them once a geo database is installed; without one the Country filter does not vote at all).
 
 Every filter applies on every entry point: the campaign link, KClient / Tracking Script (Click API), the `click.php` integration snippets (banners, WordPress, the exit-intent link) and **⚙ → Traffic simulation**.
 
@@ -45,7 +45,7 @@ The **AND / OR** switch sits next to *Filters* in every stream, the way Keitaro'
 - **AND** — all filters must match (Germany **and** mobile);
 - **OR** — one is enough (country = DE **or** browser language = de).
 
-A new stream starts with **AND**. A moderator interceptor that lists many things to catch (bots, unreplaced `{{macros}}`, moderator IPs, referers…) needs **OR**, or nothing ever matches all of them at once.
+A new regular stream starts with **AND**, a new intercepting stream with **OR**. A moderator interceptor that lists many things to catch (bots, unreplaced `{{macros}}`, moderator IPs, referers…) needs **OR**, or nothing ever matches all of them at once. Step by step: [White page for moderation](guide-white-page.md).
 
 ![Two filters combined with AND](images/guides/fl-03-and.webp)
 
@@ -71,4 +71,4 @@ A filter that cannot decide (no geo database, no ISP data) does not vote: under 
 
 Use the test link with `&_dbg=1`: the trace shows every filter's vote — *match*, *no-match*, or *abstained* with the reason. See [Streams](guide-streams.md#checking-the-routing).
 
-Reference: [Campaigns and streams → Filters](campaigns.md#filters).
+Coming from Keitaro: [Keitaro filters in Orbitra](guide-keitaro-filters.md). Reference: [Campaigns and streams → Filters](campaigns.md#filters).

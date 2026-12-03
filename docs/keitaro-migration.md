@@ -25,6 +25,7 @@ Some Keitaro filters have no exact twin and are translated (since v2.2.6):
 - **Browser version** — a **User Agent** filter that matches the exact version (`/63.0.3239.84`).
 - **Proxy** — the **Bot** filter at medium sensitivity (it weighs proxy and VPN signals). Listed as approximate in the report.
 - **Device "Unknown"** — not transferred: Orbitra counts an unrecognised device as desktop.
+- **Country "Unknown"** — the Country filter's **Unknown** value; it matches visitors with no resolved country once a geo database is installed (since v2.2.10).
 - **Creative ID and Ad Campaign ID** — the Parameter filter on `creative_id` / `ad_campaign_id`, so an unreplaced `{{macro}}` there is caught.
 - **User Agent** — the strings are kept whole; a list is cut on line breaks, never on the `;` inside a User-Agent string.
 

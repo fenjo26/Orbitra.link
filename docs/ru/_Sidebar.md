@@ -8,6 +8,8 @@
 - [Постбеки](guide-postbacks.md)
 - [Потоки](guide-streams.md)
 - [Фильтры](guide-filters.md)
+- [Вайт для модерации](guide-white-page.md)
+- [Фильтры Keitaro в Orbitra](guide-keitaro-filters.md)
 - [Клоакинг: основы](guide-cloaking.md)
 - [Лендинги](guide-landings.md)
 - [PWA](guide-pwa.md)

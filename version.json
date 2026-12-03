@@ -1,6 +1,6 @@
 {
-    "version": "2.2.9",
-    "release_notes": "Orbitra 2.2.9: AND and OR explained where you pick them. Under the AND / OR switch next to Filters, the first stream of a campaign shows a short hint: AND means a visit must match every filter at once, OR means any one filter is enough, with an example of why catching moderation (bots, a list of IPs, a moderation referrer) needs OR. Close it once and it stays closed in every campaign; the hover hint on the switch is still there.",
+    "version": "2.2.10",
+    "release_notes": "Orbitra 2.2.10: catching moderation is easier to set up and to check. A new intercepting stream starts with OR, since a white-page interceptor is a list of things to catch and one hit is enough; regular streams keep AND and saved streams are untouched. The Country filter's \"Unknown\" value now matches visitors whose country could not be resolved (with a geo database installed); it used to be listed and never match. Traffic Simulation gets a Referer field, and under OR its trace names the filter that let the visit in. Two new guides with screenshots: White page for moderation, step by step, and Keitaro filters in Orbitra.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-02"
+    "released_at": "2026-12-03"
 }
