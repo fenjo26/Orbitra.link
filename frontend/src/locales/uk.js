@@ -2796,6 +2796,10 @@ export default {
         "filterByReason": "Фільтр за причиною"
     },
     "campaignReports": {
+        "back": "Назад",
+        "campaignReport": "Звіт по кампанії",
+        "quickGroup": "Швидко:",
+        "changeGrouping": "Змінити групування",
         "attributionBanner": "До оголошень прив'язано {linked}% доходу.",
         "attributionSource": "У джерела {name} в URL кампанії немає макросу ID оголошення.",
         "attributionSourceMacros": "У джерела {name} макрос ID оголошення не розкривається (__CID__ / {{ad.id}}).",

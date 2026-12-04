@@ -2796,6 +2796,10 @@ export default {
         "filterByReason": "사유로 필터"
     },
     "campaignReports": {
+        "back": "뒤로",
+        "campaignReport": "캠페인 보고서",
+        "quickGroup": "빠른 선택:",
+        "changeGrouping": "그룹화 변경",
         "attributionBanner": "광고와 연결된 수익: {linked}%.",
         "attributionSource": "소스 {name}의 캠페인 URL에 광고 ID 매크로가 없어요.",
         "attributionSourceMacros": "소스 {name}의 클릭에 치환되지 않은 광고 ID 매크로(__CID__ / {{ad.id}})가 남아 있어요.",

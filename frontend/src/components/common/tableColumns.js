@@ -19,7 +19,7 @@ export const FIXED_COL_WIDTHS = {
     state: 90,
     name: 300,
     group_name: 140,
-    actions: 150,
+    actions: 176, // report, link, click log, conversions + the row menu
     // Offers
     affiliate_network_name: 150,
     geo: 80,

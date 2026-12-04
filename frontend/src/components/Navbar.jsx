@@ -780,7 +780,13 @@ const NavItem = ({ icon, label, active, onClick, compact = false }) => {
     const iconOnly = compact && !active;
     return (
         <div
-            onClick={onClick}
+            onClick={(e) => {
+                // Lets a page close an overlay of its own (the campaign report)
+                // when its tab is clicked again — setActiveTab to the same tab
+                // changes nothing by itself.
+                window.dispatchEvent(new CustomEvent('orbitra:nav-click'));
+                onClick && onClick(e);
+            }}
             role="button"
             aria-label={label}
             className={`group relative flex items-center gap-1.5 py-1.5 rounded-2xl cursor-pointer transition-all text-xs font-semibold whitespace-nowrap leading-none

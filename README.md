@@ -1,4 +1,4 @@
-# Orbitra v2.2.11 Tracker
+# Orbitra v2.2.12 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.11
+## 🆕 What's New in v2.2.12
 
-- 🤖 **The AI assistant makes landing pages again** — creating, copying, translating and editing local landings and offers through the assistant or MCP failed since 2.1.3 with a misleading "proc_open" message
-- 🔀 **An intercepting stream starts with OR through the API, MCP and the assistant too** — as it does from the editor's button since 2.2.10; a saved stream keeps its logic when a call leaves the field out
-- 📘 **Five new guides with screenshots** — [Analytics](docs/guide-analytics.md), [Campaign rules](docs/guide-campaign-rules.md), [Link checks](docs/guide-link-checks.md), [Team access](docs/guide-team-access.md), [AI assistant](docs/guide-ai-assistant.md)
+- 📊 **A campaign's report from its row** — a chart icon in every campaign row opens the report for that campaign
+- ⚡ **Quick grouping** — source, stream, offer, landing, country, device, sub_id, creative ID or day in one click
+- ↩️ **Easy to leave the report** — a Back button, `Esc`, and the report no longer reopens after you leave Campaigns
 
-Previous release — v2.2.10: catching moderation is easier to set up and to check.
+Previous release — v2.2.11: the AI assistant makes landing pages again; five new guides.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

@@ -2796,6 +2796,10 @@ export default {
         "filterByReason": "Nach Grund filtern"
     },
     "campaignReports": {
+        "back": "Zurück",
+        "campaignReport": "Kampagnenbericht",
+        "quickGroup": "Schnell:",
+        "changeGrouping": "Gruppierung ändern",
         "attributionBanner": "Umsatz, der mit Anzeigen verknüpft ist: {linked} %.",
         "attributionSource": "Die Quelle {name} übergibt kein Anzeigen-ID-Makro in ihrer Kampagnen-URL.",
         "attributionSourceMacros": "Bei der Quelle {name} wird das Anzeigen-ID-Makro (__CID__ / {{ad.id}}) nicht ersetzt.",

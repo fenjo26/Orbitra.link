@@ -1,6 +1,6 @@
 {
-    "version": "2.2.11",
-    "release_notes": "Orbitra 2.2.11: the AI assistant can make landing pages again. Since version 2.1.3, asking it (or an MCP client) to create, copy, translate or edit a landing page or offer ended with an empty error — the chat blamed proc_open. A new intercepting stream also starts with OR when it is made through the API, MCP or the assistant, as it does in the editor. Also: five new guides with screenshots — Analytics and comparison, Campaign rules, Link checks, Team access, and the AI assistant in the panel.",
+    "version": "2.2.12",
+    "release_notes": "Orbitra 2.2.12: a campaign's report opens from its own row in the list (the chart icon), and a Quick row above the report table switches the grouping in one click — source, stream, offer, landing, country, device, sub_id, creative ID, day. The report got a Back button and closes on Esc. Leaving Campaigns no longer leaves the report open: it used to come back when you returned, and clicking Campaigns in the top bar did not close it.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-03"
+    "released_at": "2026-12-04"
 }

@@ -2869,6 +2869,10 @@ export default {
         "filterByReason": "Фильтр по причине"
     },
     "campaignReports": {
+        "back": "Назад",
+        "campaignReport": "Отчёт по кампании",
+        "quickGroup": "Быстро:",
+        "changeGrouping": "Изменить группировку",
         "attributionBanner": "К объявлениям привязан {linked}% дохода.",
         "attributionSource": "У источника {name} в URL кампании нет макроса ID объявления.",
         "attributionSourceMacros": "У источника {name} макрос ID объявления не раскрывается (__CID__ / {{ad.id}}).",

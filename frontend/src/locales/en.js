@@ -2796,6 +2796,10 @@ export default {
         "filterByReason": "Filter by reason"
     },
     "campaignReports": {
+        "back": "Back",
+        "campaignReport": "Campaign report",
+        "quickGroup": "Quick:",
+        "changeGrouping": "Change the grouping",
         "attributionBanner": "Revenue linked to ads: {linked}%.",
         "attributionSource": "Source {name} passes no Ad ID macro in its campaign URL.",
         "attributionSourceMacros": "Source {name} carries an unreplaced ad ID macro (__CID__ / {{ad.id}}) in its clicks.",

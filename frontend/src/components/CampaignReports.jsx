@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
-import { X, Download, Filter, BarChart3, Plus, Trash2, SlidersHorizontal, GripVertical, ChevronRight, AlertTriangle, GitCompareArrows } from 'lucide-react';
+import { X, Download, Filter, BarChart3, Plus, Trash2, SlidersHorizontal, GripVertical, ChevronRight, ChevronLeft, AlertTriangle, GitCompareArrows } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { currencySymbol } from '../utils/currency';
 import { localizedCountryName, localizedLanguageName } from '../utils/countryNames';
@@ -30,6 +30,11 @@ const REPORT_LAYER_PRESETS = [
     { id: 'subids', label: 'Sub IDs', layers: ['sub_id_1', 'sub_id_2', 'sub_id_3'] },
     { id: 'google', label: 'Google Ads', layers: ['campaign_id', 'keyword', 'creative_id'] },
 ];
+// One-click groupings above the table — the everyday cuts (Keitaro shows
+// them as tabs over its campaign report). Multi-level grouping and presets
+// stay in the Columns window.
+const QUICK_GROUP_DIMENSIONS = ['source_id', 'stream_id', 'offer_id', 'landing_id', 'country', 'device_type', 'os', 'sub_id_1', 'sub_id_2', 'sub_id_3', 'creative_id', 'ad_campaign_id', 'day'];
+
 const ENTITY_TYPE_BY_DIMENSION = {
     campaign_id: 'tracker_campaign',
     ad_campaign_id: 'ad_campaign',
@@ -167,6 +172,16 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
 
     // Column customizer state
     const [customizerOpen, setCustomizerOpen] = useState(false);
+
+    // Esc leaves the overlay (not while the Columns window is open on top).
+    useEffect(() => {
+        if (embedded || !onClose) return undefined;
+        const onKey = (e) => {
+            if (e.key === 'Escape' && !customizerOpen) onClose();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [embedded, onClose, customizerOpen]);
     const [chosenColumns, setChosenColumns] = useState(() => {
         try {
             const saved = localStorage.getItem('orbitra_report_columns');
@@ -1094,6 +1109,18 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                     }}
                 >
                     <div className="flex items-center gap-3 min-w-0">
+                        {!embedded && onClose && (
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="btn btn-secondary text-xs py-1.5 px-3 rounded-xl flex items-center gap-1 font-semibold flex-shrink-0"
+                                title={t('campaignReports.close')}
+                                data-report-back
+                            >
+                                <ChevronLeft className="w-4 h-4" />
+                                {t('campaignReports.back')}
+                            </button>
+                        )}
                         <BarChart3 className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--color-primary)' }} />
                         <h2 className="text-base font-bold truncate">
                             {t('campaignReports.report')} — {campaignName || t('campaignReports.allCampaigns', 'All Campaigns')}
@@ -1200,9 +1227,12 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                             {t('reportCustomizer.groupBy')}:
                         </span>
                         {layers.map((lName, idx) => (
-                            <span
+                            <button
+                                type="button"
                                 key={idx}
-                                className="text-xs px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1"
+                                onClick={() => setCustomizerOpen(true)}
+                                title={t('campaignReports.changeGrouping')}
+                                className="text-xs px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1 hover:opacity-80"
                                 style={{
                                     backgroundColor: 'var(--color-bg-soft)',
                                     borderColor: 'var(--color-border)',
@@ -1211,8 +1241,29 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                             >
                                 <span className="text-[10px] font-bold text-blue-500">{idx + 1}.</span>
                                 <span>{formatDimensionLabel(lName)}</span>
-                            </span>
+                            </button>
                         ))}
+
+                        <div className="basis-full flex items-center gap-1.5 flex-wrap" data-quick-group>
+                            <span className="text-xs mr-1" style={{ color: 'var(--color-text-muted)' }}>{t('campaignReports.quickGroup')}</span>
+                            {(campaignId ? QUICK_GROUP_DIMENSIONS : ['campaign_id', ...QUICK_GROUP_DIMENSIONS]).map(dim => {
+                                const on = layers.length === 1 && layers[0] === dim;
+                                return (
+                                    <button
+                                        type="button"
+                                        key={dim}
+                                        onClick={() => handleSaveLayers([dim])}
+                                        aria-pressed={on}
+                                        className="text-xs px-2.5 py-1 rounded-full border font-medium transition-colors"
+                                        style={on
+                                            ? { backgroundColor: 'var(--color-primary)', borderColor: 'var(--color-primary)', color: '#fff' }
+                                            : { backgroundColor: 'transparent', borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
+                                    >
+                                        {formatDimensionLabel(dim)}
+                                    </button>
+                                );
+                            })}
+                        </div>
 
                         {filters.length > 0 && (
                             <>

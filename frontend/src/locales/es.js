@@ -2796,6 +2796,10 @@ export default {
         "filterByReason": "Filtrar por razón"
     },
     "campaignReports": {
+        "back": "Volver",
+        "campaignReport": "Informe de la campaña",
+        "quickGroup": "Rápido:",
+        "changeGrouping": "Cambiar la agrupación",
         "attributionBanner": "Ingresos vinculados a anuncios: {linked}%.",
         "attributionSource": "La fuente {name} no pasa el macro de ID de anuncio en su URL de campaña.",
         "attributionSourceMacros": "En la fuente {name} el macro de ID de anuncio (__CID__ / {{ad.id}}) no se expande.",

@@ -7,6 +7,24 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.12] — 2026-12-04
+
+A campaign's report is one click from the list, and it is easy to leave.
+
+### Added
+
+- **Report icon in every campaign row** — next to the link, click-log and conversions icons. Opens the report for that campaign only (`#report/<id>`), whatever is ticked.
+- **Quick grouping row in the report** — source, stream, offer, landing, country, device, OS, `sub_id_1…3`, creative ID, ad campaign ID, day; one click replaces the grouping. The report over all campaigns also offers *Campaign*. The grouping pill opens the Columns window.
+- **← Back in the report header**, and `Esc` closes the report (not while the Columns window is open).
+
+### Fixed
+
+- **The report kept coming back** — the open report lives in the URL (`#report`), and Campaigns reads it on mount. Leaving Campaigns did not clear it, so after Offers → Campaigns the report was open again; clicking *Campaigns* in the top bar did nothing either, as the tab was already active. The hash is cleared when Campaigns unmounts, and a click on the top-bar item closes the report.
+
+### Docs
+
+- *Analytics and comparison* (EN/RU): a section on a campaign's report from the list, with two screenshots.
+
 ## [2.2.11] — 2026-12-03
 
 The AI assistant makes landing pages again, and the beginner guides catch up with the last month of features.

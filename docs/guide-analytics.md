@@ -23,6 +23,18 @@ All numbers are counted the same way everywhere (dashboard, campaign list, repor
 
 ![A report grouped by country, with period comparison](images/guides/an-01-report-compare.webp)
 
+### One campaign's report straight from the list
+
+In **Campaigns**, every row has a chart icon next to the link icon. It opens the report for that campaign only.
+
+![The report icon in a campaign row](images/guides/an-06-row-report.webp)
+
+The **Quick** row above the table switches the grouping in one click: source, stream, offer, landing, country, device, OS, `sub_id_1…3`, creative ID, ad campaign ID, day. *Creative ID* shows which creative brings the traffic and how it converts; *Day* gives the same numbers day by day. Several levels at once (say, *Creative ID → Day*) — in **Columns**, or click the grouping pill.
+
+![A campaign report with the Quick grouping row](images/guides/an-07-campaign-report.webp)
+
+**← Back**, the ✕, `Esc` or a click on *Campaigns* in the top bar returns to the list.
+
 The second sub-tab, **Conversions**, is the conversion log: every postback with its status, payout and click.
 
 ## Trend: how it moved

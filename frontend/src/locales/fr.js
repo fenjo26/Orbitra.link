@@ -2796,6 +2796,10 @@ export default {
         "filterByReason": "Filtrer par raison"
     },
     "campaignReports": {
+        "back": "Retour",
+        "campaignReport": "Rapport de la campagne",
+        "quickGroup": "Rapide :",
+        "changeGrouping": "Modifier le regroupement",
         "attributionBanner": "Revenu lié aux annonces : {linked} %.",
         "attributionSource": "La source {name} ne transmet pas la macro ID d'annonce dans son URL de campagne.",
         "attributionSourceMacros": "Sur la source {name}, la macro ID d'annonce (__CID__ / {{ad.id}}) n'est pas remplacée.",

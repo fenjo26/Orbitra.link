@@ -52,6 +52,22 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
     const [refreshing, setRefreshing] = useState(false);
     const [showGroupsModal, setShowGroupsModal] = useState(false);
     const [showGlobalReports, setShowGlobalReports] = useState(() => /^#report/.test(window.location.hash || ''));
+    // A report opened from a campaign's own row (the chart icon), like
+    // Keitaro's per-campaign report. Wins over the checkbox selection; a
+    // refresh on #report/<id> restores it.
+    const [rowReportCampaignId, setRowReportCampaignId] = useState(() => {
+        const m = /^#report\/(\d+)/.exec(window.location.hash || '');
+        return m ? Number(m[1]) : null;
+    });
+    const openCampaignReport = (camp) => {
+        try { sessionStorage.removeItem('orbitra_reports_range'); } catch { /* storage unavailable */ }
+        setRowReportCampaignId(camp.id);
+        setShowGlobalReports(true);
+    };
+    const closeReports = () => {
+        setShowGlobalReports(false);
+        setRowReportCampaignId(null);
+    };
 
     // One-click pause: flips campaigns.state; a disabled campaign stops serving
     // immediately (index.php answers 503). Optimistic — reverts on failure.
@@ -144,7 +160,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         }
     };
 
-    // Three icon-only buttons, shared by the desktop Actions cell and the
+    // Four icon-only buttons (report, link, click log, conversions), shared by the desktop Actions cell and the
     // mobile card header so the two never drift apart. Icons only on purpose:
     // the Actions column has to stay narrow next to a dozen metric columns —
     // the tooltip carries the label. `hit-44` extends the tap area to 44px on
@@ -153,6 +169,17 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         const btnClass = `${touch ? 'hit-44 ' : ''}p-1.5 rounded-lg transition-colors hover:bg-black/5 dark:hover:bg-white/5`;
         return (
             <>
+                <button
+                    type="button"
+                    onClick={() => openCampaignReport(camp)}
+                    className={btnClass}
+                    style={{ color: 'var(--color-text-muted)' }}
+                    title={t('campaignReports.campaignReport')}
+                    aria-label={t('campaignReports.campaignReport')}
+                    data-campaign-report
+                >
+                    <BarChart2 className={size} />
+                </button>
                 <button
                     type="button"
                     onClick={() => handleCopyCampaignLink(camp)}
@@ -809,9 +836,11 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
     // The toolbar Report button follows the checkbox selection: exactly one
     // ticked campaign opens that campaign's report; with nothing (or several)
     // ticked it stays the all-campaigns report.
-    const reportTargetCampaign = selectedCampaignIds.size === 1
-        ? (campaignList.find(c => c.id === [...selectedCampaignIds][0]) ?? null)
-        : null;
+    const reportTargetCampaign = useMemo(() => (rowReportCampaignId !== null
+        ? (campaignList.find(c => c.id === rowReportCampaignId) ?? { id: rowReportCampaignId, name: null })
+        : selectedCampaignIds.size === 1
+            ? (campaignList.find(c => c.id === [...selectedCampaignIds][0]) ?? null)
+            : null), [rowReportCampaignId, selectedCampaignIds, campaignList]);
 
     // Mirror the report overlay in the URL hash (#report / #report/<id>), so a
     // refresh returns to it. replaceState, not push — Back must leave the
@@ -823,6 +852,21 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
             : '';
         window.history.replaceState(null, '', base + hash);
     }, [showGlobalReports, reportTargetCampaign]);
+
+    // Leaving Campaigns must take the #report hash with it: it is what reopens
+    // the overlay on mount, so a user who went to Offers and back found the
+    // report again and "could not get out of it". A click on "Campaigns" in
+    // the top bar while the report is open closes it too.
+    useEffect(() => {
+        const onNav = () => closeReports();
+        window.addEventListener('orbitra:nav-click', onNav);
+        return () => {
+            window.removeEventListener('orbitra:nav-click', onNav);
+            if (/^#report/.test(window.location.hash || '')) {
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+        };
+    }, []);
 
     const handleBulkDeleteSelected = async () => {
         const ids = Array.from(selectedCampaignIds);
@@ -1700,7 +1744,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                     campaignId={reportTargetCampaign ? reportTargetCampaign.id : null}
                     campaignName={reportTargetCampaign ? reportTargetCampaign.name : null}
                     onClose={() => {
-                        setShowGlobalReports(false);
+                        closeReports();
                         // The overlay hides the selection it was opened from;
                         // leaving it armed keeps "Delete selected" aimed at
                         // rows scrolled out of view.

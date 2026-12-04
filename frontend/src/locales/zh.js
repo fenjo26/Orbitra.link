@@ -2796,6 +2796,10 @@ export default {
         "filterByReason": "按原因筛选"
     },
     "campaignReports": {
+        "back": "返回",
+        "campaignReport": "广告系列报告",
+        "quickGroup": "快速：",
+        "changeGrouping": "更改分组",
         "attributionBanner": "已关联到广告的收入：{linked}%。",
         "attributionSource": "来源 {name} 的活动 URL 中没有传入广告 ID 宏。",
         "attributionSourceMacros": "来源 {name} 的广告 ID 宏（__CID__ / {{ad.id}}）未被展开。",

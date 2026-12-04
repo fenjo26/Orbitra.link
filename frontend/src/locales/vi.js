@@ -2796,6 +2796,10 @@ export default {
         "filterByReason": "Lọc theo lý do"
     },
     "campaignReports": {
+        "back": "Quay lại",
+        "campaignReport": "Báo cáo chiến dịch",
+        "quickGroup": "Nhanh:",
+        "changeGrouping": "Đổi cách nhóm",
         "attributionBanner": "Doanh thu gắn với quảng cáo: {linked}%.",
         "attributionSource": "Nguồn {name} không truyền macro Ad ID trong URL chiến dịch.",
         "attributionSourceMacros": "Click từ nguồn {name} chứa macro ad ID chưa được thay thế (__CID__ / {{ad.id}}).",
