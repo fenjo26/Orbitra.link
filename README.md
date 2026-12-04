@@ -15,7 +15,9 @@ Orbitra is a modern traffic management and conversion tracking system. A simpler
 
 - 📊 **A campaign's report from its row** — a chart icon in every campaign row opens the report for that campaign
 - ⚡ **Quick grouping** — source, stream, offer, landing, country, device, sub_id, creative ID or day in one click
+- 🎨 **Creative ID works for Facebook too** — the grouping takes the `ad_id` and `creative_id` of the link as well as `creative`; before, such clicks fell into the Unknown row
 - ↩️ **Easy to leave the report** — a Back button, `Esc`, and the report no longer reopens after you leave Campaigns
+- 🔒 **Dependencies audited to zero** — `npm audit` is clean in the panel and in the MCP server: axios 1.22.0 in the bundle, MCP SDK 1.32.2, zod 4.6.7, cross-spawn 7.1.2 (CVE-2026-137199)
 
 Previous release — v2.2.11: the AI assistant makes landing pages again; five new guides.
 

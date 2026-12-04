@@ -4835,7 +4835,7 @@ export default {
         "pwaEntryScreen": "PWA: первый экран",
         "pwaLastScreen": "PWA: последний экран",
         "popupVariant": "Вариант попапа",
-        "adCampaignId": "ID кампании",
+        "adCampaignId": "ID рекламной кампании",
         "adsetId": "ID группы объявлений",
         "adId": "ID объявления",
         "keyword": "Ключевое слово",

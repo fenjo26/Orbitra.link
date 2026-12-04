@@ -17705,7 +17705,12 @@ try {
                 // as campaign_id, so keep that as a compatibility fallback.
                 'ad_campaign_id' => "COALESCE(NULLIF(json_extract(clicks.parameters_json, '\$.ad_campaign_id'), ''), NULLIF(json_extract(clicks.parameters_json, '\$.campaign_id'), ''))",
                 'keyword'        => "json_extract(clicks.parameters_json, '\$.keyword')",
-                'creative_id'    => "json_extract(clicks.parameters_json, '\$.creative')",
+                // The `creative` parameter first (the Google Ads template). The
+                // indexed ad id second: the Facebook template passes the ad as
+                // ad_id and Keitaro's "Creative ID" reads creative_id, and
+                // orbitraClickAdRef() copies both into clicks.ad_ref. Without
+                // the fallback a Facebook campaign grouped as Unknown here.
+                'creative_id'    => "COALESCE(NULLIF(json_extract(clicks.parameters_json, '\$.creative'), ''), NULLIF(clicks.ad_ref, ''))",
                 'external_id'    => "json_extract(clicks.parameters_json, '\$.external_id')",
             ];
             for ($i = 1; $i <= 30; $i++) {

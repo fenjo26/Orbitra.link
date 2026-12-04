@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [2.2.12] — 2026-12-04
 
-A campaign's report is one click from the list, and it is easy to leave.
+A campaign's report is one click from the list and easy to leave; the dependencies of the panel and of the MCP server are audited to zero.
 
 ### Added
 
@@ -20,10 +20,20 @@ A campaign's report is one click from the list, and it is easy to leave.
 ### Fixed
 
 - **The report kept coming back** — the open report lives in the URL (`#report`), and Campaigns reads it on mount. Leaving Campaigns did not clear it, so after Offers → Campaigns the report was open again; clicking *Campaigns* in the top bar did nothing either, as the tab was already active. The hash is cleared when Campaigns unmounts, and a click on the top-bar item closes the report.
+- **Creative ID showed Unknown for Facebook** — the grouping read the `creative` link parameter alone, which only the Google Ads template fills; the Facebook template passes the ad as `ad_id`, and Keitaro's *Creative ID* reads `creative_id`. The row now takes `creative`, and where the link carries none, the ad id the click already stores (`ad_id`, `creative_id`). A filter on *Creative ID* matches the same way. `tests/report_creative_id_test.php` sends real clicks through the router: 4 of its 9 checks fail on the old expression.
+- **A clearer label in Russian and Ukrainian** — the report's dimension for the ad network's campaign is *ID рекламной кампании* / *ID рекламної кампанії*; it read *ID кампании* / *ID кампанії*, easy to mix up with the tracker's own campaign next to it in the Quick row.
+
+### Security
+
+- **`npm audit` is clean in the panel and in the MCP server** — every finding closed inside the declared ranges, by commits that sat on `main` without a version since 2026-12-03 and are released with this one.
+  - `cross-spawn` 7.0.6 → 7.1.2 in both lock files — CVE-2026-137199, command injection on Windows. Not reachable from Orbitra's code (the dependency sits in the MCP SDK's stdio client and in ESLint); updated all the same.
+  - `axios` 1.19.0 → 1.22.0 in the panel bundle, with in-range fixes of 88 build-time dependencies (vite 7.3.8, rollup 4.69.3, esbuild 0.28.2).
+  - MCP server: `@modelcontextprotocol/sdk` 1.29.0 → 1.32.2 and `zod` 3.25.76 → 4.6.7 (GHSA-mrhx-c7xc-m3w5).
+- **What an MCP client may notice** — a call without `arguments` is accepted instead of failing validation; a message over 10 MiB closes the transport; validation messages are zod's own ("Invalid input: expected number, received undefined at id"); an id beyond 9007199254740991 is refused instead of passed to the API. The 66 tool schemas are the same for clients: 65 byte-identical, and `orbitra_set_rotation_weights` spells out `landings.items` where it used a `$ref`.
 
 ### Docs
 
-- *Analytics and comparison* (EN/RU): a section on a campaign's report from the list, with two screenshots.
+- *Analytics and comparison* (EN/RU): a section on a campaign's report from the list, with two screenshots, and which link parameters count as the creative.
 
 ## [2.2.11] — 2026-12-03
 

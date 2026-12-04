@@ -835,9 +835,12 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
 
     // The toolbar Report button follows the checkbox selection: exactly one
     // ticked campaign opens that campaign's report; with nothing (or several)
-    // ticked it stays the all-campaigns report.
+    // ticked it stays the all-campaigns report. A row-opened campaign the list
+    // does not carry (deleted, or the list still loading after a refresh on
+    // #report/<id>) is named by its id: a null name reads "All Campaigns" over
+    // a one-campaign report.
     const reportTargetCampaign = useMemo(() => (rowReportCampaignId !== null
-        ? (campaignList.find(c => c.id === rowReportCampaignId) ?? { id: rowReportCampaignId, name: null })
+        ? (campaignList.find(c => c.id === rowReportCampaignId) ?? { id: rowReportCampaignId, name: `#${rowReportCampaignId}` })
         : selectedCampaignIds.size === 1
             ? (campaignList.find(c => c.id === [...selectedCampaignIds][0]) ?? null)
             : null), [rowReportCampaignId, selectedCampaignIds, campaignList]);

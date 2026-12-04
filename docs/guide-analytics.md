@@ -29,7 +29,7 @@ In **Campaigns**, every row has a chart icon next to the link icon. It opens the
 
 ![The report icon in a campaign row](images/guides/an-06-row-report.webp)
 
-The **Quick** row above the table switches the grouping in one click: source, stream, offer, landing, country, device, OS, `sub_id_1…3`, creative ID, ad campaign ID, day. *Creative ID* shows which creative brings the traffic and how it converts; *Day* gives the same numbers day by day. Several levels at once (say, *Creative ID → Day*) — in **Columns**, or click the grouping pill.
+The **Quick** row above the table switches the grouping in one click: source, stream, offer, landing, country, device, OS, `sub_id_1…3`, creative ID, ad campaign ID, day. *Creative ID* shows which creative brings the traffic and how it converts — it reads the `creative`, `creative_id` or `ad_id` parameter of the campaign link, whichever the source template passes; *Day* gives the same numbers day by day. Several levels at once (say, *Creative ID → Day*) — in **Columns**, or click the grouping pill.
 
 ![A campaign report with the Quick grouping row](images/guides/an-07-campaign-report.webp)
 
