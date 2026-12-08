@@ -91,6 +91,11 @@ class KClickClient
         if (!empty($_SERVER['HTTP_REFERER'])) {
             $this->param('se_referrer', $_SERVER['HTTP_REFERER']);
         }
+        // The page being served — {exit_url} / {entry_url} in the offer URL.
+        if (!isset($this->params['page_url']) && !empty($_SERVER['HTTP_HOST'])) {
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $this->param('page_url', $scheme . '://' . $_SERVER['HTTP_HOST'] . ($_SERVER['REQUEST_URI'] ?? '/'));
+        }
         if (!empty($_SERVER['HTTP_USER_AGENT'])) {
             $this->param('user_agent', $_SERVER['HTTP_USER_AGENT']);
         }

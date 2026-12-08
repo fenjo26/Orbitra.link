@@ -608,7 +608,7 @@ try {
 
             $clickStmt = $pdo->prepare("
                 SELECT id, ip, user_agent, referer, country_code, region, city, zipcode,
-                       parameters_json, created_at, landing_id, offer_id
+                       parameters_json, created_at, landing_id, offer_id, campaign_id
                 FROM clicks WHERE id = ? LIMIT 1
             ");
             $clickStmt->execute([$clickId]);
@@ -682,6 +682,7 @@ try {
                                 $capiOfferUrl = orbitraResolveOfferUrlMacros(
                                     $capiOffer['url'], $clickId, (int) $clickRow['offer_id'], $clickParamsForCapi,
                                     ['ip' => $clickRow['ip'] ?? '', 'country' => $clickRow['country_code'] ?? '']
+                                        + orbitraTrackerContextFromClickRow($pdo, $clickRow)
                                 );
                             }
                         } catch (\Throwable $e) {

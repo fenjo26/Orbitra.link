@@ -60,7 +60,7 @@ const esc = (s) => String(s ?? '')
  *  Emits a JS expression fragment; the trailing ` + '` re-opens the string
  *  literal so callers can continue with their own query params / markup. */
 const pagePassthrough = () =>
-    `' + encodeURIComponent(document.referrer) + '&default_keyword=' + encodeURIComponent(document.title) + '&'+window.location.search.replace('?', '&') + '`;
+    `' + encodeURIComponent(document.referrer) + '&page_url=' + encodeURIComponent(location.href) + '&default_keyword=' + encodeURIComponent(document.title) + '&'+window.location.search.replace('?', '&') + '`;
 
 export const INTEGRATION_METHODS = [
     { id: 'kclient_js', group: 'site' },

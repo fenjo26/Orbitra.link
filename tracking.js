@@ -122,11 +122,26 @@
     // Landing time for the tracker's Time-since-LP-click metric: appended to
     // the tracker's own transition link only — a raw offer URL would pass the
     // parameter straight through to the affiliate network.
+    // The same link carries the page it sits on (_page) for {exit_url}: a
+    // cross-site Referer reaches the tracker as the bare origin.
     function withLandingTime(url) {
         if (String(url).indexOf('_lp=1') === -1) { return url; }
+        var out = url + (String(url).indexOf('?') === -1 ? '?' : '&') + '_page=' + encodeURIComponent(String(window.location.href));
         var elapsed = Math.round((Date.now() - state.loadTs) / 1000);
-        if (elapsed <= 0) { return url; }
-        return url + (String(url).indexOf('?') === -1 ? '?' : '&') + '_lt=' + Math.min(elapsed, 604800);
+        if (elapsed <= 0) { return out; }
+        return out + '&_lt=' + Math.min(elapsed, 604800);
+    }
+
+    // First page of this visit on the site ({entry_url}); per tab, like the
+    // session itself. Falls back to the current page where storage is blocked.
+    function entryUrl() {
+        var here = String(window.location.href);
+        try {
+            var stored = window.sessionStorage.getItem('orbitra_entry_url');
+            if (stored) { return stored; }
+            window.sessionStorage.setItem('orbitra_entry_url', here);
+        } catch (e) { /* storage blocked */ }
+        return here;
     }
 
     // {offer} macro: any link carrying it (or data-orbitra-offer) points to the
@@ -147,16 +162,22 @@
             return;
         }
         var params = [];
-        var skip = { _subid: 1, _token: 1, _new: 1, _reset: 1 };
+        var skip = { _subid: 1, _token: 1, _new: 1, _reset: 1, page_url: 1, entry_url: 1 };
+        var hasKeyword = false;
         window.location.search.replace(/^\?/, '').split('&').forEach(function (pair) {
             if (!pair) { return; }
             var kv = pair.split('=');
             var k = decodeURIComponent(kv[0] || '');
             if (!k || skip[k]) { return; }
+            if (k === 'keyword') { hasKeyword = true; }
             params.push(encodeURIComponent(k) + '=' + encodeURIComponent(decodeURIComponent(kv.slice(1).join('=') || '')));
         });
         if (document.referrer) { params.push('se_referrer=' + encodeURIComponent(document.referrer)); }
-        if (document.title) { params.push('keyword=' + encodeURIComponent(document.title)); }
+        // The page title is only the default keyword — one the visitor's URL
+        // already carries must reach the tracker (a later duplicate wins).
+        if (document.title && !hasKeyword) { params.push('keyword=' + encodeURIComponent(document.title)); }
+        params.push('page_url=' + encodeURIComponent(String(window.location.href)));
+        params.push('entry_url=' + encodeURIComponent(entryUrl()));
         var matching = window.OrbitraMatching ? window.OrbitraMatching.getContext()
             : (window.orbitra_meta_matching === false ? { meta_matching: '0' } : {});
         Object.keys(matching).forEach(function (key) {

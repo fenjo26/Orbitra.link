@@ -106,9 +106,106 @@ function orbitraAppendOfferParams(string $url, string $params): string
     return $destination . $fragment;
 }
 
+/**
+ * Tracker-context macros — values the tracker knows about the click, as
+ * opposed to parameters the traffic source sent:
+ *
+ *   {tracker_campaign_id}    the Orbitra campaign's id
+ *   {tracker_campaign_name}  the Orbitra campaign's name ({campaign_name} stays
+ *                            the ad network's campaign name, a click parameter)
+ *   {referrer} / {referer}   where the visitor came from (se_referrer the site
+ *                            integration forwarded, else the request Referer)
+ *   {exit_url}               the page the visitor left for the offer
+ *   {entry_url}              the first page of the visitor's session on the site
+ *
+ * $context: campaign_id, campaign_name, referrer, exit_url (all optional).
+ * $params: the click's stored parameters — page_url / entry_url / se_referrer
+ * are what kclient.js, tracking.js and the link snippets send.
+ *
+ * Browsers trim a cross-site Referer to the bare origin, so the full page URLs
+ * come from the JS integrations; the Referer is the fallback.
+ *
+ * @return array<string,string> macro => url-encoded value
+ */
+function orbitraTrackerContextMacroValues(array $context, array $params = []): array
+{
+    $pick = static function (...$candidates): string {
+        foreach ($candidates as $value) {
+            if (is_scalar($value) && trim((string) $value) !== '') {
+                return trim((string) $value);
+            }
+        }
+        return '';
+    };
+    // se_referrer is the referrer the site's own page saw; the request header
+    // on a hop from that site is only the site itself.
+    $referrer = $pick($params['se_referrer'] ?? null, $context['referrer'] ?? null);
+    $exitUrl = $pick($context['exit_url'] ?? null, $params['page_url'] ?? null, $referrer);
+    $entryUrl = $pick($params['entry_url'] ?? null, $params['page_url'] ?? null, $context['exit_url'] ?? null, $referrer);
+    $campaignId = (int) ($context['campaign_id'] ?? 0);
+
+    return [
+        '{tracker_campaign_id}' => $campaignId > 0 ? (string) $campaignId : '',
+        '{tracker_campaign_name}' => urlencode($pick($context['campaign_name'] ?? null)),
+        '{referrer}' => urlencode($referrer),
+        // The spelling the affiliate-network editor has always offered.
+        '{referer}' => urlencode($referrer),
+        '{exit_url}' => urlencode($exitUrl),
+        '{entry_url}' => urlencode($entryUrl),
+    ];
+}
+
+/** Substitute the tracker-context macros (see above) in a destination URL. */
+function orbitraApplyTrackerContextMacros(string $url, array $context, array $params = []): string
+{
+    if (strpos($url, '{') === false) {
+        return $url;
+    }
+    $values = orbitraTrackerContextMacroValues($context, $params);
+    return str_replace(array_keys($values), array_values($values), $url);
+}
+
+/** Campaign name by id for {tracker_campaign_name}; cached per request. */
+function orbitraCampaignNameById(PDO $pdo, int $campaignId): string
+{
+    static $cache = [];
+    if ($campaignId <= 0) {
+        return '';
+    }
+    if (!array_key_exists($campaignId, $cache)) {
+        try {
+            $stmt = $pdo->prepare('SELECT name FROM campaigns WHERE id = ? LIMIT 1');
+            $stmt->execute([$campaignId]);
+            $cache[$campaignId] = (string) ($stmt->fetchColumn() ?: '');
+            $stmt->closeCursor();
+        } catch (\Throwable $e) {
+            $cache[$campaignId] = '';
+        }
+    }
+    return $cache[$campaignId];
+}
+
+/**
+ * Tracker context for a click already stored in the clicks table (landing →
+ * offer hop, CAPI, click inspector). $exitUrl: the page the visitor left from,
+ * when the caller knows it.
+ */
+function orbitraTrackerContextFromClickRow(PDO $pdo, array $click, string $exitUrl = ''): array
+{
+    $campaignId = (int) ($click['campaign_id'] ?? 0);
+    return [
+        'campaign_id' => $campaignId,
+        'campaign_name' => orbitraCampaignNameById($pdo, $campaignId),
+        'referrer' => (string) ($click['referer'] ?? ''),
+        'exit_url' => $exitUrl,
+    ];
+}
+
 /** Resolve an offer after composition, before embedding it in a landing URL. */
 function orbitraResolveOfferUrlMacros($url, $clickId, $offerId, $params, array $context = []): string
 {
+    // Tracker context first: a visitor-sent ?referrer= cannot override it.
+    $url = orbitraApplyTrackerContextMacros((string) $url, $context, is_array($params) ? $params : []);
     $url = str_replace(['{clickid}', '{subid}'], [$clickId, $clickId], (string) $url);
     if (isset($context['ip'])) {
         $url = str_replace('{ip}', urlencode((string) $context['ip']), $url);

@@ -1173,12 +1173,21 @@ function orbitraClickApiV3(PDO $pdo): void
         $clickMacros = ['{clickid}', '{subid}', '{ip}', '{country}'];
         $clickValues = [$clickId, $clickId, urlencode((string) $ip), urlencode((string) $country)];
 
+        // {tracker_campaign_name}, {referrer}, {exit_url}, {entry_url}. The
+        // request's own Referer belongs to the integration, not the visitor —
+        // the visitor's pages arrive as se_referrer / page_url / entry_url.
+        $trackerMacroContext = [
+            'campaign_id' => (int) ($campaign['id'] ?? 0),
+            'campaign_name' => (string) ($campaign['name'] ?? ''),
+        ];
+
         $offerUrlMacros = orbitraResolveOfferUrlMacros(
             $offerUrl ?? '', $clickId, $offerIdToLog, $clickParams,
-            ['ip' => $ip, 'country' => $country]
+            ['ip' => $ip, 'country' => $country] + $trackerMacroContext
         );
 
-        $resolved = str_replace($clickMacros, $clickValues, $finalUrl);
+        $resolved = orbitraApplyTrackerContextMacros((string) $finalUrl, $trackerMacroContext, $clickParams);
+        $resolved = str_replace($clickMacros, $clickValues, $resolved);
         foreach ($clickParams as $key => $val) {
             $resolved = str_replace('{' . $key . '}', urlencode((string) $val), $resolved);
         }

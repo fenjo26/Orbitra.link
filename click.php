@@ -748,6 +748,12 @@ if ($shouldRedirect) {
     }
 
     $finalUrl = $explicitUrl ?: $offerUrl;
+    // {tracker_campaign_name}, {referrer}, {exit_url}, {entry_url} — core/OfferUrl.php.
+    $trackerMacroContext = [
+        'campaign_id' => (int) ($campaign['id'] ?? 0),
+        'campaign_name' => (string) ($campaign['name'] ?? ''),
+        'referrer' => (string) $referer,
+    ];
 
     if ($finalUrl) {
         // A registered offer uses the same click context as the main tracker.
@@ -756,12 +762,13 @@ if ($shouldRedirect) {
         if (!$explicitUrl && !$cloakShowSafe && !empty($offerId)) {
             $finalUrl = orbitraResolveOfferUrlMacros(
                 $finalUrl, $clickId, $offerId, $clickParams,
-                ['ip' => $ip, 'country' => $countryCode]
+                ['ip' => $ip, 'country' => $countryCode] + $trackerMacroContext
             );
         } else {
             // Tracker macros for an explicit URL, a Direct URL stream or a safe
             // destination — the ones the router substitutes before the click's
             // own parameters.
+            $finalUrl = orbitraApplyTrackerContextMacros((string) $finalUrl, $trackerMacroContext, $clickParams);
             $finalUrl = str_replace(['{clickid}', '{subid}', '{ip}', '{country}'], [$clickId, $clickId, urlencode($ip), urlencode((string) $countryCode)], $finalUrl);
             foreach ($clickParams as $key => $val) {
                 $finalUrl = str_replace('{' . $key . '}', urlencode((string)$val), $finalUrl);

@@ -72,12 +72,12 @@ function orbitraSnippetJson($v): string
     return json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 }
 
-/** Keitaro-style pass-through of the page's referrer, title and query string.
+/** Keitaro-style pass-through of the page's referrer, URL ({exit_url}), title and query string.
  *  Emits a JS expression fragment; the trailing ` + '` re-opens the string
  *  literal so callers can continue with their own query params / markup. */
 function orbitraPagePassthrough(): string
 {
-    return '\' + encodeURIComponent(document.referrer) + \'&default_keyword=\' + encodeURIComponent(document.title) + \'&\'+window.location.search.replace(\'?\', \'&\') + \'';
+    return '\' + encodeURIComponent(document.referrer) + \'&page_url=\' + encodeURIComponent(location.href) + \'&default_keyword=\' + encodeURIComponent(document.title) + \'&\'+window.location.search.replace(\'?\', \'&\') + \'';
 }
 
 function orbitraBuildSnippet(string $methodId, array $ctx, array $opts = []): string

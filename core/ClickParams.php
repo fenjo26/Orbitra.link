@@ -151,6 +151,13 @@ if (!function_exists('orbitraClickParamKeys')) {
             $keys[] = 'utm_' . $utm;
         }
 
+        // Visitor pages the site integrations report (kclient.js, tracking.js,
+        // link/iframe/script snippets): the referrer the page saw, the page the
+        // click came from and the first page of the visit. A cross-site Referer
+        // header is trimmed to the origin, so these are the only full URLs —
+        // they feed {referrer}, {exit_url} and {entry_url}.
+        $keys = array_merge($keys, ['se_referrer', 'page_url', 'entry_url']);
+
         $keys = array_values(array_unique($keys));
         return $keys;
     }

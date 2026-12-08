@@ -484,6 +484,25 @@ function applyOfferMacros($url, $clickId, $offerId, $params, array $context = []
     return orbitraResolveOfferUrlMacros($url, $clickId, $offerId, $params, $context);
 }
 
+/**
+ * The page a landing → offer hop (/?_lp=1) left from, for {exit_url}.
+ * kclient.js / tracking.js append it as _page — a cross-site Referer header
+ * carries the origin only. Anything that is not an http(s) URL is ignored.
+ */
+function orbitraLandingExitUrl(): string
+{
+    foreach ([$_GET['_page'] ?? null, $_SERVER['HTTP_REFERER'] ?? null] as $candidate) {
+        if (!is_string($candidate)) {
+            continue;
+        }
+        $candidate = trim($candidate);
+        if ($candidate !== '' && preg_match('#^https?://#i', $candidate)) {
+            return substr($candidate, 0, 512);
+        }
+    }
+    return '';
+}
+
 // Render the visitor response for a final destination URL according to the offer's
 // redirect_type. The default ("redirect") is the classic HTTP 302. The other types
 // return an HTML document so the browser performs the navigation client-side — useful
@@ -4072,6 +4091,7 @@ if (isset($_GET['_lp'])) {
                 // The _geo override rides along from the test link; an empty
                 // country leaves the {country} macro to the offer's own logic.
                 'country' => (string) ($_GET['_geo'] ?? ''),
+                'exit_url' => orbitraLandingExitUrl(),
             ]);
             renderRedirectResponse($lpTestOffer['redirect_type'] ?? 'redirect', $lpTestUrl);
             exit;
@@ -4214,7 +4234,7 @@ if (isset($_GET['_lp'])) {
     $lpUrl = applyOfferMacros($lpOffer['url'], $lpClickId, $lpOfferId, $lpParams, [
         'ip'      => $lpClick['ip'] ?? null,
         'country' => $lpClick['country'] ?? null,
-    ]);
+    ] + orbitraTrackerContextFromClickRow($pdo, $lpClick ?? [], orbitraLandingExitUrl()));
 
     // A local offer is served from the tracker instead of the redirect — the
     // landing→offer click then lands on the offer's own uploaded page.
@@ -4559,6 +4579,12 @@ $clickId = generateUuid();
 require_once __DIR__ . '/core/ClickParams.php';
 $incomingParams = array_merge($_GET, $_POST);
 $clickParams = orbitraCollectClickParams($pdo, $incomingParams, $_COOKIE, $campaign['source_id'] ?? null, true, (int) $campaignId);
+// {tracker_campaign_name}, {referrer}, {exit_url}, {entry_url} — see core/OfferUrl.php.
+$trackerMacroContext = [
+    'campaign_id' => (int) $campaignId,
+    'campaign_name' => (string) ($campaign['name'] ?? ''),
+    'referrer' => (string) $referer,
+];
 
 $parametersJson = json_encode($clickParams, JSON_UNESCAPED_UNICODE);
 
@@ -4677,11 +4703,12 @@ $allStreams = $stmt->fetchAll();
  * macros, leftover-{macro} strip, scheme fix) applied to a copy — the real
  * $finalUrl stays untouched for the actual redirect.
  */
-function orbitraTestPreviewUrl(string $url, $offerIdToLog, string $offerUrlMacros, string $clickId, array $clickParams, string $ip, string $country, string $offerTransitionAbs = ''): string
+function orbitraTestPreviewUrl(string $url, $offerIdToLog, string $offerUrlMacros, string $clickId, array $clickParams, string $ip, string $country, string $offerTransitionAbs = '', array $trackerContext = []): string
 {
     if ($url === '') {
         return '';
     }
+    $url = orbitraApplyTrackerContextMacros($url, $trackerContext, $clickParams);
     $url = str_replace(
         ['{clickid}', '{subid}', '{ip}', '{country}'],
         [$clickId, $clickId, urlencode($ip), urlencode($country)],
@@ -5461,12 +5488,13 @@ if ($isTestClick && ($_GET['_dbg'] ?? '') === '1') {
         'final_url' => orbitraTestPreviewUrl(
             (string) $finalUrl,
             $offerIdToLog,
-            orbitraResolveOfferUrlMacros($offerUrl ?? '', $clickId, $offerIdToLog, $clickParams ?? [], ['ip' => $ip, 'country' => $country]),
+            orbitraResolveOfferUrlMacros($offerUrl ?? '', $clickId, $offerIdToLog, $clickParams ?? [], ['ip' => $ip, 'country' => $country] + $trackerMacroContext),
             $clickId,
             $clickParams ?? [],
             (string) $ip,
             (string) $country,
-            $lpTransitionAbs
+            $lpTransitionAbs,
+            $trackerMacroContext
         ),
         'redirect_type' => $offerRedirectType,
         'action' => $actionToPerfrom,
@@ -5503,7 +5531,7 @@ if ($actionToPerfrom) {
 } else {
     $offerUrlMacros = orbitraResolveOfferUrlMacros(
         $offerUrl ?? '', $clickId, $offerIdToLog, $clickParams ?? [],
-        ['ip' => $ip, 'country' => $country]
+        ['ip' => $ip, 'country' => $country] + $trackerMacroContext
     );
 
     // Remember this click so a landing's offer link (/?_lp=1) can resolve the
@@ -5760,6 +5788,7 @@ if ($actionToPerfrom) {
     // {country}, {ip} and {sub_id_1}..{sub_id_30} work in a direct destination URL,
     // so all of them have to be substituted here — {subid} used to travel to the
     // affiliate network as the literal string.
+    $finalUrl = orbitraApplyTrackerContextMacros((string) $finalUrl, $trackerMacroContext, $clickParams ?? []);
     $finalUrl = str_replace(
         ['{clickid}', '{subid}', '{ip}', '{country}'],
         [$clickId, $clickId, urlencode((string) $ip), urlencode((string) $country)],

@@ -41,6 +41,7 @@ if (!function_exists('orbitraClickDestinations')) {
             $in = implode(',', array_fill(0, count($chunk), '?'));
             $stmt = $pdo->prepare(
                 "SELECT cl.id, cl.offer_id, cl.landing_id, cl.parameters_json, cl.ip,
+                        cl.campaign_id, cl.referer,
                         COALESCE(NULLIF(cl.country_code, ''), cl.country) AS country,
                         cl.is_safe_page, s.schema_type, s.action_payload
                  FROM clicks cl
@@ -76,6 +77,7 @@ if (!function_exists('orbitraClickDestinations')) {
                     $dest['url'] = orbitraResolveOfferUrlMacros(
                         (string) $offer['url'], $id, $offerId, is_array($params) ? $params : [],
                         ['ip' => (string) ($r['ip'] ?? ''), 'country' => (string) ($r['country'] ?? '')]
+                            + orbitraTrackerContextFromClickRow($pdo, $r)
                     );
                 }
             } elseif (!empty($r['is_safe_page'])) {
