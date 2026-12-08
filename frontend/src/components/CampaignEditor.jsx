@@ -6556,7 +6556,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                     </div>
                                                                     {/* Macro Helper Tags */}
                                                                     <div className="flex flex-wrap gap-1.5 pt-1">
-                                                                        {['{subid}', '{clickid}', '{country}', '{ip}', '{sub_id_1}', '{sub_id_2}', '{sub_id_3}', '{cost}'].map(tag => (
+                                                                        {['{subid}', '{clickid}', '{country}', '{ip}', '{sub_id_1}', '{sub_id_2}', '{sub_id_3}', '{cost}', '{tracker_campaign_name}', '{exit_url}', '{entry_url}', '{referrer}'].map(tag => (
                                                                             <button
                                                                                 key={tag}
                                                                                 type="button"

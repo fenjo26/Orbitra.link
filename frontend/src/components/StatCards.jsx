@@ -57,7 +57,15 @@ const StatCards = ({ metrics, preferences, activeMetrics = [], setActiveMetrics,
         { id: 'revenue_confirmed', title: t('metrics.revenueConfirmed', 'Confirmed Revenue'), value: formatCurrency(metrics?.revenue_confirmed), color: '--color-success' },
         { id: 'profit_confirmed', title: t('metrics.profitConfirmed', 'Confirmed Profit'), value: formatCurrency(metrics?.profit_confirmed), color: '--color-success' },
         { id: 'roi_confirmed', title: t('metrics.roiConfirmed', 'Confirmed ROI'), value: formatPercent(metrics?.roi_confirmed), color: '--color-accent-purple' },
-        { id: 'real_revenue', title: t('metrics.realRevenue'), value: formatCurrency(metrics?.real_revenue), color: '--color-real-rev' },
+        {
+            id: 'real_revenue',
+            title: t('metrics.realRevenue'),
+            value: formatCurrency(metrics?.real_revenue),
+            // Only while the aggregator has nothing: a connected one speaks for itself.
+            subtitle: Number(metrics?.real_revenue || 0) === 0 ? t('metrics.realRevenueHint', 'Requires Revenue Aggregator') : null,
+            tooltip: t('metrics.realRevenueTooltip', 'Pulled from the Revenue Aggregator module (not postbacks). For approved postback sales, use Confirmed Revenue.'),
+            color: '--color-real-rev'
+        },
         { id: 'real_roi', title: t('metrics.realRoi'), value: formatPercent(metrics?.real_roi), color: '--color-real-roi' },
 
         // Unit economics
@@ -89,6 +97,8 @@ const StatCards = ({ metrics, preferences, activeMetrics = [], setActiveMetrics,
                     isActive={isChartable(card.id) && activeMetrics.includes(card.id)}
                     onClick={isChartable(card.id) ? () => toggleMetric(card.id) : undefined}
                     colorVar={card.color}
+                    subtitle={card.subtitle}
+                    tooltip={card.tooltip}
                     // The glow under an active card is the colour of its line
                     // on the chart (the user's own pick included), so "which
                     // curve is this?" is answered by the card itself. The
@@ -101,11 +111,12 @@ const StatCards = ({ metrics, preferences, activeMetrics = [], setActiveMetrics,
     );
 };
 
-const Card = ({ metricId, title, value, isActive, onClick, colorVar, glowColor }) => (
+const Card = ({ metricId, title, value, subtitle, tooltip, isActive, onClick, colorVar, glowColor }) => (
     <div
         onClick={onClick}
         data-metric-card={metricId}
         data-active={isActive ? 'true' : 'false'}
+        title={tooltip || title}
         className={`card ${onClick ? 'cursor-pointer' : 'cursor-default'} select-none flex flex-col justify-center transition-all ${isActive ? 'relative z-10' : ''}`}
         style={{
             padding: '14px 16px',
@@ -118,6 +129,9 @@ const Card = ({ metricId, title, value, isActive, onClick, colorVar, glowColor }
     >
         <h3 title={title} className="text-[10px] sm:text-xs uppercase font-bold tracking-wider mb-1 truncate text-[var(--color-text-muted)]">{title}</h3>
         <div className="text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight truncate" style={{ color: `var(${colorVar})` }}>{value}</div>
+        {subtitle && (
+            <div className="text-[10px] leading-tight mt-0.5 truncate text-[var(--color-text-muted)]">{subtitle}</div>
+        )}
     </div>
 );
 

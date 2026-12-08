@@ -396,6 +396,18 @@ function App() {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
     if (!tab) return undefined;
+    if (tab === 'campaign_editor') {
+      const rawId = params.get('campaign_id');
+      const cid = rawId ? Number(rawId) : null;
+      if (cid && Number.isFinite(cid) && canAccessTab(user, 'campaigns')) {
+        setEditingCampaignId(cid);
+        setActiveTab('campaign_editor');
+      } else if (canAccessTab(user, 'campaigns')) {
+        setActiveTab('campaigns');
+      }
+      window.history.replaceState({}, '', window.location.pathname);
+      return undefined;
+    }
     if (canAccessTab(user, tab)) {
       setActiveTab(normalizeActiveTab(tab));
       const sub = params.get('sub');

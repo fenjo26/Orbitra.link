@@ -26,9 +26,10 @@ const METRIC_PRESETS = {
 // One tick-box of the settings lists. Declared once for the module: a
 // component made inside the render is a new component every time, and every
 // tick-box would remount on each keystroke of the modal.
-const CheckboxItem = ({ checked, onChange, label }) => (
+const CheckboxItem = ({ checked, onChange, label, hint = null }) => (
     <label
         onClick={(event) => { event.preventDefault(); onChange(); }}
+        title={hint || label}
         className="flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition select-none border"
         style={{
             borderColor: checked ? 'var(--color-primary)' : 'var(--color-border)',
@@ -46,13 +47,19 @@ const CheckboxItem = ({ checked, onChange, label }) => (
         >
             {checked && <Check size={12} style={{ color: 'var(--color-text-inverse)' }} />}
         </div>
-        <span
-            title={label}
-            className="text-xs font-medium truncate"
-            style={{ color: checked ? 'var(--color-text-primary)' : 'var(--color-text-secondary)' }}
-        >
-            {label}
-        </span>
+        <div className="min-w-0 flex-1">
+            <span
+                className="block text-xs font-medium truncate"
+                style={{ color: checked ? 'var(--color-text-primary)' : 'var(--color-text-secondary)' }}
+            >
+                {label}
+            </span>
+            {hint && (
+                <span className="block text-[10px] truncate text-[var(--color-text-muted)]">
+                    {hint}
+                </span>
+            )}
+        </div>
     </label>
 );
 
@@ -103,7 +110,7 @@ const DashboardSettingsModal = ({ preferences, setPreferences, chartPrefs = null
                 { id: 'revenue_confirmed', label: t('metrics.revenueConfirmed', 'Confirmed Revenue') },
                 { id: 'profit_confirmed', label: t('metrics.profitConfirmed', 'Confirmed Profit') },
                 { id: 'roi_confirmed', label: t('metrics.roiConfirmed', 'Confirmed ROI') },
-                { id: 'real_revenue', label: t('metrics.realRevenue') },
+                { id: 'real_revenue', label: t('metrics.realRevenue'), hint: t('metrics.realRevenueHint', 'Requires Revenue Aggregator') },
                 { id: 'real_roi', label: t('metrics.realRoi') },
             ]
         },
@@ -313,6 +320,7 @@ const DashboardSettingsModal = ({ preferences, setPreferences, chartPrefs = null
                                             <CheckboxItem
                                                 key={metric.id}
                                                 label={metric.label}
+                                                hint={metric.hint}
                                                 checked={localPrefs.visible_metrics?.includes(metric.id)}
                                                 onChange={() => updatePreferenceList('visible_metrics', metric.id)}
                                             />

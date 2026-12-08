@@ -577,6 +577,18 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         setActiveTab('campaign_editor');
     };
 
+    const campaignEditorHref = (id) =>
+        `${window.location.pathname}?tab=campaign_editor&campaign_id=${encodeURIComponent(id)}`;
+
+    const handleEditLinkClick = (event, id) => {
+        // Middle-click / Ctrl+click / Cmd+click / Shift+click let the browser open a new tab natively.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+            return;
+        }
+        event.preventDefault();
+        handleEdit(id);
+    };
+
     const handleDelete = async (id) => {
         if (window.confirm(t('campaigns.deleteConfirm'))) {
             try {
@@ -1416,14 +1428,15 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                                                         {/* An empty name still has to identify its row — the
                                                             fallback mirrors the mobile card's "#id" subtitle. */}
                                                         <span className="flex items-center gap-1 min-w-0">
-                                                            <span
+                                                            <a
+                                                                href={campaignEditorHref(camp.id)}
                                                                 className="block min-w-0 font-semibold text-xs truncate cursor-pointer hover:underline"
                                                                 style={{ color: 'var(--color-primary)' }}
-                                                                onClick={() => handleEdit(camp.id)}
+                                                                onClick={(e) => handleEditLinkClick(e, camp.id)}
                                                                 title={camp.name}
                                                             >
                                                                 {String(camp.name || '').trim() || `#${camp.id}`}
-                                                            </span>
+                                                            </a>
                                                             {renderAutomationBadges(camp)}
                                                         </span>
                                                     </td>
@@ -1522,14 +1535,15 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                                 style={{ accentColor: 'var(--color-primary)' }}
                                 aria-label={camp.name}
                             />
-                            <span
-                                className="font-semibold text-sm cursor-pointer flex-1 min-w-0 line-clamp-2 break-words"
+                            <a
+                                href={campaignEditorHref(camp.id)}
+                                className="font-semibold text-sm cursor-pointer flex-1 min-w-0 line-clamp-2 break-words hover:underline"
                                 style={{ color: 'var(--color-primary)' }}
-                                onClick={() => handleEdit(camp.id)}
+                                onClick={(e) => handleEditLinkClick(e, camp.id)}
                                 title={camp.name}
                             >
                                 {camp.name}
-                            </span>
+                            </a>
                             {renderAutomationBadges(camp)}
                         </>
                     )}
