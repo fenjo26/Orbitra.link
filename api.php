@@ -20476,8 +20476,9 @@ try {
                     ");
                     $stmt->execute([$subid, $status, $payout, $click['campaign_id'], $click['offer_id'], $click['ip']]);
 
-                    // Update click
-                    $pdo->prepare("UPDATE clicks SET is_conversion = 1, revenue = revenue + ? WHERE id = ?")->execute([$payout, $subid]);
+                    // Update click — the same totals a real postback leaves.
+                    require_once __DIR__ . '/core/ClickRevenue.php';
+                    orbitraRecomputeClickTotals($pdo, [(string) $subid]);
 
                     echo json_encode(['status' => 'success', 'message' => 'Test conversion recorded']);
                 } catch (\Exception $e) {
@@ -22170,37 +22171,8 @@ try {
                 $clickIds = $findClicksStmt->fetchAll(PDO::FETCH_COLUMN);
 
                 if (!empty($clickIds)) {
-                    // Get conversion type settings for counter computation.
-                    $ctStmt = $pdo->query("SELECT name, record_conversion, record_revenue FROM conversion_types");
-                    $ct = $ctStmt->fetchAll(PDO::FETCH_ASSOC);
-
-                    $convStatuses = ['sale', 'deposit', 'lead'];
-                    $revStatuses = ['sale', 'deposit', 'lead', 'registration'];
-
-                    foreach ($ct as $row) {
-                        if ($row['record_conversion'])
-                            $convStatuses[] = $row['name'];
-                        if ($row['record_revenue'])
-                            $revStatuses[] = $row['name'];
-                    }
-
-                    $inConv = "'" . implode("','", array_map('addslashes', $convStatuses)) . "'";
-                    $inRev = "'" . implode("','", array_map('addslashes', $revStatuses)) . "'";
-
-                    // Update each affected click's counters.
-                    foreach ($clickIds as $clickId) {
-                        $totalStats = $pdo->prepare("
-                            SELECT
-                                SUM(CASE WHEN status IN ($inConv) THEN 1 ELSE 0 END) as is_conv,
-                                SUM(CASE WHEN status IN ($inRev) AND payout > 0 THEN payout ELSE 0 END) as total_rev
-                            FROM conversions WHERE click_id = ?
-                        ");
-                        $totalStats->execute([$clickId]);
-                        $totals = $totalStats->fetch();
-
-                        $updateClick = $pdo->prepare("UPDATE clicks SET is_conversion = ?, revenue = ? WHERE id = ?");
-                        $updateClick->execute([$totals['is_conv'] > 0 ? 1 : 0, $totals['total_rev'] ?: 0, $clickId]);
-                    }
+                    require_once __DIR__ . '/core/ClickRevenue.php';
+                    orbitraRecomputeClickTotals($pdo, $clickIds);
                 }
 
                 $pdo->commit();
@@ -26451,60 +26423,13 @@ try {
                                     break;
                                 }
 
-                                $insertStmt = $pdo->prepare("INSERT INTO revenue_records (connection_id, external_id, click_id, player_id, event_type, amount, currency, country, brand, sub_id, event_date, raw_json, is_matched) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
-                                $clickCheckStmt = $pdo->prepare("SELECT id FROM clicks WHERE id = ?");
-                                $updateRevenueStmt = $pdo->prepare("UPDATE clicks SET revenue = revenue + ? WHERE id = ?");
-
+                                // Same upsert as the scheduled sync — core/RevenueImporter.php.
+                                require_once __DIR__ . '/core/RevenueImporter.php';
                                 $pdo->beginTransaction();
-                                $fetched = count($records);
-                                $matched = 0;
-                                $newCount = 0;
-
-                                foreach ($records as $rec) {
-                                    $externalId = $rec['external_id'] ?? null;
-                                    $clickId = $rec['click_id'] ?? null;
-
-                                    // Проверяем дубликат
-                                    if ($externalId) {
-                                        $dupCheck = $pdo->prepare("SELECT id FROM revenue_records WHERE connection_id = ? AND external_id = ?");
-                                        $dupCheck->execute([$connectionId, $externalId]);
-                                        if ($dupCheck->fetch())
-                                            continue;
-                                    }
-
-                                    // Проверяем matching с clicks
-                                    $isMatched = 0;
-                                    if ($clickId) {
-                                        $clickCheckStmt->execute([$clickId]);
-                                        if ($clickCheckStmt->fetch()) {
-                                            $isMatched = 1;
-                                            $matched++;
-
-                                            // Update clicks.revenue with real amount
-                                            $amount = (float) ($rec['amount'] ?? 0);
-                                            if ($amount > 0) {
-                                                $updateRevenueStmt->execute([$amount, $clickId]);
-                                            }
-                                        }
-                                    }
-
-                                    $insertStmt->execute([
-                                        $connectionId,
-                                        $externalId,
-                                        $clickId,
-                                        $rec['player_id'] ?? null,
-                                        $rec['event_type'] ?? 'ftd',
-                                        (float) ($rec['amount'] ?? 0),
-                                        $rec['currency'] ?? 'USD',
-                                        $rec['country'] ?? null,
-                                        $rec['brand'] ?? null,
-                                        $rec['sub_id'] ?? null,
-                                        $rec['event_date'] ?? date('Y-m-d'),
-                                        $rec['raw_json'] ?? null,
-                                        $isMatched
-                                    ]);
-                                    $newCount++;
-                                }
+                                $revStats = RevenueImporter::import($pdo, (int) $connectionId, is_array($records) ? $records : []);
+                                $fetched = $revStats['fetched'];
+                                $matched = $revStats['matched'];
+                                $newCount = $revStats['new'];
 
                                 $pdo->commit();
                                 $durationMs = round((microtime(true) - $startTime) * 1000);
@@ -26522,6 +26447,7 @@ try {
                                         'fetched' => $fetched,
                                         'matched' => $matched,
                                         'new' => $newCount,
+                                        'updated' => $revStats['updated'],
                                         'duration_ms' => $durationMs
                                     ]
                                 ]);

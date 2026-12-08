@@ -1619,6 +1619,7 @@ export default {
         "fetched": "отримано",
         "matched": "збігаються",
         "new": "новий",
+        "updated": "оновлено",
         "pending": "В очікуванні",
         "totalRecords": "Загальні записи",
         "totalRevenue": "Загальний дохід",

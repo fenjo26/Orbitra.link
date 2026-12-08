@@ -8,7 +8,7 @@
 //   php aggregator_cron.php --force          — принудительная синхронизация (игнорируя интервал)
 //   php aggregator_cron.php --connection=5   — синхронизация только подключения #5
 //   php aggregator_cron.php --days=7         — синхронизация за последние 7 дней
-//   php aggregator_cron.php --rematch        — повторный matching для неприкреплённых записей
+//   php aggregator_cron.php --rematch        — повторный matching для неприкреплённых записей дохода
 //                                              + переразкладка расхода (cost_records) по таймзоне кабинета
 //   php aggregator_cron.php --rematch --days=30 — то же с окном в 30 дней (после фикса таймзоны)
 //
@@ -49,41 +49,9 @@ cron_log('=== Orbitra Revenue Aggregator Cron Start ===');
 if ($isRematch) {
     cron_log('[REMATCH] Re-matching unmatched revenue records...');
 
-    $unmatchedStmt = $pdo->query("SELECT id, click_id FROM revenue_records WHERE is_matched = 0 AND click_id IS NOT NULL AND click_id != ''");
-    $unmatched = $unmatchedStmt->fetchAll(PDO::FETCH_ASSOC);
-
-    // Revenue has nothing pending? Fine — the cost re-attribution below still
-    // must run; an early exit here used to make --rematch a no-op for cost.
-    if (!empty($unmatched)) {
-    cron_log('[REMATCH] Found ' . count($unmatched) . ' unmatched records');
-
-    $clickCheck = $pdo->prepare("SELECT id FROM clicks WHERE id = ?");
-    $markMatched = $pdo->prepare("UPDATE revenue_records SET is_matched = 1 WHERE id = ?");
-    $updateRevenue = $pdo->prepare("UPDATE clicks SET revenue = revenue + ? WHERE id = ?");
-
-    $matchedCount = 0;
-    $pdo->beginTransaction();
-
-    foreach ($unmatched as $rec) {
-        $clickCheck->execute([$rec['click_id']]);
-        if ($clickCheck->fetch()) {
-            $markMatched->execute([$rec['id']]);
-            // Получить amount для обновления clicks.revenue
-            $amountStmt = $pdo->prepare("SELECT amount FROM revenue_records WHERE id = ?");
-            $amountStmt->execute([$rec['id']]);
-            $amount = (float)($amountStmt->fetchColumn() ?: 0);
-            if ($amount > 0) {
-                $updateRevenue->execute([$amount, $rec['click_id']]);
-            }
-            $matchedCount++;
-        }
-    }
-
-    $pdo->commit();
-    cron_log("[REMATCH] Done. Matched: $matchedCount / " . count($unmatched));
-    } else {
-        cron_log('[REMATCH] No unmatched revenue records.');
-    }
+    require_once __DIR__ . '/core/RevenueImporter.php';
+    $rematched = RevenueImporter::rematch($pdo);
+    cron_log("[REMATCH] Revenue records attached to their clicks: $rematched");
 
     // ————————————————————————————————————————————
     // Rematch, part 2: cost re-attribution. Imports made before the TikTok
@@ -367,60 +335,15 @@ foreach ($connections as $conn) {
             continue;
         }
 
-        $insertStmt = $pdo->prepare("INSERT INTO revenue_records (connection_id, external_id, click_id, player_id, event_type, amount, currency, country, brand, sub_id, event_date, raw_json, is_matched) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
-        $clickCheckStmt = $pdo->prepare("SELECT id FROM clicks WHERE id = ?");
-        $updateRevenueStmt = $pdo->prepare("UPDATE clicks SET revenue = revenue + ? WHERE id = ?");
-
+        // Revenue: upserted into revenue_records (Real Revenue) — shared with
+        // the manual "Sync now" in api.php, see core/RevenueImporter.php.
+        require_once __DIR__ . '/core/RevenueImporter.php';
         $pdo->beginTransaction();
-        $fetched = count($records);
-        $matched = 0;
-        $newCount = 0;
-
-        foreach ($records as $rec) {
-            $externalId = $rec['external_id'] ?? null;
-            $clickId = $rec['click_id'] ?? null;
-
-            // Duplicate check
-            if ($externalId) {
-                $dupCheck = $pdo->prepare("SELECT id FROM revenue_records WHERE connection_id = ? AND external_id = ?");
-                $dupCheck->execute([$conn['id'], $externalId]);
-                if ($dupCheck->fetch())
-                    continue;
-            }
-
-            // Click matching
-            $isMatched = 0;
-            if ($clickId) {
-                $clickCheckStmt->execute([$clickId]);
-                if ($clickCheckStmt->fetch()) {
-                    $isMatched = 1;
-                    $matched++;
-
-                    // Update clicks.revenue with real amount from partner
-                    $amount = (float)($rec['amount'] ?? 0);
-                    if ($amount > 0) {
-                        $updateRevenueStmt->execute([$amount, $clickId]);
-                    }
-                }
-            }
-
-            $insertStmt->execute([
-                $conn['id'],
-                $externalId,
-                $clickId,
-                $rec['player_id'] ?? null,
-                $rec['event_type'] ?? 'ftd',
-                (float)($rec['amount'] ?? 0),
-                $rec['currency'] ?? 'USD',
-                $rec['country'] ?? null,
-                $rec['brand'] ?? null,
-                $rec['sub_id'] ?? null,
-                $rec['event_date'] ?? date('Y-m-d'),
-                $rec['raw_json'] ?? null,
-                $isMatched
-            ]);
-            $newCount++;
-        }
+        $revStats = RevenueImporter::import($pdo, (int) $conn['id'], is_array($records) ? $records : []);
+        $fetched = $revStats['fetched'];
+        $matched = $revStats['matched'];
+        $newCount = $revStats['new'];
+        $updatedCount = $revStats['updated'];
 
         $pdo->commit();
         $durationMs = round((microtime(true) - $startTime) * 1000);
@@ -437,7 +360,7 @@ foreach ($connections as $conn) {
         $totalMatched += $matched;
         $totalNew += $newCount;
 
-        cron_log("[$connName] ✓ Done. Fetched: $fetched, Matched: $matched, New: $newCount ({$durationMs}ms)");
+        cron_log("[$connName] ✓ Done. Fetched: $fetched, Matched: $matched, New: $newCount, Updated: $updatedCount ({$durationMs}ms)");
 
     }
     catch (\Exception $e) {

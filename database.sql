@@ -490,9 +490,13 @@ CREATE TABLE revenue_records (
         event_date DATE,
         raw_json TEXT,
         is_matched INTEGER DEFAULT 0,
+        amount_original REAL,
+        currency_original TEXT,
+        updated_at DATETIME,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (connection_id) REFERENCES aggregator_connections(id) ON DELETE CASCADE
     );
+CREATE UNIQUE INDEX idx_revenue_records_conn_key ON revenue_records(connection_id, external_id);
 
 CREATE TABLE s2s_postbacks_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,

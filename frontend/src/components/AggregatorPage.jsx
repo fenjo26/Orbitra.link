@@ -187,7 +187,7 @@ export default function AggregatorPage({ user }) {
         try {
             const res = await axios.post(`${API}?action=aggregator_sync`, { connection_id: connId, date_from: dateFrom, date_to: dateTo });
             if (res.data.status === 'success') {
-                alert(`${t('aggregator.syncSuccess')}: ${res.data.data.fetched} ${t('aggregator.fetched')}, ${res.data.data.matched} ${t('aggregator.matched')}, ${res.data.data.new} ${t('aggregator.new')}`);
+                alert(`${t('aggregator.syncSuccess')}: ${res.data.data.fetched} ${t('aggregator.fetched')}, ${res.data.data.matched} ${t('aggregator.matched')}, ${res.data.data.new} ${t('aggregator.new')}${res.data.data.updated ? `, ${res.data.data.updated} ${t('aggregator.updated', 'updated')}` : ''}`);
             } else {
                 alert(`${t('aggregator.syncError')}: ${res.data.message}`);
             }

@@ -7,7 +7,10 @@ mkdir($fixture . '/core', 0700, true);
 // core/ReportMetrics.php: migration 87's trigger DDL builds the status-group
 // IN-lists from orbitraConversionStatusGroups() so the frozen rollups and the
 // report aggregates can never drift apart.
-foreach (['config.php', 'core/landing_path.php', 'core/admin_path.php', 'core/StreamFilters.php', 'core/ConversionAttribution.php', 'core/ReportMetrics.php'] as $file) {
+// core/RevenueImporter.php (+ CurrencyRates, ClickRevenue): migration 92's
+// Revenue Aggregator data repair.
+foreach (['config.php', 'core/landing_path.php', 'core/admin_path.php', 'core/StreamFilters.php', 'core/ConversionAttribution.php', 'core/ReportMetrics.php',
+          'core/RevenueImporter.php', 'core/CurrencyRates.php', 'core/ClickRevenue.php'] as $file) {
     if (!copy($root . '/' . $file, $fixture . '/' . $file)) {
         throw new RuntimeException('Could not stage bootstrap fixture');
     }

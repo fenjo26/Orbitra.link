@@ -1619,6 +1619,7 @@ export default {
         "fetched": "fetched",
         "matched": "matched",
         "new": "new",
+        "updated": "updated",
         "pending": "Pending",
         "totalRecords": "Total Records",
         "totalRevenue": "Total Revenue",

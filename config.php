@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 91;
+    $LATEST_SCHEMA_VERSION = 92;
 
     $schemaVersion = 0;
     try {
@@ -1442,6 +1442,9 @@ try {
         event_date DATE,
         raw_json TEXT,
         is_matched INTEGER DEFAULT 0,
+        amount_original REAL,
+        currency_original TEXT,
+        updated_at DATETIME,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (connection_id) REFERENCES aggregator_connections(id) ON DELETE CASCADE
     );
@@ -4623,6 +4626,26 @@ try {
                         $pdo->exec('ALTER TABLE domains ADD COLUMN pwa_root INTEGER NOT NULL DEFAULT 1');
                     }
                 } catch (\Throwable $e) {
+                    // Locked: retried on the next pass through the migration path.
+                }
+            }
+
+            // Migration 92: Revenue Aggregator data repair (core/RevenueImporter.php).
+            // The old importer re-inserted keyless records on every sync, never
+            // converted currency and added amounts into clicks.revenue (which
+            // the next postback then overwrote). Keys every record, collapses
+            // duplicates, converts to the tracker currency, puts clicks.revenue
+            // back to postbacks only and adds UNIQUE(connection_id, external_id).
+            if ($schemaVersion < 92) {
+                try {
+                    require_once __DIR__ . '/core/RevenueImporter.php';
+                    $pdo->beginTransaction();
+                    RevenueImporter::migrateLegacy($pdo);
+                    $pdo->commit();
+                } catch (\Throwable $e) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     // Locked: retried on the next pass through the migration path.
                 }
             }

@@ -565,34 +565,9 @@ try {
 
         // Для совместимости обновляем общую revenue и is_conversion в таблице clicks
         // Подсчитываем тотал по клику, учитывая настройки типов конверсий (record_conversion, record_revenue)
-        $stmt = $pdo->query("SELECT name, record_conversion, record_revenue FROM conversion_types");
-        $ct = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $convStatuses = ['sale', 'deposit', 'lead'];
-        $revStatuses = ['sale', 'deposit', 'lead', 'registration'];
-
-        foreach ($ct as $row) {
-            if ($row['record_conversion'])
-                $convStatuses[] = $row['name'];
-            if ($row['record_revenue'])
-                $revStatuses[] = $row['name'];
-        }
-
-        $inConv = "'" . implode("','", array_map('addslashes', $convStatuses)) . "'";
-        $inRev = "'" . implode("','", array_map('addslashes', $revStatuses)) . "'";
-
-        $totalStats = $pdo->prepare("
-            SELECT
-                SUM(CASE WHEN status IN ($inConv) THEN 1 ELSE 0 END) as is_conv,
-                SUM(CASE WHEN status IN ($inRev) AND payout > 0 THEN payout ELSE 0 END) as total_rev
-            FROM conversions WHERE click_id = ?
-        ");
-        $totalStats->execute([$clickId]);
-        $totals = $totalStats->fetch();
-        $totalStats->closeCursor();
-
-        $updateClick = $pdo->prepare("UPDATE clicks SET is_conversion = ?, revenue = ? WHERE id = ?");
-        $updateClick->execute([$totals['is_conv'] > 0 ? 1 : 0, $totals['total_rev'] ?: 0, $clickId]);
+        // Only postback revenue: the aggregator's lives in revenue_records.
+        require_once __DIR__ . '/core/ClickRevenue.php';
+        orbitraRecomputeClickTotals($pdo, [$clickId]);
 
         // Facebook Conversions API — отправка события в Meta по этой конверсии.
         // Ставим в ту же очередь, что и S2S, чтобы не ждать HTTP-ответа Meta.
