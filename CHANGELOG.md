@@ -7,6 +7,33 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.13] — 2026-12-08
+
+The offer URL learns what the tracker knows about the click, campaigns open in new tabs, and the Revenue Aggregator stops inflating Real Revenue.
+
+### Added
+
+- **Tracker-context macros** in the offer URL, network parameters and Direct URL streams:
+  - `{tracker_campaign_name}`, `{tracker_campaign_id}` — the Orbitra campaign. `{campaign_name}` keeps meaning the ad network's campaign name.
+  - `{exit_url}` — the page the visitor left for the offer; `{entry_url}` — the first page of the visit; `{referrer}` — where the visitor came from. `{referer}`, which the network editor has always listed, now works too.
+  - One substitution (`core/OfferUrl.php`) serves the redirect, `click.php`, both Click APIs, the landing → offer hop, the CAPI `offer_url` and the click inspector.
+- **Full page addresses from the site integrations** — a browser sends another site only the page's origin, so KClient JS, the tracking script, KClient PHP and the link/iframe/script snippets send `page_url` and `entry_url`; the landing → offer link carries `_page`. With a plain link the macros fall back to the Referer.
+- **A campaign in a new tab** — campaign names in the list are links: middle-click or Ctrl/Cmd+click opens the editor in a new tab (`?tab=campaign_editor&campaign_id=N`), a plain click stays in place.
+- **Real Revenue explains itself** — while it is zero the card and the dashboard settings say it needs the Revenue Aggregator; the tooltip points to *Confirmed Revenue* for approved postback sales.
+
+### Fixed
+
+- **KClient JS and the tracking script replaced the link's `keyword` with the page title** — the title is now only the default.
+- **Revenue Aggregator: duplicates on every sync** — a partner record without an id (e.g. Affilka statistics) was inserted again on every run, so Real Revenue kept growing. Every record now has a stable key — the cabinet's id, or a hash of click, type, date, player, sub id, brand and country — under `UNIQUE(connection_id, external_id)`.
+- **Revenue Aggregator: restated amounts were ignored** — hold → approved, chargebacks and revshare recounts now update the record.
+- **Revenue Aggregator: currencies were added up as is** — amounts are converted to the tracker currency like postback payouts; the original amount and currency are kept.
+- **Revenue Aggregator: clicks.revenue mixed two sources** — the importer added partner amounts into it and the next postback overwrote them. `clicks.revenue` (Telegram reports, the bot, Zone Killer) is postback revenue only; Real Revenue is read from the aggregator's records. The cron and the manual *Sync now* share one importer.
+- **Migration 92** repairs existing data: keys, duplicates (the newest row stays), currency, `clicks.revenue`.
+
+### Docs
+
+- *Offers and networks* (EN/RU): the tracker-context macros, with the example `&sub2={tracker_campaign_name}&keyword={exit_url}&sub5={entry_url}`.
+
 ## [2.2.12] — 2026-12-04
 
 A campaign's report is one click from the list and easy to leave; the dependencies of the panel and of the MCP server are audited to zero.

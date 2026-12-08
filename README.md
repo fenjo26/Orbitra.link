@@ -1,4 +1,4 @@
-# Orbitra v2.2.12 Tracker
+# Orbitra v2.2.13 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,15 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.12
+## 🆕 What's New in v2.2.13
 
-- 📊 **A campaign's report from its row** — a chart icon in every campaign row opens the report for that campaign
-- ⚡ **Quick grouping** — source, stream, offer, landing, country, device, sub_id, creative ID or day in one click
-- 🎨 **Creative ID works for Facebook too** — the grouping takes the `ad_id` and `creative_id` of the link as well as `creative`; before, such clicks fell into the Unknown row
-- ↩️ **Easy to leave the report** — a Back button, `Esc`, and the report no longer reopens after you leave Campaigns
-- 🔒 **Dependencies audited to zero** — `npm audit` is clean in the panel and in the MCP server: axios 1.22.0 in the bundle, MCP SDK 1.32.2, zod 4.6.7, cross-spawn 7.1.2 (CVE-2026-137199)
+- 🔗 **New offer URL macros** — `{tracker_campaign_name}`, `{exit_url}`, `{entry_url}`, `{referrer}`: the tracker's campaign name and the visitor's pages, straight into the network's sub fields
+- 🗂 **A campaign in a new tab** — middle-click or Ctrl/Cmd+click on a campaign name opens its settings in a new tab
+- 💰 **Revenue Aggregator fixed** — no duplicate records on every sync, restated amounts picked up, everything in the tracker currency, no mixing with postback revenue
 
-Previous release — v2.2.11: the AI assistant makes landing pages again; five new guides.
+Previous release — v2.2.12: a campaign's report from its row, quick grouping, easy exit.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

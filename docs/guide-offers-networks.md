@@ -23,6 +23,19 @@ You create the network once and then add as many of its offers as you need. Edit
 
 You can add more, e.g. `&sub2={country}&sub3={ad_id}` — the macro list under the field shows what is available. Values the visitor's click does not have become empty.
 
+**What the tracker knows about the click** — these work in the network parameters, the offer URL and a Direct URL stream:
+
+| Macro | Value |
+|---|---|
+| `{tracker_campaign_name}` / `{tracker_campaign_id}` | The Orbitra campaign the click came through. `{campaign_name}` stays the ad network's campaign name |
+| `{exit_url}` | The page the visitor clicked through to the offer |
+| `{entry_url}` | The first page of the visit on your site |
+| `{referrer}` | Where the visitor came from (e.g. Google) |
+
+Example — campaign name in `sub2`, exit page in `keyword`, entry page in `sub5`: `&sub2={tracker_campaign_name}&keyword={exit_url}&sub5={entry_url}`.
+
+> ℹ️ Browsers send another site only the origin of the page (`https://site.com/`), not its path. Full page addresses come from the site integration — KClient JS, the tracking script or the link snippets from the campaign's *Tracking* tab. With a plain link `{exit_url}` and `{entry_url}` are the site's origin.
+
 > ⚠️ The one thing that must be there is the click ID (`{subid}`) in the field the network will return in the postback. Without it a conversion cannot be matched to a click and reports show zero conversions.
 
 ## How to add an offer

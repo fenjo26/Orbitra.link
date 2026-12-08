@@ -1,6 +1,6 @@
 {
-    "version": "2.2.12",
-    "release_notes": "Orbitra 2.2.12: a campaign's report opens from its own row in the list (the chart icon), and a Quick row above the report table switches the grouping in one click — source, stream, offer, landing, country, device, sub_id, creative ID, day. The report got a Back button and closes on Esc. Leaving Campaigns no longer leaves the report open: it used to come back when you returned, and clicking Campaigns in the top bar did not close it. Creative ID now reads the ad_id and creative_id of the link as well; a Facebook campaign used to show Unknown there. Dependencies of the panel and of the MCP server are updated, and npm audit has nothing left to report.",
+    "version": "2.2.13",
+    "release_notes": "Orbitra 2.2.13: new macros for the offer URL — the tracker's campaign name ({tracker_campaign_name}), the page the visitor left for the offer ({exit_url}), the first page of the visit ({entry_url}) and where the visitor came from ({referrer}); KClient JS and the tracking script now send the full page addresses and no longer replace a keyword the link carries with the page title. A campaign opens in a new tab with the middle mouse button or Ctrl/Cmd+click. Real Revenue says when it needs the Revenue Aggregator. The Revenue Aggregator no longer duplicates partner records on every sync, picks up restated amounts, converts them to the tracker currency and no longer mixes them into postback revenue; existing data is repaired on update.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-04"
+    "released_at": "2026-12-08"
 }
