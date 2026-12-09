@@ -229,14 +229,32 @@ export default function CampaignRulesCard({ campaignId, t }) {
             )}
 
             {!form && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                // A caption on its own line, the presets as an even 2×2 grid
+                // and "Own rule" full width under them: wrapped inline, the
+                // row came out as one preset next to the caption and three
+                // below it.
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <span style={{ fontSize: '0.75rem', ...muted }}>{t('campaignRules.presetsLabel')}</span>
-                    {PRESETS.map(p => (
-                        <button key={p.id} type="button" className="btn btn-secondary text-xs" onClick={() => openNew(p)} data-preset={p.id}>
-                            {t(`campaignRules.preset.${p.id}`)}
-                        </button>
-                    ))}
-                    <button type="button" className="btn btn-ghost text-xs" onClick={() => openNew(null)}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridAutoRows: '1fr', gap: 6 }}>
+                        {PRESETS.map(p => (
+                            <button
+                                key={p.id}
+                                type="button"
+                                className="btn btn-secondary text-xs justify-center text-center leading-tight"
+                                style={{ width: '100%', whiteSpace: 'normal' }}
+                                onClick={() => openNew(p)}
+                                data-preset={p.id}
+                            >
+                                {t(`campaignRules.preset.${p.id}`)}
+                            </button>
+                        ))}
+                    </div>
+                    <button
+                        type="button"
+                        className="btn btn-ghost text-xs justify-center"
+                        style={{ width: '100%', border: '1px dashed var(--color-border)' }}
+                        onClick={() => openNew(null)}
+                    >
                         <Plus className="w-3.5 h-3.5" /> {t('campaignRules.custom')}
                     </button>
                 </div>
