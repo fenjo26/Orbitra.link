@@ -852,6 +852,8 @@ export default {
         "epvHint": "Ganancias por visita — universal: Ingresos / todas las visitas entrantes (Direct y Lander)",
         "epcHint": "Ganancias por clic (Ingresos / Clics) — todos los clics, cada visita al enlace de la campaña, como en Keitaro",
         "realRevenue": "Ingresos reales",
+        "realRevenueHint": "Requiere el Agregador de ingresos",
+        "realRevenueTooltip": "Se obtiene del módulo «Agregador de ingresos» (no de los postbacks). Para las ventas aprobadas por postback, usa «Ingresos confirmados».",
         "realRoi": "ROI real",
         "marginHint": "Beneficio ÷ ingresos × 100%. Distinto del ROI: beneficio ÷ coste",
         "uniqueClicksHint": "Contados una vez por IP (o IP + user agent) dentro de la ventana de unicidad: en todas las campañas en los totales, por campaña en los informes de campaña",
@@ -1617,6 +1619,7 @@ export default {
         "fetched": "traído",
         "matched": "emparejado",
         "new": "nuevo",
+        "updated": "actualizado",
         "pending": "Pendiente",
         "totalRecords": "Registros totales",
         "totalRevenue": "Ingresos totales",
@@ -2457,6 +2460,10 @@ export default {
         "macroSubid": "ID de clic (subid)",
         "macroIp": "Dirección IP",
         "macroCountry": "País",
+        "macroExitUrl": "Página de salida (donde hizo clic el visitante)",
+        "macroEntryUrl": "Página de entrada (primera página de la visita)",
+        "macroTrackerCampaignName": "Nombre de la campaña en el tracker",
+        "macroTrackerCampaignId": "ID de la campaña en el tracker",
         "macroDevice": "Tipo de dispositivo",
         "macroReferer": "árbitro",
         "macroKeyword": "palabra clave",
@@ -6303,5 +6310,12 @@ export default {
         "stepDay": "Día",
         "stepHour": "H",
         "stepMonth": "Mes"
+    },
+    "statusColors": {
+        "hintConversions": "Solo para ti, en todas las tablas. Por defecto, el color del tema.",
+        "pick": "Color de la columna: haz clic para cambiarlo",
+        "custom": "Cualquier color",
+        "reset": "Restablecer",
+        "hint": "Solo para ti, en todas las tablas. El color común por defecto está en Ajustes → Tipos de conversión."
     }
 };

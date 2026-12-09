@@ -852,6 +852,8 @@ export default {
         "epvHint": "Einnahmen pro Besuch — universell: Umsatz / alle eingehenden Besuche (Direct und Lander)",
         "epcHint": "Einnahmen pro Klick (Umsatz / Klicks) — alle Klicks, jeder Besuch des Kampagnen-Links, wie in Keitaro",
         "realRevenue": "Realer Umsatz",
+        "realRevenueHint": "Erfordert den Umsatzaggregator",
+        "realRevenueTooltip": "Stammt aus dem Modul „Umsatzaggregator“ (nicht aus Postbacks). Für bestätigte Postback-Verkäufe nutzen Sie „Bestätigter Umsatz“.",
         "realRoi": "Echter ROI",
         "marginHint": "Gewinn ÷ Umsatz × 100 %. Anders als ROI: Gewinn ÷ Kosten",
         "uniqueClicksHint": "Einmal pro IP (oder IP + User Agent) innerhalb des Eindeutigkeitsfensters gezählt: über alle Kampagnen in Summen, pro Kampagne in Kampagnenberichten",
@@ -1617,6 +1619,7 @@ export default {
         "fetched": "abgerufen",
         "matched": "abgeglichen",
         "new": "neu",
+        "updated": "aktualisiert",
         "pending": "Ausstehend",
         "totalRecords": "Gesamtdatensätze",
         "totalRevenue": "Gesamtumsatz",
@@ -2457,6 +2460,10 @@ export default {
         "macroSubid": "Klick-ID (subid)",
         "macroIp": "IP-Adresse",
         "macroCountry": "Land",
+        "macroExitUrl": "Ausstiegsseite (wo der Besucher geklickt hat)",
+        "macroEntryUrl": "Einstiegsseite (erste Seite des Besuchs)",
+        "macroTrackerCampaignName": "Kampagnenname im Tracker",
+        "macroTrackerCampaignId": "Kampagnen-ID im Tracker",
         "macroDevice": "Gerätetyp",
         "macroReferer": "Referer",
         "macroKeyword": "Keyword",
@@ -6303,5 +6310,12 @@ export default {
         "stepDay": "Tag",
         "stepHour": "Std",
         "stepMonth": "Mon"
+    },
+    "statusColors": {
+        "hintConversions": "Nur für Sie, in allen Tabellen. Standard: die Farbe des Themes.",
+        "pick": "Spaltenfarbe – zum Ändern klicken",
+        "custom": "Beliebige Farbe",
+        "reset": "Zurücksetzen",
+        "hint": "Nur für Sie, in allen Tabellen. Der gemeinsame Standard liegt unter Einstellungen → Konversionstypen."
     }
 };

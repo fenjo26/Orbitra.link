@@ -6310,5 +6310,12 @@ export default {
         "stepDay": "Day",
         "stepHour": "H",
         "stepMonth": "M"
+    },
+    "statusColors": {
+        "hintConversions": "Only for you, in every table. By default, the theme colour.",
+        "pick": "Column colour: click to change",
+        "custom": "Any colour",
+        "reset": "Reset",
+        "hint": "Only for you, in every table. The shared default is in Settings → Conversion Types."
     }
 };

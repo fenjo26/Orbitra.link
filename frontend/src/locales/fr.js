@@ -852,6 +852,8 @@ export default {
         "epvHint": "Revenu par visite, universel (Revenu / toutes les visites entrantes, offres directes et landers)",
         "epcHint": "Revenu par clic (Revenu / Clics) — tous les clics, chaque visite du lien de campagne, comme dans Keitaro",
         "realRevenue": "Revenu réel",
+        "realRevenueHint": "Nécessite l’Agrégateur de revenus",
+        "realRevenueTooltip": "Provient du module « Agrégateur de revenus » (pas des postbacks). Pour les ventes approuvées par postback, utilisez « Revenu confirmé ».",
         "realRoi": "ROI réel",
         "marginHint": "Profit ÷ revenu × 100 %. Différent du ROI : profit ÷ coût",
         "uniqueClicksHint": "Comptés une seule fois par IP (ou IP + user agent) dans la fenêtre d'unicité : toutes campagnes confondues dans les totaux, par campagne dans les rapports de campagne",
@@ -1618,6 +1620,7 @@ export default {
         "fetched": "récupéré",
         "matched": "correspondance",
         "new": "nouveau",
+        "updated": "mis à jour",
         "pending": "En attente",
         "totalRecords": "Enregistrements totaux",
         "totalRevenue": "Revenu total",
@@ -2457,6 +2460,10 @@ export default {
         "macroSubid": "Click ID (subid)",
         "macroIp": "Adresse IP",
         "macroCountry": "Pays",
+        "macroExitUrl": "Page de sortie (où le visiteur a cliqué)",
+        "macroEntryUrl": "Page d’entrée (première page de la visite)",
+        "macroTrackerCampaignName": "Nom de la campagne dans le tracker",
+        "macroTrackerCampaignId": "ID de la campagne dans le tracker",
         "macroDevice": "Type d'appareil",
         "macroReferer": "Référent",
         "macroKeyword": "Mot clé",
@@ -6303,5 +6310,12 @@ export default {
         "stepDay": "Jour",
         "stepHour": "H",
         "stepMonth": "Mois"
+    },
+    "statusColors": {
+        "hintConversions": "Pour vous seul, dans tous les tableaux. Par défaut, la couleur du thème.",
+        "pick": "Couleur de la colonne : cliquez pour la changer",
+        "custom": "Toute couleur",
+        "reset": "Réinitialiser",
+        "hint": "Pour vous seul, dans tous les tableaux. La couleur commune par défaut se trouve dans Paramètres → Types de conversion."
     }
 };

@@ -852,6 +852,8 @@ export default {
         "epvHint": "每访问收益 — 通用口径：总收入 / 全部入站访问（直投与落地页均适用）",
         "epcHint": "每点击收益（总收入 / 点击数）——计入全部点击，即每次经推广链接的访问，与 Keitaro 一致",
         "realRevenue": "实际收入",
+        "realRevenueHint": "需要收入聚合器",
+        "realRevenueTooltip": "来自“收入聚合器”模块（而非回传）。已通过回传确认的销售，请使用“已确认收入”。",
         "realRoi": "实际 ROI",
         "marginHint": "利润 ÷ 收入 × 100%。不同于 ROI（利润 ÷ 成本）",
         "uniqueClicksHint": "在唯一性窗口内按 IP（或 IP + UA）只计一次：汇总中跨所有活动，活动报表中按活动计",
@@ -1618,6 +1620,7 @@ export default {
         "fetched": "取来的",
         "matched": "匹配的",
         "new": "新的",
+        "updated": "已更新",
         "pending": "待定",
         "totalRecords": "总记录数",
         "totalRevenue": "总收入",
@@ -2457,6 +2460,10 @@ export default {
         "macroSubid": "点击 ID（subid）",
         "macroIp": "IP地址",
         "macroCountry": "国家",
+        "macroExitUrl": "退出页面（访客点击的位置）",
+        "macroEntryUrl": "入口页面（访问的第一个页面）",
+        "macroTrackerCampaignName": "追踪器中的广告系列名称",
+        "macroTrackerCampaignId": "追踪器中的广告系列 ID",
         "macroDevice": "设备类型",
         "macroReferer": "推荐人",
         "macroKeyword": "关键词",
@@ -6303,5 +6310,12 @@ export default {
         "stepDay": "第",
         "stepHour": "时",
         "stepMonth": "月"
+    },
+    "statusColors": {
+        "hintConversions": "仅对您生效，适用于所有表格。默认为主题颜色。",
+        "pick": "列颜色 — 点击更改",
+        "custom": "任意颜色",
+        "reset": "重置",
+        "hint": "仅对您生效，适用于所有表格。共享的默认颜色在 设置 → 转化类型 中。"
     }
 };

@@ -852,6 +852,8 @@ export default {
         "epvHint": "Thu nhập mỗi lượt truy cập — áp dụng chung: Doanh thu / tổng lượt truy cập đến (luồng Direct và Lander)",
         "epcHint": "Thu nhập mỗi click (Doanh thu / Click) — tính mọi click, tức mọi lượt truy cập link chiến dịch, như trong Keitaro",
         "realRevenue": "Doanh thu thực",
+        "realRevenueHint": "Cần Revenue Aggregator",
+        "realRevenueTooltip": "Lấy từ mô-đun Revenue Aggregator (không phải từ postback). Với doanh số đã duyệt qua postback, hãy dùng \"Doanh thu đã xác nhận\".",
         "realRoi": "ROI thực",
         "marginHint": "Lợi nhuận ÷ doanh thu × 100%. Khác với ROI (lợi nhuận ÷ chi phí)",
         "uniqueClicksHint": "Chỉ đếm một lần theo IP (hoặc IP + user agent) trong khoảng thời gian duy nhất: tính trên tất cả chiến dịch ở số tổng, theo từng chiến dịch ở báo cáo theo chiến dịch",
@@ -1617,6 +1619,7 @@ export default {
         "fetched": "đã lấy",
         "matched": "đã khớp",
         "new": "mới",
+        "updated": "đã cập nhật",
         "pending": "Đang chờ",
         "totalRecords": "Tổng bản ghi",
         "totalRevenue": "Tổng doanh thu",
@@ -2457,6 +2460,10 @@ export default {
         "macroSubid": "Click ID (subid)",
         "macroIp": "Địa chỉ IP",
         "macroCountry": "Quốc gia",
+        "macroExitUrl": "Trang thoát (nơi khách truy cập đã nhấp)",
+        "macroEntryUrl": "Trang vào (trang đầu tiên của lượt truy cập)",
+        "macroTrackerCampaignName": "Tên chiến dịch trong tracker",
+        "macroTrackerCampaignId": "ID chiến dịch trong tracker",
         "macroDevice": "Loại thiết bị",
         "macroReferer": "Referer",
         "macroKeyword": "Từ khóa",
@@ -6303,5 +6310,12 @@ export default {
         "stepDay": "Ngày",
         "stepHour": "G",
         "stepMonth": "P"
+    },
+    "statusColors": {
+        "hintConversions": "Chỉ dành cho bạn, trong mọi bảng. Mặc định là màu của giao diện.",
+        "pick": "Màu cột — nhấp để thay đổi",
+        "custom": "Màu bất kỳ",
+        "reset": "Đặt lại",
+        "hint": "Chỉ dành cho bạn, trong mọi bảng. Màu mặc định chung nằm ở Cài đặt → Loại chuyển đổi."
     }
 };

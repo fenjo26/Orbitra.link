@@ -852,6 +852,8 @@ export default {
         "epvHint": "방문당 수익: 수익 / 모든 유입 방문(직접 및 랜딩 플로우). 범용 지표예요.",
         "epcHint": "클릭당 수익(수익 / 클릭). Keitaro에서처럼 모든 클릭, 즉 모든 캠페인 링크 방문을 포함해요.",
         "realRevenue": "실제 수익",
+        "realRevenueHint": "수익 집계 모듈이 필요합니다",
+        "realRevenueTooltip": "포스트백이 아닌 \"수익 집계\" 모듈에서 가져옵니다. 포스트백으로 승인된 판매는 \"확정 수익\"을 사용하세요.",
         "realRoi": "실제 ROI",
         "marginHint": "이익 ÷ 수익 × 100%. 이익 ÷ 비용으로 계산하는 ROI와 다른 값이에요.",
         "uniqueClicksHint": "고유 기간 안에서 IP(또는 IP + User-Agent)당 한 번만 집계돼요. 합계에서는 모든 캠페인 기준이고, 캠페인별 리포트에서는 캠페인별로 집계돼요.",
@@ -1617,6 +1619,7 @@ export default {
         "fetched": "가져옴",
         "matched": "매칭됨",
         "new": "신규",
+        "updated": "업데이트됨",
         "pending": "대기 중",
         "totalRecords": "총 기록",
         "totalRevenue": "총 수익",
@@ -2457,6 +2460,10 @@ export default {
         "macroSubid": "클릭 ID (subid)",
         "macroIp": "IP 주소",
         "macroCountry": "국가",
+        "macroExitUrl": "이탈 페이지 (방문자가 클릭한 곳)",
+        "macroEntryUrl": "진입 페이지 (방문의 첫 페이지)",
+        "macroTrackerCampaignName": "트래커의 캠페인 이름",
+        "macroTrackerCampaignId": "트래커의 캠페인 ID",
         "macroDevice": "기기 유형",
         "macroReferer": "Referer",
         "macroKeyword": "키워드",
@@ -6303,5 +6310,12 @@ export default {
         "stepDay": "일",
         "stepHour": "시",
         "stepMonth": "월"
+    },
+    "statusColors": {
+        "hintConversions": "나에게만, 모든 표에 적용됩니다. 기본값은 테마 색상입니다.",
+        "pick": "열 색상 — 클릭하여 변경",
+        "custom": "사용자 지정 색상",
+        "reset": "초기화",
+        "hint": "나에게만, 모든 표에 적용됩니다. 공통 기본 색상은 설정 → 전환 유형에 있습니다."
     }
 };
