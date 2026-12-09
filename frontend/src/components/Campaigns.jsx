@@ -64,6 +64,8 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         setRowReportCampaignId(camp.id);
         setShowGlobalReports(true);
     };
+    const campaignReportHref = (id) =>
+        `${window.location.pathname}?tab=campaigns#report/${encodeURIComponent(id)}`;
     const closeReports = () => {
         setShowGlobalReports(false);
         setRowReportCampaignId(null);
@@ -169,17 +171,24 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         const btnClass = `${touch ? 'hit-44 ' : ''}p-1.5 rounded-lg transition-colors hover:bg-black/5 dark:hover:bg-white/5`;
         return (
             <>
-                <button
-                    type="button"
-                    onClick={() => openCampaignReport(camp)}
-                    className={btnClass}
+                {/* A link, like the campaign name: Ctrl/Cmd/middle-click opens
+                    the report in a new tab (?tab=campaigns#report/<id>), so
+                    several campaigns' reports can be open side by side. */}
+                <a
+                    href={campaignReportHref(camp.id)}
+                    onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        openCampaignReport(camp);
+                    }}
+                    className={`${btnClass} inline-flex`}
                     style={{ color: 'var(--color-text-muted)' }}
                     title={t('campaignReports.campaignReport')}
                     aria-label={t('campaignReports.campaignReport')}
                     data-campaign-report
                 >
                     <BarChart2 className={size} />
-                </button>
+                </a>
                 <button
                     type="button"
                     onClick={() => handleCopyCampaignLink(camp)}

@@ -11215,6 +11215,7 @@ try {
                     $offer = $stmt->fetch(PDO::FETCH_ASSOC);
 
                     if (!$offer) {
+                        $pdo->rollBack();
                         echo json_encode(['status' => 'error', 'message' => 'Оффер не найден']);
                         break;
                     }
@@ -11230,34 +11231,70 @@ try {
                     }
                     $newName = "Copy #$copyNum $baseName";
 
-                    // Insert new offer
-                    $stmt = $pdo->prepare("
-                        INSERT INTO offers (
-                            name, group_id, affiliate_network_id, url, redirect_type,
-                            is_local, geo, payout_type, payout_value, payout_auto,
-                            allow_rebills, capping_limit, capping_timezone, alt_offer_id,
-                            notes, values_json, state
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ");
-                    $stmt->execute([
-                        $newName, $offer['group_id'], $offer['affiliate_network_id'],
-                        $offer['url'], $offer['redirect_type'], $offer['is_local'],
-                        $offer['geo'], $offer['payout_type'], $offer['payout_value'],
-                        $offer['payout_auto'], $offer['allow_rebills'], $offer['capping_limit'],
-                        $offer['capping_timezone'], $offer['alt_offer_id'], $offer['notes'],
-                        $offer['values_json'], $offer['state']
-                    ]);
-                    $newOfferId = $pdo->lastInsertId();
+                    // Insert new offer: every column of the original (country
+                    // values, Telegram funnel fields and whatever later
+                    // migrations add), except the row's identity — id,
+                    // timestamps, archive flags, import ids (keitaro_id /
+                    // binom_id name the original import) and the owner,
+                    // which orbitraStampOwner sets for the copier.
+                    $skipCols = ['id', 'name', 'created_at', 'is_archived', 'archived_at', 'keitaro_id', 'binom_id', 'owner_user_id'];
+                    $cols = ['name'];
+                    $vals = [$newName];
+                    foreach ($offer as $col => $val) {
+                        if (in_array($col, $skipCols, true) || !preg_match('/^[a-z0-9_]+$/i', (string) $col)) {
+                            continue;
+                        }
+                        $cols[] = $col;
+                        $vals[] = $val;
+                    }
+                    $stmt = $pdo->prepare(
+                        'INSERT INTO offers (' . implode(', ', $cols) . ') VALUES ('
+                        . implode(', ', array_fill(0, count($cols), '?')) . ')'
+                    );
+                    $stmt->execute($vals);
+                    $newOfferId = (int) $pdo->lastInsertId();
                     orbitraStampOwner($pdo, 'offers', $newOfferId);
 
                     $pdo->commit();
+
+                    // A local offer is its files: clone offers/<id>/ (the
+                    // uploaded archive, nested dirs included) so the copy
+                    // serves the same page and only its pixel / sub ids need
+                    // editing — the Keitaro habit. Same as copy_landing.
+                    $filesCopied = 0;
+                    $srcDir = __DIR__ . '/offers/' . (int) $id;
+                    $dstDir = __DIR__ . '/offers/' . $newOfferId;
+                    if (is_dir($srcDir) && !is_link($srcDir)) {
+                        $it = new RecursiveIteratorIterator(
+                            new RecursiveDirectoryIterator($srcDir, RecursiveDirectoryIterator::SKIP_DOTS),
+                            RecursiveIteratorIterator::SELF_FIRST
+                        );
+                        if (!is_dir($dstDir)) {
+                            @mkdir($dstDir, 0775, true);
+                        }
+                        foreach ($it as $item) {
+                            if ($item->isLink()) {
+                                continue;
+                            }
+                            $rel = substr($item->getPathname(), strlen($srcDir) + 1);
+                            $target = $dstDir . '/' . $rel;
+                            if ($item->isDir()) {
+                                if (!is_dir($target)) {
+                                    @mkdir($target, 0775, true);
+                                }
+                            } elseif ($item->isFile() && @copy($item->getPathname(), $target)) {
+                                $filesCopied++;
+                            }
+                        }
+                    }
 
                     logAudit($pdo, 'COPY', 'Offer', $id, "Created copy: $newName (ID: $newOfferId)");
 
                     echo json_encode([
                         'status' => 'success',
                         'id' => $newOfferId,
-                        'name' => $newName
+                        'name' => $newName,
+                        'files_copied' => $filesCopied,
                     ]);
                 } catch (Exception $e) {
                     if ($pdo->inTransaction()) {

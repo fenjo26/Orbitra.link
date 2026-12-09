@@ -137,6 +137,8 @@ const loadActiveMetrics = (user) => {
 function App() {
   const { t } = useLanguage();
   const ACTIVE_TAB_STORAGE_KEY = 'orbitra_active_tab';
+  const SESSION_TAB_KEY = 'orbitra_session_tab';
+  const SESSION_CAMPAIGN_KEY = 'orbitra_session_campaign_id';
 
   const normalizeActiveTab = (tab) => {
     if (!tab || typeof tab !== 'string') return 'dashboard';
@@ -185,7 +187,26 @@ function App() {
     return saved ? JSON.parse(saved) : null;
   });
   const [needsSetup, setNeedsSetup] = useState(null); // null = checking, true = needs setup, false = has users
+  // Each browser tab remembers its own section in sessionStorage (per tab,
+  // survives F5): Domains in one tab, Offers in another, and a refresh keeps
+  // each where it was. localStorage stays the fallback for a brand-new tab.
+  // An open campaign editor is restored too, by its campaign id.
+  const readSessionTab = () => {
+    try {
+      const tab = sessionStorage.getItem(SESSION_TAB_KEY);
+      if (!tab) return null;
+      if (tab === 'campaign_editor') {
+        const cid = Number(sessionStorage.getItem(SESSION_CAMPAIGN_KEY));
+        return cid > 0 ? { tab, campaignId: cid } : { tab: 'campaigns', campaignId: null };
+      }
+      return { tab: normalizeActiveTab(tab), campaignId: null };
+    } catch {
+      return null;
+    }
+  };
   const [activeTab, setActiveTab] = useState(() => {
+    const session = readSessionTab();
+    if (session) return session.tab;
     const saved = localStorage.getItem(ACTIVE_TAB_STORAGE_KEY);
     return normalizeActiveTab(saved);
   });
@@ -210,7 +231,7 @@ function App() {
   // says when they are not running.
   const [workerHealth, setWorkerHealth] = useState(null);
   const [dismissWorkerHealth, setDismissWorkerHealth] = useState(false);
-  const [editingCampaignId, setEditingCampaignId] = useState(null);
+  const [editingCampaignId, setEditingCampaignId] = useState(() => readSessionTab()?.campaignId ?? null);
   // Tell the assistant which campaign "this one" is while its editor is open.
   useAiContext('campaign', editingCampaignId);
   // A dashboard "data block" row click asks to land on the entity's page with
@@ -405,7 +426,7 @@ function App() {
       } else if (canAccessTab(user, 'campaigns')) {
         setActiveTab('campaigns');
       }
-      window.history.replaceState({}, '', window.location.pathname);
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
       return undefined;
     }
     if (canAccessTab(user, tab)) {
@@ -413,7 +434,9 @@ function App() {
       const sub = params.get('sub');
       if (sub) setSubTabHint(sub);
     }
-    window.history.replaceState({}, '', window.location.pathname);
+    // The hash survives: ?tab=campaigns#report/<id> (a campaign report
+    // opened in a new tab) is read by Campaigns on mount.
+    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
     return undefined;
   }, [user]);
 
@@ -768,19 +791,36 @@ function App() {
   const handleLogout = () => {
     localStorage.removeItem('orbitra_user');
     localStorage.removeItem(ACTIVE_TAB_STORAGE_KEY);
+    try {
+      sessionStorage.removeItem(SESSION_TAB_KEY);
+      sessionStorage.removeItem(SESSION_CAMPAIGN_KEY);
+    } catch { /* storage unavailable */ }
     setUser(null);
   };
 
   // Persist the current tab so a full page refresh returns the user to the same place.
   useEffect(() => {
     if (!user) return;
-    if (activeTab === 'campaign_editor') return;
     try {
-      localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, normalizeActiveTab(activeTab));
+      if (activeTab === 'campaign_editor') {
+        // A saved campaign's editor reopens on refresh; an unsaved new one
+        // cannot, so that tab falls back to the list.
+        if (editingCampaignId) {
+          sessionStorage.setItem(SESSION_TAB_KEY, 'campaign_editor');
+          sessionStorage.setItem(SESSION_CAMPAIGN_KEY, String(editingCampaignId));
+        } else {
+          sessionStorage.setItem(SESSION_TAB_KEY, 'campaigns');
+        }
+        return;
+      }
+      const tab = normalizeActiveTab(activeTab);
+      sessionStorage.setItem(SESSION_TAB_KEY, tab);
+      sessionStorage.removeItem(SESSION_CAMPAIGN_KEY);
+      localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
     } catch {
       // Ignore storage issues (private mode, quota, etc.)
     }
-  }, [activeTab, user]);
+  }, [activeTab, editingCampaignId, user]);
 
   // Route guard: keep the user away from tabs they cannot open — admin-only
   // gear sections, gear entries tied to a revoked resource, or a permission
