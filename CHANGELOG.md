@@ -7,6 +7,35 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.15] — 2026-12-09
+
+The tracker learns what you did, not only what the numbers were: a change log with markers on the charts and a before/after for every change. Tables get coloured counts and columns that shrink.
+
+### Added
+
+- **Change log** ([guide](docs/guide-change-log.md), issue #27) for campaigns, offers, landings and traffic sources:
+  - record a change with a category (bid, creative, landing, offer, stream, budget, GEO, targeting, in the ad account, other), a time (now or earlier), a note and — for campaigns — a stream; one-click presets;
+  - where: the campaign editor's **Notes & changes** tab (the campaign note on top, the log below), the campaign row menu (**Record a change**), the offer row menu and the landing / source row actions (**Change log**), a click on a chart marker;
+  - **tracker actions** in the same timeline, read from the existing logs: rules that acted, rotation passes, campaign and stream toggles;
+  - after a save, the campaign editor offers to record the material edits (cost, stream weights, offers and landings in a stream, streams added, removed or switched off) — nothing is written without a click.
+- **Before / after** for every change: equal windows of 1, 3, 7, 14 or 30 days, counted by click time (a late approve belongs to its click's window), volumes per hour, windows cut at the object's neighbouring change and at its first click; *postbacks still arriving*, *small sample* and *no traffic* flags. An offer, landing or source counts its traffic across every campaign.
+- **Markers on the dashboard and Analytics charts** — one line per change in its category colour, following the page's campaign / offer / landing filters; several changes in one point show a count in the theme's text colour; tracker actions only on a one-campaign chart; a **Changes** toggle; personal marker colours.
+- **Impact table** — in each log and in the report (**Impact**): this campaign's changes, or the newest changes of every visible object with a type filter; sortable deltas of CR, approve, EPC, ROI and profit, a reliability column, CSV export.
+- **Coloured counts in tables** — Sales, Leads, Rejected, Trash, Registrations, Deposits and Conv in Campaigns, Offers, Landings and reports wear their status colour (zero stays plain). A click on the dot in a column header picks your own colour (personal; Settings → Conversion Types stays the shared default). Text colours are adjusted for contrast on light themes.
+- **MCP and the AI assistant:** `orbitra_change_log`, `orbitra_record_change`, `orbitra_change_impact`.
+- **Migration 93**: the `campaign_changes` table and an `audit_logs(resource, action, created_at)` index.
+
+### Changed
+
+- **Name, Group, Network and URL columns** can be dragged down to their heading's width — they were floored at their longest value, so a long campaign name kept the column wide. Long values end in an ellipsis with the full text on hover.
+- The campaign editor's **Notes** tab is merged into **Notes & changes**.
+- **Ready campaign rules** are laid out as an even grid under their caption.
+
+### Fixed
+
+- Status column headers ("Sales", "Leads"…) were cut to "Sa…" — the default width now leaves room for the colour dot.
+- Six languages (de, es, fr, ko, vi, zh) lacked seven strings added in 2.2.13; all nine locales are complete again.
+
 ## [2.2.14] — 2026-12-09
 
 Scaling with copies: an offer copy brings its files, campaign reports open in new tabs, and every browser tab stays in its own section.

@@ -1,4 +1,4 @@
-# Orbitra v2.2.14 Tracker
+# Orbitra v2.2.15 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,14 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.14
+## 🆕 What's New in v2.2.15
 
-- 📁 **Offer copies bring their files** — copying a local offer copies its uploaded archive too: change the pixel and sub ids in the copy, no re-upload
-- 📊 **Campaign reports in new tabs** — middle-click or Ctrl/Cmd+click on a row's chart icon opens that campaign's report in a new tab
-- 🗂 **Each browser tab keeps its section** — a refresh keeps you in Domains, Offers or the campaign editor, wherever that tab was
+- 📝 **Change log** — record what you changed on a campaign, offer, landing or traffic source; see it on the charts and compare the numbers before and after ([guide](docs/guide-change-log.md))
+- 📈 **Impact table** — every change ranked by its effect on CR, approve, EPC, ROI and profit, with honest warnings while postbacks are still arriving
+- 🎨 **Coloured counts** — Sales, Leads, Rejected and Conv stand out in the tables; click the dot in a column header to pick your own colour
+- ↔️ **Narrow columns** — Name and Group can be dragged as narrow as you like; long names end in an ellipsis
 
-Previous release — v2.2.13: tracker-context macros, campaigns in new tabs, Revenue Aggregator repaired.
+Previous release — v2.2.14: offer copies with files, campaign reports in new tabs, each browser tab keeps its section.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

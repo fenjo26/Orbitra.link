@@ -1,6 +1,6 @@
 {
-    "version": "2.2.14",
-    "release_notes": "Orbitra 2.2.14: copying an offer now copies its uploaded files too — the copy serves the same page, and you only change the pixel and sub ids; country values and Telegram funnel settings are copied as well. A campaign's report opens in a new tab with the middle mouse button or Ctrl/Cmd+click on the chart icon in its row, so several reports can be open side by side. Each browser tab remembers its own section: a refresh keeps you where that tab was, an open campaign editor included.",
+    "version": "2.2.15",
+    "release_notes": "Orbitra 2.2.15: a change log for campaigns, offers, landings and traffic sources — write down what you changed (a bid, a creative, a payout, something in the ad account), see it as a marker on the dashboard and Analytics charts, and compare the numbers before and after it (1–30 day windows, counted by click time, with warnings while postbacks are still arriving or the sample is small). The campaign editor suggests recording material edits after a save; the report's Impact table ranks every change by what it did. Tables: counts in Sales, Leads, Rejected, Trash, Registrations, Deposits and Conv are coloured, and a click on the dot in the column header picks your own colour; colours adapt to light themes. Name and group columns can now be dragged narrow. Also: the campaign's Notes tab is merged into Notes & changes, ready campaign rules are laid out as a grid, all nine languages are complete. Migration 93 adds the change log table.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-09"
 }
