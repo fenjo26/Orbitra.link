@@ -1,4 +1,4 @@
-# Orbitra v2.2.13 Tracker
+# Orbitra v2.2.14 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.13
+## 🆕 What's New in v2.2.14
 
-- 🔗 **New offer URL macros** — `{tracker_campaign_name}`, `{exit_url}`, `{entry_url}`, `{referrer}`: the tracker's campaign name and the visitor's pages, straight into the network's sub fields
-- 🗂 **A campaign in a new tab** — middle-click or Ctrl/Cmd+click on a campaign name opens its settings in a new tab
-- 💰 **Revenue Aggregator fixed** — no duplicate records on every sync, restated amounts picked up, everything in the tracker currency, no mixing with postback revenue
+- 📁 **Offer copies bring their files** — copying a local offer copies its uploaded archive too: change the pixel and sub ids in the copy, no re-upload
+- 📊 **Campaign reports in new tabs** — middle-click or Ctrl/Cmd+click on a row's chart icon opens that campaign's report in a new tab
+- 🗂 **Each browser tab keeps its section** — a refresh keeps you in Domains, Offers or the campaign editor, wherever that tab was
 
-Previous release — v2.2.12: a campaign's report from its row, quick grouping, easy exit.
+Previous release — v2.2.13: tracker-context macros, campaigns in new tabs, Revenue Aggregator repaired.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

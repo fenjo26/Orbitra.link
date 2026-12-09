@@ -1,6 +1,6 @@
 {
-    "version": "2.2.13",
-    "release_notes": "Orbitra 2.2.13: new macros for the offer URL — the tracker's campaign name ({tracker_campaign_name}), the page the visitor left for the offer ({exit_url}), the first page of the visit ({entry_url}) and where the visitor came from ({referrer}); KClient JS and the tracking script now send the full page addresses and no longer replace a keyword the link carries with the page title. A campaign opens in a new tab with the middle mouse button or Ctrl/Cmd+click. Real Revenue says when it needs the Revenue Aggregator. The Revenue Aggregator no longer duplicates partner records on every sync, picks up restated amounts, converts them to the tracker currency and no longer mixes them into postback revenue; existing data is repaired on update.",
+    "version": "2.2.14",
+    "release_notes": "Orbitra 2.2.14: copying an offer now copies its uploaded files too — the copy serves the same page, and you only change the pixel and sub ids; country values and Telegram funnel settings are copied as well. A campaign's report opens in a new tab with the middle mouse button or Ctrl/Cmd+click on the chart icon in its row, so several reports can be open side by side. Each browser tab remembers its own section: a refresh keeps you where that tab was, an open campaign editor included.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-08"
+    "released_at": "2026-12-09"
 }

@@ -7,6 +7,20 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.14] — 2026-12-09
+
+Scaling with copies: an offer copy brings its files, campaign reports open in new tabs, and every browser tab stays in its own section.
+
+### Added
+
+- **A campaign report in a new tab** — the chart icon in a campaign row is a link (`?tab=campaigns#report/N`): middle-click or Ctrl/Cmd+click opens that campaign's report in a new tab, a plain click stays in place.
+- **Each browser tab keeps its section** — the active section is remembered per tab (`sessionStorage`), so a refresh returns that tab to where it was, an open campaign editor included. A new tab still opens on the last section used.
+
+### Fixed
+
+- **Copying an offer left its files behind** — `copy_offer` created the row only, so a local offer's copy had no page. It now clones `offers/<id>/` with nested folders, the way landing copies already did.
+- **Copying an offer dropped fields** — country values and the Telegram funnel settings are copied too; only the row's identity (id, dates, archive flag, import ids, owner) is not.
+
 ## [2.2.13] — 2026-12-08
 
 The offer URL learns what the tracker knows about the click, campaigns open in new tabs, and the Revenue Aggregator stops inflating Real Revenue.
