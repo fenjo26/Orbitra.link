@@ -762,6 +762,59 @@ tool(
   async (a) => asText(await apiPost('campaign_rule_save', a))
 );
 
+// Change log (issue #27): what was changed on a campaign, offer, landing or
+// traffic source and when, with the numbers before and after each change.
+const CHANGE_CATEGORIES = ['bid', 'creative', 'landing', 'offer', 'stream', 'budget', 'geo', 'targeting', 'external', 'other'];
+const CHANGE_ENTITIES = ['campaign', 'offer', 'landing', 'source'];
+
+tool(
+  'orbitra_change_log',
+  'The change log of one object (entity_type + entity_id; campaign_id alone means a campaign) or of everything visible (no object): manual entries ("CPC 0.12 → 0.15", "added creative #4") plus, for campaigns, the tracker\'s own actions (rules that acted, rotation passes, state toggles; auto="0" hides them). campaign_ids / offer_ids / landing_ids / source_ids (comma-separated) narrow the "everything" mode. Times: changed_at UTC, local_time in the tracker timezone; date_from/date_to are local Y-m-d.',
+  {
+    entity_type: z.enum([...CHANGE_ENTITIES, 'all']).optional(),
+    entity_id: z.number().int().optional(),
+    campaign_id: z.number().int().optional(),
+    campaign_ids: z.string().optional(),
+    offer_ids: z.string().optional(),
+    landing_ids: z.string().optional(),
+    source_ids: z.string().optional(),
+    date_from: z.string().optional(),
+    date_to: z.string().optional(),
+    auto: z.enum(['0', '1']).optional(),
+    limit: z.number().int().min(1).max(2000).optional(),
+  },
+  async (a) => asText(await apiGet('campaign_changes', a))
+);
+
+tool(
+  'orbitra_record_change',
+  'Record a change in the change log of a campaign, offer, landing or traffic source, so it shows on the charts and gets a before/after comparison. Use it after changing something — in the tracker or in the ad account (category external). changed_at is local "Y-m-d H:i" in the tracker timezone; omit for now; never in the future. stream_id narrows a campaign entry to one stream. Pass id to edit an entry.',
+  {
+    entity_type: z.enum(CHANGE_ENTITIES),
+    entity_id: z.number().int(),
+    id: z.number().int().optional(),
+    category: z.enum(CHANGE_CATEGORIES),
+    title: z.string().min(1).max(200),
+    note: z.string().max(4000).optional(),
+    changed_at: z.string().optional(),
+    stream_id: z.number().int().optional(),
+  },
+  async (a) => asText(await apiPost('campaign_change_save', a))
+);
+
+tool(
+  'orbitra_change_impact',
+  'Before / after numbers of recorded changes: one (id), every change of one object (entity_type + entity_id), or the newest changes across everything visible (no object). Clicks, conversions, CR, approve, EPC, CPC, ROI, profit in equal windows (window = 24, 72, 168, 336 or 720 hours — 1, 3, 7, 14, 30 days) clipped at the object\'s neighbouring change and at its first click. An offer/landing/source counts its traffic across all campaigns. Counted by click time. settling=true: postbacks for the "after" clicks are still arriving; low_sample=true: too few events for the deltas to mean much.',
+  {
+    entity_type: z.enum([...CHANGE_ENTITIES, 'all']).optional(),
+    entity_id: z.number().int().optional(),
+    campaign_id: z.number().int().optional(),
+    id: z.number().int().optional(),
+    window: z.union([z.literal(24), z.literal(72), z.literal(168), z.literal(336), z.literal(720)]).optional(),
+  },
+  async (a) => asText(await apiGet('campaign_change_impact', a))
+);
+
 // A text A/B test belongs to a page the tracker serves itself: a local
 // landing (landing_id) or a local offer's page (offer_id). Exactly one of the
 // two — the panel's editors send the one they are open on.
