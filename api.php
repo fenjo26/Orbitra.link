@@ -3423,6 +3423,103 @@ function orbitraWhereToJoinCondition(string $whereClause): string
  * the caller's campaign scope (issue #6 RBAC) — blocking zones edits money
  * settings, so a read-only scope must not pass.
  */
+/**
+ * Change log (core/CampaignChanges.php): the object a request names —
+ * entity_type + entity_id, or campaign_id alone for a campaign; no object at
+ * all means 'all' (every object the caller can see).
+ *
+ * @return array{0: string, 1: int} [type, id]
+ */
+function orbitraChangeEntityFromRequest(array $in): array
+{
+    $type = isset($in['entity_type']) ? (string) $in['entity_type'] : '';
+    if ($type === '' && !empty($in['campaign_id'])) {
+        return ['campaign', (int) $in['campaign_id']];
+    }
+    if ($type === '' || $type === 'all') {
+        return ['all', 0];
+    }
+    require_once __DIR__ . '/core/CampaignChanges.php';
+    if (!CampaignChanges::isEntity($type)) {
+        return ['all', 0];
+    }
+    $id = (int) ($in['entity_id'] ?? ($type === 'campaign' ? ($in['campaign_id'] ?? 0) : 0));
+    return [$type, $id];
+}
+
+/** Ids the caller may see of one change-log type: null = all, false = none. */
+function orbitraChangeVisibleIds(PDO $pdo, string $type)
+{
+    require_once __DIR__ . '/core/CampaignChanges.php';
+    $resource = CampaignChanges::ENTITIES[$type][2];
+    if (($_SESSION['role'] ?? '') !== 'admin') {
+        $access = orbitraUserAccessForResource($pdo, (int) ($_SESSION['user_id'] ?? 0), $resource);
+        if ($access === 'none') {
+            return false;
+        }
+    }
+    if (isset(orbitraScopedResourceTables()[$resource])) {
+        $scope = orbitraResourceScope($pdo, $resource);
+        if ($scope !== null) {
+            return $scope['ids'] ?? [];
+        }
+    }
+    return null;
+}
+
+/** Does the object exist and lie inside the caller's scope? */
+function orbitraChangeEntityVisible(PDO $pdo, string $type, int $id): bool
+{
+    require_once __DIR__ . '/core/CampaignChanges.php';
+    if (!CampaignChanges::entityExists($pdo, $type, $id)) {
+        return false;
+    }
+    $ids = orbitraChangeVisibleIds($pdo, $type);
+    if ($ids === false) {
+        return false;
+    }
+    return $ids === null || in_array($id, array_map('intval', $ids), true);
+}
+
+/**
+ * Filters for entity_type=all: campaign_ids / offer_ids / landing_ids /
+ * source_ids narrow to those objects (a chart filtered by offers shows those
+ * offers' changes); none of them = every type. Always cut to what the caller
+ * can see.
+ */
+function orbitraChangeFiltersFromRequest(PDO $pdo, array $in): array
+{
+    require_once __DIR__ . '/core/CampaignChanges.php';
+    $asked = [];
+    foreach (array_keys(CampaignChanges::ENTITIES) as $type) {
+        $raw = $in[$type . '_ids'] ?? null;
+        if ($raw !== null && $raw !== '') {
+            $asked[$type] = array_values(array_filter(array_map('intval', explode(',', (string) $raw)), static fn($v) => $v > 0));
+        }
+    }
+    if (!empty($in['types'])) {
+        $only = array_intersect(explode(',', (string) $in['types']), array_keys(CampaignChanges::ENTITIES));
+    } else {
+        $only = array_keys(CampaignChanges::ENTITIES);
+    }
+    $filters = [];
+    foreach ($only as $type) {
+        if ($asked && !isset($asked[$type])) {
+            continue; // a filtered chart: only the asked types
+        }
+        $visible = orbitraChangeVisibleIds($pdo, $type);
+        if ($visible === false) {
+            continue;
+        }
+        if (isset($asked[$type])) {
+            $filters[$type] = $visible === null ? $asked[$type] : array_values(array_intersect($asked[$type], array_map('intval', $visible)));
+        } else {
+            $filters[$type] = $visible === null ? null : array_map('intval', $visible);
+        }
+    }
+    return $filters;
+}
+
 function orbitraZoneCampaignWritable(PDO $pdo, int $campaignId): bool
 {
     $scope = orbitraCampaignScope($pdo);
@@ -4574,6 +4671,117 @@ try {
             }
             require_once __DIR__ . '/core/CampaignRules.php';
             echo json_encode(['status' => 'success', 'data' => CampaignRules::journal($pdo, $crlCampaignId, 50)]);
+            break;
+
+        // === Change log (core/CampaignChanges.php, issue #27) ================
+        // An entry belongs to a campaign, an offer, a landing or a traffic
+        // source: entity_type + entity_id (campaign_id alone = a campaign).
+        // The resource gate (core/resource_access.php) already checked the
+        // object's resource; here each object is checked against the caller's
+        // scope, and entity_type=all (the charts, the report's Impact table)
+        // is narrowed to the types and objects the caller can see.
+        case 'campaign_changes':
+        case 'campaign_change_save':
+        case 'campaign_change_delete':
+        case 'campaign_change_impact':
+            require_once __DIR__ . '/core/CampaignChanges.php';
+            $ccIn = $_GET;
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                $ccBody = json_decode(orbitraRequestBody(), true);
+                $ccIn = array_merge($ccIn, is_array($ccBody) ? $ccBody : []);
+            }
+            $ccIsWrite = in_array($action, ['campaign_change_save', 'campaign_change_delete'], true);
+            if ($ccIsWrite && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'POST required']);
+                break;
+            }
+            [$ccType, $ccId] = orbitraChangeEntityFromRequest($ccIn);
+
+            // One object: it must exist and be inside the caller's scope.
+            if ($ccType !== 'all') {
+                if ($ccId <= 0 || !orbitraChangeEntityVisible($pdo, $ccType, $ccId)) {
+                    echo json_encode(['status' => 'error', 'message' => 'Object not found or not accessible']);
+                    break;
+                }
+            } elseif ($ccIsWrite) {
+                echo json_encode(['status' => 'error', 'message' => 'entity_type and entity_id are required']);
+                break;
+            }
+
+            if ($action === 'campaign_change_delete') {
+                $ccOk = CampaignChanges::delete($pdo, $ccType, $ccId, (int) ($ccIn['id'] ?? 0));
+                echo json_encode(['status' => $ccOk ? 'success' : 'error', 'message' => $ccOk ? null : 'not_found']);
+                break;
+            }
+            if ($action === 'campaign_change_save') {
+                [$ccRow, $ccErr] = CampaignChanges::save($pdo, $ccType, $ccId, $ccIn, $userTimezone,
+                    isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null);
+                if ($ccErr) {
+                    echo json_encode(['status' => 'error', 'code' => $ccErr, 'message' => $ccErr]);
+                    break;
+                }
+                echo json_encode(['status' => 'success', 'data' => $ccRow]);
+                break;
+            }
+
+            // Reads: which objects.
+            $ccFilters = $ccType !== 'all' ? [$ccType => [$ccId]] : orbitraChangeFiltersFromRequest($pdo, $ccIn);
+
+            if ($action === 'campaign_changes') {
+                $ccFrom = null;
+                $ccTo = null;
+                if (!empty($ccIn['date_from']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $ccIn['date_from'])) {
+                    $ccFrom = CampaignChanges::toUtc($ccIn['date_from'] . ' 00:00:00', $userTimezone);
+                }
+                if (!empty($ccIn['date_to']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $ccIn['date_to'])) {
+                    $ccTo = CampaignChanges::toUtc($ccIn['date_to'] . ' 23:59:59', $userTimezone);
+                }
+                echo json_encode(['status' => 'success', 'data' => [
+                    'items' => CampaignChanges::timeline($pdo, $ccFilters, $ccFrom, $ccTo, $userTimezone,
+                        !isset($ccIn['auto']) || (string) $ccIn['auto'] !== '0', (int) ($ccIn['limit'] ?? 500)),
+                    'categories' => CampaignChanges::CATEGORIES,
+                    'windows' => CampaignChanges::WINDOWS,
+                    'timezone' => $userTimezone,
+                ]]);
+                break;
+            }
+
+            // campaign_change_impact: before / after of one change (id), of
+            // every change of one object, or of the newest changes across
+            // everything visible (entity_type=all). window = hours.
+            $ciHours = (int) ($ccIn['window'] ?? 72);
+            if (!in_array($ciHours, CampaignChanges::WINDOWS, true)) {
+                $ciHours = 72;
+            }
+            try {
+                $ciRows = $ccType !== 'all'
+                    ? CampaignChanges::impactTable($pdo, $ccType, $ccId, $ciHours, $userTimezone)
+                    : CampaignChanges::impactOverview($pdo, $ccFilters, $ciHours, $userTimezone, (int) ($ccIn['limit'] ?? 50));
+                if (!empty($ccIn['id'])) {
+                    $ciRows = array_values(array_filter($ciRows, static fn($r) => (int) $r['change']['id'] === (int) $ccIn['id']));
+                }
+                $ciFlags = orbitraRequestFinanceFlags();
+                if (!orbitraAllFinanceVisible($ciFlags)) {
+                    foreach ($ciRows as &$ciRow) {
+                        foreach (['before', 'after'] as $ciSide) {
+                            $ciRow['impact'][$ciSide] = orbitraMaskFinance([$ciRow['impact'][$ciSide]], $ciFlags)[0];
+                        }
+                        foreach (['cost', 'revenue', 'profit', 'epc', 'cpc', 'roi'] as $ciK) {
+                            if (!isset($ciRow['impact']['before'][$ciK])) {
+                                $ciRow['impact']['delta'][$ciK] = null;
+                            }
+                        }
+                    }
+                    unset($ciRow);
+                }
+                echo json_encode(['status' => 'success', 'data' => [
+                    'window_hours' => $ciHours,
+                    'maturity_hours' => CampaignChanges::MATURITY_HOURS,
+                    'rows' => $ciRows,
+                ]]);
+            } catch (\Throwable $e) {
+                echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+            }
             break;
 
         case 'campaigns':

@@ -56,6 +56,7 @@ function orbitraResourceAccessMap(): array
                 'conversion_monitoring', 'ad_entity_statuses', 'campaign_stream_stats',
                 'popup_template', 'popup_overview', 'browser_check_click',
                 'campaign_rules', 'campaign_rule_preview', 'campaign_rule_log',
+                'campaign_changes', 'campaign_change_impact',
             ],
             'write' => [
                 'save_campaign', 'delete_campaign', 'bulk_delete_campaigns', 'bulk_set_campaign_domain', 'copy_campaign',
@@ -64,6 +65,7 @@ function orbitraResourceAccessMap(): array
                 'clear_campaign_stats', 'update_costs', 'import_conversions',
                 'retroactive_remap', 'keitaro_import_sql', 'ad_entity_toggle_status',
                 'campaign_rule_save', 'campaign_rule_delete',
+                'campaign_change_save', 'campaign_change_delete',
                 // Narrow routine writes; each checks the campaign against the
                 // caller's scope itself (orbitraQuickCampaign).
                 'campaign_set_stream_weights', 'campaign_set_stream_active', 'campaign_set_state',
@@ -704,6 +706,45 @@ function orbitraEnforceResourceAccess(PDO $pdo, string $action, string $method):
         }
         orbitraEnforceScopedAction($pdo, 'offers', $action);
         return;
+    }
+
+    // The change log (core/CampaignChanges.php) holds entries of campaigns,
+    // offers, landings and traffic sources alike. The map files its actions
+    // under campaigns; a request naming another object is judged by that
+    // object's resource, and entity_type=all (charts, the report's Impact
+    // table) is open to every signed-in user — the handler keeps only the
+    // types and objects the caller can see, and never writes in that mode.
+    if (in_array($action, ['campaign_changes', 'campaign_change_save', 'campaign_change_delete', 'campaign_change_impact'], true)) {
+        $ccIn = $_GET;
+        if (strtoupper($method) === 'POST') {
+            $ccBody = json_decode(orbitraRequestBody(), true);
+            if (is_array($ccBody)) {
+                $ccIn = array_merge($ccIn, $ccBody);
+            }
+        }
+        $ccType = (string) ($ccIn['entity_type'] ?? '');
+        if ($ccType === '') {
+            $ccType = !empty($ccIn['campaign_id']) ? 'campaign' : 'all';
+        }
+        $ccNeeded = in_array($action, ['campaign_change_save', 'campaign_change_delete'], true) ? 'write' : 'read';
+        if ($ccType === 'all') {
+            if ($ccNeeded === 'write') {
+                orbitraDenyResourceAccess();
+            }
+            return;
+        }
+        $ccResource = ['offer' => 'offers', 'landing' => 'landings', 'source' => 'sources'][$ccType] ?? null;
+        if ($ccType !== 'campaign') {
+            if ($ccResource === null) {
+                orbitraDenyResourceAccess();
+            }
+            $ccAccess = orbitraUserAccessForResource($pdo, $userId, $ccResource);
+            if ($ccAccess === 'none' || ($ccNeeded === 'write' && $ccAccess !== 'full')) {
+                orbitraDenyResourceAccess();
+            }
+            return; // the handler checks the object against the scope
+        }
+        // A campaign: the campaigns rules of the map below.
     }
 
     foreach (orbitraResourceAccessMap() as $resource => $groups) {

@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 92;
+    $LATEST_SCHEMA_VERSION = 93;
 
     $schemaVersion = 0;
     try {
@@ -4646,6 +4646,22 @@ try {
                     if ($pdo->inTransaction()) {
                         $pdo->rollBack();
                     }
+                    // Locked: retried on the next pass through the migration path.
+                }
+            }
+
+            // Migration 93: campaign change log (core/CampaignChanges.php,
+            // GitHub issue #27) — what the operator did to a campaign and
+            // when, for chart markers and before/after comparison.
+            if ($schemaVersion < 93) {
+                try {
+                    require_once __DIR__ . '/core/CampaignChanges.php';
+                    CampaignChanges::ensureTable($pdo);
+                    // The timeline reads campaign state toggles and quick
+                    // stream actions out of audit_logs by resource, action and
+                    // time on every chart load: without this it scans the log.
+                    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_audit_logs_resource_action_time ON audit_logs(resource, action, created_at)');
+                } catch (\Throwable $e) {
                     // Locked: retried on the next pass through the migration path.
                 }
             }
