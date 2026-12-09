@@ -50,6 +50,8 @@ import {
     BarElement, LineController, BarController, Title, Tooltip, Legend, Filler
 } from 'chart.js';
 import { useLanguage } from '../contexts/LanguageContext';
+import { NotebookPen } from 'lucide-react';
+import { changeMarkersPlugin, formatChangeLine, openChangeFromChart, useChangeMarkers, useShowChangeMarkers } from '../utils/campaignChanges';
 
 ChartJS.register(
     CategoryScale, LinearScale, PointElement, LineElement,
@@ -581,6 +583,21 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
         }
         return fallback;
     };
+
+    // Change-log markers on the chart's own period keys (issue #27).
+    const [showChanges, setShowChanges] = useShowChangeMarkers();
+    const changeKeys = useMemo(() => (demoData ? [] : rows.map((r) => r?.period_key)), [rows, demoData]);
+    // The markers follow the page's entity filters: picked campaigns, offers
+    // or landings show their own changes; nothing picked shows everything.
+    const changeMarkers = useChangeMarkers(changeKeys, {
+        campaignIds: selectedCampaignIds && selectedCampaignIds.length ? selectedCampaignIds.map(Number) : null,
+        offerIds: selectedOfferIds && selectedOfferIds.length ? selectedOfferIds.map(Number) : null,
+        landingIds: selectedLandingIds && selectedLandingIds.length ? selectedLandingIds.map(Number) : null,
+        timezone: timezone || '',
+        enabled: showChanges && groupBy !== 'day_of_week' && !demoData,
+        // Tracker actions only on a one-campaign chart.
+        includeAuto: Boolean(selectedCampaignIds && selectedCampaignIds.length === 1 && !selectedOfferIds?.length && !selectedLandingIds?.length),
+    });
 
     // Build Chart.js data & multi-axis scales using Dashboard's theme/palette engine.
     const { chartObj, chartOptions } = useMemo(() => {
@@ -1426,11 +1443,46 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
                     </div>
                 )}
 
+                {/* Change-log markers toggle (issue #27); hidden for day-of-week,
+                    which has no time axis to put a change on. */}
+                {groupBy !== 'day_of_week' && (
+                    <div className="flex justify-end mb-1">
+                        <button
+                            type="button"
+                            onClick={() => setShowChanges(!showChanges)}
+                            className="flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-lg border transition"
+                            style={{
+                                borderColor: showChanges ? 'var(--color-primary)' : 'var(--color-border)',
+                                color: showChanges ? 'var(--color-primary)' : 'var(--color-text-muted)',
+                            }}
+                            title={t('campaignChanges.chartToggleHint', 'Show the change log on the chart')}
+                            aria-pressed={showChanges}
+                        >
+                            <NotebookPen size={12} /> {t('campaignChanges.chartToggle', 'Changes')}
+                            {showChanges && changeMarkers.length > 0 && <span className="opacity-70">({changeMarkers.reduce((n, m) => n + m.items.length, 0)})</span>}
+                        </button>
+                    </div>
+                )}
                 <div style={{ height: '340px' }}>
                     {isLoading ? (
                         <div className="empty-state"><p style={{ color: 'var(--color-text-muted)' }}>{t('trends.loading')}</p></div>
                     ) : chartObj ? (
-                        <Chart type="line" data={chartObj} options={chartOptions} />
+                        <Chart
+                            type="line"
+                            data={chartObj}
+                            plugins={[changeMarkersPlugin]}
+                            options={{
+                                ...chartOptions,
+                                plugins: {
+                                    ...(chartOptions.plugins || {}),
+                                    changeMarkers: {
+                                        markers: changeMarkers,
+                                        formatItem: (it) => formatChangeLine(t, it),
+                                        onClick: openChangeFromChart,
+                                    },
+                                },
+                            }}
+                        />
                     ) : (
                         <div className="empty-state"><p style={{ color: 'var(--color-text-muted)' }}>{t('trends.noData')}</p></div>
                     )}

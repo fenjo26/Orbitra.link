@@ -14,7 +14,8 @@ import {
     Filler,
 } from 'chart.js';
 import { Chart } from 'react-chartjs-2';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, NotebookPen } from 'lucide-react';
+import { changeMarkersPlugin, formatChangeLine, openChangeFromChart, useChangeMarkers, useShowChangeMarkers } from '../utils/campaignChanges';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
     CHART_METRIC_META,
@@ -113,8 +114,19 @@ const buildAxisLabels = (chartData, language) => {
     });
 };
 
-const MainChart = ({ chartData, activeMetrics = [], currency = 'USD', chartPrefs = null }) => {
+const MainChart = ({ chartData, activeMetrics = [], currency = 'USD', chartPrefs = null, changeQuery = null }) => {
     const { t, language } = useLanguage();
+    // Change-log markers (issue #27): placed on the chart's own period keys,
+    // fetched in the same timezone the chart was asked for.
+    const [showChanges, setShowChanges] = useShowChangeMarkers();
+    const changeMarkers = useChangeMarkers(chartData?.periods, {
+        campaignIds: changeQuery?.campaignIds || null,
+        timezone: changeQuery?.timezone || '',
+        enabled: showChanges && Array.isArray(chartData?.periods),
+        granularity: chartData?.granularity || null,
+        // Tracker actions only when the chart is one campaign.
+        includeAuto: Boolean(changeQuery?.campaignIds && changeQuery.campaignIds.length === 1),
+    });
     // Theme switches repaint CSS variables; drop the resolved colours and redraw.
     const [, setThemeTick] = useState(0);
     useEffect(() => {
@@ -348,6 +360,12 @@ const MainChart = ({ chartData, activeMetrics = [], currency = 'USD', chartPrefs
             intersect: false,
         },
         plugins: {
+            changeMarkers: {
+                markers: changeMarkers,
+                formatItem: (it) => formatChangeLine(t, it),
+                // A click on a flag opens that object's change log.
+                onClick: openChangeFromChart,
+            },
             legend: {
                 position: 'bottom',
                 labels: {
@@ -488,6 +506,20 @@ const MainChart = ({ chartData, activeMetrics = [], currency = 'USD', chartPrefs
         <div className="card shadow-sm p-5 mb-6" style={{ backgroundColor: 'var(--color-bg-card)', color: 'var(--color-text-primary)' }}>
             <div className="flex justify-between items-center mb-4">
                 <h2 className="text-sm font-semibold uppercase tracking-wide" style={{ color: 'var(--color-text-primary)' }}>{t('dashboard.trafficDynamics')}</h2>
+                <button
+                    type="button"
+                    onClick={() => setShowChanges(!showChanges)}
+                    className="flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-lg border transition"
+                    style={{
+                        borderColor: showChanges ? 'var(--color-primary)' : 'var(--color-border)',
+                        color: showChanges ? 'var(--color-primary)' : 'var(--color-text-muted)',
+                    }}
+                    title={t('campaignChanges.chartToggleHint', 'Show the change log on the chart')}
+                    aria-pressed={showChanges}
+                >
+                    <NotebookPen size={12} /> {t('campaignChanges.chartToggle', 'Changes')}
+                    {showChanges && changeMarkers.length > 0 && <span className="opacity-70">({changeMarkers.reduce((n, m) => n + m.items.length, 0)})</span>}
+                </button>
             </div>
             <div className="w-full h-[300px]">
                 {!isValidData ? (
@@ -505,7 +537,7 @@ const MainChart = ({ chartData, activeMetrics = [], currency = 'USD', chartPrefs
                     </div>
                 ) : (
                     <ChartErrorBoundary t={t}>
-                        <Chart type="line" options={options} data={data} />
+                        <Chart type="line" options={options} data={data} plugins={[changeMarkersPlugin]} />
                     </ChartErrorBoundary>
                 )}
             </div>

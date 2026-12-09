@@ -139,9 +139,11 @@ const StatusColorDot = ({ status, label }) => {
                         )}
                     </div>
                     <div className="text-[10px] mt-2 leading-snug" style={{ color: 'var(--color-text-muted)' }}>
-                        {status === 'conversions'
-                            ? t('statusColors.hintConversions', 'Only for you, in every table. By default, the theme colour.')
-                            : t('statusColors.hint', 'Only for you, in every table. The shared default is in Settings → Conversion Types.')}
+                        {String(status).startsWith('cat:')
+                            ? t('campaignChanges.colorHint', 'Only for you: markers on every chart and in the change log.')
+                            : status === 'conversions'
+                                ? t('statusColors.hintConversions', 'Only for you, in every table. By default, the theme colour.')
+                                : t('statusColors.hint', 'Only for you, in every table. The shared default is in Settings → Conversion Types.')}
                     </div>
                 </div>,
                 document.body

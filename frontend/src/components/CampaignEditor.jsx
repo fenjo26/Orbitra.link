@@ -30,6 +30,8 @@ import PixelPicker from './common/PixelPicker';
 import Dialog from './common/Dialog';
 import CampaignPopupTab from './CampaignPopupTab';
 import CampaignRulesCard from './CampaignRulesCard';
+import CampaignChangeLog from './CampaignChangeLog';
+import { diffCampaignForm, saveChange } from '../utils/campaignChanges';
 import { PUSH_COST_ENGINES } from '../utils/pushCostEngines';
 import { copyToClipboard } from '../utils/clipboard';
 
@@ -755,7 +757,11 @@ function campaignHasPage(streams) {
 const CampaignEditor = ({ campaignId, onClose }) => {
     const { t, language } = useLanguage();
     const [activeTab, setActiveTab] = useState(() => {
-        try { return sessionStorage.getItem('orbitra_campaign_editor_tab') || 'general'; } catch { return 'general'; }
+        try {
+            const tab = sessionStorage.getItem('orbitra_campaign_editor_tab') || 'general';
+            // Notes moved into the change log tab.
+            return tab === 'notes' ? 'changes' : tab;
+        } catch { return 'general'; }
     });
     useEffect(() => {
         try { sessionStorage.removeItem('orbitra_campaign_editor_tab'); } catch { /* private mode */ }
@@ -1010,6 +1016,10 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         social_preview: { enabled: false, ack: false, title: '', description: '', image: '' }
     });
     const activeCampaignId = formData.id || campaignId;
+    // After a save: the material edits it made, offered for the change log
+    // (opt-in — nothing is written until the user says so).
+    const [changeSuggestion, setChangeSuggestion] = useState(null);
+    const [changeLogTick, setChangeLogTick] = useState(0);
 
     // Streams tab counters (hits / unique / bots per stream for a period) —
     // "where does the traffic inside this campaign go" without opening reports.
@@ -1970,6 +1980,17 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                     // covers it, so adopt the fresh one.
                     test_signature: saved.test_signature || formData.test_signature
                 };
+                // Diff against what was saved before (existing campaigns only:
+                // a brand-new campaign has no "before").
+                try {
+                    const prevSaved = baselineRef.current ? JSON.parse(baselineRef.current) : null;
+                    if (prevSaved && (prevSaved.id || campaignId)) {
+                        const offerName = (id) => allOffers.find(o => String(o.id) === String(id))?.name || `#${id}`;
+                        const landingName = (id) => allLandings.find(l => String(l.id) === String(id))?.name || `#${id}`;
+                        const diffs = diffCampaignForm(prevSaved, nextFormData, { offerName, landingName, t });
+                        if (diffs.length) setChangeSuggestion({ campaignId: nextFormData.id, items: diffs.map(d => ({ ...d, on: true })) });
+                    }
+                } catch { /* a baseline that does not parse: no suggestion */ }
                 setFormData(nextFormData);
                 setStreamStatsTick(x => x + 1);
                 baselineRef.current = JSON.stringify(nextFormData);
@@ -3391,8 +3412,11 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                 // Rules of their own tab: at the bottom of "General" the card sat
                                 // more than two screens down and people did not find it.
                                 { key: 'rules', label: t('campaignRules.tab') },
-                                { key: 'postbacks', label: 'S2S Postbacks' },
-                                { key: 'notes', label: t('editor.notes') }
+                                // Change log (issue #27): what was changed and when, before/after.
+                                // The campaign's free-form note lives on top of it (it was
+                                // a tab of its own: one tab fewer in a crowded strip).
+                                { key: 'changes', label: t('campaignChanges.tabNotes', 'Notes & changes') },
+                                { key: 'postbacks', label: 'S2S Postbacks' }
                             ].map(tab => (
                                 <button
                                     key={tab.key}
@@ -5183,17 +5207,6 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                         />
                                     )}
 
-                                    {/* Notes Tab */}
-                                    {activeTab === 'notes' && (
-                                        <div>
-                                            <textarea
-                                                value={formData.notes}
-                                                onChange={e => setFormData({ ...formData, notes: e.target.value })}
-                                                placeholder={t('editor.yourNotes')}
-                                                className="form-input h-64 resize-none"
-                                            />
-                                        </div>
-                                    )}
 
                                     {/* Rules Tab: notify / pause the campaign / switch an offer or
                                         landing off in the split (core/CampaignRules.php) */}
@@ -5202,6 +5215,29 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                             ? <CampaignRulesCard campaignId={activeCampaignId} t={t} />
                                             : <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{t('campaignRules.saveFirst')}</p>
                                     )}
+
+                                    {activeTab === 'changes' && (() => {
+                                        // The campaign note: part of the form, saved with the campaign.
+                                        const noteBlock = (
+                                            <div>
+                                                <label className="block text-[11px] font-medium mb-1" style={{ color: 'var(--color-text-muted)' }}>
+                                                    {t('campaignChanges.campaignNote', 'Campaign note')}
+                                                </label>
+                                                <textarea
+                                                    value={formData.notes || ''}
+                                                    onChange={e => setFormData({ ...formData, notes: e.target.value })}
+                                                    placeholder={t('editor.yourNotes')}
+                                                    className="form-input text-sm h-24 resize-y"
+                                                />
+                                                <p className="text-[10px] mt-1" style={{ color: 'var(--color-text-muted)' }}>
+                                                    {t('campaignChanges.campaignNoteHint', 'Anything that does not change: manager contacts, offer terms. Saved with the campaign.')}
+                                                </p>
+                                            </div>
+                                        );
+                                        return activeCampaignId
+                                            ? <CampaignChangeLog entityType="campaign" entityId={activeCampaignId} entityName={formData.name} streams={formData.streams} refreshKey={changeLogTick} topSlot={noteBlock} />
+                                            : <div className="space-y-3">{noteBlock}<p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{t('campaignChanges.saveFirst', 'Save the campaign first.')}</p></div>;
+                                    })()}
                                 </>
                             )}
                         </div>
@@ -7316,6 +7352,52 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                     onClose={() => setShowSourceEditor(false)}
                     onSave={handleSourceCreated}
                 />
+            )}
+
+            {/* Offer to record what this save changed in the change log. */}
+            {changeSuggestion && (
+                <div className="fixed bottom-24 right-4 z-[1400] w-[min(420px,calc(100vw-2rem))] card p-4 shadow-2xl" role="dialog" aria-live="polite">
+                    <div className="text-sm font-semibold mb-1">{t('campaignChanges.suggestTitle', 'Record these changes in the log?')}</div>
+                    <p className="text-[11px] mb-2" style={{ color: 'var(--color-text-muted)' }}>
+                        {t('campaignChanges.suggestHint', 'They will show on the charts, with the numbers before and after.')}
+                    </p>
+                    <ul className="space-y-1 max-h-48 overflow-auto mb-3">
+                        {changeSuggestion.items.map((it, i) => (
+                            <li key={i}>
+                                <label className="flex items-start gap-2 text-xs leading-4 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        className="!w-3.5 !h-3.5 shrink-0 m-0 mt-px"
+                                        checked={it.on}
+                                        onChange={(e) => setChangeSuggestion(cs => ({ ...cs, items: cs.items.map((x, j) => j === i ? { ...x, on: e.target.checked } : x) }))}
+                                    />
+                                    <span className="break-words">{it.title}</span>
+                                </label>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="flex justify-end gap-2">
+                        <button type="button" className="btn btn-secondary text-xs py-1.5 px-3" onClick={() => setChangeSuggestion(null)}>
+                            {t('campaignChanges.suggestNo', 'No, thanks')}
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-primary text-xs py-1.5 px-3"
+                            disabled={!changeSuggestion.items.some(x => x.on)}
+                            onClick={async () => {
+                                const cs = changeSuggestion;
+                                setChangeSuggestion(null);
+                                for (const it of cs.items.filter(x => x.on)) {
+                                    // One by one, in order: entries keep the save's sequence.
+                                    await saveChange({ entity_type: 'campaign', entity_id: cs.campaignId, category: it.category, title: it.title, stream_id: it.stream_id || null, payload: it.payload || null, source: 'editor' }).catch(() => null);
+                                }
+                                setChangeLogTick(x => x + 1);
+                            }}
+                        >
+                            {t('campaignChanges.suggestYes', 'Record')}
+                        </button>
+                    </div>
+                </div>
             )}
 
             {/* Unsaved-changes guard, themed — see requestClose / onPopState. */}

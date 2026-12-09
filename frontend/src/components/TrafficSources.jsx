@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { canWriteResource } from '../utils/permissions';
-import { Plus, Edit, Trash2, Search, RefreshCw, ExternalLink, Copy, Settings2, Filter, X, Upload, Globe, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, RefreshCw, ExternalLink, Copy, Settings2, Filter, X, Upload, Globe, ChevronUp, ChevronDown, ChevronsUpDown, NotebookPen } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import TrafficSourceEditor from './TrafficSourceEditor';
 import BulkImportSources from './BulkImportSources';
@@ -348,6 +348,13 @@ const TrafficSources = ({ refreshData, user, autoOpenId, onAutoOpenHandled }) =>
                 title={t('components.edit')}
             >
                 <Edit size={16} />
+            </button>
+            <button
+                onClick={() => window.dispatchEvent(new CustomEvent('orbitra:open-change-log', { detail: { entityType: 'source', entityId: source.id, name: source.name } }))}
+                className="action-btn"
+                title={t('campaignChanges.tab', 'Change log')}
+            >
+                <NotebookPen size={16} />
             </button>
             <button
                 onClick={() => handleDelete(source.id)}

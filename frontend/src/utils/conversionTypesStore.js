@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { resolveConversionColor, STATUS_COLUMN_STATUSES } from './conversionColors';
+import { resolveConversionColor, STATUS_COLUMN_STATUSES } from './conversionColors.js';
 
 // conversion_types (Settings → Conversion Types), loaded once per page for
 // every table cell that colours a status count. Each cell asking for itself
@@ -60,6 +60,23 @@ const themeSuccessHex = () => {
     } catch {
         return '#10b981';
     }
+};
+
+// Change-log categories (utils/campaignChanges.js): their default marker
+// colours live here so the personal-colour resolver below can fall back to
+// them for the 'cat:<category>' keys without a circular import.
+export const CHANGE_CATEGORY_COLORS = {
+    bid: '#f97316',
+    creative: '#8b5cf6',
+    landing: '#06b6d4',
+    offer: '#10b981',
+    stream: '#3b82f6',
+    budget: '#eab308',
+    geo: '#14b8a6',
+    targeting: '#ec4899',
+    external: '#ef4444',
+    other: '#6b7280',
+    auto: '#9ca3af',
 };
 
 // --- personal status colours ----------------------------------------------
@@ -129,7 +146,11 @@ export const useStatusColorResolver = () => {
     const types = useConversionTypes();
     const personal = usePersonalColors();
     return (status) => {
-        const base = status === 'conversions' ? themeSuccessHex() : resolveConversionColor(status, types);
+        const base = status === 'conversions'
+            ? themeSuccessHex()
+            : String(status).startsWith('cat:')
+                ? (CHANGE_CATEGORY_COLORS[String(status).slice(4)] || CHANGE_CATEGORY_COLORS.other)
+                : resolveConversionColor(status, types);
         return { color: personal[status] || base, personal: Boolean(personal[status]), base };
     };
 };

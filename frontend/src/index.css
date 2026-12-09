@@ -2701,3 +2701,25 @@ body.col-resizing * {
 .users-table.page-table td:last-child .action-buttons {
   justify-content: flex-end;
 }
+
+/* Dense data tables inside cards and modals (the change log's impact table):
+   opt out of the global table look — 16px cell padding, uppercase headers,
+   spaced rows that lift on hover — which is made for page-level lists. */
+.compact-table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+.compact-table th,
+.compact-table td {
+  padding: 6px 8px;
+  font-size: inherit;
+  background: transparent;
+  text-transform: none;
+  letter-spacing: normal;
+  border-bottom: 1px solid var(--color-border);
+}
+.compact-table tbody tr:hover {
+  transform: none;
+  box-shadow: none;
+  background-color: var(--color-bg-soft);
+}

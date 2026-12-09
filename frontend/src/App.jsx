@@ -44,6 +44,7 @@ import { canAccessTab, firstAllowedTab, canWriteResource, financeVisibility, fin
 import { applyCustomThemeVars, clearInverseText } from './utils/themeContrast';
 import { useTimezone, adoptProfileTimezone } from './utils/useTimezone';
 import { CHART_METRIC_IDS, EMPTY_CHART_PREFS, sanitizeChartPrefs } from './utils/chartMetrics';
+import { ChangeLogModal } from './components/CampaignChangeLog';
 
 // In development, Vite runs on port 5173 and the API on 8080.
 // In production they are served from the same domain.
@@ -385,6 +386,18 @@ function App() {
     window.addEventListener('orbitra:open-campaign', onOpen);
     return () => window.removeEventListener('orbitra:open-campaign', onOpen);
   }, [user]);
+
+  // The change log of an offer, a landing or a source (row menus, chart
+  // flags): one dialog for the whole panel.
+  const [changeLogTarget, setChangeLogTarget] = useState(null);
+  useEffect(() => {
+    const onOpenLog = (e) => {
+      const d = e?.detail || {};
+      if (d.entityType && d.entityId) setChangeLogTarget({ entityType: d.entityType, entityId: Number(d.entityId), name: d.name || '' });
+    };
+    window.addEventListener('orbitra:open-change-log', onOpenLog);
+    return () => window.removeEventListener('orbitra:open-change-log', onOpenLog);
+  }, []);
 
   // Dashboard data blocks: clicking a row jumps to that entity's settings —
   // the Keitaro habit. Campaigns open the multi-tab editor directly; offers,
@@ -872,6 +885,14 @@ function App() {
   return (
     <div className="min-h-screen relative pb-10">
       <Navbar activeTab={activeTab} setActiveTab={setActiveTab} user={user} onLogout={handleLogout} />
+      {changeLogTarget && (
+        <ChangeLogModal
+          entityType={changeLogTarget.entityType}
+          entityId={changeLogTarget.entityId}
+          name={changeLogTarget.name}
+          onClose={() => setChangeLogTarget(null)}
+        />
+      )}
       {/* 84px of top padding below 480px: the navbar shrinks to 48px there,
           pt-32 (128px) strands the page title in empty space. overflow-x clip
           (not hidden): hidden would make <main> a scroll container and break
@@ -1008,7 +1029,7 @@ function App() {
                 {dashboardPreferences.visible_blocks?.includes('link_checks') && (
                     <LinkChecksBlock summary={linkChecksSummary} />
                 )}
-                <MainChart chartData={chartData} activeMetrics={chartSeries} currency={globalSettings.currency || 'USD'} chartPrefs={chartPrefs} />
+                <MainChart chartData={chartData} activeMetrics={chartSeries} currency={globalSettings.currency || 'USD'} chartPrefs={chartPrefs} changeQuery={{ campaignIds: dashboardFilters.campaign_id ? [Number(dashboardFilters.campaign_id)] : null, timezone: dashboardTimezone || '' }} />
                 <DataTables
                   campaigns={campaigns}
                   offers={offers}

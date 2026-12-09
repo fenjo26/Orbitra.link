@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
-import { X, Download, Filter, BarChart3, Plus, Trash2, SlidersHorizontal, GripVertical, ChevronRight, ChevronLeft, AlertTriangle, GitCompareArrows } from 'lucide-react';
+import { X, Download, Filter, BarChart3, Plus, Trash2, SlidersHorizontal, GripVertical, ChevronRight, ChevronLeft, AlertTriangle, GitCompareArrows, NotebookPen } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { currencySymbol } from '../utils/currency';
 import { localizedCountryName, localizedLanguageName } from '../utils/countryNames';
@@ -16,6 +16,7 @@ import { shiftedPeriod, metricDelta } from '../utils/periodCompare';
 import { DeltaBadge } from './common/PeriodCompare';
 import StatusCount from './common/StatusCount';
 import StatusColorDot from './common/StatusColorDot';
+import { ImpactTableModal } from './CampaignChangeLog';
 import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
 
 const API_URL = '/api.php';
@@ -68,6 +69,8 @@ const readSavedSort = () => {
 // embedded: rendered as the Reports page of the main menu (a card of its own
 // in the page flow) instead of the full-screen sheet the campaign list opens.
 const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }) => {
+    const [impactOpen, setImpactOpen] = useState(false);
+    const [impactWindow, setImpactWindow] = useState(72);
     const { t, language } = useLanguage();
     const formatDimensionLabel = (dimension) => getDimensionLabel(dimension, t);
     const [loading, setLoading] = useState(true);
@@ -1125,6 +1128,19 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                     </div>
 
                     <div className="flex items-center gap-3">
+                        {/* Change log impact (issue #27): this campaign's
+                            changes, or — on the all-campaigns report — the
+                            newest changes of every campaign, offer, landing
+                            and source the user can see. */}
+                        <button
+                            type="button"
+                            onClick={() => setImpactOpen(true)}
+                            className="btn btn-secondary text-xs py-1.5 px-3 rounded-xl flex items-center gap-1.5 font-medium"
+                            title={t('campaignChanges.impactTitle', 'Impact of changes')}
+                        >
+                            <NotebookPen className="w-3.5 h-3.5" />
+                            {t('campaignChanges.impactShort', 'Impact')}
+                        </button>
                         <button
                             type="button"
                             onClick={exportToCSV}
@@ -1641,6 +1657,16 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                 onSaveFilters={handleSaveFilters}
                 onResetColumnWidths={colResize.api.resetAll}
             />
+            {impactOpen && (
+                <ImpactTableModal
+                    entityType={campaignId ? 'campaign' : 'all'}
+                    entityId={campaignId || 0}
+                    title={campaignName || t('campaignReports.allCampaigns', 'All Campaigns')}
+                    windowHours={impactWindow}
+                    setWindowHours={setImpactWindow}
+                    onClose={() => setImpactOpen(false)}
+                />
+            )}
         </div>
     );
 };

@@ -1324,6 +1324,19 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
                     >
                         {t('common.edit')}
                     </button>
+                    {/* Change log (issue #27): local offers live without campaigns. */}
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            const id = menuAnchor.id;
+                            setMenuAnchor(null);
+                            window.dispatchEvent(new CustomEvent('orbitra:open-change-log', { detail: { entityType: 'offer', entityId: id, name: offers.find((o) => o.id === id)?.name || '' } }));
+                        }}
+                        className="dropdown-item"
+                    >
+                        {t('campaignChanges.tab', 'Change log')}
+                    </button>
                     {canWriteOffers && (
                         <button
                             type="button"

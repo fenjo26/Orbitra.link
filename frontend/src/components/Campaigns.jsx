@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Search, Trash2, Settings2, DollarSign, XCircle, ChevronUp, ChevronDown, ChevronsUpDown, RefreshCw, X, Copy, BarChart2, SlidersHorizontal, GripVertical, MoreVertical, AlertTriangle, Link2, FileText, Target, Check, Shuffle, Zap, GitCompare } from 'lucide-react';
+import { Plus, Search, Trash2, Settings2, DollarSign, XCircle, ChevronUp, ChevronDown, ChevronsUpDown, RefreshCw, X, Copy, BarChart2, SlidersHorizontal, GripVertical, MoreVertical, AlertTriangle, Link2, FileText, Target, Check, Shuffle, Zap, GitCompare, NotebookPen } from 'lucide-react';
 import { previousPeriod, metricDelta } from '../utils/periodCompare';
 import { DeltaBadge } from './common/PeriodCompare';
 import InfoBanner from './InfoBanner';
@@ -13,6 +13,7 @@ import { useIsDesktop, useResizableTableColumns } from './common/resizableColumn
 import { colWidth } from './common/tableColumns';
 import { SortableTh } from './common/SortableTh';
 import CampaignReports from './CampaignReports';
+import { ChangeRecordModal } from './CampaignChangeLog';
 import ConversionsLogModal from './ConversionsLogModal';
 import CampaignUrlModal from './CampaignUrlModal';
 import DateRangePicker from './DateRangePicker';
@@ -79,6 +80,8 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
     // Row action dropdown (⋮): one menu replaces the four always-visible
     // buttons that multiplied visual noise across 50–100 rows.
     const [menuAnchor, setMenuAnchor] = useState(null);
+    // Change log quick entry from the row menu (issue #27).
+    const [changeModal, setChangeModal] = useState(null);
     // Quick actions open the very same overlays the campaign editor uses; the
     // row only has to say which campaign, and the campaign name rides along so
     // the modal header names it — from a list of 50 rows, "Click Log" alone
@@ -1780,6 +1783,10 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                 />
             )}
 
+            {changeModal && (
+                <ChangeRecordModal entityType="campaign" entityId={changeModal.id} name={changeModal.name} onClose={() => setChangeModal(null)} />
+            )}
+
             {menuAnchor && typeof document !== 'undefined' && createPortal(
                 (() => {
                     const camp = campaignList.find((campaign) => campaign.id === menuAnchor.id);
@@ -1802,6 +1809,11 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                                 the name opens the editor, the Actions icons copy
                                 the link and open the logs. Write actions only
                                 render for users whose scope allows writes. */}
+                            {canWriteCampaigns && (
+                                <button onClick={() => { setMenuAnchor(null); setChangeModal({ id: camp.id, name: camp.name }); }} className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/5 transition" style={{ color: 'var(--color-text-primary)' }}>
+                                    <NotebookPen className="w-3.5 h-3.5" /> {t('campaignChanges.add', 'Record a change')}
+                                </button>
+                            )}
                             {canWriteCampaigns && (
                                 <button onClick={() => { setMenuAnchor(null); setActionModal({ type: 'update_costs', campaignId: camp.id }); }} className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/5 transition" style={{ color: 'var(--color-text-primary)' }}>
                                     <DollarSign className="w-3.5 h-3.5" /> {t('campaigns.updateCosts')}

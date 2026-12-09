@@ -1,6 +1,6 @@
 import { downloadLocalArchive, archiveDownloadErrorKey } from '../utils/archiveDownload';
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { Plus, Trash2, Edit3, Settings2, Filter, RefreshCw, X, SlidersHorizontal, Smartphone, Copy, CopyPlus, Check, BarChart3, Download } from 'lucide-react';
+import { Plus, Trash2, Edit3, Settings2, Filter, RefreshCw, X, SlidersHorizontal, Smartphone, Copy, CopyPlus, Check, BarChart3, Download, NotebookPen } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import LandingEditor from './LandingEditor';
 import PwaEditor from './PwaEditor';
@@ -1261,6 +1261,13 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
                                             {renderDownloadButton(landing)}
                                             {renderCopyLinkButton(landing)}
                                             {renderDuplicateButton(landing)}
+                                            <button
+                                                onClick={() => window.dispatchEvent(new CustomEvent('orbitra:open-change-log', { detail: { entityType: 'landing', entityId: landing.id, name: landing.name } }))}
+                                                className="action-btn"
+                                                title={t('campaignChanges.tab', 'Change log')}
+                                            >
+                                                <NotebookPen className="w-4 h-4" />
+                                            </button>
                                             <button onClick={() => handleDelete(landing.id)} className="action-btn text-red" title={t('common.delete')}>
                                                 <Trash2 className="w-4 h-4" />
                                             </button>
