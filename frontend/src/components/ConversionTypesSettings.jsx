@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save, Plus, Edit2, Trash2, RefreshCw, Pipette } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CONVERSION_COLOR_SWATCHES, FALLBACK_CONVERSION_COLOR } from '../utils/conversionColors';
+import { invalidateConversionTypes } from '../utils/conversionTypesStore';
 
 const API_URL = '/api.php';
 
@@ -39,6 +40,8 @@ const ConversionTypesSettings = () => {
             const res = await fetch(`${API_URL}?action=conversion_types`).then(r => r.json());
             if (res.status === 'success') {
                 setTypes(res.data || []);
+                // Table cells colour status counts from these; keep them in step.
+                invalidateConversionTypes();
             }
         } catch (e) {
             console.error('Error fetching conversion types', e);

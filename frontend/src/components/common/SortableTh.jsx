@@ -1,4 +1,5 @@
 import React from 'react';
+import StatusColorDot from './StatusColorDot';
 import { ChevronUp, ChevronDown, ChevronsUpDown, GripVertical } from 'lucide-react';
 import { ColumnResizeHandle } from './ColumnResize';
 
@@ -48,7 +49,7 @@ export const StatusDot = ({ color, title }) => (
 // or null/undefined for everything else. Passed in rather than read from a
 // module ref — the caller already holds the conversion types, and a ref would
 // make a stale marker possible on a render the state change did not cause.
-export const SortableTh = ({ colKey, label, fullTitle, defaultDir = 'asc', draggable = false, isDragOver = false, sortBy, requestSort, onDragStart, onDragOver, onDrop, onDragEnd, resize, hideSortIcon = false, sortable = true, statusColor = null, className = '', style, ...rest }) => {
+export const SortableTh = ({ colKey, label, fullTitle, defaultDir = 'asc', draggable = false, isDragOver = false, sortBy, requestSort, onDragStart, onDragOver, onDrop, onDragEnd, resize, hideSortIcon = false, sortable = true, statusColor = null, statusKey = null, className = '', style, ...rest }) => {
     const isActive = sortBy.key === colKey;
     const startColumnDrag = (e) => {
         if (onDragStart) onDragStart(e);
@@ -110,6 +111,9 @@ export const SortableTh = ({ colKey, label, fullTitle, defaultDir = 'asc', dragg
                         <GripVertical className="w-3 h-3" />
                     </span>
                 )}
+                {/* A status column's dot is its own button (colour palette),
+                    beside the sort button rather than inside it. */}
+                {statusKey && <StatusColorDot status={statusKey} label={label} />}
                 {sortable ? (
                     <button
                         type="button"
@@ -119,7 +123,7 @@ export const SortableTh = ({ colKey, label, fullTitle, defaultDir = 'asc', dragg
                             color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)'
                         }}
                     >
-                        {statusColor && <StatusDot color={statusColor} title={fullTitle || label} />}
+                        {statusColor && !statusKey && <StatusDot color={statusColor} title={fullTitle || label} />}
                         {/* truncate: the label stays inside its own cell —
                             clipping belongs to the header, not the table. */}
                         <span className="truncate">{label}</span>
@@ -132,7 +136,7 @@ export const SortableTh = ({ colKey, label, fullTitle, defaultDir = 'asc', dragg
                         className="inline-flex items-center gap-1 text-[10px] font-semibold whitespace-nowrap min-w-0 max-w-full"
                         style={{ color: 'var(--color-text-secondary)' }}
                     >
-                        {statusColor && <StatusDot color={statusColor} title={fullTitle || label} />}
+                        {statusColor && !statusKey && <StatusDot color={statusColor} title={fullTitle || label} />}
                         <span className="truncate">{label}</span>
                     </span>
                 )}

@@ -77,6 +77,11 @@ export const metricKind = (id) => {
 // padding, a 12px sort icon, a 12px drag grip and the two 4px flex gaps.
 const HEADER_CHROME_PX = 52;
 const FALLBACK_CHAR_PX = 6.6;
+// Conversion-status columns (Sales, Leads, …) carry a 7px colour dot plus a
+// 4px gap before the label; without it "Sales" printed as "Sa...". Mirrors
+// STATUS_COLUMN_STATUSES in utils/conversionColors.js (kept dependency-free).
+const STATUS_MARKER_PX = 12;
+const STATUS_MARKER_COLUMNS = new Set(['conversions', 'leads', 'sales', 'registrations', 'deposits', 'rejected', 'trash']);
 // `.tracker-table th` sets letter-spacing: 0.04em, which canvas measureText()
 // does not apply - it cost "Margin" two pixels and clipped it.
 const LETTER_SPACING_PX = 0.4;
@@ -111,7 +116,8 @@ export const metricColWidth = (id, label = '') => {
     const explicit = METRIC_COL_WIDTHS[id];
     if (explicit) return explicit;
     const byValue = VALUE_WIDTH[metricKind(id)];
-    const byLabel = measureHeaderLabel(label) + HEADER_CHROME_PX;
+    const byLabel = measureHeaderLabel(label) + HEADER_CHROME_PX
+        + (STATUS_MARKER_COLUMNS.has(id) ? STATUS_MARKER_PX : 0);
     return Math.max(byValue, byLabel);
 };
 

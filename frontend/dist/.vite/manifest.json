@@ -1,6 +1,6 @@
 {
   "index.html": {
-    "file": "assets/index-DrIX5ZQt.js",
+    "file": "assets/index-DBJBTs3E.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -8,7 +8,7 @@
       "node_modules/rrweb/dist/rrweb.js"
     ],
     "css": [
-      "assets/index-DcVz6vsb.css"
+      "assets/index-CdlTKMbJ.css"
     ]
   },
   "node_modules/rrweb/dist/rrweb.js": {

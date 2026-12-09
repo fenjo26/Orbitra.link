@@ -26,7 +26,8 @@ import { copyToClipboard } from '../utils/clipboard';
 import { currencySymbol } from '../utils/currency';
 import { campaignLinkUrl } from '../utils/campaignUrl';
 import { financeVisibility, financeHiddenMetric, canWriteResource } from '../utils/permissions';
-import { resolveConversionColor, STATUS_COLUMN_STATUSES } from '../utils/conversionColors';
+import StatusCount from './common/StatusCount';
+import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
 
 // What a card shows before the user says otherwise. Four numbers is what fits
 // above the fold on a phone; the picker goes up to eight.
@@ -307,17 +308,6 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
     const dateFrom = dateRange.from;
     const dateTo = dateRange.to;
     const [timezone, setTimezone] = useTimezone();
-    // Custom conversion-type colours for the status column header markers, so a
-    // dot always matches whatever that status is coloured as everywhere else in
-    // the panel. Same call CampaignReports makes.
-    const [conversionTypes, setConversionTypes] = useState([]);
-    useEffect(() => {
-        axios.get(`${API_URL}?action=conversion_types`)
-            .then(res => {
-                if (res.data.status === 'success') setConversionTypes(res.data.data || []);
-            })
-            .catch(() => {});
-    }, []);
 
     // Active Campaign Data (fetched with date & group parameters)
     const [campaignList, setCampaignList] = useState(initialCampaigns || []);
@@ -962,6 +952,9 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         const val = row[metricId];
         const num = Number(val) || 0;
 
+        // Status counts wear their status colour (Settings → Conversion Types).
+        if (isStatusCountMetric(metricId)) return <StatusCount metricId={metricId} value={val} />;
+
         switch (metricId) {
             case 'clicks':
             case 'unique_clicks':
@@ -1350,7 +1343,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                                 // depending on which screen you were on. A failed
                                 // conversion_types request leaves the array empty and
                                 // no marker renders — the layout exactly as it was.
-                                const markerStatus = STATUS_COLUMN_STATUSES[colId];
+                                const markerStatus = COLOR_COLUMN_KEYS[colId];
                                 return (
                                     <SortableTh
                                         key={colId}
@@ -1359,7 +1352,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                                         label={def?.shortLabel || def?.label || colId}
                                         fullTitle={getReportMetricTooltip(def, t)}
                                         defaultDir="desc"
-                                        statusColor={markerStatus ? resolveConversionColor(markerStatus, conversionTypes) : null}
+                                        statusKey={markerStatus || null}
                                     />
                                 );
                             })}
@@ -1468,7 +1461,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                                                     </td>
                                                 );
                                             case 'group_name':
-                                                return <td key="group_name" className="cell-text" style={{ color: 'var(--color-text-secondary)' }}>{camp.group_name || '-'}</td>;
+                                                return <td key="group_name" className="cell-text" style={{ color: 'var(--color-text-secondary)' }} title={camp.group_name || undefined}>{camp.group_name || '-'}</td>;
                                             default:
                                                 return (
                                                     <td key={colId} className="cell-text" style={{ fontVariantNumeric: 'tabular-nums' }}>

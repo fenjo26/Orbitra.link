@@ -207,11 +207,18 @@ const getRuler = () => {
  *
  * Cells are matched by `data-col`, never by `nth-child`: columns reorder.
  */
+// Free-text columns: their values end in an ellipsis (full text on hover),
+// so only the heading floors them. Floored by their widest value, a Name
+// column could never be dragged narrower than the longest campaign name —
+// "the name and group columns will not get smaller".
+const TEXT_SHRINK_COLUMNS = new Set(['name', 'group_name', 'affiliate_network_name', 'url', 'offer_name']);
+
 export function measureColumnContent(tableEl, colId) {
     if (!tableEl || !colId || typeof document === 'undefined') return 0;
     let cells;
     try {
-        cells = tableEl.querySelectorAll(`[data-col="${CSS.escape(String(colId))}"]`);
+        const sel = `[data-col="${CSS.escape(String(colId))}"]`;
+        cells = tableEl.querySelectorAll(TEXT_SHRINK_COLUMNS.has(String(colId)) ? `thead ${sel}` : sel);
     } catch {
         return 0;
     }

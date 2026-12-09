@@ -12,9 +12,11 @@ import { ALL_REPORT_METRICS, PRESETS, getDimensionLabel, getDefaultTemplateColum
 import { ColumnResizeHandle } from './common/ColumnResize';
 import { useIsDesktop, useResizableTableColumns } from './common/resizableColumns';
 import { SortIcon } from './common/SortableTh';
-import { resolveConversionColor, STATUS_COLUMN_STATUSES } from '../utils/conversionColors';
 import { shiftedPeriod, metricDelta } from '../utils/periodCompare';
 import { DeltaBadge } from './common/PeriodCompare';
+import StatusCount from './common/StatusCount';
+import StatusColorDot from './common/StatusColorDot';
+import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
 
 const API_URL = '/api.php';
 const FB_HIERARCHY_LAYERS = ['ad_campaign_id', 'adset_id', 'ad_id'];
@@ -79,20 +81,12 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
     const [entityStatus, setEntityStatus] = useState({});
     const [togglingIds, setTogglingIds] = useState(new Set());
     const [toggleNotice, setToggleNotice] = useState(null);
-    // Custom conversion-type colors for the status column header markers.
-    const [conversionTypes, setConversionTypes] = useState([]);
     // Revenue↔ad linkage for the top banner ("62% of revenue linked to ads"):
     // quiet fetch, shown only when there is revenue and a gap to name.
     const [attributionHealth, setAttributionHealth] = useState(null);
     const [seamNote, setSeamNote] = useState(null);
 
-    useEffect(() => {
-        axios.get(`${API_URL}?action=conversion_types`)
-            .then(res => {
-                if (res.data.status === 'success') setConversionTypes(res.data.data || []);
-            })
-            .catch(() => {});
-    }, []);
+
 
 
     const handleToggleEntityStatus = async (dimKey, row) => {
@@ -892,6 +886,9 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
         const val = row[metricId];
         const num = Number(val) || 0;
 
+        // Status counts wear their status colour (Settings → Conversion Types).
+        if (isStatusCountMetric(metricId)) return <StatusCount metricId={metricId} value={val} />;
+
         switch (metricId) {
             case 'clicks':
             case 'unique_clicks':
@@ -1435,24 +1432,17 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                                                         <GripVertical className="w-3 h-3 opacity-30 -ml-1" />
                                                         {/* The label is the sort button; the grip and the header's
                                                             own padding stay drag sources for the column reorder. */}
+                                                        {/* The status dot is its own button (colour palette),
+                                                            beside the sort button. */}
+                                                        {COLOR_COLUMN_KEYS[colId] && (
+                                                            <StatusColorDot status={COLOR_COLUMN_KEYS[colId]} label={def?.shortLabel || def?.label || colId} />
+                                                        )}
                                                         <button
                                                             type="button"
                                                             className="page-sort-btn"
                                                             data-active={isSortedBy ? 'true' : 'false'}
                                                             onClick={() => requestSort(colId)}
                                                         >
-                                                            {STATUS_COLUMN_STATUSES[colId] && (
-                                                                <span
-                                                                    title={def?.label || colId}
-                                                                    style={{
-                                                                        width: '7px',
-                                                                        height: '7px',
-                                                                        borderRadius: '50%',
-                                                                        flexShrink: 0,
-                                                                        backgroundColor: resolveConversionColor(STATUS_COLUMN_STATUSES[colId], conversionTypes)
-                                                                    }}
-                                                                />
-                                                            )}
                                                             <span>{def?.shortLabel || def?.label || colId}</span>
                                                             <SortIcon sortBy={activeSort} colId={colId} />
                                                         </button>

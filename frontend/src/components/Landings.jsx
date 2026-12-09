@@ -27,6 +27,8 @@ import { entityDeleteErrorText } from '../utils/entityInUseError';
 import { copyToClipboard } from '../utils/clipboard';
 import { pwaLandingUrl } from '../utils/pwaUrl';
 import CampaignUrlModal from './CampaignUrlModal';
+import StatusCount from './common/StatusCount';
+import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
 
 const API_URL = '/api.php';
 
@@ -608,6 +610,9 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
         const val = row[metricId];
         const num = Number(val) || 0;
 
+        // Status counts wear their status colour (Settings → Conversion Types).
+        if (isStatusCountMetric(metricId)) return <StatusCount metricId={metricId} value={val} />;
+
         switch (metricId) {
             case 'clicks':
             case 'unique_clicks':
@@ -788,6 +793,7 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
     const formatTotalCell = (colId) => {
         const val = grandTotals[colId];
         const num = Number(val) || 0;
+        if (isStatusCountMetric(colId)) return <StatusCount metricId={colId} value={val} />;
         switch (colId) {
             case 'clicks':
             case 'unique_clicks':
@@ -885,16 +891,17 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
             case 'name':
                 return (
                     <td key={colId}>
-                        <div className="flex flex-col">
+                        <div className="flex flex-col min-w-0">
                             <span
-                                className="font-semibold cursor-pointer hover:underline"
+                                className="font-semibold cursor-pointer hover:underline truncate"
                                 style={{ color: 'var(--color-primary)' }}
                                 onClick={() => openEditorFor(landing)}
+                                title={landing.name}
                             >
                                 {landing.name}
                             </span>
                             {landing.type !== 'local' && landing.type !== 'action' && (
-                                <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }} className="truncate max-w-[200px]" title={landing.url}>
+                                <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }} className="truncate block max-w-full" title={landing.url}>
                                     {landing.url}
                                 </span>
                             )}
@@ -902,7 +909,7 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
                                 row showed no address at all — the one thing an operator
                                 comes to this list for. */}
                             {isPwaLanding(landing) && (
-                                <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }} className="truncate max-w-[200px]" title={pwaUrlFor(landing)}>
+                                <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }} className="truncate block max-w-full" title={pwaUrlFor(landing)}>
                                     {pwaUrlFor(landing)}
                                 </span>
                             )}
@@ -910,7 +917,7 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
                     </td>
                 );
             case 'group_name':
-                return <td key={colId} className="cell-text" style={{ color: 'var(--color-text-secondary)' }}>{landing.group_name || '-'}</td>;
+                return <td key={colId} className="cell-text" style={{ color: 'var(--color-text-secondary)' }} title={landing.group_name || undefined}>{landing.group_name || '-'}</td>;
             case 'type':
                 return (
                     <td key={colId}>
@@ -1195,6 +1202,7 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
                                         label={def?.shortLabel || def?.label || colId}
                                         fullTitle={getReportMetricTooltip(def, t)}
                                         defaultDir="desc"
+                                        statusKey={COLOR_COLUMN_KEYS[colId] || null}
                                         draggable
                                         resize={colResize}
                                         isDragOver={thDragOverIdx === colIdx && thDragIdx !== null && thDragIdx !== colIdx}

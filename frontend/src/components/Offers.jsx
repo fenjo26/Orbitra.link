@@ -24,6 +24,8 @@ import MobileCards from './common/MobileCards';
 import { useCardMetrics } from './common/useCardMetrics';
 import LinkCheckMark from './linkchecks/LinkCheckMark';
 import { useLinkChecksIndex } from './linkchecks/useLinkChecks';
+import StatusCount from './common/StatusCount';
+import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
 
 const API_URL = '/api.php';
 
@@ -547,6 +549,9 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
         const val = row[metricId];
         const num = Number(val) || 0;
 
+        // Status counts wear their status colour (Settings → Conversion Types).
+        if (isStatusCountMetric(metricId)) return <StatusCount metricId={metricId} value={val} />;
+
         switch (metricId) {
             case 'clicks':
             case 'unique_clicks':
@@ -651,6 +656,7 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
     const formatTotalCell = (colId) => {
         const val = grandTotals[colId];
         const num = Number(val) || 0;
+        if (isStatusCountMetric(colId)) return <StatusCount metricId={colId} value={val} />;
         switch (colId) {
             case 'clicks':
             case 'unique_clicks':
@@ -1014,6 +1020,7 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
                                         label={def?.shortLabel || def?.label || colId}
                                         fullTitle={getReportMetricTooltip(def, t)}
                                         defaultDir="desc"
+                                        statusKey={COLOR_COLUMN_KEYS[colId] || null}
                                         draggable={true}
                                         resize={colResize}
                                         isDragOver={thDragOverIdx === colIdx && thDragIdx !== null && thDragIdx !== colIdx}
@@ -1062,19 +1069,20 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
                                         </span>
                                     </td>
                                     <td>
-                                        <div className="flex flex-col">
-                                            <span className="flex items-center gap-1.5">
+                                        <div className="flex flex-col min-w-0">
+                                            <span className="flex items-center gap-1.5 min-w-0">
                                                 <span
-                                                    className="font-semibold cursor-pointer hover:underline"
+                                                    className="font-semibold cursor-pointer hover:underline truncate min-w-0"
                                                     style={{ color: 'var(--color-primary)' }}
                                                     onClick={() => handleEdit(offer.id)}
+                                                    title={offer.name}
                                                 >
                                                     {offer.name}
                                                 </span>
                                                 <LinkCheckMark check={linkChecks.get(`offer:${offer.id}`)} />
                                             </span>
                                             {!offer.is_local && offer.url && (
-                                                <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }} className="truncate max-w-[200px]" title={offer.url}>
+                                                <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }} className="truncate block max-w-full" title={offer.url}>
                                                     {offer.url}
                                                 </span>
                                             )}
@@ -1083,8 +1091,8 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
                                             )}
                                         </div>
                                     </td>
-                                    <td className="cell-text" style={{ color: 'var(--color-text-secondary)' }}>{offer.group_name || '-'}</td>
-                                    <td className="cell-text" style={{ color: 'var(--color-text-secondary)' }}>{offer.affiliate_network_name || '-'}</td>
+                                    <td className="cell-text" style={{ color: 'var(--color-text-secondary)' }} title={offer.group_name || undefined}>{offer.group_name || '-'}</td>
+                                    <td className="cell-text" style={{ color: 'var(--color-text-secondary)' }} title={offer.affiliate_network_name || undefined}>{offer.affiliate_network_name || '-'}</td>
                                     <td><span className="px-2 py-1 rounded text-xs font-semibold" style={{ backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)' }}>{offer.geo || t('offerColumns.allGeo')}</span></td>
                                     <td className="cell-text" style={{ color: 'var(--color-text-secondary)' }}>
                                         {/* A payout hidden by the user's rights arrives as null: a dash, not a made-up $0.00. */}
