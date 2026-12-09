@@ -18,7 +18,7 @@ The editor opens full-screen. On a wide screen (1280px and up) it is split into 
 | **Popup** | The campaign's own [conversion popup](conversion-popups.md): on/off (a dot on the tab while on), a live preview, four steps and an *Advanced* section |
 | **Rules** | The campaign's own [rules](#campaign-rules): notify in Telegram, pause the campaign, switch an offer or landing off in the split — a tab of their own (they used to sit at the bottom of **General**) |
 | **S2S Postbacks** | Outgoing postbacks to the traffic source, a postback tester, re-sending missed conversions — see [Postbacks and conversions](postbacks.md) |
-| **Notes** | Free-form text |
+| **Notes & changes** | The campaign note (free-form text) and the [change log](guide-change-log.md): what was changed and when, with the numbers before and after each change |
 
 ### Cost models
 

@@ -21,7 +21,7 @@ wget -O orbitra-install.sh https://raw.githubusercontent.com/fenjo26/Orbitra.lin
 - [Галерея контента](guide-gallery.md) · [Креативы и их тестирование](guide-creatives.md)
 - [Шпаргалка по метрикам](guide-metrics.md) · [Словарь сокращений](glossary.md)
 - [LeadForge: лендинги с формой заказа](guide-leadforge.md) · [CRM и защита от шейва](guide-crm.md)
-- [Аналитика: отчёты и сравнение](guide-analytics.md) · [Правила кампаний](guide-campaign-rules.md) · [Проверки ссылок](guide-link-checks.md)
+- [Аналитика: отчёты и сравнение](guide-analytics.md) · [Правила кампаний](guide-campaign-rules.md) · [Журнал изменений](guide-change-log.md) · [Проверки ссылок](guide-link-checks.md)
 - [Доступ для команды: пользователи и права](guide-team-access.md)
 - [Гео-базы](guide-geo-databases.md) · [ИИ-ассистент в панели](guide-ai-assistant.md) · [ИИ-ассистент (MCP)](guide-mcp.md)
 

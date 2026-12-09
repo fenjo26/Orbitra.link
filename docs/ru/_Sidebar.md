@@ -12,6 +12,7 @@
 - [Фильтры Keitaro в Orbitra](guide-keitaro-filters.md)
 - [Аналитика и сравнение](guide-analytics.md)
 - [Правила кампаний](guide-campaign-rules.md)
+- [Журнал изменений](guide-change-log.md)
 - [Проверки ссылок](guide-link-checks.md)
 - [Доступ для команды](guide-team-access.md)
 - [Клоакинг: основы](guide-cloaking.md)
