@@ -546,13 +546,6 @@ const CampaignChangeLog = ({ entityType = 'campaign', entityId, entityName = '',
                 >
                     <Table2 size={13} /> {t('campaignChanges.impactShort', 'Impact')}
                 </button>
-                {isCampaign && <label
-                    className="flex items-center gap-1.5 text-[11px] leading-none text-[var(--color-text-secondary)] ml-auto cursor-pointer select-none"
-                    title={t('campaignChanges.showAutoHint', 'What the tracker did by itself: rules that acted, the rotation optimiser, the campaign or a stream switched on/off. Read from its own logs.')}
-                >
-                    <input type="checkbox" className="!w-3.5 !h-3.5 shrink-0 m-0" checked={showAuto} onChange={(e) => setShowAuto(e.target.checked)} />
-                    {t('campaignChanges.showAuto', 'Tracker actions')}
-                </label>}
             </div>
 
             <p className="text-[11px] leading-snug text-[var(--color-text-muted)]">
@@ -560,12 +553,26 @@ const CampaignChangeLog = ({ entityType = 'campaign', entityId, entityName = '',
                 {timezone ? ` (${timezone})` : ''}
             </p>
 
-            {/* Marker colours: the legend doubles as the palette. */}
+            {/* View settings in one row, on the left: marker colours (the
+                legend doubles as the palette) and the tracker-actions toggle.
+                The toggle used to sit at the end of the button row and, once
+                that row wrapped, floated alone at the right edge. */}
             <div>
-                <button type="button" className="text-[11px] font-medium flex items-center gap-0.5 text-[var(--color-text-secondary)]" onClick={() => setLegendOpen(!legendOpen)}>
-                    {legendOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                    {t('campaignChanges.colors', 'Marker colours')}
-                </button>
+                <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap">
+                    <button type="button" className="text-[11px] font-medium flex items-center gap-0.5 text-[var(--color-text-secondary)]" onClick={() => setLegendOpen(!legendOpen)}>
+                        {legendOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                        {t('campaignChanges.colors', 'Marker colours')}
+                    </button>
+                    {isCampaign && (
+                        <label
+                            className="flex items-center gap-1.5 text-[11px] font-medium leading-none text-[var(--color-text-secondary)] cursor-pointer select-none"
+                            title={t('campaignChanges.showAutoHint', 'What the tracker did by itself: rules that acted, the rotation optimiser, the campaign or a stream switched on/off. Read from its own logs.')}
+                        >
+                            <input type="checkbox" className="!w-3.5 !h-3.5 shrink-0 m-0" checked={showAuto} onChange={(e) => setShowAuto(e.target.checked)} />
+                            {t('campaignChanges.showAuto', 'Tracker actions')}
+                        </label>
+                    )}
+                </div>
                 {legendOpen && (
                     <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1.5">
                         {[...CHANGE_CATEGORIES, 'auto'].map((c) => (
