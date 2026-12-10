@@ -18,6 +18,7 @@ Orbitra is a modern traffic management and conversion tracking system. A simpler
 - ☣️ **VirusTotal domain reputation** — the domains your links open (their own and where the redirect chain ends) are checked once a day; a flagged domain is marked and announced in Telegram before an ad platform or a browser blocks it
 - 🚫 **403 / 500 / 503 actions** for streams and action landings, with nginx's stock error page (503 says Retry-After)
 - 🌊 **Stream flow diagram** — campaign → streams → landings → offers for the period, ribbon width = share of traffic, CTR of every landing, configured routes without traffic dashed
+- 🌐 **Fresh domains no longer stick on "Wrong IP"** after moving to Cloudflare — a stale answer of the server's DNS is cross-checked with public DNS
 
 Previous release — v2.2.17: a PHP landing as a domain's root site.
 
