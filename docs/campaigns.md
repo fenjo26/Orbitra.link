@@ -81,7 +81,7 @@ A stream's filters are combined with **AND** (all must match) or **OR** (one is 
 |---|---|
 | **Direct redirect to offer** | A redirect to an offer from the catalog (several offers rotated by weight) or to a direct URL. Every such transition is a click |
 | **Landing + Offer** | Shows a landing from which the visitor goes on to the offer. The offer is optional |
-| **Action** | Do nothing, 404, show text, show HTML, send to another campaign (the click is written to both) |
+| **Action** | Do nothing, 404, 403, 500, 503, show text, show HTML, send to another campaign (the click is written to both). 403 / 500 / 503 answer with nginx's stock error page, like an ordinary server; 503 adds `Retry-After: 3600`, so crawlers treat the page as temporarily down rather than gone |
 | **Cloaking** | Splits traffic between a safe page and a money page — see [Cloaking](cloaking.md) |
 
 A new stream starts as *Direct redirect to offer*, so it shows offers only. To add a landing, switch the stream's schema to *Landing + Offer* (the hint under the offers does it in one click): the stream gains a **Landings** block next to **Offers**, as in Keitaro's "Landings and offers" schema.

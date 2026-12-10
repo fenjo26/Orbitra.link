@@ -8893,9 +8893,10 @@ try {
                     $actionPayload = $data['action_payload'] ?? null;
                     $state = $data['state'] ?? 'active';
 
-                    // Only the five known actions are stored; anything else would
-                    // land in the tracker's runtime switch as an unknown value.
-                    $allowedActions = ['not_found', 'show_text', 'show_html', 'do_nothing', 'to_campaign'];
+                    // Only the known actions are stored; anything else would land
+                    // in the tracker's runtime switch as an unknown value.
+                    require_once __DIR__ . '/core/stream_action.php';
+                    $allowedActions = orbitraTrackerActionTypes();
                     $actionType = (string) ($data['action_type'] ?? '');
                     if (!in_array($actionType, $allowedActions, true)) {
                         $actionType = '';

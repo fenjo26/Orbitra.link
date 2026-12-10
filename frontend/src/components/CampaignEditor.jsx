@@ -5693,6 +5693,9 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                 <option value="">{t('editor.selectAction')}</option>
                                                                 <option value="do_nothing">{t('editor.doNothing')}</option>
                                                                 <option value="not_found">{t('editor.show404')}</option>
+                                                                <option value="forbidden">{t('editor.show403')}</option>
+                                                                <option value="server_error">{t('editor.show500')}</option>
+                                                                <option value="unavailable">{t('editor.show503')}</option>
                                                                 <option value="show_text">{t('editor.showText', 'Show text / blank')}</option>
                                                                 <option value="show_html">{t('editor.showHtml')}</option>
                                                                 <option value="to_campaign">{t('editor.toCampaign', 'Send to campaign')}</option>

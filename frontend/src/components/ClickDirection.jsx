@@ -8,6 +8,9 @@ import { useLanguage } from '../contexts/LanguageContext';
 // responses carried.
 const ACTION_KEYS = {
     not_found: ['logs.dirNotFound', '404 Not Found'],
+    forbidden: ['logs.dirForbidden', '403 Forbidden'],
+    server_error: ['logs.dirServerError', '500 Server Error'],
+    unavailable: ['logs.dirUnavailable', '503 Unavailable'],
     show_text: ['logs.dirShowText', 'Text shown'],
     show_html: ['logs.dirShowHtml', 'HTML shown'],
     do_nothing: ['logs.dirDoNothing', 'Empty response'],

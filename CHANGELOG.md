@@ -17,6 +17,8 @@ Google Ads conversion upload, and Google Ads cost import working again.
 
 - **VirusTotal domain reputation** for link checks: once a day the domains of the checked links — each link's own domain and the domain its redirect chain ends on — are looked up with the owner's VirusTotal key. A domain flagged by at least N engines (default 2) is marked in the list of checks, listed under *Flagged domains* and announced in the Link Monitoring Telegram chats (and again when it is clean). Only domain reports are read, never a submitted URL. Respects the free key's 4/min and a configurable daily limit; rate-limit and bad-key answers pause lookups. Migration 95 adds `domain_reputation`. Strings in all nine locales, bot messages in all nine languages.
 
+- **403 / 500 / 503 actions** for streams and action landings, next to 404: each answers with nginx's stock error page (no tracker fingerprint), 503 with `Retry-After: 3600` so crawlers keep the page. One shared list of action types (`orbitraTrackerActionTypes()`) now backs the runtime, the save endpoint and the click log. Strings in all nine locales.
+
 ### Fixed
 
 - **Google Ads cost import**: the engine called API v19, which Google has switched off, so every sync failed. It now uses v26 (supported until November 2027), shared with the OAuth account discovery. The GAQL query also named fields that do not exist (`segments.ad_group_ad`, `ad_group_ad.ad_id`), the response was read in snake_case while REST answers in camelCase (spend would have been 0), and only the first `searchStream` batch was read. All fixed; Google API errors now name the real reason (`UNRECOGNIZED_FIELD`, `DEVELOPER_TOKEN_NOT_APPROVED`, …).

@@ -91,7 +91,8 @@ if (!function_exists('orbitraClickDestinations')) {
                 }
                 $type = trim($type);
                 // Same fallback as performTrackerAction(): unknown = legacy HTML.
-                if (!in_array($type, ['not_found', 'show_text', 'show_html', 'do_nothing', 'to_campaign'], true)) {
+                require_once __DIR__ . '/stream_action.php';
+                if (!in_array($type, orbitraTrackerActionTypes(), true)) {
                     $payload = $raw;
                     $type = $raw === '' ? 'do_nothing' : 'show_html';
                 }

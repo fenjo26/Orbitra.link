@@ -1129,6 +1129,9 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                                         >
                                             <option value="to_campaign">{t('landingEditor.actionToCampaign')}</option>
                                             <option value="not_found">{t('landingEditor.actionNotFound')}</option>
+                                            <option value="forbidden">{t('landingEditor.actionForbidden')}</option>
+                                            <option value="server_error">{t('landingEditor.actionServerError')}</option>
+                                            <option value="unavailable">{t('landingEditor.actionUnavailable')}</option>
                                             <option value="show_text">{t('landingEditor.actionShowText')}</option>
                                             <option value="show_html">{t('landingEditor.actionShowHtml')}</option>
                                             <option value="do_nothing">{t('landingEditor.actionDoNothing')}</option>
@@ -1137,6 +1140,9 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                                             {{
                                                 to_campaign: t('landingEditor.actionToCampaignHint'),
                                                 not_found: t('landingEditor.actionNotFoundHint'),
+                                                forbidden: t('landingEditor.actionForbiddenHint'),
+                                                server_error: t('landingEditor.actionServerErrorHint'),
+                                                unavailable: t('landingEditor.actionUnavailableHint'),
                                                 show_text: t('landingEditor.actionShowTextHint'),
                                                 show_html: t('landingEditor.actionShowHtmlHint'),
                                                 do_nothing: t('landingEditor.actionDoNothingHint'),
