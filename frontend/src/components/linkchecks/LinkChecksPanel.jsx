@@ -6,6 +6,7 @@ import LinkCheckDetails from './LinkCheckDetails';
 import LinkCheckSettingsModal from './LinkCheckSettingsModal';
 import { takeLinkChecksFocus } from './useLinkChecks';
 import { agoText, reasonText, statusTone } from './reason';
+import VtBadge from './VtBadge';
 
 const API_URL = '/api.php';
 const POLL_MS = 60000;
@@ -301,6 +302,12 @@ export default function LinkChecksPanel({ user }) {
                                     <td style={CELL}>
                                         <div className="font-medium truncate max-w-[280px]" title={row.label} style={{ color: 'var(--color-text-primary)' }}>{row.label}</div>
                                         <div className="font-mono truncate max-w-[280px]" title={row.url} style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>{row.url}</div>
+                                        {(row.reputation?.url || row.reputation?.final) && (
+                                            <div className="flex flex-wrap items-center gap-1 mt-1">
+                                                <VtBadge rep={row.reputation.url} t={t} />
+                                                <VtBadge rep={row.reputation.final} t={t} />
+                                            </div>
+                                        )}
                                     </td>
                                     <td style={CELL} className="whitespace-nowrap">
                                         {off ? (

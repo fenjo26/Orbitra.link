@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 94;
+    $LATEST_SCHEMA_VERSION = 95;
 
     $schemaVersion = 0;
     try {
@@ -4680,6 +4680,17 @@ try {
                     } catch (\Throwable $e) {
                         // Column already present on a half-migrated DB.
                     }
+                }
+            }
+
+            // Migration 95: VirusTotal domain reputation for link checks
+            // (core/VirusTotal.php) — one row per looked-up domain.
+            if ($schemaVersion < 95) {
+                try {
+                    require_once __DIR__ . '/core/VirusTotal.php';
+                    orbitraVtEnsureTable($pdo);
+                } catch (\Throwable $e) {
+                    // Locked: the pass creates the table on first use anyway.
                 }
             }
 

@@ -5,6 +5,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { copyToClipboard as copyUtil } from '../../utils/clipboard';
 import { agoText, loadFailure } from './reason';
 import { openLinkChecks } from './useLinkChecks';
+import VirusTotalSettings from './VirusTotalSettings';
 
 const API_URL = '/api.php';
 const INTERVALS = [15, 30, 60, 180, 360, 720, 1440];
@@ -444,6 +445,10 @@ export default function LinkChecksSettings() {
                     </div>
                 )}
                 <p className="text-xs mt-3" style={muted}>{t('linkChecks.telegramHint')}</p>
+            </Section>
+
+            <Section title={t('linkChecks.vtTitle')}>
+                <VirusTotalSettings status={data?.virustotal} onChanged={() => load(false)} />
             </Section>
         </div>
     );

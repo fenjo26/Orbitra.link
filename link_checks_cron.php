@@ -44,6 +44,19 @@ try {
     orbitraLinkChecksSetSetting($pdo, 'link_checks_last_run', json_encode($stats));
     echo "[$tsUtc] link_checks run: checked={$stats['checked']} problems={$stats['problems']} recovered={$stats['recovered']}"
         . " proxies_probed={$stats['proxies_probed']} added={$stats['added']} removed={$stats['removed']}\n";
+
+    // Domain reputation (VirusTotal) of the same links — its own budget and
+    // errors, so a VirusTotal outage never stops the link checks above.
+    try {
+        require_once __DIR__ . '/core/VirusTotal.php';
+        $vt = orbitraVtPass($pdo);
+        if ($vt['looked_up'] > 0 || $vt['skipped'] !== 'disabled') {
+            echo "[$tsUtc] virustotal: looked_up={$vt['looked_up']} flagged={$vt['flagged']} cleared={$vt['cleared']}"
+                . ($vt['skipped'] !== '' ? " skipped={$vt['skipped']}" : '') . "\n";
+        }
+    } catch (Throwable $e) {
+        echo "[$tsUtc] virustotal error: " . $e->getMessage() . "\n";
+    }
 } catch (Throwable $e) {
     orbitraLinkChecksSetSetting($pdo, 'link_checks_last_error', $e->getMessage());
     echo "[$tsUtc] link_checks error: " . $e->getMessage() . "\n";

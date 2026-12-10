@@ -84,6 +84,15 @@ Telegram, on a change of status — never on every failed check:
 
 When many links fail in the same run (a network drop), one digest is sent instead of a storm of messages. The link's URL is left out of messages on purpose: in a group chat it would be public.
 
+## VirusTotal domain reputation
+
+**Integrations → Link checks → VirusTotal domain reputation.** With your own VirusTotal API key, the domains of the checked links are looked up once a day: each link's own domain and the domain its redirect chain ends on (the landing the offer really opens). A domain that at least *N* antivirus engines call malicious (default 2 — one engine alone is often a false positive) is shown in red in the list of checks and listed under **Flagged domains**, and the Link Monitoring Telegram chats get one message when it is flagged and one when it is clean again.
+
+- Only the **domain report** is read (`GET /api/v3/domains/{domain}`). A link is never submitted: a URL sent to VirusTotal becomes public there together with its offer parameters and sub ids.
+- The free key allows 4 lookups a minute and 500 a day and is meant for non-commercial use. The worker does at most 4 lookups a pass and stops at the daily limit you set; a rate-limit answer pauses lookups for ten minutes, a rejected key for an hour.
+- A failed lookup keeps the last verdict and is retried in an hour. IP addresses are skipped.
+- Runs inside `link_checks_cron.php`, so link checks must be on.
+
 ## The worker
 
 `link_checks_cron.php`, once a minute:

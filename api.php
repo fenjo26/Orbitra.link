@@ -19399,7 +19399,7 @@ try {
 
         case 'link_checks_list':
             require_once __DIR__ . '/core/LinkChecks.php';
-            echo json_encode(['status' => 'success', 'data' => orbitraLinkChecksList($pdo, [
+            $lcListed = orbitraLinkChecksList($pdo, [
                 'id' => (int) ($_GET['id'] ?? 0),
                 'type' => (string) ($_GET['type'] ?? ''),
                 'status' => (string) ($_GET['status'] ?? ''),
@@ -19408,7 +19408,11 @@ try {
                 'q' => (string) ($_GET['q'] ?? ''),
                 'limit' => (int) ($_GET['limit'] ?? 100),
                 'offset' => (int) ($_GET['offset'] ?? 0),
-            ])]);
+            ]);
+            // VirusTotal verdicts of each link's own domain and final domain.
+            require_once __DIR__ . '/core/VirusTotal.php';
+            $lcListed['rows'] = orbitraVtAttach($pdo, $lcListed['rows']);
+            echo json_encode(['status' => 'success', 'data' => $lcListed]);
             break;
 
         case 'link_checks_log':
@@ -19471,7 +19475,53 @@ try {
                 'worker' => orbitraLinkChecksWorkerInfo($pdo),
                 'proxies' => orbitraLinkChecksProxyRows($pdo),
                 'summary' => orbitraLinkChecksSummary($pdo),
+                'virustotal' => (static function () use ($pdo): array {
+                    require_once __DIR__ . '/core/VirusTotal.php';
+                    return orbitraVtStatus($pdo);
+                })(),
             ]]);
+            break;
+
+        // VirusTotal domain reputation (core/VirusTotal.php). Admin only: the
+        // key is the owner's own and every lookup spends its daily quota.
+        case 'save_virustotal_settings':
+        case 'test_virustotal_key':
+            if (($_SESSION['role'] ?? '') !== 'admin') {
+                http_response_code(403);
+                echo json_encode(['status' => 'error', 'message' => 'Forbidden']);
+                break;
+            }
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'POST required']);
+                break;
+            }
+            require_once __DIR__ . '/core/VirusTotal.php';
+            $vtInput = json_decode(orbitraRequestBody(), true);
+            $vtInput = is_array($vtInput) ? $vtInput : [];
+            if ($action === 'test_virustotal_key') {
+                $vtKey = trim((string) ($vtInput['api_key'] ?? '')) ?: orbitraVtApiKey($pdo);
+                if ($vtKey === '') {
+                    echo json_encode(['status' => 'error', 'code' => 'no_key', 'message' => 'No API key']);
+                    break;
+                }
+                $vtTest = orbitraVtTestKey($vtKey);
+                echo json_encode($vtTest['ok']
+                    ? ['status' => 'success']
+                    : ['status' => 'error', 'code' => in_array($vtTest['error'], ['auth', 'quota'], true) ? $vtTest['error'] : 'failed', 'message' => $vtTest['error']]);
+                break;
+            }
+            try {
+                orbitraVtSaveSettings($pdo, $vtInput);
+            } catch (InvalidArgumentException $e) {
+                echo json_encode(['status' => 'error', 'code' => 'invalid_key', 'message' => 'Invalid API key format']);
+                break;
+            }
+            if (!empty($vtInput['enabled'])) {
+                // Runs inside the link checks cron: make sure it is scheduled.
+                require_once __DIR__ . '/core/server_setup.php';
+                orbitraEnsureLinkChecksCron();
+            }
+            echo json_encode(['status' => 'success', 'data' => orbitraVtStatus($pdo)]);
             break;
 
         case 'save_link_checks_settings':
