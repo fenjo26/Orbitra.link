@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 
 <head>
   <meta charset="UTF-8" />
@@ -8,6 +8,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="robots" content="noindex, nofollow" />
+  <!-- The panel is already localized (9 languages). Browser page translation
+       (Chrome/Google Translate, Yandex) rewrites React-owned text nodes in
+       place; the next re-render then throws on removeChild/insertBefore and
+       the whole panel goes white — on iPhone Chrome this fired on every
+       section switch. Opt out, and keep <html lang> on the real UI language
+       (LanguageProvider) so the browser never offers it in the first place. -->
+  <meta name="google" content="notranslate" />
   <link rel="icon" type="image/svg+xml" href="/frontend/dist/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -196,7 +203,7 @@
       .ob-boot-bar > span { width: 100%; }
     }
   </style>
-  <script type="module" crossorigin src="/frontend/dist/assets/index-BoEsOBKL.js"></script>
+  <script type="module" crossorigin src="/frontend/dist/assets/index-BL3D3cgc.js"></script>
   <link rel="stylesheet" crossorigin href="/frontend/dist/assets/index-BszcEDqg.css">
 </head>
 

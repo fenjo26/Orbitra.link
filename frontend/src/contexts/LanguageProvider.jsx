@@ -32,6 +32,15 @@ export const LanguageProvider = ({ children }) => {
         return () => window.removeEventListener('userUpdated', checkUserLang);
     }, [language]);
 
+    // Keep <html lang> on the actual UI language. index.html ships lang="en";
+    // with Russian text under it Chrome offered (and on iOS auto-applied)
+    // "translate from English", which breaks React's DOM — see index.html.
+    useEffect(() => {
+        try {
+            document.documentElement.lang = language;
+        } catch { /* no document (tests) */ }
+    }, [language]);
+
     const setLanguage = (lang) => {
         if (translations[lang]) {
             setLanguageState(lang);
