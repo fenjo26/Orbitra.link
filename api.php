@@ -5344,7 +5344,12 @@ try {
                 break;
             }
             orbitraAssertCampaignInScope(orbitraCampaignScope($pdo), $campaignRow, false);
-            echo json_encode(['status' => 'success', 'data' => orbitraStreamStats($pdo, $cid, (string) ($_GET['period'] ?? 'today'), (int) $offsetOffset)]);
+            $ssData = orbitraStreamStats($pdo, $cid, (string) ($_GET['period'] ?? 'today'), (int) $offsetOffset);
+            if (!empty($_GET['flow'])) {
+                // Flow diagram: the same period split by landing and offer.
+                $ssData['flow'] = orbitraStreamFlow($pdo, $cid, (string) ($_GET['period'] ?? 'today'), (int) $offsetOffset);
+            }
+            echo json_encode(['status' => 'success', 'data' => $ssData]);
             break;
 
         // === Routine campaign actions (core/CampaignQuickActions.php) ========

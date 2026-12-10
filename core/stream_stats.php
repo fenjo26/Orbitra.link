@@ -149,6 +149,70 @@ function orbitraStreamStats(PDO $pdo, int $campaignId, string $period, int $tzOf
 }
 
 /**
+ * Where a campaign's traffic went, edge by edge, for the editor's flow
+ * diagram: hits per (stream, landing, offer) for a period. landing_id 0 means
+ * no landing (a direct offer, an action, a direct URL, a safe page without
+ * one); offer_id 0 means no offer reached — with "offer after the click" that
+ * is the visitor who stayed on the landing, so landing → offer edges show the
+ * landing's real click-through. Same raw/frozen split as orbitraStreamStats().
+ *
+ * @return array<int,array{stream_id:int,landing_id:int,offer_id:int,visitors:int,conversions:int}>
+ */
+function orbitraStreamFlow(PDO $pdo, int $campaignId, string $period, int $tzOffsetSeconds, ?int $now = null): array
+{
+    if (!in_array($period, ORBITRA_STREAM_STATS_PERIODS, true)) {
+        $period = 'today';
+    }
+    [$from, $to] = orbitraStreamStatsRange($period, $tzOffsetSeconds, $now);
+    $seam = orbitraStatsSeamUtc($pdo);
+    $seamHour = $seam !== null ? orbitraStatsSeamHour($pdo) : 0;
+    $fromHour = (int) (strtotime($from . ' UTC') / 3600);
+    $toHour = (int) (strtotime($to . ' UTC') / 3600);
+    $raw = "SELECT COALESCE(cl.stream_id, 0) AS stream_id, COALESCE(cl.landing_id, 0) AS landing_id,
+                   COALESCE(cl.offer_id, 0) AS offer_id, COUNT(*) AS visitors,
+                   COALESCE(SUM(cl.is_conversion), 0) AS conversions
+            FROM clicks cl
+            WHERE cl.campaign_id = :r_camp AND cl.created_at >= :r_from AND cl.created_at <= :r_to%s
+            GROUP BY 1, 2, 3";
+    if ($seam !== null && $fromHour <= $seamHour) {
+        $stmt = $pdo->prepare("
+            SELECT stream_id, landing_id, offer_id, SUM(visitors) AS visitors, SUM(conversions) AS conversions
+            FROM (
+                " . sprintf($raw, ' AND cl.created_at >= :r_seam') . "
+                UNION ALL
+                SELECT stream_id, landing_id, offer_id, SUM(clicks) AS visitors, SUM(conv_clicks) AS conversions
+                FROM stats_place_country
+                WHERE campaign_id = :f_camp AND hour_utc <= :f_seam AND hour_utc >= :f_from AND hour_utc <= :f_to
+                GROUP BY stream_id, landing_id, offer_id
+            ) GROUP BY stream_id, landing_id, offer_id
+        ");
+        $stmt->execute([
+            ':r_camp' => $campaignId, ':f_camp' => $campaignId, ':r_from' => $from, ':r_to' => $to,
+            ':r_seam' => $seam, ':f_seam' => (string) $seamHour,
+            ':f_from' => (string) $fromHour, ':f_to' => (string) $toHour,
+        ]);
+    } else {
+        $stmt = $pdo->prepare(sprintf($raw, ''));
+        $stmt->execute([':r_camp' => $campaignId, ':r_from' => $from, ':r_to' => $to]);
+    }
+    $edges = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        if ((int) $row['visitors'] <= 0) {
+            continue;
+        }
+        $edges[] = [
+            'stream_id' => (int) $row['stream_id'],
+            'landing_id' => (int) $row['landing_id'],
+            'offer_id' => (int) $row['offer_id'],
+            'visitors' => (int) $row['visitors'],
+            'conversions' => (int) $row['conversions'],
+        ];
+    }
+    usort($edges, static fn(array $a, array $b): int => $b['visitors'] <=> $a['visitors']);
+    return $edges;
+}
+
+/**
  * Save a campaign's streams keeping their IDs.
  *
  * The editor used to DELETE every stream and INSERT them again, so each save

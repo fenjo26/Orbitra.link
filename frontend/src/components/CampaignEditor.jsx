@@ -14,6 +14,7 @@ import GroupsModal from './GroupsModal';
 import { canManageGroups } from '../utils/permissions';
 import TrafficSourceEditor from './TrafficSourceEditor';
 import CampaignReplayCard from './replay/CampaignReplayCard';
+import StreamFlowDiagram from './StreamFlowDiagram';
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
 import { currencySymbol } from '../utils/currency';
@@ -1030,18 +1031,34 @@ const CampaignEditor = ({ campaignId, onClose }) => {
     const [streamStats, setStreamStats] = useState(null);
     const [streamStatsLoading, setStreamStatsLoading] = useState(false);
     const [streamStatsTick, setStreamStatsTick] = useState(0);
+    // Streams pane: the cards, or the flow diagram (StreamFlowDiagram). The
+    // choice outlives the editor, like the period above.
+    const [streamView, setStreamView] = useState(() => {
+        try { return localStorage.getItem('orbitra.streamView') === 'flow' ? 'flow' : 'list'; } catch { return 'list'; }
+    });
+    const chooseStreamView = (view) => {
+        setStreamView(view);
+        try { localStorage.setItem('orbitra.streamView', view); } catch { /* private mode */ }
+    };
+    const openStreamFromFlow = (idx) => {
+        chooseStreamView('list');
+        setTimeout(() => {
+            document.querySelector(`[data-stream-idx="${idx}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
+    };
     useEffect(() => {
         if (!activeCampaignId) { setStreamStats(null); return undefined; }
         let cancelled = false;
         setStreamStatsLoading(true);
         const qs = new URLSearchParams({ action: 'campaign_stream_stats', campaign_id: String(activeCampaignId), period: streamStatsPeriod });
+        if (streamView === 'flow') qs.set('flow', '1');
         fetch(`/api.php?${qs.toString()}`)
             .then(r => r.json())
             .then(d => { if (!cancelled) setStreamStats(d.status === 'success' ? d.data : null); })
             .catch(() => { if (!cancelled) setStreamStats(null); })
             .finally(() => { if (!cancelled) setStreamStatsLoading(false); });
         return () => { cancelled = true; };
-    }, [activeCampaignId, streamStatsPeriod, streamStatsTick]);
+    }, [activeCampaignId, streamStatsPeriod, streamStatsTick, streamView]);
     const fmtCount = (n) => Number(n || 0).toLocaleString();
 
     // Stream Expansion state
@@ -5402,6 +5419,23 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                             <div className="flex items-center flex-wrap justify-end gap-2 ml-auto min-w-0">
                             {activeCampaignId ? (
                                 <div className="flex items-center gap-2">
+                                    <div className="flex rounded-lg overflow-hidden text-xs" style={{ border: '1px solid var(--color-border)' }} role="group" aria-label={t('editor.viewFlow')}>
+                                        {[['list', t('editor.viewList')], ['flow', t('editor.viewFlow')]].map(([view, label]) => (
+                                            <button
+                                                key={view}
+                                                type="button"
+                                                onClick={() => chooseStreamView(view)}
+                                                aria-pressed={streamView === view}
+                                                className="px-2.5 py-1.5 font-medium transition"
+                                                style={{
+                                                    backgroundColor: streamView === view ? 'var(--color-primary-light)' : 'transparent',
+                                                    color: streamView === view ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                                                }}
+                                            >
+                                                {label}
+                                            </button>
+                                        ))}
+                                    </div>
                                     <select
                                         value={streamStatsPeriod}
                                         onChange={e => setStreamStatsPeriod(e.target.value)}
@@ -5468,6 +5502,16 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                         {t('editor.noStreamsDesc')}
                                     </p>
                                 </div>
+                            ) : streamView === 'flow' && activeCampaignId ? (
+                                <StreamFlowDiagram
+                                    streams={formData.streams}
+                                    stats={streamStats}
+                                    offers={allOffers}
+                                    landings={allLandings}
+                                    campaignName={formData.name}
+                                    onOpenStream={openStreamFromFlow}
+                                    t={t}
+                                />
                             ) : (
                                 <div className="space-y-4">
                                     {formData.rotation_type === 'weight' && (
@@ -5497,7 +5541,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                         </div>
                                     )}
                                     {formData.streams.map((stream, idx) => (
-                                        <div key={stream.id || idx} className="rounded-2xl overflow-hidden shadow-sm" style={{
+                                        <div key={stream.id || idx} data-stream-idx={idx} className="rounded-2xl overflow-hidden shadow-sm" style={{
                                             backgroundColor: 'var(--color-bg-card)',
                                             border: '1px solid var(--color-border)',
                                             borderLeftWidth: '4px',

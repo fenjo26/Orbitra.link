@@ -19,6 +19,8 @@ Google Ads conversion upload, and Google Ads cost import working again.
 
 - **403 / 500 / 503 actions** for streams and action landings, next to 404: each answers with nginx's stock error page (no tracker fingerprint), 503 with `Retry-After: 3600` so crawlers keep the page. One shared list of action types (`orbitraTrackerActionTypes()`) now backs the runtime, the save endpoint and the click log. Strings in all nine locales.
 
+- **Stream flow diagram**: *List / Flow* in the campaign editor's streams header draws the campaign's routing for the selected period — campaign → streams → landings → offers / actions — with ribbon width = share of the campaign's traffic, dashed lines for configured routes without traffic, visits / share / conversions on every node and the CTR of each landing. Hover highlights a node's routes, a click on a stream opens it. Backed by `campaign_stream_stats&flow=1` (hits per stream × landing × offer, raw plus frozen statistics). Strings in all nine locales.
+
 ### Fixed
 
 - **Google Ads cost import**: the engine called API v19, which Google has switched off, so every sync failed. It now uses v26 (supported until November 2027), shared with the OAuth account discovery. The GAQL query also named fields that do not exist (`segments.ad_group_ad`, `ad_group_ad.ad_id`), the response was read in snake_case while REST answers in camelCase (spend would have been 0), and only the first `searchStream` batch was read. All fixed; Google API errors now name the real reason (`UNRECOGNIZED_FIELD`, `DEVELOPER_TOKEN_NOT_APPROVED`, …).

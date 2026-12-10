@@ -126,6 +126,10 @@ Campaign editor → **Rules** tab: "if these numbers over the last N hours, then
 **Check now** shows which targets would fire right now without doing anything. The rule's history is under the list. Rules run from `rotation_optimiser_cron.php`, so existing installs need no new crontab line. The campaign list marks campaigns with active rules with a ⚡ icon.
 
 
+### Flow diagram
+
+**List / Flow** in the streams header switches the pane to a diagram of the campaign's routing for the selected period: campaign → streams (in their order, coloured by type) → landings → offers and actions (404, 403, safe page, direct URL…). A ribbon's width is its share of the campaign's traffic; a configured route that carried nothing in the period is a thin dashed line, so a brand-new campaign still shows where traffic *would* go. Each node shows its visits, share and conversions; a landing also shows its CTR — with *offer after the click*, the offer ribbons out of a landing are real transitions, so the gap between what enters and what leaves is the landing's drop-off. Hover a node to highlight its routes, click a stream to open its card. Traffic of deleted streams is its own node so the totals add up. Data: `campaign_stream_stats&flow=1` (hits per stream × landing × offer, frozen statistics included).
+
 ### Other stream settings
 
 - **Collect clicks** — when disabled, the visitor still gets a direction, but the click is not written (there is nothing to attach a conversion to).
