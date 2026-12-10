@@ -1,4 +1,4 @@
-# Orbitra v2.2.17 Tracker
+# Orbitra v2.3.0 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,11 +11,15 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.17
+## 🆕 What's New in v2.3.0
 
-- 🐘 **PHP landing as a domain's root site** — index.php opens at the domain root, name.php at the clean address /name; the page sees the visitor's click when they came through a campaign (with "Allow PHP landings" on)
+- 🎯 **Google Ads conversion upload** — leads and sales go back to Google Ads by the click's gclid / gbraid / wbraid, so Smart Bidding optimises on real conversions; status → conversion action mapping, retries for a day, a validate-only setup check
+- 🔧 **Google Ads cost import works again** — moved off the switched-off API v19, fixed the query and the response parsing, and Performance Max spend is imported too
+- ☣️ **VirusTotal domain reputation** — the domains your links open (their own and where the redirect chain ends) are checked once a day; a flagged domain is marked and announced in Telegram before an ad platform or a browser blocks it
+- 🚫 **403 / 500 / 503 actions** for streams and action landings, with nginx's stock error page (503 says Retry-After)
+- 🌊 **Stream flow diagram** — campaign → streams → landings → offers for the period, ribbon width = share of traffic, CTR of every landing, configured routes without traffic dashed
 
-Previous release — v2.2.16: bulk delete for groups, Back on iPhone, any .php in local landings.
+Previous release — v2.2.17: a PHP landing as a domain's root site.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
@@ -119,6 +123,7 @@ Keep spare room for peaks: under a long burst of hundreds of new clicks per seco
 - **Advanced filtering**: GEO, Device (Desktop / Mobile / Tablet taxonomy shared by the tracker, Click API and reports), OS, Browser, ISP, IP, Language, Referer, any URL parameter (incl. "empty")
 - **A/B testing**: built-in split-test support with weighted rotation
 - **Play/Pause from the panel** — one click pauses an internal campaign (a disabled campaign stops serving immediately) or an actual Facebook ad / ad set / campaign right from the table or a report row, via the Meta Marketing API
+- **Stream flow diagram** — the campaign's routing for a period, campaign → streams → landings → offers / actions, ribbon width = share of traffic, CTR of every landing
 - **Per-stream "Collect clicks"** — fallback and white-page streams can serve their destination without writing a click row, so unwanted traffic stops polluting CR and CPA
 
 ### 4. **Integrations**
@@ -162,6 +167,7 @@ Keep spare room for peaks: under a long burst of hundreds of new clicks per seco
 - **JavaScript check** — the visitor's browser has to run the step, so the verdict is known before the money page is served
 - **Browser check** — bots, moderators' virtual machines and emulators caught by contradictions in what the browser reports about itself (software GPU, a phone User-Agent on a desktop platform, a phone without touch); Off / Observe / Soft / Strict modes; never used for uniqueness
 - **Anti-Bot Challenge** — per-campaign reCAPTCHA v2 / v3 or a custom widget; clicks are logged only after a successful challenge (state signed with HMAC-SHA256)
+- **403 / 500 / 503 / 404 actions** — a stream can answer with nginx's stock error page, so a reviewer sees an ordinary server, not a tracker
 - **Social link preview** — messenger and social preview bots get your `og:*` card instead of the click flow; search crawlers are not touched
 
 ### 9. **Multilingual**
@@ -183,6 +189,7 @@ Keep spare room for peaks: under a long burst of hundreds of new clicks per seco
 - **Registrar / DNS metadata** — registrar, DNS provider and manual status (Disabled serves 404 on the whole host)
 - **Bulk add with URL cleanup** — paste `https://track.example.com/` or a comma-separated list; HTTP(S), slashes and spaces are cleaned automatically
 - **DNS check** — automatic A-record verification with caching
+- **VirusTotal reputation** — the domains of checked links (own and final) are looked up once a day with your key; a flagged domain is marked and announced in Telegram ([docs](docs/link-checks.md#virustotal-domain-reputation))
 - **Automatic SSL** — Let's Encrypt via Certbot with retry backoff and chain-completeness checks; zero-config parking writes the A record when the Cloudflare or Namecheap integration is connected
 
 ### 12. **Migration from Keitaro & Binom**

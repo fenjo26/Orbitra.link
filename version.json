@@ -1,6 +1,6 @@
 {
-    "version": "2.2.17",
-    "release_notes": "Orbitra 2.2.17: a PHP landing can now be a domain's root site. With \"Allow PHP landings\" on, index.php answers the domain root (and folder/index.php its folder), and name.php answers the clean address /name; an HTML page of the same name still wins. The page sees the visitor's click when they came through a campaign and an empty click otherwise — the same rule the root site's HTML macros follow. A page's own redirect is kept. A literal /name.php address is never executed at the root, so a site file cannot replace a tracker script.",
+    "version": "2.3.0",
+    "release_notes": "Orbitra 2.3.0. Google Ads conversion upload: leads and sales go back to Google Ads by the click's gclid / gbraid / wbraid, so Smart Bidding optimises on real conversions — map tracker statuses to \"Import from clicks\" conversion actions on the campaign's Google Ads pixel and check the setup without recording anything. Google Ads cost import works again: it moved off API v19, which Google switched off, the query and the response parsing are fixed, and Performance Max spend is imported too. VirusTotal domain reputation for link checks: with your own key, the domains your links open are looked up once a day and a flagged domain is marked and announced in Telegram. Streams can answer 403, 500 or 503 with nginx's stock error page. And the campaign editor draws a flow diagram of where the traffic went: campaign, streams, landings with their CTR, offers.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-10"
 }

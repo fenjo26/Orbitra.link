@@ -7,9 +7,9 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.3.0] — 2026-12-10
 
-Google Ads conversion upload, and Google Ads cost import working again.
+Google Ads conversion upload and a working Google Ads cost import, VirusTotal domain reputation for link checks, 403 / 500 / 503 stream actions and a stream flow diagram.
 
 ### Added
 

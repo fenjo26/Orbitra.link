@@ -4685,10 +4685,25 @@ try {
 
             // Migration 95: VirusTotal domain reputation for link checks
             // (core/VirusTotal.php) — one row per looked-up domain.
+            // The DDL is inline (same as orbitraVtEnsureTable()) so the
+            // migration never depends on the module file being present.
             if ($schemaVersion < 95) {
                 try {
-                    require_once __DIR__ . '/core/VirusTotal.php';
-                    orbitraVtEnsureTable($pdo);
+                    $pdo->exec('CREATE TABLE IF NOT EXISTS domain_reputation (
+                        domain TEXT PRIMARY KEY,
+                        status TEXT,
+                        malicious INTEGER DEFAULT 0,
+                        suspicious INTEGER DEFAULT 0,
+                        harmless INTEGER DEFAULT 0,
+                        undetected INTEGER DEFAULT 0,
+                        engines INTEGER DEFAULT 0,
+                        reputation INTEGER,
+                        flagged_by TEXT,
+                        analysis_at DATETIME,
+                        checked_at DATETIME,
+                        flagged_since DATETIME,
+                        error TEXT
+                    )');
                 } catch (\Throwable $e) {
                     // Locked: the pass creates the table on first use anyway.
                 }
