@@ -125,6 +125,61 @@ function orbitraRequestBody()
 }
 
 /**
+ * Group ids out of a delete_*_group request: a single `id` or an `ids` array
+ * (bulk delete from the groups modal). Positive ints only, de-duplicated.
+ *
+ * @return int[]
+ */
+function orbitraGroupIdsFromRequest($data): array
+{
+    $raw = [];
+    if (is_array($data)) {
+        if (isset($data['ids']) && is_array($data['ids'])) {
+            $raw = $data['ids'];
+        } elseif (isset($data['id'])) {
+            $raw = [$data['id']];
+        }
+    }
+    $ids = [];
+    foreach ($raw as $v) {
+        if (is_scalar($v) && (int) $v > 0) {
+            $ids[(int) $v] = true;
+        }
+    }
+    return array_keys($ids);
+}
+
+/**
+ * Detach members from the given groups and delete the groups, in chunks
+ * (SQLite caps bound params) inside one transaction so a bulk delete of
+ * thousands of groups is a single, all-or-nothing write.
+ *
+ * @param int[] $ids
+ */
+function orbitraDeleteGroups(PDO $pdo, string $memberTable, string $groupTable, array $ids): void
+{
+    $ownTx = !$pdo->inTransaction();
+    if ($ownTx) {
+        $pdo->beginTransaction();
+    }
+    try {
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $ph = implode(',', array_fill(0, count($chunk), '?'));
+            $pdo->prepare("UPDATE {$memberTable} SET group_id = NULL WHERE group_id IN ({$ph})")->execute($chunk);
+            $pdo->prepare("DELETE FROM {$groupTable} WHERE id IN ({$ph})")->execute($chunk);
+        }
+        if ($ownTx) {
+            $pdo->commit();
+        }
+    } catch (Throwable $e) {
+        if ($ownTx && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
+/**
  * Install the per-minute queue-worker cron for the web user.
  *
  * Shared by the "Install cron" button (postback_queue_install_user_cron,
@@ -6452,12 +6507,12 @@ try {
         case 'delete_campaign_group':
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $data = json_decode(orbitraRequestBody(), true);
-                $id = $data['id'] ?? null;
-                if ($id) {
-                    // Reset group_id for campaigns in this group
-                    $pdo->prepare("UPDATE campaigns SET group_id = NULL WHERE group_id = ?")->execute([$id]);
-                    $pdo->prepare("DELETE FROM campaign_groups WHERE id = ?")->execute([$id]);
-                    echo json_encode(['status' => 'success']);
+                // Accepts a single `id` or an `ids` array (bulk delete from the groups modal).
+                $ids = orbitraGroupIdsFromRequest($data);
+                if ($ids) {
+                    // Reset group_id for campaigns in these groups
+                    orbitraDeleteGroups($pdo, 'campaigns', 'campaign_groups', $ids);
+                    echo json_encode(['status' => 'success', 'deleted' => count($ids)]);
                 } else {
                     echo json_encode(['status' => 'error', 'message' => 'Missing ID']);
                 }
@@ -7052,12 +7107,12 @@ try {
         case 'delete_landing_group':
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $data = json_decode(orbitraRequestBody(), true);
-                $id = $data['id'] ?? null;
-                if ($id) {
-                    // Reset group_id for landings in this group
-                    $pdo->prepare("UPDATE landings SET group_id = NULL WHERE group_id = ?")->execute([$id]);
-                    $pdo->prepare("DELETE FROM landing_groups WHERE id = ?")->execute([$id]);
-                    echo json_encode(['status' => 'success']);
+                // Accepts a single `id` or an `ids` array (bulk delete from the groups modal).
+                $ids = orbitraGroupIdsFromRequest($data);
+                if ($ids) {
+                    // Reset group_id for landings in these groups
+                    orbitraDeleteGroups($pdo, 'landings', 'landing_groups', $ids);
+                    echo json_encode(['status' => 'success', 'deleted' => count($ids)]);
                 } else {
                     echo json_encode(['status' => 'error', 'message' => 'Missing ID']);
                 }
@@ -11577,14 +11632,14 @@ try {
         case 'delete_domain_group':
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $data = json_decode(orbitraRequestBody(), true);
-                $id = $data['id'] ?? null;
-                if ($id) {
+                // Accepts a single `id` or an `ids` array (bulk delete from the groups modal).
+                $ids = orbitraGroupIdsFromRequest($data);
+                if ($ids) {
                     // Detach domains first: half-migrated installs still carry
                     // the legacy FK to offer_groups, so the SET NULL from the
                     // new FK cannot be relied on there.
-                    $pdo->prepare("UPDATE domains SET group_id = NULL WHERE group_id = ?")->execute([(int)$id]);
-                    $pdo->prepare("DELETE FROM domain_groups WHERE id = ?")->execute([(int)$id]);
-                    echo json_encode(['status' => 'success']);
+                    orbitraDeleteGroups($pdo, 'domains', 'domain_groups', $ids);
+                    echo json_encode(['status' => 'success', 'deleted' => count($ids)]);
                 } else {
                     echo json_encode(['status' => 'error', 'message' => 'Missing ID']);
                 }
@@ -11950,12 +12005,12 @@ try {
         case 'delete_offer_group':
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $data = json_decode(orbitraRequestBody(), true);
-                $id = $data['id'] ?? null;
-                if ($id) {
-                    // Reset group_id for offers in this group
-                    $pdo->prepare("UPDATE offers SET group_id = NULL WHERE group_id = ?")->execute([$id]);
-                    $pdo->prepare("DELETE FROM offer_groups WHERE id = ?")->execute([$id]);
-                    echo json_encode(['status' => 'success']);
+                // Accepts a single `id` or an `ids` array (bulk delete from the groups modal).
+                $ids = orbitraGroupIdsFromRequest($data);
+                if ($ids) {
+                    // Reset group_id for offers in these groups
+                    orbitraDeleteGroups($pdo, 'offers', 'offer_groups', $ids);
+                    echo json_encode(['status' => 'success', 'deleted' => count($ids)]);
                 } else {
                     echo json_encode(['status' => 'error', 'message' => 'Missing ID']);
                 }

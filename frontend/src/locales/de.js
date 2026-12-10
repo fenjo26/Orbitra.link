@@ -2594,7 +2594,12 @@ export default {
         "rename": "Umbenennen",
         "renameError": "Fehler beim Umbenennen",
         "close": "Schließen",
-        "loading": "Laden..."
+        "loading": "Laden...",
+        "selectAll": "Alle auswählen",
+        "searchPlaceholder": "Nach Name oder ID suchen...",
+        "nothingFound": "Nichts gefunden",
+        "deleteSelected": "Ausgewählte löschen ({count})",
+        "bulkDeleteConfirm": "{count} ausgewählte Gruppen löschen? Ihre Elemente bleiben ohne Gruppe."
     },
     "geoDb": {
         "noDatabase": "Keine Datenbank",

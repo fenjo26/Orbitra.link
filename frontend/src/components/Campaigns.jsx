@@ -210,7 +210,9 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                         // traffic log pre-filtered to this campaign. LogsPage reads
                         // the URL params on mount; the navigate event switches the
                         // app tab (the same path the dashboard's "show all" takes).
-                        window.history.pushState(null, '', `${window.location.pathname}?tab=traffic&campaign_id=${camp.id}`);
+                        // Tagged as the logs section, so App's history sync
+                        // takes this entry as the section's and adds no other.
+                        window.history.pushState({ orbitraTab: 'logs', orbitraCampaignId: null }, '', `${window.location.pathname}?tab=traffic&campaign_id=${camp.id}`);
                         window.dispatchEvent(new CustomEvent('orbitra:navigate', { detail: { tab: 'logs' } }));
                     }}
                     className={btnClass}
@@ -867,7 +869,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         const hash = showGlobalReports
             ? `#report${reportTargetCampaign ? '/' + reportTargetCampaign.id : ''}`
             : '';
-        window.history.replaceState(null, '', base + hash);
+        window.history.replaceState(window.history.state, '', base + hash);
     }, [showGlobalReports, reportTargetCampaign]);
 
     // Leaving Campaigns must take the #report hash with it: it is what reopens
@@ -880,7 +882,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         return () => {
             window.removeEventListener('orbitra:nav-click', onNav);
             if (/^#report/.test(window.location.hash || '')) {
-                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
             }
         };
     }, []);

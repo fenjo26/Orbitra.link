@@ -2594,7 +2594,12 @@ export default {
         "rename": "Rename",
         "renameError": "Rename error",
         "close": "Close",
-        "loading": "Loading..."
+        "loading": "Loading...",
+        "selectAll": "Select all",
+        "searchPlaceholder": "Search by name or ID...",
+        "nothingFound": "Nothing found",
+        "deleteSelected": "Delete selected ({count})",
+        "bulkDeleteConfirm": "Delete {count} selected groups? Their items will be left ungrouped."
     },
     "geoDb": {
         "noDatabase": "No database",

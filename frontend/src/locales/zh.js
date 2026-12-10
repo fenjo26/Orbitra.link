@@ -2594,7 +2594,12 @@ export default {
         "rename": "重命名",
         "renameError": "重命名失败",
         "close": "关闭",
-        "loading": "正在加载..."
+        "loading": "正在加载...",
+        "selectAll": "全选",
+        "searchPlaceholder": "按名称或 ID 搜索...",
+        "nothingFound": "未找到",
+        "deleteSelected": "删除所选 ({count})",
+        "bulkDeleteConfirm": "删除所选的 {count} 个分组？其中的项目将不属于任何分组。"
     },
     "geoDb": {
         "noDatabase": "无数据库",

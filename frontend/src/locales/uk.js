@@ -2594,7 +2594,12 @@ export default {
         "rename": "Перейменувати",
         "renameError": "Помилка перейменування",
         "close": "Закрити",
-        "loading": "Завантаження..."
+        "loading": "Завантаження...",
+        "selectAll": "Вибрати всі",
+        "searchPlaceholder": "Пошук за назвою або ID...",
+        "nothingFound": "Нічого не знайдено",
+        "deleteSelected": "Видалити вибрані ({count})",
+        "bulkDeleteConfirm": "Видалити вибрані групи ({count})? Елементи в них залишаться без групи."
     },
     "geoDb": {
         "noDatabase": "Немає бази",

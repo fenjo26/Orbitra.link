@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import axios from 'axios';
 import { AlertCircle, X } from 'lucide-react';
 import { useLanguage } from './contexts/LanguageContext';
@@ -140,6 +140,7 @@ function App() {
   const ACTIVE_TAB_STORAGE_KEY = 'orbitra_active_tab';
   const SESSION_TAB_KEY = 'orbitra_session_tab';
   const SESSION_CAMPAIGN_KEY = 'orbitra_session_campaign_id';
+  const HISTORY_TAB_KEY = 'orbitraTab';
 
   const normalizeActiveTab = (tab) => {
     if (!tab || typeof tab !== 'string') return 'dashboard';
@@ -439,7 +440,7 @@ function App() {
       } else if (canAccessTab(user, 'campaigns')) {
         setActiveTab('campaigns');
       }
-      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
       return undefined;
     }
     if (canAccessTab(user, tab)) {
@@ -449,7 +450,7 @@ function App() {
     }
     // The hash survives: ?tab=campaigns#report/<id> (a campaign report
     // opened in a new tab) is read by Campaigns on mount.
-    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
     return undefined;
   }, [user]);
 
@@ -835,6 +836,73 @@ function App() {
     }
   }, [activeTab, editingCampaignId, user]);
 
+  // Browser history per section. The panel switches sections in React state,
+  // so without entries of its own a browser Back — on iPhone, the edge swipe
+  // people make while flipping between sections — left the panel entirely
+  // and landed on a blank page that only a reload got out of. Every section
+  // change now pushes an entry and popstate restores the section from it.
+  //
+  // useLayoutEffect, not useEffect: it must run before CampaignEditor's own
+  // mount effect, which pushes an entry unless the current one already
+  // carries its 'orbitraCampaignEditor' flag — ours does, so the editor gets
+  // exactly one entry. A change within the same section (a new campaign
+  // getting its id on save) replaces instead of pushing.
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  // Section Back is heading to while the campaign editor closes itself
+  // (after its unsaved-changes guard) through onClose.
+  const historyPopTargetRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!user) return;
+    try {
+      const st = window.history.state || {};
+      const cid = activeTab === 'campaign_editor' ? (editingCampaignId ?? null) : null;
+      if (st[HISTORY_TAB_KEY] === activeTab && (st.orbitraCampaignId ?? null) === cid) return;
+      const entry = { [HISTORY_TAB_KEY]: activeTab, orbitraCampaignId: cid };
+      if (activeTab === 'campaign_editor') entry.orbitraCampaignEditor = true;
+      if (!st[HISTORY_TAB_KEY]) {
+        // First section of this page load: tag the entry we are on.
+        window.history.replaceState({ ...st, ...entry }, '');
+      } else if (st[HISTORY_TAB_KEY] === activeTab) {
+        window.history.replaceState(entry, '');
+      } else {
+        window.history.pushState(entry, '');
+      }
+    } catch { /* history API unavailable — sections still switch */ }
+  }, [activeTab, editingCampaignId, user]);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    const onPopState = (e) => {
+      const st = e.state;
+      const tab = st && typeof st[HISTORY_TAB_KEY] === 'string' ? st[HISTORY_TAB_KEY] : null;
+      if (!tab) return;
+      if (activeTabRef.current === 'campaign_editor' && tab !== 'campaign_editor') {
+        // Leaving the editor: its own popstate listener (registered after
+        // this one) runs the unsaved-changes guard and closes through
+        // onClose, which lands on this section.
+        historyPopTargetRef.current = tab;
+        return;
+      }
+      if (tab === 'campaign_editor') {
+        const cid = Number(st.orbitraCampaignId);
+        if (cid > 0) {
+          setEditingCampaignId(cid);
+          setActiveTab('campaign_editor');
+        } else {
+          // An unsaved new campaign cannot be reopened — show the list and
+          // retag the entry so it is not pushed a second time.
+          window.history.replaceState({ [HISTORY_TAB_KEY]: 'campaigns', orbitraCampaignId: null }, '');
+          setActiveTab('campaigns');
+        }
+        return;
+      }
+      setActiveTab(normalizeActiveTab(tab));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [user]);
+
   // Route guard: keep the user away from tabs they cannot open — admin-only
   // gear sections, gear entries tied to a revoked resource, or a permission
   // key set to 'none' (restored from localStorage or a stale link).
@@ -1156,7 +1224,13 @@ function App() {
               <CampaignEditor
                 campaignId={editingCampaignId}
                 onClose={(saved) => {
-                  setActiveTab('campaigns');
+                  // Closed by browser Back / iOS swipe: land on the section
+                  // that Back went to, not always the campaign list.
+                  const target = historyPopTargetRef.current;
+                  historyPopTargetRef.current = null;
+                  const st = window.history.state;
+                  const backTo = target && st?.[HISTORY_TAB_KEY] === target && !st?.orbitraCampaignEditor ? target : null;
+                  setActiveTab(backTo ? normalizeActiveTab(backTo) : 'campaigns');
                   if (saved) fetchData();
                 }}
               />

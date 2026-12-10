@@ -1172,7 +1172,8 @@ const CampaignEditor = ({ campaignId, onClose }) => {
     const stayInEditor = () => {
         setGuardOpen(false);
         if (guardRestoreRef.current) {
-            window.history.pushState({ ...window.history.state, [EDITOR_HISTORY_KEY]: true }, '');
+            // Tagged as the editor section, the way App's history sync tags it.
+            window.history.pushState({ orbitraTab: 'campaign_editor', orbitraCampaignId: campaignId ?? null, [EDITOR_HISTORY_KEY]: true }, '');
             guardRestoreRef.current = false;
         }
     };

@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { colAlignClass } from './tableColumns';
-import { MIN_COL_WIDTH, measureColumnContent } from './resizableColumns';
+import { MIN_COL_WIDTH, maxColWidth, measureColumnContent } from './resizableColumns';
 
 /**
  * A table row that stamps `data-col` and the alignment class onto its cells,
@@ -77,6 +77,7 @@ export const ColumnResizeHandle = ({ rt, colId }) => {
             startX: e.clientX,
             startW,
             minW,
+            maxW: maxColWidth(colId),
             startTableW: parseFloat(table.style.width) || startW,
             colEl,
             tableEl: table,
@@ -99,7 +100,10 @@ export const ColumnResizeHandle = ({ rt, colId }) => {
         if (!d || e.pointerId !== d.pointerId) return;
         e.stopPropagation();
 
-        const w = Math.max(d.minW ?? MIN_COL_WIDTH, Math.round(d.startW + (e.clientX - d.startX)));
+        const w = Math.min(
+            Math.max(d.maxW, d.minW ?? MIN_COL_WIDTH),
+            Math.max(d.minW ?? MIN_COL_WIDTH, Math.round(d.startW + (e.clientX - d.startX)))
+        );
         if (w === d.lastW) return;
         d.lastW = w;
         d.moved = true;

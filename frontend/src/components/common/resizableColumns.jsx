@@ -11,6 +11,17 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 // land on the wrong column after either.
 
 export const MIN_COL_WIDTH = 60;
+// Ceilings. A column dragged past the screen edge takes its own grab handle
+// with it — the last column of a long table (Actions on Offers, Landings,
+// Sources) then sits beyond a horizontal scrollbar hundreds of rows down,
+// and "I made Actions wide by accident and cannot get it back" follows.
+// Icon-only Actions never needs more than a few buttons' worth; every other
+// column gets a generous cap. Stored widths above the cap are clamped on
+// read, so a column already stretched too far comes back by itself.
+export const MAX_COL_WIDTH = 1200;
+const MAX_COL_WIDTH_BY_ID = { actions: 320 };
+export const maxColWidth = (colId) => MAX_COL_WIDTH_BY_ID[colId] ?? MAX_COL_WIDTH;
+const clampColWidth = (colId, px) => Math.min(maxColWidth(colId), Math.max(MIN_COL_WIDTH, Math.round(px)));
 // A stored width always beats a code default, so when the default geometry
 // changes (tableColumns.js, ColumnResize floors) the stored maps must not
 // outlive it — otherwise every table stays pinned to the old layout until the
@@ -51,7 +62,7 @@ const readStoredWidths = (storageKey) => {
             // tables; invalid values (hand-edited, older shape) are dropped so
             // the column falls back to its default width.
             if (typeof w === 'number' && Number.isFinite(w) && w >= MIN_COL_WIDTH) {
-                clean[id] = Math.round(w);
+                clean[id] = clampColWidth(id, w);
             }
         }
         return clean;
@@ -78,7 +89,7 @@ export function useColumnWidths(tableId) {
 
     const setWidth = useCallback((colId, px) => {
         setWidths(prev => {
-            const next = { ...prev, [colId]: Math.max(MIN_COL_WIDTH, Math.round(px)) };
+            const next = { ...prev, [colId]: clampColWidth(colId, px) };
             try {
                 localStorage.setItem(storageKey, JSON.stringify(next));
             } catch {
@@ -130,7 +141,7 @@ export function useResizableTableColumns({ tableId, columns, enabled = true }) {
             // MIN applies to stored (user-touched) widths only — fixed narrow
             // columns like the checkbox (40px) are never resizable anyway.
             const w = stored != null
-                ? Math.max(MIN_COL_WIDTH, Math.round(stored))
+                ? clampColWidth(col.id, stored)
                 : Math.round(col.width ?? DEFAULT_COL_WIDTH);
             byId[col.id] = w;
             total += w;

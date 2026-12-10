@@ -2594,7 +2594,12 @@ export default {
         "rename": "Đổi tên",
         "renameError": "Lỗi khi đổi tên",
         "close": "Đóng",
-        "loading": "Đang tải..."
+        "loading": "Đang tải...",
+        "selectAll": "Chọn tất cả",
+        "searchPlaceholder": "Tìm theo tên hoặc ID...",
+        "nothingFound": "Không tìm thấy",
+        "deleteSelected": "Xóa đã chọn ({count})",
+        "bulkDeleteConfirm": "Xóa {count} nhóm đã chọn? Các mục trong đó sẽ không còn nhóm."
     },
     "geoDb": {
         "noDatabase": "Không có cơ sở dữ liệu",

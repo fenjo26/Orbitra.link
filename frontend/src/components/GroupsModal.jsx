@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Plus, Trash2, Edit2, Check } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { X, Plus, Trash2, Edit2, Check, Search } from 'lucide-react';
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
 import { invalidateCache } from '../utils/apiCache';
@@ -16,6 +16,11 @@ const GroupsModal = ({ type, onClose, onGroupCreated }) => {
     const [editingId, setEditingId] = useState(null);
     const [editingName, setEditingName] = useState('');
     const [renaming, setRenaming] = useState(false);
+    // Bulk delete: checked group ids + a name/ID filter so hundreds of
+    // imported groups can be cleared in one go instead of one by one.
+    const [selected, setSelected] = useState(() => new Set());
+    const [search, setSearch] = useState('');
+    const [bulkDeleting, setBulkDeleting] = useState(false);
 
     const getEndpoint = () => {
         switch (type) {
@@ -65,7 +70,13 @@ const GroupsModal = ({ type, onClose, onGroupCreated }) => {
         setLoading(true);
         try {
             const res = await axios.get(`${API_URL}?action=${endpoint}`);
-            if (res.data.status === 'success') setGroups(res.data.data);
+            if (res.data.status === 'success') {
+                const list = res.data.data || [];
+                setGroups(list);
+                // Drop selections of groups that no longer exist.
+                const alive = new Set(list.map(g => g.id));
+                setSelected(prev => new Set([...prev].filter(id => alive.has(id))));
+            }
         } catch (err) {
             console.error('Error fetching groups:', err);
         } finally { setLoading(false); }
@@ -95,6 +106,48 @@ const GroupsModal = ({ type, onClose, onGroupCreated }) => {
             invalidateCache(endpoint);
             fetchGroups();
         } catch { alert(t('groupsModal.deleteError')); }
+    };
+
+    const filteredGroups = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return groups;
+        return groups.filter(g => String(g.name || '').toLowerCase().includes(q) || String(g.id).includes(q));
+    }, [groups, search]);
+
+    const allFilteredSelected = filteredGroups.length > 0 && filteredGroups.every(g => selected.has(g.id));
+    const someFilteredSelected = !allFilteredSelected && filteredGroups.some(g => selected.has(g.id));
+
+    const toggleOne = (id) => {
+        setSelected(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+        });
+    };
+
+    const toggleAllFiltered = () => {
+        setSelected(prev => {
+            const next = new Set(prev);
+            if (allFilteredSelected) filteredGroups.forEach(g => next.delete(g.id));
+            else filteredGroups.forEach(g => next.add(g.id));
+            return next;
+        });
+    };
+
+    const handleBulkDelete = async () => {
+        const ids = [...selected];
+        if (!ids.length || bulkDeleting) return;
+        if (!window.confirm(t('groupsModal.bulkDeleteConfirm').replace('{count}', ids.length))) return;
+        setBulkDeleting(true);
+        try {
+            const res = await axios.post(`${API_URL}?action=${getDeleteEndpoint()}`, { ids });
+            if (res.data.status === 'success') {
+                setSelected(new Set());
+                invalidateCache(endpoint);
+                fetchGroups();
+            } else alert(res.data.message || t('groupsModal.deleteError'));
+        } catch { alert(t('groupsModal.deleteError')); }
+        finally { setBulkDeleting(false); }
     };
 
     const startRename = (group) => {
@@ -148,6 +201,30 @@ const GroupsModal = ({ type, onClose, onGroupCreated }) => {
                         </button>
                     </div>
                 </div>
+                {groups.length > 0 && (
+                    <div className="px-6 pt-3 pb-2 border-b flex items-center gap-3" style={{ borderColor: 'var(--color-border)' }}>
+                        <input
+                            type="checkbox"
+                            className="w-4 h-4 cursor-pointer flex-shrink-0"
+                            checked={allFilteredSelected}
+                            ref={el => { if (el) el.indeterminate = someFilteredSelected; }}
+                            onChange={toggleAllFiltered}
+                            title={t('groupsModal.selectAll')}
+                            aria-label={t('groupsModal.selectAll')}
+                        />
+                        <div className="relative flex-1">
+                            <Search className="w-4 h-4 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-text-muted)' }} />
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder={t('groupsModal.searchPlaceholder')}
+                                className="form-input text-sm"
+                                style={{ paddingLeft: '2rem' }}
+                            />
+                        </div>
+                    </div>
+                )}
                 <div className="max-h-80 overflow-y-auto">
                     {loading ? (
                         <div className="p-8 text-center" style={{ color: 'var(--color-text-muted)' }}>{t('groupsModal.loading')}</div>
@@ -156,9 +233,11 @@ const GroupsModal = ({ type, onClose, onGroupCreated }) => {
                             <p>{t('groupsModal.noGroups')}</p>
                             <p className="text-sm mt-1">{t('groupsModal.createFirst')}</p>
                         </div>
+                    ) : filteredGroups.length === 0 ? (
+                        <div className="p-8 text-center text-sm" style={{ color: 'var(--color-text-muted)' }}>{t('groupsModal.nothingFound')}</div>
                     ) : (
                         <ul className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
-                            {groups.map((group) => (
+                            {filteredGroups.map((group) => (
                                 <li key={group.id} className="flex items-center justify-between px-6 py-3 transition" style={{ borderColor: 'var(--color-border)' }}>
                                     {editingId === group.id ? (
                                         <>
@@ -184,7 +263,14 @@ const GroupsModal = ({ type, onClose, onGroupCreated }) => {
                                         </>
                                     ) : (
                                         <>
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <input
+                                                    type="checkbox"
+                                                    className="w-4 h-4 cursor-pointer flex-shrink-0"
+                                                    checked={selected.has(group.id)}
+                                                    onChange={() => toggleOne(group.id)}
+                                                    aria-label={group.name}
+                                                />
                                                 <span className="text-sm font-medium" style={{ color: 'var(--color-text-primary)' }}>{group.name}</span>
                                                 <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>ID: {group.id}</span>
                                             </div>
@@ -203,7 +289,13 @@ const GroupsModal = ({ type, onClose, onGroupCreated }) => {
                         </ul>
                     )}
                 </div>
-                <div className="px-6 py-4 border-t flex justify-end" style={{ borderColor: 'var(--color-border)' }}>
+                <div className="px-6 py-4 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--color-border)' }}>
+                    {selected.size > 0 ? (
+                        <button onClick={handleBulkDelete} disabled={bulkDeleting} className="btn btn-danger whitespace-nowrap">
+                            <Trash2 className="w-4 h-4" />
+                            {t('groupsModal.deleteSelected').replace('{count}', selected.size)}
+                        </button>
+                    ) : <span />}
                     <button onClick={() => onClose(false)} className="btn btn-secondary">{t('groupsModal.close')}</button>
                 </div>
             </div>

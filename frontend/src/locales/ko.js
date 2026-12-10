@@ -2594,7 +2594,12 @@ export default {
         "rename": "이름 변경",
         "renameError": "이름 변경 오류",
         "close": "닫기",
-        "loading": "불러오는 중..."
+        "loading": "불러오는 중...",
+        "selectAll": "모두 선택",
+        "searchPlaceholder": "이름 또는 ID로 검색...",
+        "nothingFound": "결과 없음",
+        "deleteSelected": "선택 항목 삭제 ({count})",
+        "bulkDeleteConfirm": "선택한 그룹 {count}개를 삭제할까요? 해당 항목은 그룹 없이 남습니다."
     },
     "geoDb": {
         "noDatabase": "데이터베이스 없음",
