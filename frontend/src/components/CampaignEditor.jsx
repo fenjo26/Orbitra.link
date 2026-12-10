@@ -5419,15 +5419,28 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                             <div className="flex items-center flex-wrap justify-end gap-2 ml-auto min-w-0">
                             {activeCampaignId ? (
                                 <div className="flex items-center gap-2">
-                                    <div className="flex rounded-lg overflow-hidden text-xs" style={{ border: '1px solid var(--color-border)' }} role="group" aria-label={t('editor.viewFlow')}>
+                                    {/* Segmented control in the look of the period select next to
+                                        it (same height, radius and fill). shrink-0: the select is
+                                        width:100% and used to squeeze this group until its second
+                                        button was clipped away. */}
+                                    <div
+                                        className="flex shrink-0 items-center gap-1"
+                                        style={{ backgroundColor: 'var(--color-bg-soft)', border: '1px solid var(--color-border)', borderRadius: 16, padding: 4 }}
+                                        role="group"
+                                        aria-label={t('editor.viewFlow')}
+                                    >
                                         {[['list', t('editor.viewList')], ['flow', t('editor.viewFlow')]].map(([view, label]) => (
                                             <button
                                                 key={view}
                                                 type="button"
                                                 onClick={() => chooseStreamView(view)}
                                                 aria-pressed={streamView === view}
-                                                className="px-2.5 py-1.5 font-medium transition"
+                                                className="font-medium transition whitespace-nowrap"
                                                 style={{
+                                                    fontSize: 14,
+                                                    lineHeight: '20px',
+                                                    padding: '9px 16px',
+                                                    borderRadius: 12,
                                                     backgroundColor: streamView === view ? 'var(--color-primary-light)' : 'transparent',
                                                     color: streamView === view ? 'var(--color-primary)' : 'var(--color-text-secondary)',
                                                 }}
