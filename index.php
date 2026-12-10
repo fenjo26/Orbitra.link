@@ -1667,7 +1667,9 @@ function orbitraResolveRootLandingDir(PDO $pdo, int $landingId): ?string
  *
  * Page views here are NOT logged as campaign clicks, matching /lander/<slug>/,
  * while macros ({subid}, {offer}, {lp_url}) still resolve when a click cookie
- * is present. X-Robots-Tag is NOT hardcoded here: the domain's own is_noindex
+ * is present. PHP pages (index.php, name.php behind /name) run with PHP
+ * landings on, after any HTML page of the same name, with $rawClick filled
+ * from that same cookie — empty for a visitor who did not come via a click. X-Robots-Tag is NOT hardcoded here: the domain's own is_noindex
  * setting (emitted in the domain-overrides block) governs crawler indexing.
  *
  * Returns false without exiting when the binding is stale or when a path is
@@ -1712,31 +1714,38 @@ function orbitraServeRootLanding(PDO $pdo, int $landingId, string $uriPath, bool
         }
         return $real;
     };
+    // PHP pages of the site (issue #28 follow-up): index.php as a directory
+    // index and name.php behind the clean URL /name. Only after the HTML
+    // candidates, so a bundle shipping both keeps serving its static page.
+    // A literal /name.php URL never gets here — the web server's own PHP
+    // location answers it, and the domain-root bridge only takes the
+    // LeadForge handler names — so a site file cannot shadow a tracker script.
+    $resolvePhp = static function (string $candidate) use ($root): ?string {
+        $real = realpath($candidate);
+        if ($real === false || !is_file($real) || strpos($real, $root . DIRECTORY_SEPARATOR) !== 0) {
+            return null;
+        }
+        return strtolower(pathinfo($real, PATHINFO_EXTENSION)) === 'php' ? $real : null;
+    };
+    $resolveIndex = static function (string $dir) use ($resolveHtml, $resolvePhp): ?string {
+        return $resolveHtml($dir . '/index.html') ?? $resolveHtml($dir . '/index.htm') ?? $resolvePhp($dir . '/index.php');
+    };
 
     $file = null;
     if ($rel === '') {
-        $file = $resolveHtml($root . '/index.html') ?? $resolveHtml($root . '/index.htm');
-        if ($file === null && is_file($root . '/index.php')) {
-            http_response_code(503);
-            header('Content-Type: text/plain; charset=utf-8');
-            echo 'This landing is written in PHP. A PHP landing runs only inside a real click, '
-                . 'where the tracker can give it the click context, so it cannot be served as a static root site.';
-            exit;
-        }
+        $file = $resolveIndex($root);
     } elseif (substr($rel, -1) === '/') {
-        $dirRel = rtrim($rel, '/');
-        $file = $resolveHtml($root . '/' . $dirRel . '/index.html')
-            ?? $resolveHtml($root . '/' . $dirRel . '/index.htm');
+        $file = $resolveIndex($root . '/' . rtrim($rel, '/'));
     } elseif (preg_match('/\.html?$/i', $rel)) {
         $file = $resolveHtml($root . '/' . $rel);
     } else {
         // Clean URLs: /about -> about.html, or /blog -> 301 /blog/ when blog/index.html exists
         // so relative asset links inside the subdirectory resolve against /blog/.
         $file = $resolveHtml($root . '/' . $rel . '.html')
-            ?? $resolveHtml($root . '/' . $rel . '.htm');
+            ?? $resolveHtml($root . '/' . $rel . '.htm')
+            ?? $resolvePhp($root . '/' . $rel . '.php');
         if ($file === null) {
-            $dirIndex = $resolveHtml($root . '/' . $rel . '/index.html')
-                ?? $resolveHtml($root . '/' . $rel . '/index.htm');
+            $dirIndex = $resolveIndex($root . '/' . $rel);
             if ($dirIndex !== null) {
                 $target = '/' . ltrim($uriPath, '/') . '/';
                 $qs = (string) ($_SERVER['QUERY_STRING'] ?? '');
@@ -1766,8 +1775,6 @@ function orbitraServeRootLanding(PDO $pdo, int $landingId, string $uriPath, bool
         }
     }
 
-    $html = (string) file_get_contents($file);
-
     $siteClickId = trim((string) ($_COOKIE['orbitra_click'] ?? ''));
     if ($siteClickId === '') {
         $siteClickId = trim((string) ($_COOKIE['orbitra_pwa_click'] ?? ''));
@@ -1785,6 +1792,43 @@ function orbitraServeRootLanding(PDO $pdo, int $landingId, string $uriPath, bool
         }
         $siteToken = issueLpToken($siteClickId, $siteSecret);
     }
+
+    $isPhpPage = strtolower(pathinfo($file, PATHINFO_EXTENSION)) === 'php';
+    if ($isPhpPage) {
+        // A root site is not a campaign click, so the page sees the same
+        // context its HTML macros get: the visitor's click cookie when there
+        // is one (a visitor who came through a campaign), otherwise nothing —
+        // $rawClick->get() answers null and {subid} / {offer} resolve empty.
+        require_once __DIR__ . '/core/PhpLanding.php';
+        if (!PhpLanding::enabled($pdo)) {
+            http_response_code(503);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'This site is written in PHP, which is disabled on this tracker. '
+                . 'Enable it in Settings -> General -> "Allow PHP landings" if you trust its code.';
+            exit;
+        }
+        @set_time_limit(PhpLanding::timeout($pdo));
+        $rawClick = new OrbitraRawClick($siteClickId === '' ? ['landing_id' => $landingId] : [
+            'click_id' => $siteClickId,
+            'subid' => $siteClickId,
+            'landing_id' => $landingId,
+            'offer' => '/index.php?_lp=1&_token=' . rawurlencode($siteToken),
+        ]);
+        // Isolated scope: the page must not overwrite this function's locals.
+        $runPage = static function (string $__file, PDO $pdo, OrbitraRawClick $rawClick): string {
+            ob_start();
+            try {
+                require $__file;
+            } finally {
+                $out = (string) ob_get_clean();
+            }
+            return $out;
+        };
+        $html = $runPage($file, $pdo, $rawClick);
+        unset($runPage);
+    } else {
+        $html = (string) file_get_contents($file);
+    }
     $html = applyLandingMacros($html, $siteClickId, '', '', [], $siteToken);
     $html = orbitraInjectPopup(orbitraInjectLpTimer($html, $siteClickId), $siteClickId);
 
@@ -1799,8 +1843,20 @@ function orbitraServeRootLanding(PDO $pdo, int $landingId, string $uriPath, bool
         setcookie('orbitra_lo', '', ['expires' => time() - 3600, 'path' => '/']);
     }
 
-    http_response_code($statusCode);
-    header('Content-Type: text/html; charset=utf-8');
+    // A PHP page may have answered with its own status (a Location redirect)
+    // or content type; only fill in what it left unset.
+    $pageSetType = false;
+    foreach ($isPhpPage ? headers_list() : [] as $sentHeader) {
+        if (stripos($sentHeader, 'Content-Type:') === 0) {
+            $pageSetType = true;
+        }
+    }
+    if (!$isPhpPage || $statusCode !== 200 || in_array(http_response_code(), [200, false], true)) {
+        http_response_code($statusCode);
+    }
+    if (!$pageSetType) {
+        header('Content-Type: text/html; charset=utf-8');
+    }
     header('Cache-Control: no-store, no-cache, must-revalidate');
     echo $html;
     exit;

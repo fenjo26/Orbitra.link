@@ -259,6 +259,51 @@ try {
     $pdo->exec("UPDATE domains SET is_noindex = 0 WHERE name = '127.0.0.1'");
 
     // ------------------------------------------------------------------
+    // 7b. A PHP landing as the root site (issue #28 follow-up): index.php
+    //     and name.php behind /name run, after any HTML of the same name,
+    //     with $rawClick from the click cookie (empty without one).
+    // ------------------------------------------------------------------
+    $phpSlug = 'php-site-' . bin2hex(random_bytes(4));
+    $pdo->prepare("INSERT INTO landings (name, url, type, state, slug, is_archived) VALUES (?, '', 'local', 'active', ?, 0)")
+        ->execute(['PHP Root Site', $phpSlug]);
+    $phpLandingId = (int) $pdo->lastInsertId();
+    $phpDir = $harness->getWorkingDir() . '/landings/' . $phpSlug;
+    @mkdir($phpDir . '/shop', 0775, true);
+    $madeDirs[] = $phpDir;
+    file_put_contents($phpDir . '/index.php', '<?php echo "<html><body>PHP_HOME click=" . var_export($rawClick->get("click_id"), true) . " lp=" . $rawClick->get("landing_id") . " pdo=" . ($pdo instanceof PDO ? 1 : 0) . " sub={subid}</body></html>";');
+    file_put_contents($phpDir . '/form.php', '<?php echo "PHP_FORM_PAGE";');
+    file_put_contents($phpDir . '/both.html', 'BOTH_HTML_WINS');
+    file_put_contents($phpDir . '/both.php', '<?php echo "BOTH_PHP_RAN";');
+    file_put_contents($phpDir . '/shop/index.php', '<?php echo "PHP_SHOP_INDEX";');
+    file_put_contents($phpDir . '/go.php', '<?php header("Location: https://example.com/next"); echo "moving";');
+    $pdo->prepare("UPDATE domains SET root_landing_id = ? WHERE name = '127.0.0.1'")->execute([$phpLandingId]);
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('allow_php_landings', '1')")->execute();
+
+    $phpHome = $getNoFollow('/');
+    assertTrue($phpHome['code'] === 200, 'PHP root site: "/" answers 200 instead of 503');
+    assertContains('PHP_HOME click=NULL lp=' . $phpLandingId . ' pdo=1', $phpHome['body'], 'PHP root site: index.php runs with an empty click context and $pdo');
+    assertNotContains('{subid}', $phpHome['body'], 'PHP root site: macros resolve in PHP output');
+    assertContains('orbitra_lp=' . $phpLandingId, implode("\n", $phpHome['raw']), 'PHP root site: orbitra_lp cookie set');
+    $phpCookie = $getNoFollow('/', ['Cookie: orbitra_click=clk-root-1']);
+    assertContains("PHP_HOME click='clk-root-1'", $phpCookie['body'], 'PHP root site: $rawClick carries the click cookie');
+    assertContains('sub=clk-root-1', $phpCookie['body'], 'PHP root site: {subid} resolves from the click cookie');
+    assertContains('PHP_FORM_PAGE', $getNoFollow('/form')['body'], 'PHP root site: clean URL /form runs form.php');
+    assertContains('PHP_SHOP_INDEX', $getNoFollow('/shop/')['body'], 'PHP root site: shop/index.php is a directory index');
+    assertTrue($getNoFollow('/shop')['code'] === 301, 'PHP root site: /shop redirects to /shop/ for a PHP index');
+    $both = $getNoFollow('/both');
+    assertTrue(strpos($both['body'], 'BOTH_HTML_WINS') !== false && strpos($both['body'], 'BOTH_PHP_RAN') === false, 'PHP root site: HTML wins over PHP of the same name');
+    $go = $getNoFollow('/go');
+    assertTrue($go['code'] === 302 && ($go['headers']['location'] ?? '') === 'https://example.com/next', 'PHP root site: a page redirect keeps its status and Location');
+    $phpLiteral = $getNoFollow('/form.php');
+    assertTrue(strpos($phpLiteral['body'], 'PHP_FORM_PAGE') === false, 'PHP root site: a literal /form.php URL is still not executed');
+    $pdo->exec("UPDATE settings SET value = '0' WHERE key = 'allow_php_landings'");
+    $phpOff = $getNoFollow('/');
+    assertTrue($phpOff['code'] === 503 && strpos($phpOff['body'], 'Allow PHP landings') !== false
+        && strpos($phpOff['body'], 'PHP_HOME') === false, 'PHP root site: switched off answers 503 and runs nothing');
+    $pdo->exec("UPDATE settings SET value = '1' WHERE key = 'allow_php_landings'");
+    $pdo->prepare("UPDATE domains SET root_landing_id = ? WHERE name = '127.0.0.1'")->execute([$siteLandingId]);
+
+    // ------------------------------------------------------------------
     // 8. Tracker route precedence ALWAYS wins over root static site.
     // ------------------------------------------------------------------
     $aliasResp = $getNoFollow('/othercamp');
