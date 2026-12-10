@@ -3234,7 +3234,22 @@ export default {
         "sending": "Envoi…",
         "syntheticClick": "(aucun clic récent avec fbclid — un clic synthétique a été utilisé)",
         "eventSourceUrl": "URL de l'événement / page de remerciement",
-        "eventSourceUrlHint": "Envoyée à Meta CAPI en tant qu'event_source_url. Prend en charge {campaign_url}, {landing_url}, {offer_url}, {clickid} ou une map JSON par nom d'événement Meta."
+        "eventSourceUrlHint": "Envoyée à Meta CAPI en tant qu'event_source_url. Prend en charge {campaign_url}, {landing_url}, {offer_url}, {clickid} ou une map JSON par nom d'événement Meta.",
+        "gadsTitle": "Import de conversions (côté serveur)",
+        "gadsHint": "Orbitra importe chaque conversion dans Google Ads via le gclid du clic (gbraid / wbraid sur iOS), pour que les enchères intelligentes s’optimisent sur de vrais leads et ventes. Nécessite le marquage automatique activé et une action de conversion de type « Importation à partir des clics ».",
+        "gadsAccount": "Compte Google Ads",
+        "gadsNoAccount": "Ne pas importer (balise navigateur uniquement)",
+        "gadsConnectHint": "Connectez le compte dans Intégrations → Coûts Google Ads : la même connexion signe les imports de conversions.",
+        "gadsMapping": "Statut → action de conversion",
+        "gadsReload": "Recharger",
+        "gadsLoading": "Chargement des actions de conversion…",
+        "gadsNoActions": "Ce compte n’a aucune action de conversion active de type « Importation à partir des clics ». Créez-en une dans Google Ads : Objectifs → Conversions → Nouvelle action de conversion → Importer → CRM, fichiers ou autres sources de données → Suivre les conversions issues des clics.",
+        "gadsTest": "Vérifier la configuration",
+        "gadsTestOk": "Google Ads a accepté un import de validation (validate only) avec un vrai clic de cette campagne. Rien n’a été enregistré.",
+        "gadsTestOkNoClick": "L’accès et l’action de conversion sont corrects. Cette campagne n’a pas encore de clic Google, aucun gclid n’a donc pu être vérifié.",
+        "gadsTestPending": "L’accès et l’action de conversion sont corrects. Google ne voit pas encore le dernier clic, ce qui est normal les premières heures ; les vrais imports sont réessayés pendant une journée.",
+        "gadsServerSide": "Import côté serveur",
+        "gadsPixelIdHint": "ID de balise AW- pour la balise navigateur. Pour l’import côté serveur seul, laissez vide : le pixel sera nommé d’après l’ID du compte."
     },
     "appConfig": {
         "title": "Configuration de l'application",

@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 93;
+    $LATEST_SCHEMA_VERSION = 94;
 
     $schemaVersion = 0;
     try {
@@ -4663,6 +4663,23 @@ try {
                     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_audit_logs_resource_action_time ON audit_logs(resource, action, created_at)');
                 } catch (\Throwable $e) {
                     // Locked: retried on the next pass through the migration path.
+                }
+            }
+
+            // Migration 94: Google Ads conversion upload (core/GoogleAdsConversions.php).
+            // A google_ads campaign pixel points at the cost connection whose OAuth
+            // signs the upload; a queue row names that connection in auth_ref so the
+            // worker can mint a fresh access token at send time (they live an hour).
+            if ($schemaVersion < 94) {
+                foreach ([
+                    "ALTER TABLE campaign_pixels ADD COLUMN connection_id INTEGER",
+                    "ALTER TABLE s2s_postbacks_log ADD COLUMN auth_ref TEXT",
+                ] as $sql) {
+                    try {
+                        $pdo->exec($sql);
+                    } catch (\Throwable $e) {
+                        // Column already present on a half-migrated DB.
+                    }
                 }
             }
 

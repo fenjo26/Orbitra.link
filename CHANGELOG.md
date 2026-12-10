@@ -7,6 +7,20 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+Google Ads conversion upload, and Google Ads cost import working again.
+
+### Added
+
+- **Google Ads conversion upload** (offline click conversions): a campaign's Google Ads pixel can point at a Google Ads cost connection and map tracker statuses to "Import from clicks" conversion actions. Each postback is uploaded by the click's `gclid` / `gbraid` / `wbraid` through the S2S retry queue, with payout, currency and `orderId` = event ID (repeat postbacks never duplicate). The queue stores a connection reference (`auth_ref`), not a token; the worker mints the access token at send time. `CLICK_NOT_FOUND` is retried for a day, `CLICK_CONVERSION_ALREADY_EXISTS` counts as delivered, other errors are final with the Google error code in the S2S logs. **Check setup** runs a `validateOnly` upload. Strings in all nine locales. Migration 94 adds `campaign_pixels.connection_id` and `s2s_postbacks_log.auth_ref`.
+
+### Fixed
+
+- **Google Ads cost import**: the engine called API v19, which Google has switched off, so every sync failed. It now uses v26 (supported until November 2027), shared with the OAuth account discovery. The GAQL query also named fields that do not exist (`segments.ad_group_ad`, `ad_group_ad.ad_id`), the response was read in snake_case while REST answers in camelCase (spend would have been 0), and only the first `searchStream` batch was read. All fixed; Google API errors now name the real reason (`UNRECOGNIZED_FIELD`, `DEVELOPER_TOKEN_NOT_APPROVED`, …).
+- **Performance Max spend** is imported (campaign level, matched by `{campaignid}`): those campaigns have no ads, so the per-ad report never contained them.
+- **Queue health**: "queue stalled" now looks at rows that are due, not at rows waiting out a retry backoff.
+
 ## [2.2.17] — 2026-12-10
 
 A PHP landing can be a domain's root site.

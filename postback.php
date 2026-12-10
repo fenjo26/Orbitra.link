@@ -572,8 +572,17 @@ try {
         // Facebook Conversions API — отправка события в Meta по этой конверсии.
         // Ставим в ту же очередь, что и S2S, чтобы не ждать HTTP-ответа Meta.
         // Повторный постбек переиспользует уже записанное намерение отправки.
-        $capiStmt = $pdo->prepare("SELECT * FROM campaign_pixels WHERE campaign_id = ? AND type IN ('facebook', 'tiktok') AND is_active = 1");
-        $capiStmt->execute([$campaignId]);
+        // Google Ads pixels join only with a connection: a browser-only AW- tag
+        // has nothing to upload server-side.
+        try {
+            $capiStmt = $pdo->prepare("SELECT * FROM campaign_pixels WHERE campaign_id = ? AND is_active = 1 AND (type IN ('facebook', 'tiktok') OR (type = 'google_ads' AND COALESCE(connection_id, 0) > 0))");
+            $capiStmt->execute([$campaignId]);
+        } catch (\Throwable $e) {
+            // Migration 94 (connection_id) not applied yet: Meta/TikTok only.
+            orbitraPostbackAssertTransactionActive($pdo, $e);
+            $capiStmt = $pdo->prepare("SELECT * FROM campaign_pixels WHERE campaign_id = ? AND type IN ('facebook', 'tiktok') AND is_active = 1");
+            $capiStmt->execute([$campaignId]);
+        }
         $capiPixels = $capiStmt->fetchAll(PDO::FETCH_ASSOC);
 
         if (!empty($capiPixels)) {

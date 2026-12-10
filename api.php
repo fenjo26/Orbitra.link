@@ -1251,7 +1251,7 @@ function orbitraGoogleAdsOAuthCredentials(PDO $pdo): array
 }
 
 /**
- * POST a Google Ads API v19 searchStream GAQL query and return the decoded
+ * POST a Google Ads API searchStream GAQL query and return the decoded
  * body. Non-2xx responses and API errors inside the body throw.
  *
  * @return array<string,mixed>
@@ -1261,7 +1261,8 @@ function orbitraGoogleAdsGaql(string $accessToken, string $developerToken, strin
     if (!function_exists('curl_init')) {
         throw new RuntimeException('PHP cURL is required for Google Ads OAuth.');
     }
-    $url = 'https://googleads.googleapis.com/v19/customers/' . rawurlencode($customerId) . '/googleAds:searchStream';
+    require_once __DIR__ . '/aggregator_engines/GoogleAdsEngine.php'; // API version lives there
+    $url = GoogleAdsEngine::API_BASE . GoogleAdsEngine::API_VERSION . '/customers/' . rawurlencode($customerId) . '/googleAds:searchStream';
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
@@ -19590,8 +19591,14 @@ try {
                     'scheduled' => false,
                 ];
                 try {
+                    // "Stalled" means due and not picked up: a row waiting out its
+                    // retry backoff (a Google Ads upload for a click Google cannot
+                    // see yet waits hours by design) is not a stuck worker.
                     $qRow = $pdo->query("
-                        SELECT COUNT(*) AS pending, MIN(created_at) AS oldest
+                        SELECT COUNT(*) AS pending,
+                               MIN(CASE WHEN status = 'in_flight'
+                                          OR COALESCE(next_retry_at, created_at) <= datetime('now')
+                                        THEN COALESCE(next_retry_at, created_at) END) AS oldest
                         FROM s2s_postbacks_log
                         WHERE status IN ('pending', 'in_flight')
                     ")->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -24170,6 +24177,26 @@ try {
                 $proxy_url = trim((string) ($data['proxy_url'] ?? ''));
                 $api_version = trim((string) ($data['api_version'] ?? ''));
                 $event_source_url = trim((string) ($data['event_source_url'] ?? ''));
+                // Google Ads server-side upload: the cost connection whose OAuth
+                // signs it (core/GoogleAdsConversions.php). Other types carry none.
+                $connection_id = null;
+                if (strtolower(trim((string) $type)) === 'google_ads' && (int) ($data['connection_id'] ?? 0) > 0) {
+                    $connStmt = $pdo->prepare("SELECT credentials_json FROM aggregator_connections WHERE id = ? AND engine = 'google_ads' LIMIT 1");
+                    $connStmt->execute([(int) $data['connection_id']]);
+                    $connCredentials = $connStmt->fetchColumn();
+                    if ($connCredentials === false) {
+                        echo json_encode(['status' => 'error', 'message' => 'Google Ads connection not found']);
+                        break;
+                    }
+                    $connection_id = (int) $data['connection_id'];
+                    // Server-only setup has no AW- tag to type in: label the row
+                    // with the account it uploads to instead of demanding one.
+                    if (trim((string) $pixel_id) === '') {
+                        $connDecoded = json_decode((string) $connCredentials, true);
+                        $connCid = preg_replace('/\D/', '', (string) ($connDecoded['customer_id'] ?? ''));
+                        $pixel_id = $connCid !== '' ? 'CID ' . substr($connCid, 0, 3) . '-' . substr($connCid, 3, 3) . '-' . substr($connCid, 6) : 'Google Ads';
+                    }
+                }
 
                 // Pixel Vault credentials never travel to React. Selecting a
                 // saved profile sends only its id; resolve the full token here.
@@ -24221,15 +24248,15 @@ try {
 
                 if ($id) {
                     if ($profileIdProvided) {
-                        $stmt = $pdo->prepare("UPDATE campaign_pixels SET pixel_profile_id=?, type=?, pixel_id=?, token=?, events=?, is_active=?, mapping_json=?, test_event_code=?, proxy_url=?, api_version=?, event_source_url=? WHERE id=? AND campaign_id=?");
-                        $stmt->execute([$pixelProfileId ?: null, $type, $pixel_id, $token, $events, $is_active, $mapping_json, $test_event_code, $proxy_url, $api_version, $event_source_url, $id, $campaign_id]);
+                        $stmt = $pdo->prepare("UPDATE campaign_pixels SET pixel_profile_id=?, type=?, pixel_id=?, token=?, events=?, is_active=?, mapping_json=?, test_event_code=?, proxy_url=?, api_version=?, event_source_url=?, connection_id=? WHERE id=? AND campaign_id=?");
+                        $stmt->execute([$pixelProfileId ?: null, $type, $pixel_id, $token, $events, $is_active, $mapping_json, $test_event_code, $proxy_url, $api_version, $event_source_url, $connection_id, $id, $campaign_id]);
                     } else {
-                        $stmt = $pdo->prepare("UPDATE campaign_pixels SET type=?, pixel_id=?, token=?, events=?, is_active=?, mapping_json=?, test_event_code=?, proxy_url=?, api_version=?, event_source_url=? WHERE id=? AND campaign_id=?");
-                        $stmt->execute([$type, $pixel_id, $token, $events, $is_active, $mapping_json, $test_event_code, $proxy_url, $api_version, $event_source_url, $id, $campaign_id]);
+                        $stmt = $pdo->prepare("UPDATE campaign_pixels SET type=?, pixel_id=?, token=?, events=?, is_active=?, mapping_json=?, test_event_code=?, proxy_url=?, api_version=?, event_source_url=?, connection_id=? WHERE id=? AND campaign_id=?");
+                        $stmt->execute([$type, $pixel_id, $token, $events, $is_active, $mapping_json, $test_event_code, $proxy_url, $api_version, $event_source_url, $connection_id, $id, $campaign_id]);
                     }
                 } else {
-                    $stmt = $pdo->prepare("INSERT INTO campaign_pixels (campaign_id, pixel_profile_id, type, pixel_id, token, events, is_active, mapping_json, test_event_code, proxy_url, api_version, event_source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                    $stmt->execute([$campaign_id, $pixelProfileId ?: null, $type, $pixel_id, $token, $events, $is_active, $mapping_json, $test_event_code, $proxy_url, $api_version, $event_source_url]);
+                    $stmt = $pdo->prepare("INSERT INTO campaign_pixels (campaign_id, pixel_profile_id, type, pixel_id, token, events, is_active, mapping_json, test_event_code, proxy_url, api_version, event_source_url, connection_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                    $stmt->execute([$campaign_id, $pixelProfileId ?: null, $type, $pixel_id, $token, $events, $is_active, $mapping_json, $test_event_code, $proxy_url, $api_version, $event_source_url, $connection_id]);
                     $id = $pdo->lastInsertId();
                 }
 
@@ -26077,7 +26104,8 @@ try {
 
                 // Directly accessible accounts. MCC sub-accounts are NOT listed
                 // here — only the managers — so the hierarchy below is what finds them.
-                $ch = curl_init('https://googleads.googleapis.com/v19/customers:listAccessibleCustomers');
+                require_once __DIR__ . '/aggregator_engines/GoogleAdsEngine.php';
+                $ch = curl_init(GoogleAdsEngine::API_BASE . GoogleAdsEngine::API_VERSION . '/customers:listAccessibleCustomers');
                 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
                 curl_setopt($ch, CURLOPT_TIMEOUT, 20);
                 curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
@@ -26364,6 +26392,115 @@ try {
                     'available_events' => FacebookConversions::availableEvents(),
                 ],
             ]);
+            break;
+
+        // Google Ads conversion upload: the "Import from clicks" conversion actions
+        // of a Google Ads connection, for the status→action mapping editor.
+        case 'google_ads_conversion_actions':
+            require_once __DIR__ . '/core/GoogleAdsConversions.php';
+            $gacConnection = GoogleAdsConversions::loadConnection($pdo, (int) ($_GET['connection_id'] ?? 0));
+            if ($gacConnection === null) {
+                echo json_encode(['status' => 'error', 'message' => 'Google Ads connection not found']);
+                break;
+            }
+            try {
+                echo json_encode(['status' => 'success', 'data' => [
+                    'actions' => GoogleAdsConversions::listConversionActions($gacConnection['credentials']),
+                    'statuses' => GoogleAdsConversions::mappableStatuses(),
+                ]]);
+            } catch (\Throwable $e) {
+                echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+            }
+            break;
+
+        // Validate a Google Ads conversion setup without recording anything
+        // (validateOnly): OAuth, developer token, account access and the mapped
+        // conversion action. Uses the newest real Google click of the campaign
+        // when there is one, so the click identifier is checked too.
+        case 'google_ads_conversion_test':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'POST required']);
+                break;
+            }
+            require_once __DIR__ . '/core/GoogleAdsConversions.php';
+            $gatData = json_decode(orbitraRequestBody(), true);
+            if (!is_array($gatData)) {
+                $gatData = [];
+            }
+            $gatCampaignId = (int) ($gatData['campaign_id'] ?? 0);
+            if ($gatCampaignId > 0) {
+                orbitraAssertCampaignInScope(orbitraCampaignScope($pdo), $gatCampaignId, false);
+            }
+            $gatConnection = GoogleAdsConversions::loadConnection($pdo, (int) ($gatData['connection_id'] ?? 0));
+            if ($gatConnection === null) {
+                echo json_encode(['status' => 'error', 'message' => 'Google Ads connection not found']);
+                break;
+            }
+            $gatMapping = is_array($gatData['mapping'] ?? null) ? $gatData['mapping'] : [];
+            $gatAction = '';
+            foreach (GoogleAdsConversions::mappableStatuses() as $gatStatus) {
+                if (trim((string) ($gatMapping[$gatStatus] ?? '')) !== '') {
+                    $gatAction = trim((string) $gatMapping[$gatStatus]);
+                    break;
+                }
+            }
+            $gatResource = $gatAction !== ''
+                ? GoogleAdsConversions::actionResource($gatAction, (string) ($gatConnection['credentials']['customer_id'] ?? ''))
+                : null;
+            if ($gatResource === null) {
+                echo json_encode(['status' => 'error', 'message' => 'Map at least one status to a conversion action first.']);
+                break;
+            }
+
+            $gatClickId = null;
+            $gatClickTime = null;
+            if ($gatCampaignId > 0) {
+                try {
+                    $gatStmt = $pdo->prepare("
+                        SELECT parameters_json, created_at FROM clicks
+                        WHERE campaign_id = ? AND created_at >= datetime('now', '-60 days')
+                          AND (parameters_json LIKE '%gclid%' OR parameters_json LIKE '%gbraid%' OR parameters_json LIKE '%wbraid%')
+                        ORDER BY id DESC LIMIT 20
+                    ");
+                    $gatStmt->execute([$gatCampaignId]);
+                    foreach ($gatStmt->fetchAll(PDO::FETCH_ASSOC) as $gatRow) {
+                        $gatParams = json_decode((string) $gatRow['parameters_json'], true);
+                        $gatClickId = is_array($gatParams) ? GoogleAdsConversions::clickIdentifier($gatParams) : null;
+                        if ($gatClickId !== null) {
+                            $gatClickTime = strtotime((string) $gatRow['created_at'] . ' UTC') ?: null;
+                            break;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    $gatClickId = null;
+                }
+            }
+            $gatUsedRealClick = $gatClickId !== null;
+            $gatPayload = GoogleAdsConversions::buildPayload(
+                $gatResource[1],
+                $gatClickId ?? ['gclid', 'orbitra-validate-only-test'],
+                [
+                    // A minute after the click (or now): conversions may not precede it.
+                    'event_time' => $gatClickTime !== null ? min(time(), $gatClickTime + 60) : time(),
+                    'event_id' => 'orbitra_test_' . bin2hex(random_bytes(6)),
+                    'payout' => 1,
+                    'currency' => (string) ($gatConnection['credentials']['currency'] ?? '') ?: 'USD',
+                ],
+                true
+            );
+            $gatResult = GoogleAdsConversions::send($gatConnection['credentials'], $gatResource[0], $gatPayload, (string) ($gatData['proxy_url'] ?? ''));
+            if ($gatResult['success']) {
+                echo json_encode(['status' => 'success', 'code' => $gatUsedRealClick ? 'ok_real_click' : 'ok', 'message' => $gatResult['message'], 'data' => ['used_real_click' => $gatUsedRealClick]]);
+            } elseif ($gatUsedRealClick && $gatResult['codes'] === ['CLICK_NOT_FOUND']) {
+                // Fresh clicks reach the upload service hours later; the queue
+                // retries those for a day, so this is not a configuration error.
+                echo json_encode(['status' => 'success', 'code' => 'ok_click_pending', 'message' => 'Access and conversion action OK; the newest click is not visible to Google yet (normal for the first hours).', 'data' => ['used_real_click' => true, 'codes' => $gatResult['codes']]]);
+            } elseif (!$gatUsedRealClick && GoogleAdsConversions::onlyClickErrors($gatResult['codes'])) {
+                // Everything but the (synthetic) click checked out.
+                echo json_encode(['status' => 'success', 'code' => 'ok_no_click', 'message' => 'Access and conversion action OK; no Google click in this campaign yet to check a gclid against.', 'data' => ['used_real_click' => false, 'codes' => $gatResult['codes']]]);
+            } else {
+                echo json_encode(['status' => 'error', 'message' => $gatResult['message'], 'data' => ['used_real_click' => $gatUsedRealClick, 'codes' => $gatResult['codes']]]);
+            }
             break;
 
         // Send one event straight to Meta so an operator can confirm the pixel ID and

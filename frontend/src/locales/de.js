@@ -3234,7 +3234,22 @@ export default {
         "sending": "Wird gesendet…",
         "syntheticClick": "(kein aktueller Klick mit fbclid — ein synthetischer wurde verwendet)",
         "eventSourceUrl": "Event-URL / Thank-You-Page-URL",
-        "eventSourceUrlHint": "Wird als event_source_url an die Meta CAPI gesendet. Unterstützt {campaign_url}, {landing_url}, {offer_url}, {clickid} oder eine JSON-Map nach Meta-Ereignisname."
+        "eventSourceUrlHint": "Wird als event_source_url an die Meta CAPI gesendet. Unterstützt {campaign_url}, {landing_url}, {offer_url}, {clickid} oder eine JSON-Map nach Meta-Ereignisname.",
+        "gadsTitle": "Conversion-Upload (serverseitig)",
+        "gadsHint": "Orbitra lädt jede Conversion anhand der gclid des Klicks (unter iOS gbraid / wbraid) zu Google Ads hoch, damit Smart Bidding auf echte Leads und Verkäufe optimiert. Erfordert aktivierte automatische Tag-Kennzeichnung und eine Conversion-Aktion vom Typ „Import aus Klicks“.",
+        "gadsAccount": "Google Ads-Konto",
+        "gadsNoAccount": "Nicht hochladen (nur Browser-Tag)",
+        "gadsConnectHint": "Verbinden Sie das Konto unter Integrationen → Google Ads-Kosten: Dieselbe Verbindung signiert die Conversion-Uploads.",
+        "gadsMapping": "Status → Conversion-Aktion",
+        "gadsReload": "Neu laden",
+        "gadsLoading": "Conversion-Aktionen werden geladen…",
+        "gadsNoActions": "Dieses Konto hat keine aktive Conversion-Aktion vom Typ „Import aus Klicks“. Legen Sie eine in Google Ads an: Zielvorhaben → Conversions → Neue Conversion-Aktion → Import → CRMs, Dateien oder andere Datenquellen → Conversions aus Klicks erfassen.",
+        "gadsTest": "Einrichtung prüfen",
+        "gadsTestOk": "Google Ads hat einen Prüf-Upload (validate only) mit einem echten Klick dieser Kampagne akzeptiert. Es wurde nichts erfasst.",
+        "gadsTestOkNoClick": "Zugriff und Conversion-Aktion sind in Ordnung. Diese Kampagne hat noch keinen Google-Klick, daher konnte keine gclid geprüft werden.",
+        "gadsTestPending": "Zugriff und Conversion-Aktion sind in Ordnung. Der neueste Klick ist für Google noch nicht sichtbar, das ist in den ersten Stunden normal; echte Uploads werden einen Tag lang wiederholt.",
+        "gadsServerSide": "Serverseitiger Upload",
+        "gadsPixelIdHint": "AW-Tag-ID für das Browser-Tag. Nur für den serverseitigen Upload leer lassen, dann wird das Pixel mit der Konto-ID benannt."
     },
     "appConfig": {
         "title": "App-Konfiguration",

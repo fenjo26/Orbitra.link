@@ -99,6 +99,9 @@ function orbitraPostbackTransaction(PDO $pdo, callable $write): array
 function orbitraPostbackEnqueueCapi(PDO $pdo, array $pixel, array $click, array $context, int $conversionId): bool
 {
     orbitraPostbackAssertTransactionActive($pdo);
+    if (($pixel['type'] ?? '') === 'google_ads') {
+        return orbitraPostbackEnqueueGoogleAds($pdo, $pixel, $click, $context, $conversionId);
+    }
     $isTikTok = ($pixel['type'] ?? '') === 'tiktok';
     $class = $isTikTok ? 'TikTokConversions' : 'FacebookConversions';
     $eventName = $class::resolveEvent($pixel, (string) ($context['status'] ?? ''));
@@ -133,4 +136,32 @@ function orbitraPostbackEnqueueCapi(PDO $pdo, array $pixel, array $click, array 
         }
     }
     return $class::enqueue($pdo, $pixel, $click, $context, $conversionId);
+}
+
+/**
+ * Google Ads click-conversion upload for the current postback. Same contract as
+ * the CAPI branch above: idempotent per upload customer + conversion action +
+ * order id (the click/status/tid event id), never a historical replay.
+ */
+function orbitraPostbackEnqueueGoogleAds(PDO $pdo, array $pixel, array $click, array $context, int $conversionId): bool
+{
+    require_once __DIR__ . '/GoogleAdsConversions.php';
+    if (!GoogleAdsConversions::isConfigured($pixel)) {
+        return false; // browser-only AW- tag, nothing server-side
+    }
+    $prepared = GoogleAdsConversions::prepare($pdo, $pixel, $context);
+    if (isset($prepared['skip'])) {
+        // enqueue() repeats the check and leaves the diagnostic log line.
+        return GoogleAdsConversions::enqueue($pdo, $pixel, $click, $context, $conversionId);
+    }
+    $stmt = $pdo->prepare('SELECT url, payload_json FROM s2s_postbacks_log WHERE conversion_id = ? AND postback_id IS NULL');
+    $stmt->execute([$conversionId]);
+    $previous = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $stmt->closeCursor();
+    foreach ($previous as $row) {
+        if (GoogleAdsConversions::rowMatches($row, $prepared['customer_id'], $prepared['action'], (string) ($context['event_id'] ?? ''))) {
+            return true;
+        }
+    }
+    return GoogleAdsConversions::enqueue($pdo, $pixel, $click, $context, $conversionId);
 }

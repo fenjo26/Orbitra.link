@@ -20,7 +20,8 @@
  * access_token кешируется в oauth_tokens (ключ — провайдер + хеш refresh-токена, чтобы
  * подключения разных Google-логинов не видели чужие токены) до истечения.
  *
- * Использует Google Ads API REST endpoint (v19) с GAQL-запросом по ad_group_ad.
+ * Использует Google Ads API REST endpoint (GoogleAdsEngine::API_VERSION) с GAQL-запросами
+ * по ad_group_ad и (для Performance Max) по campaign.
  *
  * Ошибки (протухший refresh-токен, INVALID_GRANT, недоступный кабинет) бросаются
  * RuntimeException'ом — как в TikTokAdsEngine: тихий возврат пустого массива выглядел
@@ -30,8 +31,13 @@
 class GoogleAdsEngine
 {
     private const OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token';
-    private const API_VERSION = 'v19';
-    private const API_BASE = 'https://googleads.googleapis.com/';
+    // Google sunsets a version about a year after release (v19 went dark in
+    // 2026 and took cost import with it). Check
+    // https://developers.google.com/google-ads/api/docs/sunset-dates when
+    // bumping; v26 is supported until November 2027. Every Google Ads call in
+    // the tracker (api.php OAuth discovery, GoogleAdsConversions) uses this.
+    public const API_VERSION = 'v26';
+    public const API_BASE = 'https://googleads.googleapis.com/';
 
     public static function getRequiredFields(): array
     {
@@ -69,6 +75,17 @@ class GoogleAdsEngine
      * Fetch daily spend broken down by campaign / ad group / ad for the given period.
      * Returns cost-shaped records.
      *
+     * Two GAQL reports, because not every campaign type has ads:
+     *   - ad_group_ad — Search, Display, Video, Demand Gen, Shopping, App: per-ad
+     *     spend, matched to clicks by {creative} / {adgroupid} / {campaignid};
+     *   - campaign    — Performance Max only (spend lives on asset groups, there is
+     *     no ad_group_ad row), matched to clicks by {campaignid}. Restricted to that
+     *     channel type so no campaign is counted twice.
+     *
+     * The REST interface answers in camelCase (metrics.costMicros,
+     * adGroupAd.ad.id) and searchStream returns one element per batch of up to
+     * 10 000 rows — every batch is read.
+     *
      * @throws RuntimeException при ошибке API/авторизации — вызывающий код записывает
      *         это в last_sync_error (aggregator_cron.php и api.php aggregator_sync).
      */
@@ -81,20 +98,79 @@ class GoogleAdsEngine
         $accessToken = self::getAccessToken($credentials);
 
         $customerId = self::cidDigits($credentials['customer_id']);
-        // GAQL: per-day, per-ad cost.
-        $since = str_replace('-', '', $dateFrom);
-        $until = str_replace('-', '', $dateTo);
-        $gaql = "SELECT "
-            . "segments.date, segments.ad_group_ad, "
-            . "campaign.id, ad_group.id, ad_group_ad.ad_id, "
+        $since = self::gaqlDate($dateFrom);
+        $until = self::gaqlDate($dateTo);
+        $url = self::API_BASE . self::API_VERSION . "/customers/$customerId/googleAds:searchStream";
+
+        $adRows = self::searchStream($url, $credentials, $accessToken,
+            "SELECT segments.date, campaign.id, ad_group.id, ad_group_ad.ad.id, "
             . "metrics.cost_micros, customer.currency_code "
             . "FROM ad_group_ad "
             . "WHERE segments.date BETWEEN '$since' AND '$until' "
-            . "AND metrics.cost_micros > 0";
+            . "AND metrics.cost_micros > 0");
+        $pmaxRows = self::searchStream($url, $credentials, $accessToken,
+            "SELECT segments.date, campaign.id, metrics.cost_micros, customer.currency_code "
+            . "FROM campaign "
+            . "WHERE segments.date BETWEEN '$since' AND '$until' "
+            . "AND campaign.advertising_channel_type = 'PERFORMANCE_MAX' "
+            . "AND metrics.cost_micros > 0");
 
-        $url = self::API_BASE . self::API_VERSION . "/customers/$customerId/googleAds:searchStream";
+        $records = [];
+        foreach ($adRows as $row) {
+            $record = self::recordFromRow($row);
+            if ($record !== null) {
+                $records[] = $record;
+            }
+        }
+        foreach ($pmaxRows as $row) {
+            $record = self::recordFromRow($row);
+            if ($record !== null) {
+                $records[] = $record;
+            }
+        }
+        return $records;
+    }
+
+    /**
+     * One GAQL row (REST camelCase) → cost record, or null for a row without
+     * spend. Public for tests.
+     */
+    public static function recordFromRow(array $row): ?array
+    {
+        $costMicros = (int) ($row['metrics']['costMicros'] ?? $row['metrics']['cost_micros'] ?? 0);
+        if ($costMicros <= 0) {
+            return null;
+        }
+        $date = (string) ($row['segments']['date'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return null;
+        }
+        $campaignId = (string) ($row['campaign']['id'] ?? '');
+        $adGroupAd = $row['adGroupAd'] ?? $row['ad_group_ad'] ?? [];
+        $adId = (string) ($adGroupAd['ad']['id'] ?? '');
+        $adsetId = (string) ($row['adGroup']['id'] ?? $row['ad_group']['id'] ?? '');
+        return [
+            // A campaign-level (Performance Max) row has no ad: its key keeps the
+            // same shape with an empty ad part, so it never collides with an ad row.
+            'external_id'        => $campaignId . '_' . $adId . '_' . $date,
+            'source_campaign_id' => $campaignId,
+            'ad_id'              => $adId,
+            'adset_id'           => $adsetId,
+            'amount'             => $costMicros / 1000000.0, // micros → currency units
+            'currency'           => (string) ($row['customer']['currencyCode'] ?? $row['customer']['currency_code'] ?? 'USD'),
+            'date'               => $date,
+            'raw_json'           => json_encode($row),
+        ];
+    }
+
+    /**
+     * Run a GAQL query through searchStream and return the rows of every batch.
+     *
+     * @return array<int,array>
+     */
+    public static function searchStream(string $url, array $credentials, string $accessToken, string $gaql): array
+    {
         $response = self::httpCall('POST', $url, $credentials, $accessToken, ['query' => $gaql], 40);
-
         $decoded = json_decode($response['body'], true);
         if (!is_array($decoded)) {
             throw new \RuntimeException('Google Ads: unreadable API response.');
@@ -102,30 +178,58 @@ class GoogleAdsEngine
         // Ошибки приходят как [{error:{code,message,...}}] вместо массива результатов.
         if (isset($decoded['error']) || isset($decoded[0]['error'])) {
             $error = $decoded['error'] ?? $decoded[0]['error'];
-            throw new \RuntimeException('Google Ads: ' . (string) ($error['message'] ?? 'API error') . (isset($error['code']) ? ' (code ' . $error['code'] . ')' : ''));
+            throw new \RuntimeException('Google Ads: ' . self::errorMessage($error));
         }
+        $batches = array_is_list($decoded) ? $decoded : [$decoded];
+        $rows = [];
+        foreach ($batches as $batch) {
+            foreach ((array) ($batch['results'] ?? []) as $row) {
+                if (is_array($row)) {
+                    $rows[] = $row;
+                }
+            }
+        }
+        return $rows;
+    }
 
-        $records = [];
-        $results = $decoded[0]['results'] ?? ($decoded['results'] ?? []);
-        foreach ($results as $row) {
-            $costMicros = (int) ($row['metrics']['cost_micros'] ?? 0);
-            $amount = $costMicros / 1000000.0; // micros → currency units
-            $date = (string) ($row['segments']['date'] ?? date('Y-m-d'));
-            $campaignId = (string) ($row['campaign']['id'] ?? '');
-            $adId = (string) ($row['adGroupAd']['adId'] ?? ($row['ad_group_ad']['ad_id'] ?? ''));
-            $adsetId = (string) ($row['adGroup']['id'] ?? '');
-            $records[] = [
-                'external_id'        => $campaignId . '_' . $adId . '_' . $date,
-                'source_campaign_id' => $campaignId,
-                'ad_id'              => $adId,
-                'adset_id'           => $adsetId,
-                'amount'             => $amount,
-                'currency'           => (string) ($row['customer']['currency_code'] ?? 'USD'),
-                'date'               => $date,
-                'raw_json'           => json_encode($row),
-            ];
+    /** GAQL date literal: YYYY-MM-DD (accepts YYYYMMDD input too). */
+    private static function gaqlDate(string $date): string
+    {
+        $digits = preg_replace('/\D/', '', $date);
+        if (strlen($digits) !== 8) {
+            throw new \RuntimeException('Google Ads: invalid date ' . $date);
         }
-        return $records;
+        return substr($digits, 0, 4) . '-' . substr($digits, 4, 2) . '-' . substr($digits, 6, 2);
+    }
+
+    /**
+     * Human-readable text of a Google Ads API error object. The top-level
+     * message is generic ("Request contains an invalid argument."); the real
+     * reason — UNRECOGNIZED_FIELD, DEVELOPER_TOKEN_NOT_APPROVED — sits in
+     * details[].errors[].
+     */
+    public static function errorMessage($error): string
+    {
+        if (!is_array($error)) {
+            return is_string($error) && $error !== '' ? $error : 'API error';
+        }
+        $message = (string) ($error['message'] ?? 'API error');
+        $reasons = [];
+        foreach ((array) ($error['details'] ?? []) as $detail) {
+            foreach ((array) ($detail['errors'] ?? []) as $item) {
+                $code = is_array($item['errorCode'] ?? null) ? implode(', ', array_map('strval', $item['errorCode'])) : '';
+                $text = trim((string) ($item['message'] ?? ''));
+                $reasons[] = trim($code . ($text !== '' ? ': ' . $text : ''), ': ');
+            }
+        }
+        $reasons = array_values(array_unique(array_filter($reasons)));
+        if ($reasons) {
+            $message .= ' — ' . implode('; ', array_slice($reasons, 0, 3));
+        }
+        if (isset($error['code'])) {
+            $message .= ' (code ' . $error['code'] . ')';
+        }
+        return $message;
     }
 
     private static function validateCredentials(array $c): array
@@ -141,7 +245,7 @@ class GoogleAdsEngine
     }
 
     /** CID в каноническом виде: только цифры (пользователи копируют и 123-456-7890). */
-    private static function cidDigits($cid): string
+    public static function cidDigits($cid): string
     {
         return preg_replace('/\D/', '', (string) $cid);
     }
@@ -150,7 +254,7 @@ class GoogleAdsEngine
      * login-customer-id для запросов: CID менеджера, через которого доступен
      * кабинет; для прямых аккаунтов — сам CID.
      */
-    private static function loginCustomerId(array $credentials): string
+    public static function loginCustomerId(array $credentials): string
     {
         $login = self::cidDigits($credentials['login_customer_id'] ?? '');
         return $login !== '' ? $login : self::cidDigits($credentials['customer_id'] ?? '');
@@ -165,7 +269,7 @@ class GoogleAdsEngine
      * @throws RuntimeException когда обмен не удался (в т.ч. INVALID_GRANT —
      *         протухший/отозванный refresh-токен).
      */
-    private static function getAccessToken(array $credentials): string
+    public static function getAccessToken(array $credentials): string
     {
         global $pdo;
         $refreshToken = trim((string) ($credentials['refresh_token'] ?? ''));
@@ -242,7 +346,7 @@ class GoogleAdsEngine
      * @return array{body:string}
      * @throws RuntimeException при транспортной ошибке или HTTP-коде вне 2xx/3xx
      */
-    private static function httpCall(string $method, string $url, array $credentials, string $accessToken, ?array $jsonBody, int $timeout): array
+    public static function httpCall(string $method, string $url, array $credentials, string $accessToken, ?array $jsonBody, int $timeout): array
     {
         $headers = [
             'Authorization: Bearer ' . $accessToken,
@@ -279,7 +383,8 @@ class GoogleAdsEngine
         }
         if ($code < 200 || $code >= 400) {
             $decoded = json_decode($body, true);
-            $msg = is_array($decoded) ? (string) ($decoded['error']['message'] ?? '') : '';
+            $apiError = is_array($decoded) ? ($decoded['error'] ?? $decoded[0]['error'] ?? null) : null;
+            $msg = is_array($apiError) ? self::errorMessage($apiError) : '';
             if ($msg === '') {
                 $msg = is_string($decoded['error'] ?? null) ? (string) $decoded['error'] : substr($body, 0, 300);
             }
@@ -290,7 +395,7 @@ class GoogleAdsEngine
     }
 
     /** @param resource|\CurlHandle $ch */
-    private static function applyProxy($ch, array $credentials): void
+    public static function applyProxy($ch, array $credentials): void
     {
         $proxy = trim((string) ($credentials['proxy_url'] ?? ''));
         if ($proxy === '') {

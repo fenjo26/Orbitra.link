@@ -3234,7 +3234,22 @@ export default {
         "sending": "发送中…",
         "syntheticClick": "（没有带 fbclid 的近期点击 — 已使用合成点击）",
         "eventSourceUrl": "事件 URL / 感谢页 URL",
-        "eventSourceUrlHint": "作为 event_source_url 发送到 Meta CAPI。支持 {campaign_url}、{landing_url}、{offer_url}、{clickid} 或按 Meta 事件名索引的 JSON 映射。"
+        "eventSourceUrlHint": "作为 event_source_url 发送到 Meta CAPI。支持 {campaign_url}、{landing_url}、{offer_url}、{clickid} 或按 Meta 事件名索引的 JSON 映射。",
+        "gadsTitle": "转化上传（服务器端）",
+        "gadsHint": "Orbitra 按点击的 gclid（iOS 上为 gbraid / wbraid）把每次转化上传到 Google Ads，让智能出价依据真实的潜在客户和销售进行优化。需要开启自动标记，并有一个“从点击导入”类型的转化操作。",
+        "gadsAccount": "Google Ads 账号",
+        "gadsNoAccount": "不上传（仅浏览器代码）",
+        "gadsConnectHint": "请在 集成 → Google Ads 费用 中连接账号：同一个连接会为转化上传签名。",
+        "gadsMapping": "状态 → 转化操作",
+        "gadsReload": "重新加载",
+        "gadsLoading": "正在加载转化操作…",
+        "gadsNoActions": "此账号没有已启用的“从点击导入”转化操作。请在 Google Ads 中创建：目标 → 转化 → 新建转化操作 → 导入 → CRM、文件或其他数据源 → 跟踪来自点击的转化。",
+        "gadsTest": "检查设置",
+        "gadsTestOk": "Google Ads 已接受使用本广告系列真实点击进行的仅验证（validate only）上传，未记录任何数据。",
+        "gadsTestOkNoClick": "访问权限和转化操作均正常。此广告系列还没有来自 Google 的点击，因此无法检查 gclid。",
+        "gadsTestPending": "访问权限和转化操作均正常。Google 暂时还看不到最新的点击，最初几个小时内属正常现象；真实上传会在一天内重试。",
+        "gadsServerSide": "服务器端上传",
+        "gadsPixelIdHint": "浏览器代码使用的 AW- 代码 ID。如只需服务器端上传，可留空，像素将以账号 ID 命名。"
     },
     "appConfig": {
         "title": "应用程序配置",

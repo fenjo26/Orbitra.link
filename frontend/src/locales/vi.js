@@ -3234,7 +3234,22 @@ export default {
         "sending": "Đang gửi…",
         "syntheticClick": "(không có click gần đây chứa fbclid — đã dùng click giả lập)",
         "eventSourceUrl": "URL sự kiện / URL trang cảm ơn",
-        "eventSourceUrlHint": "Gửi tới Meta CAPI dưới dạng event_source_url. Hỗ trợ {campaign_url}, {landing_url}, {offer_url}, {clickid} hoặc JSON map có khóa là tên sự kiện Meta."
+        "eventSourceUrlHint": "Gửi tới Meta CAPI dưới dạng event_source_url. Hỗ trợ {campaign_url}, {landing_url}, {offer_url}, {clickid} hoặc JSON map có khóa là tên sự kiện Meta.",
+        "gadsTitle": "Tải lên chuyển đổi (phía máy chủ)",
+        "gadsHint": "Orbitra tải từng chuyển đổi lên Google Ads theo gclid của lượt nhấp (gbraid / wbraid trên iOS), để Đặt giá thầu thông minh tối ưu theo lead và doanh số thực. Cần bật tự động gắn thẻ và có hành động chuyển đổi loại “Nhập từ lượt nhấp”.",
+        "gadsAccount": "Tài khoản Google Ads",
+        "gadsNoAccount": "Không tải lên (chỉ thẻ trình duyệt)",
+        "gadsConnectHint": "Kết nối tài khoản trong Tích hợp → Chi phí Google Ads: chính kết nối đó ký các lần tải lên chuyển đổi.",
+        "gadsMapping": "Trạng thái → hành động chuyển đổi",
+        "gadsReload": "Tải lại",
+        "gadsLoading": "Đang tải hành động chuyển đổi…",
+        "gadsNoActions": "Tài khoản này không có hành động chuyển đổi “Nhập từ lượt nhấp” nào đang bật. Tạo trong Google Ads: Mục tiêu → Chuyển đổi → Hành động chuyển đổi mới → Nhập → CRM, tệp hoặc nguồn dữ liệu khác → Theo dõi chuyển đổi từ lượt nhấp.",
+        "gadsTest": "Kiểm tra thiết lập",
+        "gadsTestOk": "Google Ads đã chấp nhận lần tải lên chỉ xác thực (validate only) với một lượt nhấp thật của chiến dịch này. Không có gì được ghi nhận.",
+        "gadsTestOkNoClick": "Quyền truy cập và hành động chuyển đổi đều ổn. Chiến dịch này chưa có lượt nhấp từ Google nên chưa thể kiểm tra gclid.",
+        "gadsTestPending": "Quyền truy cập và hành động chuyển đổi đều ổn. Google chưa thấy lượt nhấp mới nhất, điều này bình thường trong vài giờ đầu; các lần tải lên thật được thử lại trong một ngày.",
+        "gadsServerSide": "Tải lên phía máy chủ",
+        "gadsPixelIdHint": "ID thẻ AW- cho thẻ trình duyệt. Nếu chỉ tải lên phía máy chủ, hãy để trống và pixel sẽ được đặt tên theo ID tài khoản."
     },
     "appConfig": {
         "title": "App Config",

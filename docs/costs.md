@@ -60,7 +60,26 @@ The 1-Click keys are picked up in order: the `ORBITRA_GOOGLE_CLIENT_ID`, `ORBITR
 
 Google and TikTok do not accept OAuth redirects to `http://`. On a bare IP without a certificate, use a manual connection.
 
-Spend is matched by the ValueTrack parameters `{campaignid}` and `{creative}` — the Google Ads source template adds them.
+Spend is matched by the ValueTrack parameters `{campaignid}` and `{creative}` — the Google Ads source template adds them. Performance Max campaigns (which have no ads) land on clicks by `{campaignid}`.
+
+### Google Ads conversion upload
+
+The same connection uploads conversions back to Google Ads (offline click conversions), so Smart Bidding learns from real leads and sales instead of browser-tag events.
+
+1. In Google Ads, create a conversion action of the **Import from clicks** type: Goals → Conversions → New conversion action → Import → CRMs, files or other data sources → Track conversions from clicks. Turn auto-tagging on so the link carries a `gclid`.
+2. In the tracker campaign: **Integrations** tab → **Google Ads** pixel → **Conversion upload (server-side)**. Pick the account and map tracker statuses to conversion actions. A status without an action is not sent. The AW- field may stay empty when no browser tag is needed.
+3. **Check setup** runs a `validateOnly` upload: it checks access, the developer token and the conversion action without recording anything. When the campaign already has Google clicks, a real `gclid` is checked too.
+
+How it works:
+
+- Every postback whose status has an action is queued next to Meta CAPI events. The conversion carries the click's `gclid` (`gbraid` / `wbraid` on iOS), the conversion time, payout and currency; `orderId` is the event ID, so a repeated postback never creates a duplicate.
+- Google access tokens live an hour, so the queue keeps only a reference to the connection and the authorization header is minted at send time.
+- Google needs time before it sees a fresh click. `CLICK_NOT_FOUND` is retried on the queue schedule (1 min → 5 min → 30 min → 2 h → 24 h). `CLICK_CONVERSION_ALREADY_EXISTS` counts as delivered. Other errors (`EXPIRED_EVENT`, a bad action, an unapproved developer token) are final, with the reason in the S2S logs.
+- A click without `gclid` / `gbraid` / `wbraid` is not sent; an INFO line is left in the system log.
+- An action owned by the MCC (cross-account conversion tracking) is uploaded to the MCC.
+- Queue logs keep a response summary only (error codes, message, jobId), never the `gclid`.
+
+A developer token at *Test account* access level works with test accounts only; real accounts need *Basic* access.
 
 ## Push and pop networks
 

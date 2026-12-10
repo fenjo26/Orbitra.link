@@ -3234,7 +3234,22 @@ export default {
         "sending": "Sending…",
         "syntheticClick": "(no recent click with fbclid — a synthetic one was used)",
         "eventSourceUrl": "Event URL / Thank You Page URL",
-        "eventSourceUrlHint": "Sent to Meta CAPI as event_source_url. Supports {campaign_url}, {landing_url}, {offer_url}, {clickid}, or a JSON map keyed by Meta event name."
+        "eventSourceUrlHint": "Sent to Meta CAPI as event_source_url. Supports {campaign_url}, {landing_url}, {offer_url}, {clickid}, or a JSON map keyed by Meta event name.",
+        "gadsTitle": "Conversion upload (server-side)",
+        "gadsHint": "Orbitra uploads each conversion to Google Ads by the click’s gclid (gbraid / wbraid on iOS), so Smart Bidding optimises on real leads and sales. Needs auto-tagging on and a conversion action of the “Import from clicks” type.",
+        "gadsAccount": "Google Ads account",
+        "gadsNoAccount": "Do not upload (browser tag only)",
+        "gadsConnectHint": "Connect the account in Integrations → Google Ads Costs: the same connection signs conversion uploads.",
+        "gadsMapping": "Status → conversion action",
+        "gadsReload": "Reload",
+        "gadsLoading": "Loading conversion actions…",
+        "gadsNoActions": "This account has no enabled “Import from clicks” conversion actions. Create one in Google Ads: Goals → Conversions → New conversion action → Import → CRMs, files or other data sources → Track conversions from clicks.",
+        "gadsTest": "Check setup",
+        "gadsTestOk": "Google Ads accepted a validate-only upload with a real click from this campaign. Nothing was recorded.",
+        "gadsTestOkNoClick": "Access and conversion action are OK. This campaign has no Google click yet, so a gclid could not be checked.",
+        "gadsTestPending": "Access and conversion action are OK. The newest click is not visible to Google yet, which is normal for the first hours; real uploads are retried for a day.",
+        "gadsServerSide": "Server-side upload",
+        "gadsPixelIdHint": "AW- tag ID for the browser tag. For server-side upload only, leave it empty and the pixel is labelled with the account ID."
     },
     "appConfig": {
         "title": "App Config",

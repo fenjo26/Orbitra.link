@@ -926,7 +926,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
     // Pixel states
     const [pixels, setPixels] = useState([]);
     const [editingPixel, setEditingPixel] = useState(null);
-    const [pixelForm, setPixelForm] = useState({ type: '', pixel_id: '', token: '', events: 'PageView,Lead', event_source_url: '', is_active: 1, mapping: {}, test_event_code: '', proxy_url: '' });
+    const [pixelForm, setPixelForm] = useState({ type: '', pixel_id: '', token: '', events: 'PageView,Lead', event_source_url: '', is_active: 1, mapping: {}, test_event_code: '', proxy_url: '', connection_id: '' });
     const [capiMeta, setCapiMeta] = useState({ default_mapping: {}, available_events: [] });
     const [capiTest, setCapiTest] = useState(null);
     const [capiTesting, setCapiTesting] = useState(false);
@@ -934,7 +934,10 @@ const CampaignEditor = ({ campaignId, onClose }) => {
     const [pixelProfileAttaching, setPixelProfileAttaching] = useState(false);
     const [pixelProfileMessage, setPixelProfileMessage] = useState(null);
 
-    const emptyPixelForm = { type: '', pixel_id: '', token: '', events: 'PageView,Lead', event_source_url: '', is_active: 1, mapping: {}, test_event_code: '', proxy_url: '' };
+    const emptyPixelForm = { type: '', pixel_id: '', token: '', events: 'PageView,Lead', event_source_url: '', is_active: 1, mapping: {}, test_event_code: '', proxy_url: '', connection_id: '' };
+    // Google Ads conversion upload: the "Import from clicks" actions of the
+    // chosen connection, loaded for the status→action mapping editor.
+    const [gadsActions, setGadsActions] = useState({ loading: false, error: '', list: [], statuses: [], connectionId: '' });
 
     // Select options state
     const [groups, setGroups] = useState([]);
@@ -1921,9 +1924,60 @@ const CampaignEditor = ({ campaignId, onClose }) => {
             event_source_url: px.event_source_url || '',
             test_event_code: px.test_event_code || '',
             proxy_url: px.proxy_url || '',
+            connection_id: px.connection_id ? String(px.connection_id) : '',
         });
         setCapiTest(null);
         setEditingPixel(px.id);
+    };
+
+    const loadGadsActions = async (connectionId) => {
+        if (!connectionId) {
+            setGadsActions({ loading: false, error: '', list: [], statuses: [], connectionId: '' });
+            return;
+        }
+        setGadsActions(prev => ({ ...prev, loading: true, error: '', connectionId }));
+        try {
+            const { data } = await axios.get('/api.php', { params: { action: 'google_ads_conversion_actions', connection_id: connectionId } });
+            if (data.status === 'success') {
+                setGadsActions({ loading: false, error: '', list: data.data?.actions || [], statuses: data.data?.statuses || [], connectionId });
+            } else {
+                setGadsActions({ loading: false, error: data.message || 'Error', list: [], statuses: [], connectionId });
+            }
+        } catch (err) {
+            setGadsActions({ loading: false, error: String(err?.message || err), list: [], statuses: [], connectionId });
+        }
+    };
+
+    useEffect(() => {
+        if (editingPixel && pixelForm.type === 'google_ads' && pixelForm.connection_id && pixelForm.connection_id !== gadsActions.connectionId) {
+            loadGadsActions(pixelForm.connection_id);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [editingPixel, pixelForm.type, pixelForm.connection_id]);
+
+    const sendGadsTest = async () => {
+        setCapiTesting(true);
+        setCapiTest(null);
+        try {
+            const { data } = await cachedPost('google_ads_conversion_test', {
+                campaign_id: activeCampaignId,
+                connection_id: pixelForm.connection_id,
+                mapping: pixelForm.mapping || {},
+                proxy_url: pixelForm.proxy_url,
+            });
+            const okMessages = {
+                ok: t('pixels.gadsTestOkNoClick'),
+                ok_real_click: t('pixels.gadsTestOk'),
+                ok_no_click: t('pixels.gadsTestOkNoClick'),
+                ok_click_pending: t('pixels.gadsTestPending'),
+            };
+            const ok = data.status === 'success';
+            setCapiTest({ ok, message: ok ? (okMessages[data.code] || data.message) : data.message, usedRealClick: true });
+        } catch (err) {
+            setCapiTest({ ok: false, message: String(err?.message || err) });
+        } finally {
+            setCapiTesting(false);
+        }
     };
 
     const sendCapiTest = async () => {
@@ -4321,6 +4375,9 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                         <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                                                             {t('pixels.events')}: {px.events}
                                                             {px.token && <span> • Token: ••••{px.token.slice(-4)}</span>}
+                                                            {px.type === 'google_ads' && Number(px.connection_id) > 0 && (
+                                                                <span> • {t('pixels.gadsServerSide')}: {costConns.find(c => String(c.id) === String(px.connection_id))?.name || `#${px.connection_id}`}</span>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 );
@@ -4340,7 +4397,11 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                 value={pixelForm.pixel_id}
                                                                 onPick={(patch) => setPixelForm(prev => ({ ...prev, ...patch }))}
                                                             />
+                                                            {pixelForm.type === 'google_ads' && (
+                                                                <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>{t('pixels.gadsPixelIdHint')}</p>
+                                                            )}
                                                         </div>
+                                                        {pixelForm.type !== 'google_ads' && (
                                                         <div>
                                                             <label className="form-label">{t('pixels.apiToken')}</label>
                                                             <input
@@ -4351,6 +4412,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                 className="form-input font-mono text-sm"
                                                             />
                                                         </div>
+                                                        )}
                                                         <div>
                                                             <label className="form-label">{t('pixels.events')}</label>
                                                             <input
@@ -4361,6 +4423,90 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                             />
                                                             <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>{t('pixels.eventsHint')}</p>
                                                         </div>
+
+                                                        {/* Google Ads conversion upload — server-side, signed by a
+                                                            Google Ads cost connection (core/GoogleAdsConversions.php). */}
+                                                        {pixelForm.type === 'google_ads' && (() => {
+                                                            const gadsConns = costConns.filter(c => c.engine === 'google_ads');
+                                                            const statuses = gadsActions.statuses.length ? gadsActions.statuses : ['lead', 'registration', 'deposit', 'sale', 'rejected', 'trash'];
+                                                            const hasMapping = Object.values(pixelForm.mapping || {}).some(v => String(v || '').trim() !== '');
+                                                            return (
+                                                            <div style={{ borderTop: '1px dashed var(--color-border)', paddingTop: '12px' }}>
+                                                                <div style={{ fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>{t('pixels.gadsTitle')}</div>
+                                                                <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: '10px' }}>{t('pixels.gadsHint')}</p>
+
+                                                                <label className="form-label">{t('pixels.gadsAccount')}</label>
+                                                                <select
+                                                                    className="form-input text-sm"
+                                                                    value={pixelForm.connection_id || ''}
+                                                                    onChange={e => setPixelForm({ ...pixelForm, connection_id: e.target.value, mapping: e.target.value === pixelForm.connection_id ? pixelForm.mapping : {} })}
+                                                                >
+                                                                    <option value="">{t('pixels.gadsNoAccount')}</option>
+                                                                    {gadsConns.map(c => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+                                                                </select>
+                                                                {gadsConns.length === 0 && (
+                                                                    <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>{t('pixels.gadsConnectHint')}</p>
+                                                                )}
+
+                                                                {pixelForm.connection_id && (
+                                                                    <div style={{ marginTop: '10px' }}>
+                                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                                            <label className="form-label">{t('pixels.gadsMapping')}</label>
+                                                                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => loadGadsActions(pixelForm.connection_id)} disabled={gadsActions.loading} style={{ padding: '2px 8px' }}>
+                                                                                <RefreshCw size={12} /> {t('pixels.gadsReload')}
+                                                                            </button>
+                                                                        </div>
+                                                                        {gadsActions.loading && <p style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{t('pixels.gadsLoading')}</p>}
+                                                                        {gadsActions.error && <p style={{ fontSize: '11px', color: 'var(--color-danger, #ef4444)' }}>{gadsActions.error}</p>}
+                                                                        {!gadsActions.loading && !gadsActions.error && gadsActions.list.length === 0 && (
+                                                                            <p style={{ fontSize: '11px', color: 'var(--color-warning, #f59e0b)' }}>{t('pixels.gadsNoActions')}</p>
+                                                                        )}
+                                                                        <div style={{ display: 'grid', gap: '6px', marginTop: '6px', marginBottom: '10px' }}>
+                                                                            {statuses.map(status => {
+                                                                                const current = pixelForm.mapping?.[status] ?? '';
+                                                                                const known = gadsActions.list.some(a => a.resource_name === current);
+                                                                                return (
+                                                                                    <div key={status} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', alignItems: 'center' }}>
+                                                                                        <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{t('conversions.' + status, status)}</span>
+                                                                                        <select
+                                                                                            className="form-input text-sm"
+                                                                                            value={current}
+                                                                                            onChange={e => setPixelForm({ ...pixelForm, mapping: { ...pixelForm.mapping, [status]: e.target.value } })}
+                                                                                        >
+                                                                                            <option value="">{t('pixels.doNotSend')}</option>
+                                                                                            {current && !known && <option value={current}>{current}</option>}
+                                                                                            {gadsActions.list.map(a => <option key={a.resource_name} value={a.resource_name}>{a.name}</option>)}
+                                                                                        </select>
+                                                                                    </div>
+                                                                                );
+                                                                            })}
+                                                                        </div>
+
+                                                                        <ProxyInput
+                                                                            label={t('pixels.proxy')}
+                                                                            value={pixelForm.proxy_url}
+                                                                            onChange={(val) => setPixelForm({ ...pixelForm, proxy_url: val })}
+                                                                        />
+
+                                                                        <div style={{ marginTop: '10px' }}>
+                                                                            <button
+                                                                                onClick={sendGadsTest}
+                                                                                className="btn btn-secondary btn-sm"
+                                                                                disabled={!hasMapping || capiTesting}
+                                                                            >
+                                                                                <Play size={14} /> {capiTesting ? t('pixels.sending') : t('pixels.gadsTest')}
+                                                                            </button>
+                                                                            {capiTest && (
+                                                                                <p style={{ fontSize: '11px', marginTop: '6px', color: capiTest.ok ? 'var(--color-success, #10b981)' : 'var(--color-danger, #ef4444)' }}>
+                                                                                    {capiTest.message}
+                                                                                </p>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            );
+                                                        })()}
 
                                                         {/* Conversions API — server-side delivery. Only meaningful for Meta,
                                                             and only once a Conversions API token is present. */}
@@ -4444,7 +4590,8 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                             </button>
                                                             <button
                                                                 onClick={async () => {
-                                                                    if (!pixelForm.pixel_id) return;
+                                                                    const serverOnlyGads = pixelForm.type === 'google_ads' && !!pixelForm.connection_id;
+                                                                    if (!pixelForm.pixel_id && !serverOnlyGads) return;
                                                                     try {
                                                                         await cachedPost('save_campaign_pixel', {
                                                                             campaign_id: activeCampaignId,
@@ -4458,7 +4605,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                     } catch (err) { console.error(err); }
                                                                 }}
                                                                 className="btn btn-primary btn-sm"
-                                                                disabled={!pixelForm.pixel_id}
+                                                                disabled={!pixelForm.pixel_id && !(pixelForm.type === 'google_ads' && pixelForm.connection_id)}
                                                             >
                                                                 <Check size={14} /> {t('common.save')}
                                                             </button>

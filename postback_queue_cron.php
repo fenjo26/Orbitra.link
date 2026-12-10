@@ -13,6 +13,7 @@
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/core/MetaCapiResponse.php';
+// core/GoogleAdsConversions.php is loaded only for Google Ads rows (below).
 
 function orbitraPqSetSetting(PDO $pdo, string $key, string $value): void
 {
@@ -132,7 +133,7 @@ try {
     // Select due rows. Claiming is done by flipping status to 'in_flight' inside a
     // transaction so a parallel worker cannot pick the same row.
     $dueStmt = $pdo->prepare("
-        SELECT id, conversion_id, url, method, attempts, payload_json, content_type, proxy_url, headers_json
+        SELECT *
         FROM s2s_postbacks_log
         WHERE status = 'pending'
           AND next_retry_at <= datetime('now')
@@ -217,6 +218,35 @@ try {
             continue;
         }
 
+        // Rows signed at send time (Google Ads: access tokens live an hour, so the
+        // queue stores which connection signs, never a token).
+        $authHeaders = [];
+        $authProxy = '';
+        $authRef = trim((string) ($row['auth_ref'] ?? ''));
+        if ($authRef !== '') {
+            try {
+                require_once __DIR__ . '/core/GoogleAdsConversions.php';
+                $auth = GoogleAdsConversions::authorizeQueueRow($pdo, $authRef);
+                $authHeaders = $auth['headers'];
+                $authProxy = $auth['proxy_url'];
+            } catch (Throwable $e) {
+                $retryableAuth = $e instanceof GoogleAdsAuthError ? $e->retryable : true;
+                $nextAttempt = $attempt + 1;
+                $errMsg = 'Authorization: ' . $e->getMessage();
+                if (!$retryableAuth || $nextAttempt >= PQ_MAX_ATTEMPTS) {
+                    $deadStmt->execute([0, 0, $errMsg, null, $row['id']]);
+                    $failed++;
+                    orbitraPqLog("postback #{$row['id']} FAILED: $errMsg");
+                } else {
+                    $backoff = PQ_BACKOFF_SECONDS[min($nextAttempt - 1, count(PQ_BACKOFF_SECONDS) - 1)];
+                    $retryStmt->execute(['+' . $backoff . ' seconds', 0, 0, $errMsg, null, $row['id']]);
+                    $requeued++;
+                    orbitraPqLog("postback #{$row['id']} retry #$nextAttempt in {$backoff}s: $errMsg");
+                }
+                continue;
+            }
+        }
+
         // Perform the HTTP call.
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -247,6 +277,9 @@ try {
         // tracker's own IP range). Applied before the body so a transport failure is
         // attributed to the proxy, not to the payload.
         $rowProxy = trim((string) ($row['proxy_url'] ?? ''));
+        if ($rowProxy === '') {
+            $rowProxy = $authProxy; // the signing connection's own proxy
+        }
         if ($rowProxy !== '') {
             $proxyParts = parse_url($rowProxy);
             if (is_array($proxyParts) && !empty($proxyParts['host'])) {
@@ -289,7 +322,7 @@ try {
                         }
                     }
                 }
-                curl_setopt($ch, CURLOPT_HTTPHEADER, $requestHeaders);
+                curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($requestHeaders, $authHeaders));
             } else {
                 // Move query-string fields into the POST body so partners receive them in
                 // the request body (the common S2S convention) instead of an empty body.
@@ -315,6 +348,15 @@ try {
             $payload = json_decode((string) ($row['payload_json'] ?? ''), true);
             $expectedEvents = is_array($payload['data'] ?? null) ? count($payload['data']) : 0;
             $result = MetaCapiResponse::evaluate($httpCode, $response, $curlErr, $expectedEvents, $row);
+            $success = $result['success'];
+            $retryable = $result['retryable'];
+            $diagnostic = $result['response_json'];
+            $errMsg = $result['message'];
+        } elseif (str_contains($url, 'googleads.googleapis.com')
+            && (require_once __DIR__ . '/core/GoogleAdsConversions.php')
+            && GoogleAdsConversions::isUploadRequest($url)) {
+            // HTTP 200 still carries per-conversion failures in partialFailureError.
+            $result = GoogleAdsConversions::evaluate($httpCode, $response, $curlErr);
             $success = $result['success'];
             $retryable = $result['retryable'];
             $diagnostic = $result['response_json'];

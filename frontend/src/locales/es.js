@@ -3234,7 +3234,22 @@ export default {
         "sending": "Enviando…",
         "syntheticClick": "(no hay clic reciente con fbclid — se usó uno sintético)",
         "eventSourceUrl": "URL del evento / página de agradecimiento",
-        "eventSourceUrlHint": "Se envía a Meta CAPI como event_source_url. Admite {campaign_url}, {landing_url}, {offer_url}, {clickid} o un mapa JSON por nombre de evento de Meta."
+        "eventSourceUrlHint": "Se envía a Meta CAPI como event_source_url. Admite {campaign_url}, {landing_url}, {offer_url}, {clickid} o un mapa JSON por nombre de evento de Meta.",
+        "gadsTitle": "Subida de conversiones (desde el servidor)",
+        "gadsHint": "Orbitra sube cada conversión a Google Ads por el gclid del clic (gbraid / wbraid en iOS), para que Smart Bidding optimice con leads y ventas reales. Requiere el etiquetado automático activado y una acción de conversión del tipo «Importar desde clics».",
+        "gadsAccount": "Cuenta de Google Ads",
+        "gadsNoAccount": "No subir (solo etiqueta del navegador)",
+        "gadsConnectHint": "Conecta la cuenta en Integraciones → Costes de Google Ads: la misma conexión firma la subida de conversiones.",
+        "gadsMapping": "Estado → acción de conversión",
+        "gadsReload": "Recargar",
+        "gadsLoading": "Cargando acciones de conversión…",
+        "gadsNoActions": "Esta cuenta no tiene acciones de conversión activas del tipo «Importar desde clics». Crea una en Google Ads: Objetivos → Conversiones → Nueva acción de conversión → Importar → CRM, archivos u otras fuentes de datos → Hacer seguimiento de las conversiones de los clics.",
+        "gadsTest": "Comprobar configuración",
+        "gadsTestOk": "Google Ads aceptó una subida de validación (validate only) con un clic real de esta campaña. No se registró nada.",
+        "gadsTestOkNoClick": "El acceso y la acción de conversión están bien. Esta campaña aún no tiene clics de Google, así que no se pudo comprobar un gclid.",
+        "gadsTestPending": "El acceso y la acción de conversión están bien. Google aún no ve el clic más reciente, algo normal en las primeras horas; las subidas reales se reintentan durante un día.",
+        "gadsServerSide": "Subida desde el servidor",
+        "gadsPixelIdHint": "ID de la etiqueta AW- para la etiqueta del navegador. Solo para la subida desde el servidor, déjalo vacío y el píxel se nombrará con el ID de la cuenta."
     },
     "appConfig": {
         "title": "Configuración de la aplicación",

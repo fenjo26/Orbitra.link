@@ -3234,7 +3234,22 @@ export default {
         "sending": "보내는 중…",
         "syntheticClick": "(fbclid가 있는 최근 클릭이 없어서 가상 클릭을 사용했어요)",
         "eventSourceUrl": "이벤트 URL / 감사 페이지 URL",
-        "eventSourceUrlHint": "Meta CAPI에 event_source_url로 전송돼요. {campaign_url}, {landing_url}, {offer_url}, {clickid} 또는 Meta 이벤트 이름을 키로 한 JSON 맵을 지원해요."
+        "eventSourceUrlHint": "Meta CAPI에 event_source_url로 전송돼요. {campaign_url}, {landing_url}, {offer_url}, {clickid} 또는 Meta 이벤트 이름을 키로 한 JSON 맵을 지원해요.",
+        "gadsTitle": "전환 업로드 (서버 측)",
+        "gadsHint": "Orbitra는 클릭의 gclid(iOS에서는 gbraid / wbraid)로 각 전환을 Google Ads에 업로드하므로 스마트 입찰이 실제 리드와 판매를 기준으로 최적화됩니다. 자동 태그 추가가 켜져 있어야 하며 \"클릭에서 가져오기\" 유형의 전환 액션이 필요합니다.",
+        "gadsAccount": "Google Ads 계정",
+        "gadsNoAccount": "업로드 안 함 (브라우저 태그만)",
+        "gadsConnectHint": "통합 → Google Ads 비용에서 계정을 연결하세요. 같은 연결이 전환 업로드에 서명합니다.",
+        "gadsMapping": "상태 → 전환 액션",
+        "gadsReload": "새로고침",
+        "gadsLoading": "전환 액션을 불러오는 중…",
+        "gadsNoActions": "이 계정에는 활성화된 \"클릭에서 가져오기\" 전환 액션이 없습니다. Google Ads에서 만드세요: 목표 → 전환 → 새 전환 액션 → 가져오기 → CRM, 파일 또는 기타 데이터 소스 → 클릭에서 발생한 전환 추적.",
+        "gadsTest": "설정 확인",
+        "gadsTestOk": "Google Ads가 이 캠페인의 실제 클릭으로 검증 전용(validate only) 업로드를 수락했습니다. 아무것도 기록되지 않았습니다.",
+        "gadsTestOkNoClick": "접근 권한과 전환 액션은 정상입니다. 이 캠페인에는 아직 Google 클릭이 없어 gclid를 확인할 수 없었습니다.",
+        "gadsTestPending": "접근 권한과 전환 액션은 정상입니다. 최신 클릭이 아직 Google에 보이지 않으며, 처음 몇 시간 동안은 정상입니다. 실제 업로드는 하루 동안 재시도됩니다.",
+        "gadsServerSide": "서버 측 업로드",
+        "gadsPixelIdHint": "브라우저 태그용 AW- 태그 ID입니다. 서버 측 업로드만 사용하려면 비워 두세요. 픽셀 이름이 계정 ID로 지정됩니다."
     },
     "appConfig": {
         "title": "앱 설정",

@@ -130,6 +130,7 @@ Keep spare room for peaks: under a long burst of hundreds of new clicks per seco
 - **TikTok Ads & Google Ads cost import** — the same attributed-spend pipeline for the other major networks
 - **External cost API** — Dolphin and Fbtool push spend straight into Orbitra through a Keitaro-compatible Admin API route ([docs](docs/dolphin-fbtool.md))
 - **Push & pop network spend** — AdMaven, PropellerAds, HilltopAds, Adsterra, Clickadu, Kadam, Galaxion in a *Push/Pop networks* card, per campaign × zone where the network reports zones, with **Zone Killer** rules that surface — and in auto mode block through the network's API — the zones burning money
+- **Google Ads conversion upload** — leads and sales go to Google Ads by the click's `gclid` / `gbraid` / `wbraid` (offline click conversions), with status → conversion action mapping, retries and a validate-only setup check ([docs](docs/costs.md#google-ads-conversion-upload))
 - **Facebook Conversions API** — conversions sent to Meta server-side, deduplicated against the browser pixel, so the events ad blockers and iOS strip out still reach the optimiser
 - **Ads Manager extension** — a browser overlay that injects real profit / ROI / CPA pills into Facebook Ads Manager rows, with a per-entity drill-down: daily history, landings and offers breakdown, and Pixel/CAPI delivery accuracy (auto-provisioned read key, no page permissions on other sites)
 - **Cloudflare & Namecheap** — DNS parking and SSL through the Cloudflare API; buy, park and import domains through Namecheap without leaving the panel
