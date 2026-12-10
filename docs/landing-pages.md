@@ -21,10 +21,23 @@ The archive is unpacked into `landings/<landing id>/`. It can be taken back out 
 - Use relative paths: `img/hero.jpg`, not `/img/hero.jpg`. Both work, but relative paths also work when you open the archive locally.
 - No internal redirect to `index.html` — the visitor would leave the tracked URL.
 
-Unlike Keitaro, Orbitra does **not** add a `<base>` tag and does not rewrite your markup. The page is served byte for byte as you uploaded it, and its files are resolved against the landing you were shown. Two consequences worth knowing:
+### What the tracker changes in your HTML
 
-- A `<base>` tag of your own is left alone.
-- Anchor links (`href="#form"`), popup scripts and smooth scrolling keep working. In Keitaro these break, because it rewrites every `href`.
+Like Keitaro, Orbitra adds a `<base>` tag to a local landing's entry page. It has to: the visitor's address bar shows the campaign link (`https://domain.com/4ae1lft3`), but the files sit under `/lander/<slug>/`, so without a `<base>` a relative `img/hero.jpg` would be requested from the domain root. The `<head>` therefore gets:
+
+```html
+<base href="/lander/<slug>/">
+```
+
+The same tag is added when the landing is opened at its own address, `/lander/<slug>/` (the editor's preview loads that address too). Local offers shown at a campaign link get `<base href="/offers/<id>/">` in the same way.
+
+What follows from that:
+
+- **A `<base>` of your own is removed.** The tracker's tag replaces it, because a `<base>` that points at another domain (common in cloned pages) would break every relative path. To load files from a CDN, give those files full `https://…` URLs instead of using a `<base>`.
+- **Anchor links (`href="#form"`) keep working.** On a page opened at a campaign link, a `<base>` would turn `#form` into a jump to `/lander/<slug>/#form`, which loads a new page. To prevent that, the tracker adds a short script before `</body>` that scrolls to the anchor smoothly on the same page. At `/lander/<slug>/` itself the anchor already belongs to the current address, so no script is needed.
+- **Your other markup is not changed.** `href`/`src` values, scripts and styles are served as written. Besides the `<base>`, the page only receives the tracker's own additions: macros (`{offer}`, `{subid}`, …), the [landing timer](#time-on-the-landing) and, if you set them up, popups.
+
+A local landing bound to a domain's root (the domain's [Root static site](domains.md) field) is the one exception: its URL already matches its folder, so it gets no `<base>` and no anchor script.
 
 ### Linking to the offer
 
