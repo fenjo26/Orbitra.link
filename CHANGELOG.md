@@ -25,6 +25,7 @@ Google Ads conversion upload and a working Google Ads cost import, VirusTotal do
 
 - **Google Ads cost import**: the engine called API v19, which Google has switched off, so every sync failed. It now uses v26 (supported until November 2027), shared with the OAuth account discovery. The GAQL query also named fields that do not exist (`segments.ad_group_ad`, `ad_group_ad.ad_id`), the response was read in snake_case while REST answers in camelCase (spend would have been 0), and only the first `searchStream` batch was read. All fixed; Google API errors now name the real reason (`UNRECOGNIZED_FIELD`, `DEVELOPER_TOKEN_NOT_APPROVED`, …).
 - **Performance Max spend** is imported (campaign level, matched by `{campaignid}`): those campaigns have no ads, so the per-ad report never contained them.
+- **Domains stuck on "Wrong IP" after moving to Cloudflare**: a freshly registered domain first answers with the registrar's parking IP, and the server's own resolver could keep that cached delegation for up to two days after the nameservers moved to Cloudflare. When the local answer is wrong or empty, the DNS check now cross-checks Cloudflare / Google DNS-over-HTTPS and trusts them if they point at the server or at Cloudflare. If neither answers (firewall, offline), the fallback switches itself off for the rest of the request, so "Check all" never waits on it per domain.
 - **Queue health**: "queue stalled" now looks at rows that are due, not at rows waiting out a retry backoff.
 
 ## [2.2.17] — 2026-12-10
