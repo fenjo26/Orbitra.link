@@ -3099,7 +3099,7 @@ export default {
     },
     "generalSettings": {
         "allowPhpLandings": "PHP-Landings erlauben",
-        "allowPhpLandingsHint": "Standardmäßig aus. Ein PHP-Landing führt hochgeladenen Code im Tracker aus, im Web-Root. Uploads werden auf Shell- und eval-Aufrufe geprüft, aber eine Quelltextprüfung ist keine Sandbox — schalte das nur für Landings ein, deren Code du kennst.",
+        "allowPhpLandingsHint": "Standardmäßig aus. Ein PHP-Landing führt hochgeladenen Code im Tracker aus, im Web-Root. Uploads werden auf Shell- und eval-Aufrufe geprüft, aber eine Quelltextprüfung ist keine Sandbox — schalte das nur für Landings ein, deren Code du kennst. Wenn aktiv, läuft jede .php-Datei eines lokalen Landings oder Offers unter ihrer eigenen Adresse (/lander/<slug>/form.php) und kann im Datei-Editor angelegt werden; index.php läuft nur innerhalb eines echten Klicks und erscheint nicht in der Vorschau.",
         "phpLandingTimeout": "Ausführungs-Timeout, Sekunden",
         "phpLandingTimeoutHint": "1 bis 9. Ein Landing, das länger läuft, wird abgebrochen, damit eine langsame Seite nicht die Worker blockiert, die die ganze Site teilt.",
         "serverIpOverride": "Server-IP-Überschreibung",

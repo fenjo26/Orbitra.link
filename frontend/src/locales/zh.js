@@ -3099,7 +3099,7 @@ export default {
     },
     "generalSettings": {
         "allowPhpLandings": "允许 PHP 落地页",
-        "allowPhpLandingsHint": "默认关闭。PHP 落地页会在追踪器内部、网站根目录中执行上传的代码。上传时会扫描 shell 与 eval 调用，但源码扫描不是沙箱——只在你信任其代码的落地页上开启。",
+        "allowPhpLandingsHint": "默认关闭。PHP 落地页会在追踪器内部、网站根目录中执行上传的代码。上传时会扫描 shell 与 eval 调用，但源码扫描不是沙箱——只在你信任其代码的落地页上开启。开启后，本地落地页或优惠中的任意 .php 文件都会在其自身地址（/lander/<slug>/form.php）运行，并可在文件编辑器中创建；index.php 仅在真实点击中运行，预览中不显示。",
         "phpLandingTimeout": "执行超时（秒）",
         "phpLandingTimeoutHint": "1 到 9。超时的落地页会被中断，避免一个慢页面占满整站共用的工作进程。",
         "serverIpOverride": "服务器 IP 覆盖",

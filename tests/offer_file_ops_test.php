@@ -16,11 +16,18 @@ $extractFunction = static function (string $name) use ($src): string {
         fwrite(STDERR, "could not extract function {$name} from api.php\n");
         exit(1);
     }
-    return $m[0];
+    // __DIR__ inside eval'd code is tests/; point it back at the repo root.
+    return str_replace('__DIR__', var_export(dirname(__DIR__), true), $m[0]);
 };
 
 eval($extractFunction('orbitraOfferFilePath'));
 eval($extractFunction('orbitraOfferEditableExtensions'));
+eval($extractFunction('orbitraLandingEditableExtensions'));
+eval($extractFunction('orbitraFileTypeRefusal'));
+eval($extractFunction('orbitraGuardPhpWrite'));
+eval($extractFunction('orbitraGuardedWriteOk'));
+eval($extractFunction('orbitraGuardPhpFile'));
+require_once $repoRoot . '/core/PhpLanding.php';
 
 $testOfferId = 99999;
 $testDir = $repoRoot . '/offers/' . $testOfferId;
@@ -47,6 +54,40 @@ function assertOk($condition, $msg) {
     }
     echo "ok  $msg\n";
 }
+
+// 0. Issue #28: .php is editable exactly while "Allow PHP landings" is on, for
+// landings and offers alike, and every .php write gets the ZIP upload's scan.
+$pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdo->exec('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)');
+$pdo->exec("INSERT INTO settings (key, value) VALUES ('allow_php_landings', '1')");
+assertOk(in_array('php', orbitraLandingEditableExtensions(), true), 'Landing editor allows .php when PHP landings are on');
+assertOk(in_array('php', orbitraOfferEditableExtensions(), true), 'Offer editor allows .php when PHP landings are on');
+$pdo->exec("UPDATE settings SET value = '0' WHERE key = 'allow_php_landings'");
+assertOk(!in_array('php', orbitraLandingEditableExtensions(), true), 'Landing editor refuses .php when PHP landings are off');
+assertOk(!in_array('php', orbitraOfferEditableExtensions(), true), 'Offer editor refuses .php when PHP landings are off');
+assertOk(strpos(orbitraFileTypeRefusal('php'), 'Allow PHP landings') !== false, 'The .php refusal names the setting');
+assertOk(orbitraFileTypeRefusal('exe') === 'This file type is not allowed: .exe', 'Other refusals keep their wording');
+$pdo->exec("UPDATE settings SET value = '1' WHERE key = 'allow_php_landings'");
+
+$g = orbitraGuardPhpWrite('page.html', '<?php system("id");');
+assertOk($g['ok'] && $g['content'] === '<?php system("id");', 'Non-.php writes are not scanned');
+$g = orbitraGuardPhpWrite('form.php', '<?php system("id");');
+assertOk(!$g['ok'] && strpos($g['message'], 'system') !== false, 'A .php write calling system() is refused');
+$g = orbitraGuardPhpWrite('form.PHP', '<?php eval($x);');
+assertOk(!$g['ok'], 'The scan is not fooled by an upper-case extension');
+$g = orbitraGuardPhpWrite('form.php', '<?php ini_set("display_errors", 1); echo "hi";');
+assertOk($g['ok'] && strpos($g['content'], 'ini_set') === false && $g['stripped'] === ['ini_set'], 'Soft calls are stripped and reported');
+assertOk(isset(orbitraGuardedWriteOk($g)['warning']), 'A stripped write reports a warning');
+$g = orbitraGuardPhpWrite('form.php', '<?php echo "ok";');
+assertOk($g['ok'] && !isset(orbitraGuardedWriteOk($g)['warning']), 'Clean PHP saves as is, no warning');
+$tmp = tempnam(sys_get_temp_dir(), 'orbphp');
+file_put_contents($tmp, '<?php set_time_limit(0); echo 1;');
+$g = orbitraGuardPhpFile($tmp, 'renamed.php');
+assertOk($g['ok'] && strpos((string) file_get_contents($tmp), 'set_time_limit') === false, 'Rename/upload to .php rewrites the file stripped');
+file_put_contents($tmp, '<?php exec("ls");');
+assertOk(!orbitraGuardPhpFile($tmp, 'x.php')['ok'], 'Rename/upload of a file calling exec() to .php is refused');
+assertOk(orbitraGuardPhpFile($tmp, 'x.txt')['ok'], 'Rename to a non-.php name is not scanned');
+@unlink($tmp);
 
 // 1. Test orbitraOfferFilePath containment
 assertOk(orbitraOfferFilePath($testOfferId, 'index.html', false) !== null, 'Allows relative path inside offer');

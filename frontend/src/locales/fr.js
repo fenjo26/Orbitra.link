@@ -3099,7 +3099,7 @@ export default {
     },
     "generalSettings": {
         "allowPhpLandings": "Autoriser les landings en PHP",
-        "allowPhpLandingsHint": "Désactivé par défaut. Un landing PHP exécute du code téléversé dans le tracker, à la racine web. Les envois sont analysés à la recherche d'appels shell et eval, mais une analyse de source n'est pas un bac à sable : n'activez ceci que pour des landings dont vous connaissez le code.",
+        "allowPhpLandingsHint": "Désactivé par défaut. Un landing PHP exécute du code téléversé dans le tracker, à la racine web. Les envois sont analysés à la recherche d'appels shell et eval, mais une analyse de source n'est pas un bac à sable : n'activez ceci que pour des landings dont vous connaissez le code. Une fois activé, tout fichier .php d'un landing ou d'une offre locale s'exécute à sa propre adresse (/lander/<slug>/form.php) et peut être créé dans l'éditeur de fichiers ; index.php ne s'exécute que lors d'un vrai clic et n'apparaît pas dans l'aperçu.",
         "phpLandingTimeout": "Délai d'exécution, secondes",
         "phpLandingTimeoutHint": "De 1 à 9. Un landing plus lent est interrompu, pour qu'une page lente ne monopolise pas les processus partagés par tout le site.",
         "serverIpOverride": "Remplacement de l'IP du serveur",

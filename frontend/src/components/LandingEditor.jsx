@@ -430,6 +430,7 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
         try {
             const res = await axios.post(`${API_URL}?action=landing_file_op`, { id: landingId, ...payload });
             if (res.data.status !== 'success') throw new Error(res.data.message || 'failed');
+            if (res.data.warning) alert(res.data.warning);
             fetchLandingFiles(landingId);
             if (okMessage) alert(okMessage);
             return true;
@@ -572,6 +573,8 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
             if (res.data.status === 'success') {
                 setSavedSomething(true);
                 setPreviewNonce(Date.now());
+                // PHP saves are scanned like a ZIP upload; stripped calls are reported back.
+                if (res.data.warning) alert(res.data.warning);
             } else {
                 alert(res.data.message || t('landingEditor.fileSaveError'));
             }

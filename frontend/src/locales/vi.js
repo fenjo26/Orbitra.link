@@ -3099,7 +3099,7 @@ export default {
     },
     "generalSettings": {
         "allowPhpLandings": "Cho phép landing PHP",
-        "allowPhpLandingsHint": "Mặc định tắt. Landing PHP chạy mã tải lên ngay trong tracker, ở thư mục gốc web. File tải lên được quét tìm lệnh shell và eval, nhưng quét mã nguồn không phải là sandbox — chỉ bật khi bạn tin tưởng mã của landing.",
+        "allowPhpLandingsHint": "Mặc định tắt. Landing PHP chạy mã tải lên ngay trong tracker, ở thư mục gốc web. File tải lên được quét tìm lệnh shell và eval, nhưng quét mã nguồn không phải là sandbox — chỉ bật khi bạn tin tưởng mã của landing. Khi bật, mọi file .php trong landing hoặc offer cục bộ sẽ chạy tại địa chỉ riêng của nó (/lander/<slug>/form.php) và có thể tạo trong trình chỉnh sửa file; index.php chỉ chạy trong một lượt click thật và không hiển thị ở chế độ xem trước.",
         "phpLandingTimeout": "Thời gian chờ thực thi (giây)",
         "phpLandingTimeoutHint": "Từ 1 đến 9. Landing chạy quá thời gian này sẽ bị ngắt, để một trang chậm không chiếm hết các worker dùng chung của toàn site.",
         "serverIpOverride": "Ghi đè IP máy chủ",

@@ -1032,6 +1032,66 @@ function orbitraBundleHandlers(bool $withApi = false): array
 }
 
 /**
+ * Run a .php file from a landing/offer bundle on its own URL
+ * (/lander/<slug>/<file>.php or /offers/<id>/<file>.php) and exit.
+ *
+ * "Allow PHP landings" used to mean only the bundle's index.php (inside a real
+ * click) and the LeadForge handlers above; any other .php the operator wrote —
+ * form.php, step2.php — was neither executed nor served, it just 404'd. Every
+ * .php that sits inside the bundle's own folder now runs here, behind the same
+ * switch, path containment and execution budget. Only these two routes do it:
+ * they carry the bundle in the URL, so a file can never shadow one of the
+ * tracker's own scripts the way it could at the domain root (/api.php,
+ * /admin.php), where the bridge stays limited to orbitraBundleHandlers().
+ *
+ * Handlers keep their network-actor time floor and run exactly as before. Any
+ * other page gets $rawClick like a click-flow index.php does, filled from the
+ * click cookies the visitor carries (empty when there are none) — there is no
+ * fresh click on this route, so a page must not assume one.
+ *
+ * @param string $root    realpath of the bundle's content directory
+ * @param string $rest    path relative to $root, already URL-decoded
+ * @param array  $context extra $rawClick fields (landing_id / offer_id)
+ */
+function orbitraRunBundlePhp(PDO $pdo, string $root, string $rest, array $context, callable $notFound, int $offerId = 0): void
+{
+    $target = realpath($root . '/' . $rest);
+    if ($target === false || !is_file($target)
+        || strpos($target, $root . DIRECTORY_SEPARATOR) !== 0
+        || strtolower(pathinfo($target, PATHINFO_EXTENSION)) !== 'php') {
+        $notFound();
+    }
+    $isHandler = in_array(strtolower(basename($rest)), orbitraBundleHandlers(true), true);
+
+    require_once __DIR__ . '/core/PhpLanding.php';
+    if (!PhpLanding::enabled($pdo)) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo ($isHandler
+                ? 'This page has an order handler written in PHP, which is disabled on this tracker. '
+                : 'This page is written in PHP, which is disabled on this tracker. ')
+            . 'Enable it in Settings -> General -> "Allow PHP landings".';
+        exit;
+    }
+    // Handlers call the CPA network (curl, up to ~15s) and the CRM vault
+    // before answering, so they keep the floor the root bridge gives them.
+    $timeout = PhpLanding::timeout($pdo);
+    @set_time_limit($isHandler ? max($timeout, 25) : $timeout);
+    if ($offerId > 0) {
+        orbitraDefineOfferContext($offerId, $root);
+    }
+
+    $cookieClick = (string) ($_COOKIE['orbitra_click'] ?? $_COOKIE['orbitra_subid'] ?? '');
+    $rawClick = new OrbitraRawClick(array_merge(
+        $cookieClick !== '' ? ['click_id' => $cookieClick, 'subid' => $cookieClick] : [],
+        $context
+    ));
+    unset($cookieClick, $timeout, $isHandler);
+    require $target;
+    exit;
+}
+
+/**
  * Log the organic visit behind a PWA opened cold, i.e. without the click
  * cookie the campaign flow would normally set first: the /lander/<slug>/
  * campaign link and the domain-root bridge both hand the store to visitors
@@ -1167,11 +1227,10 @@ function orbitraLogPwaOrganicVisit(PDO $pdo, int $landingId): string
  * before. A PWA landing opened COLD is the exception — the /lander/<slug>/
  * campaign link and a bookmarked store both arrive with no click to their
  * name, so orbitraLogPwaOrganicVisit() writes the organic click + cookies the
- * offer hop rides on. PHP landing pages are not executed here — they need the
- * click context this route deliberately does not have. The LeadForge bundle
- * handlers (orbitraBundleHandlers()) are the exception: they are network
- * actors, not click-context pages, and answer their own POSTs under this URL
- * like they do at the root.
+ * offer hop rides on. The landing's index.php is not executed as the page
+ * here — it needs the click context this route deliberately does not have.
+ * Any .php requested by name (/lander/<slug>/form.php, the LeadForge
+ * handlers) does run, via orbitraRunBundlePhp(), when PHP landings are on.
  */
 function orbitraServeLanderPath(PDO $pdo, string $slug, string $rest): void
 {
@@ -1199,35 +1258,18 @@ function orbitraServeLanderPath(PDO $pdo, string $slug, string $rest): void
         $rest = 'index.html';
     }
 
-    // LeadForge rewrites a cloned form's action to a relative order.php, which
-    // the <base> injected below resolves right back here: the form's POST URL
-    // is /lander/<slug>/order.php, and the handler redirects to a relative
-    // thank_you.php the same way. The asset whitelist a few lines down
-    // deliberately never serves .php, so these two get the in-process
-    // execution the domain-root bridge gives them (see the order-bridge block
-    // in the main flow), gated by the same switch and budget. The slug in this
-    // URL names the landing, so unlike the root bridge no cookie is involved.
-    $bridgeFile = strtolower(basename($rest));
-    if (in_array($bridgeFile, orbitraBundleHandlers(true), true)) {
+    // Any .php in the landing's folder runs on its own URL — the LeadForge
+    // handlers (a cloned form posts to a relative order.php the <base> below
+    // resolves right back here) and whatever the operator wrote by hand. The
+    // asset whitelist a few lines down never serves .php, so without this the
+    // file would only 404. Same switch and budget as the click flow; the slug
+    // in this URL names the landing, so no cookie is involved.
+    if (preg_match('/\.php$/i', $rest)) {
         $bridgeRoot = realpath(orbitraLandingContentDir(orbitraLandingDir($pdo, $id)));
-        $bridgeTarget = $bridgeRoot === false ? false : realpath($bridgeRoot . '/' . $rest);
-        if ($bridgeTarget === false || !is_file($bridgeTarget)
-            || strpos($bridgeTarget, $bridgeRoot . DIRECTORY_SEPARATOR) !== 0) {
+        if ($bridgeRoot === false) {
             $notFound();
         }
-        require_once __DIR__ . '/core/PhpLanding.php';
-        if (!PhpLanding::enabled($pdo)) {
-            http_response_code(503);
-            header('Content-Type: text/plain; charset=utf-8');
-            echo 'This page has an order handler written in PHP, which is disabled on this tracker. '
-                . 'Enable it in Settings -> General -> "Allow PHP landings".';
-            exit;
-        }
-        // Same floor the root bridge gives these files: they call the CPA
-        // network (curl, up to ~15s) and the CRM vault before answering.
-        @set_time_limit(max(PhpLanding::timeout($pdo), 25));
-        require $bridgeTarget;
-        exit;
+        orbitraRunBundlePhp($pdo, $bridgeRoot, $rest, ['landing_id' => $id], $notFound);
     }
 
     // Anything that is not a page goes through the same extension whitelist and
@@ -2327,9 +2369,9 @@ function orbitraServeLocalOffer(PDO $pdo, $offerId, $clickId, array $clickParams
  * A local offer's own address, /offers/<id>/ — the offer twin of /lander/<slug>/.
  * Cloaked streams that use a local offer as their Safe Page send bots here from
  * click.php and the Click API, which cannot serve the archive themselves. Same
- * rules as the lander route: not a click, nothing logged, PHP indexes are not
- * executed (no click context here) — except the LeadForge bundle handlers,
- * which answer their own POSTs under this URL. The orbitra_lo cookie is set
+ * rules as the lander route: not a click, nothing logged, the PHP index is not
+ * executed as the page (no click context here) — but any .php requested by
+ * name runs via orbitraRunBundlePhp(), the LeadForge handlers included. The orbitra_lo cookie is set
  * while serving, so the page's relative assets and the LeadForge order.php
  * bridge keep resolving for a visitor standing on this URL.
  */
@@ -2366,31 +2408,13 @@ function orbitraServeOfferPath(PDO $pdo, int $offerId, string $rest): void
         $rest = 'index.html';
     }
 
-    // Same order-bridge handling as /lander/<slug>/: a LeadForge form on this
-    // page posts to a relative order.php the <base> below resolves to
-    // /offers/<id>/order.php, and the handler's relative "Location: success.php"
-    // resolves back here too. The domain-root bridge answers those when the
-    // orbitra_lo cookie this route sets survives; this branch answers them from
-    // the id in the URL itself, so a cookie-less browser is covered too.
-    $bridgeFile = strtolower(basename($rest));
-    if (in_array($bridgeFile, orbitraBundleHandlers(true), true)) {
-        $bridgeTarget = realpath($root . '/' . $rest);
-        if ($bridgeTarget === false || !is_file($bridgeTarget)
-            || strpos($bridgeTarget, $root . DIRECTORY_SEPARATOR) !== 0) {
-            $notFound();
-        }
-        require_once __DIR__ . '/core/PhpLanding.php';
-        if (!PhpLanding::enabled($pdo)) {
-            http_response_code(503);
-            header('Content-Type: text/plain; charset=utf-8');
-            echo 'This page has an order handler written in PHP, which is disabled on this tracker. '
-                . 'Enable it in Settings -> General -> "Allow PHP landings".';
-            exit;
-        }
-        @set_time_limit(max(PhpLanding::timeout($pdo), 25));
-        orbitraDefineOfferContext($offerId, $root);
-        require $bridgeTarget;
-        exit;
+    // Same .php handling as /lander/<slug>/: a LeadForge form on this page
+    // posts to a relative order.php the <base> below resolves to
+    // /offers/<id>/order.php, the handler's relative "Location: success.php"
+    // resolves back here too, and a hand-written step2.php opens the same way.
+    // The id in the URL names the offer, so a cookie-less browser is covered.
+    if (preg_match('/\.php$/i', $rest)) {
+        orbitraRunBundlePhp($pdo, $root, $rest, ['offer_id' => $offerId], $notFound, $offerId);
     }
 
     // Anything that is not a page goes through the same extension whitelist

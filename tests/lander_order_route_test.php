@@ -13,9 +13,11 @@
 //   - success.php, the page order.php redirects to with a relative Location.
 //     It was missing from the handler whitelist, so a lead could reach the
 //     network and the buyer still land on a 404 one hop later.
-//   - The whitelist stops at the bundle: /api.php stays the tracker's own
-//     admin API even while a bundle cookie is set, and a .php that is not a
-//     known handler is still never executed.
+//   - The handler whitelist stops at the domain root: /api.php stays the
+//     tracker's own admin API even while a bundle cookie is set.
+//   - Issue #28: on the /lander/ and /offers/ routes any .php inside the bundle
+//     runs (orbitraRunBundlePhp), not only the handler names — with $rawClick
+//     filled from the click cookies, behind the same switch and containment.
 //   - orbitraDefineOfferContext(): the ORBITRA_OFFER_* constants a bundle uses
 //     to build an absolute URL for itself, and orbitraAbsolutizeBundleActions(),
 //     which rewrites the relative form action a bundle ships so the lead POST
@@ -79,7 +81,8 @@ $makeFixture = static function () use ($repoRoot, $slug, $siblingSlug, $offerId)
     file_put_contents($landingDir . '/index.html', '<html><body>form</body></html>');
     file_put_contents($landingDir . '/order.php', '<?php echo "LANDER_ORDER_OK:" . ($pdo instanceof PDO ? "pdo" : "nopdo");');
     file_put_contents($landingDir . '/thank_you.php', '<?php echo "LANDER_TY_OK:" . ($pdo instanceof PDO ? "pdo" : "nopdo");');
-    file_put_contents($landingDir . '/not_a_handler.php', '<?php echo "should never run";');
+    file_put_contents($landingDir . '/not_a_handler.php', '<?php echo "CUSTOM_PHP_RAN:" . ($rawClick instanceof OrbitraRawClick ? $rawClick->get("click_id", "none") . "|" . $rawClick->get("landing_id") : "noclick");');
+    file_put_contents($offerDir . '/step2.php', '<?php echo "OFFER_STEP2_RAN:" . $rawClick->get("offer_id") . "|" . (defined("ORBITRA_OFFER_ID") ? "ctx" : "-");');
     file_put_contents($siblingDir . '/order.php', '<?php echo "SIBLING_ORDER_RAN";');
     file_put_contents($offerDir . '/index.html', '<html><body>offer</body></html>');
     file_put_contents($offerDir . '/order.php', '<?php echo "OFFER_ORDER_OK:" . ($pdo instanceof PDO ? "pdo" : "nopdo");');
@@ -115,6 +118,7 @@ $loadRouter = static function () use ($repoRoot, $extractFunction): void {
     eval($extractFunction('orbitraDefineOfferContext'));
     eval($extractFunction('orbitraOfferDir'));
     eval($extractFunction('orbitraOfferIsLocal'));
+    eval($extractFunction('orbitraRunBundlePhp'));
     eval($extractFunction('orbitraServeLanderPath'));
     eval($extractFunction('orbitraServeOfferPath'));
     // Stubs: the extracted functions call these for non-page paths; they must
@@ -139,6 +143,26 @@ if (($argv[1] ?? '') !== '') {
             break;
         case 'lander-other-php':
             orbitraServeLanderPath($pdo, $slug, 'not_a_handler.php');
+            break;
+        case 'lander-other-php-cookie':
+            $_COOKIE = ['orbitra_click' => 'clk123'];
+            orbitraServeLanderPath($pdo, $slug, 'not_a_handler.php');
+            break;
+        case 'lander-other-php-upper':
+            orbitraServeLanderPath($pdo, $slug, 'not_a_handler.PHP');
+            break;
+        case 'lander-other-php-disabled':
+            $pdo->exec("INSERT INTO settings (key, value) VALUES ('allow_php_landings', '0')");
+            orbitraServeLanderPath($pdo, $slug, 'not_a_handler.php');
+            break;
+        case 'lander-missing-php':
+            orbitraServeLanderPath($pdo, $slug, 'nosuch.php');
+            break;
+        case 'lander-traversal-custom':
+            orbitraServeLanderPath($pdo, $slug, '../' . $siblingSlug . '/order.php');
+            break;
+        case 'offer-custom-php':
+            orbitraServeOfferPath($pdo, $offerId, 'step2.php');
             break;
         case 'lander-disabled':
             $pdo->exec("INSERT INTO settings (key, value) VALUES ('allow_php_landings', '0')");
@@ -240,9 +264,15 @@ $run = static function (string $scenario): string {
 // The tester's exact report: form on /lander/<slug>/, POST order.php → was 404.
 $check('lander order.php executes in-process with $pdo in scope', 'LANDER_ORDER_OK:pdo', $run('lander-order'));
 $check('lander thank_you.php executes (the order redirect target)', 'LANDER_TY_OK:pdo', $run('lander-thankyou'));
-$out = $run('lander-other-php');
-$check('non-bridge .php still 404s (whitelist intact)', '404 Not Found', $out);
-$check('non-bridge .php went through the asset server, not execution', 'ASSET lp:1/not_a_handler.php', $out);
+// Issue #28: a hand-written .php in the landing runs too, not only the handlers.
+$check('custom .php in a landing executes, $rawClick in scope', 'CUSTOM_PHP_RAN:none|1', $run('lander-other-php'));
+$check('custom .php gets the click id from the click cookie', 'CUSTOM_PHP_RAN:clk123|1', $run('lander-other-php-cookie'));
+$check('the .php match is case-insensitive', 'CUSTOM_PHP_RAN:none|1', $run('lander-other-php-upper'));
+$check('PHP landings switch gates custom .php too', 'This page is written in PHP', $run('lander-other-php-disabled'));
+$check('a missing .php 404s, never reaches the asset server', '404 Not Found', $run('lander-missing-php'));
+$check('custom .php traversal to a sibling landing is contained', '404 Not Found', $run('lander-traversal-custom'));
+$check('custom .php in an offer executes with offer context', 'OFFER_STEP2_RAN:', $run('offer-custom-php'));
+$check('offer custom .php gets ORBITRA_OFFER_* defined', '|ctx', $run('offer-custom-php'));
 $check('PHP landings switch gates the lander bridge', 'Allow PHP landings', $run('lander-disabled'));
 $check('traversal via ../sibling/order.php is contained', '404 Not Found', $run('lander-traversal'));
 $check('unknown slug still 404s', '404 Not Found', $run('lander-unknown-slug'));

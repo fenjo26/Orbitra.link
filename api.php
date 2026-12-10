@@ -2698,12 +2698,87 @@ function orbitraLandingFilePath($id, $relPath, bool $mustExist = true): ?string
     return ($real === $root || strpos($real, $root . DIRECTORY_SEPARATOR) === 0) ? $real : null;
 }
 
-/** Extensions the landing editor may write. Never PHP: that is code execution. */
+/**
+ * Extensions the landing editor may write. PHP only while "Allow PHP landings"
+ * is on — the same switch that lets a ZIP carry PHP and lets it run — and every
+ * .php write still goes through orbitraGuardPhpWrite(), the scan a ZIP gets.
+ */
 function orbitraLandingEditableExtensions(): array
 {
-    return ['html', 'htm', 'css', 'js', 'mjs', 'json', 'txt', 'md', 'xml', 'svg',
-            'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'ico', 'bmp',
-            'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp4', 'webm', 'mp3', 'ogg', 'wav'];
+    global $pdo;
+    $list = ['html', 'htm', 'css', 'js', 'mjs', 'json', 'txt', 'md', 'xml', 'svg',
+             'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'ico', 'bmp',
+             'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp4', 'webm', 'mp3', 'ogg', 'wav'];
+    if ($pdo instanceof PDO) {
+        require_once __DIR__ . '/core/PhpLanding.php';
+        if (PhpLanding::enabled($pdo)) {
+            $list[] = 'php';
+        }
+    }
+    return $list;
+}
+
+/** The refusal for a file type outside the editable whitelist, with the PHP case explained. */
+function orbitraFileTypeRefusal(string $ext, string $verb = 'is not allowed'): string
+{
+    if ($ext === 'php') {
+        return 'PHP files can be created and edited only while Settings -> General -> '
+            . '"Allow PHP landings" is on.';
+    }
+    return 'This file type ' . $verb . ': .' . $ext;
+}
+
+/**
+ * Gate a write of PHP source from the landing/offer editor: the same scan and
+ * soft-call stripping a ZIP upload gets (orbitraExtractArchiveSwap), so the
+ * editor is not a way around them. Non-.php paths pass through untouched.
+ *
+ * @return array{ok: bool, content: string, message?: string, stripped?: string[]}
+ */
+function orbitraGuardPhpWrite(string $path, string $content): array
+{
+    if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'php') {
+        return ['ok' => true, 'content' => $content];
+    }
+    require_once __DIR__ . '/core/PhpLanding.php';
+    $hits = PhpLanding::scan($content);
+    if ($hits) {
+        return ['ok' => false, 'content' => $content,
+            'message' => 'This PHP code is refused: it calls ' . implode(', ', $hits) . '.'];
+    }
+    $clean = PhpLanding::sanitize($content);
+    if ($clean !== null) {
+        return ['ok' => true, 'content' => $clean['source'], 'stripped' => $clean['names']];
+    }
+    return ['ok' => true, 'content' => $content];
+}
+
+/** Success payload for a guarded write: reports stripped calls when there were any. */
+function orbitraGuardedWriteOk(array $guard, array $extra = []): array
+{
+    $resp = ['status' => 'success'] + $extra;
+    if (!empty($guard['stripped'])) {
+        $resp['warning'] = 'Removed from the PHP code (the tracker controls these): '
+            . implode(', ', $guard['stripped']) . '.';
+    }
+    return $resp;
+}
+
+/**
+ * Scan a file that is about to become (or already is) .php — rename, move or
+ * upload — and rewrite it in place with the soft calls stripped.
+ * @return array the guard result, see orbitraGuardPhpWrite()
+ */
+function orbitraGuardPhpFile(string $sourceFile, string $targetPath): array
+{
+    if (strtolower(pathinfo($targetPath, PATHINFO_EXTENSION)) !== 'php') {
+        return ['ok' => true, 'content' => ''];
+    }
+    $guard = orbitraGuardPhpWrite($targetPath, (string) @file_get_contents($sourceFile));
+    if ($guard['ok'] && !empty($guard['stripped'])) {
+        file_put_contents($sourceFile, $guard['content']);
+    }
+    return $guard;
 }
 
 /**
@@ -2749,24 +2824,10 @@ function orbitraOfferFilePath($id, $relPath, bool $mustExist = true): ?string
     return ($real === $root || strpos($real, $root . DIRECTORY_SEPARATOR) === 0) ? $real : null;
 }
 
-/** Extensions the offer editor may write. Allows PHP when enabled in tracker settings. */
+/** Extensions the offer editor may write — the landing editor's list, PHP rule included. */
 function orbitraOfferEditableExtensions(): array
 {
-    global $pdo;
-    $list = [
-        'html', 'htm', 'css', 'js', 'mjs', 'json', 'txt', 'md', 'xml', 'svg',
-        'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'ico', 'bmp',
-        'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp4', 'webm', 'mp3', 'ogg', 'wav'
-    ];
-    if ($pdo instanceof PDO) {
-        require_once __DIR__ . '/core/PhpLanding.php';
-        if (PhpLanding::enabled($pdo)) {
-            $list[] = 'php';
-        }
-    } else {
-        $list[] = 'php';
-    }
-    return $list;
+    return orbitraLandingEditableExtensions();
 }
 
 // ============================== Media library ==============================
@@ -9884,13 +9945,18 @@ try {
                     }
                     $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
                     if (!in_array($ext, orbitraOfferEditableExtensions(), true)) {
-                        echo json_encode(['status' => 'error', 'message' => 'This file type cannot be edited: .' . $ext]);
+                        echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($ext, 'cannot be edited')]);
                         break;
                     }
 
                     if (file_exists($file) && is_file($file)) {
-                        file_put_contents($file, $content);
-                        echo json_encode(['status' => 'success']);
+                        $guard = orbitraGuardPhpWrite($file, (string) $content);
+                        if (!$guard['ok']) {
+                            echo json_encode(['status' => 'error', 'message' => $guard['message']]);
+                            break;
+                        }
+                        file_put_contents($file, $guard['content']);
+                        echo json_encode(orbitraGuardedWriteOk($guard));
                     } else {
                         echo json_encode(['status' => 'error', 'message' => 'File not found']);
                     }
@@ -9919,16 +9985,21 @@ try {
                 }
                 $ext = strtolower(pathinfo($target, PATHINFO_EXTENSION));
                 if (!in_array($ext, orbitraOfferEditableExtensions(), true)) {
-                    echo json_encode(['status' => 'error', 'message' => 'This file type is not allowed: .' . $ext]);
+                    echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($ext)]);
                     break;
                 }
                 if (file_exists($target)) {
                     echo json_encode(['status' => 'error', 'message' => 'A file with that name already exists']);
                     break;
                 }
+                $guard = orbitraGuardPhpWrite($target, $content);
+                if (!$guard['ok']) {
+                    echo json_encode(['status' => 'error', 'message' => $guard['message']]);
+                    break;
+                }
                 @mkdir(dirname($target), 0775, true);
-                file_put_contents($target, $content);
-                echo json_encode(['status' => 'success']);
+                file_put_contents($target, $guard['content']);
+                echo json_encode(orbitraGuardedWriteOk($guard));
             } else {
                 echo json_encode(['status' => 'error', 'message' => 'POST required']);
             }
@@ -9978,11 +10049,16 @@ try {
                 }
                 $ext = strtolower(pathinfo($toTarget, PATHINFO_EXTENSION));
                 if (!in_array($ext, orbitraOfferEditableExtensions(), true)) {
-                    echo json_encode(['status' => 'error', 'message' => 'This file type is not allowed: .' . $ext]);
+                    echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($ext)]);
                     break;
                 }
                 if (file_exists($toTarget)) {
                     echo json_encode(['status' => 'error', 'message' => 'A file with that name already exists']);
+                    break;
+                }
+                $guard = orbitraGuardPhpFile($from, $toTarget);
+                if (!$guard['ok']) {
+                    echo json_encode(['status' => 'error', 'message' => $guard['message']]);
                     break;
                 }
                 @mkdir(dirname($toTarget), 0775, true);
@@ -10027,16 +10103,21 @@ try {
                     break;
                 }
                 if (($bad = $checkWritable($target)) !== '') {
-                    echo json_encode(['status' => 'error', 'message' => 'This file type is not allowed: .' . $bad]);
+                    echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($bad)]);
                     break;
                 }
                 if (file_exists($target)) {
                     echo json_encode(['status' => 'error', 'message' => 'A file with that name already exists']);
                     break;
                 }
+                $guard = orbitraGuardPhpWrite($target, (string) ($data['content'] ?? ''));
+                if (!$guard['ok']) {
+                    echo json_encode(['status' => 'error', 'message' => $guard['message']]);
+                    break;
+                }
                 @mkdir(dirname($target), 0775, true);
-                file_put_contents($target, (string) ($data['content'] ?? ''));
-                echo json_encode(['status' => 'success']);
+                file_put_contents($target, $guard['content']);
+                echo json_encode(orbitraGuardedWriteOk($guard));
                 break;
             }
 
@@ -10064,11 +10145,16 @@ try {
                     break;
                 }
                 if (($bad = $checkWritable($to)) !== '') {
-                    echo json_encode(['status' => 'error', 'message' => 'This file type is not allowed: .' . $bad]);
+                    echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($bad)]);
                     break;
                 }
                 if (file_exists($to)) {
                     echo json_encode(['status' => 'error', 'message' => 'A file with that name already exists']);
+                    break;
+                }
+                $guard = orbitraGuardPhpFile($from, $to);
+                if (!$guard['ok']) {
+                    echo json_encode(['status' => 'error', 'message' => $guard['message']]);
                     break;
                 }
                 @mkdir(dirname($to), 0775, true);
@@ -10108,12 +10194,17 @@ try {
             }
             $uploadExt = strtolower(pathinfo($target, PATHINFO_EXTENSION));
             if (!in_array($uploadExt, orbitraOfferEditableExtensions(), true)) {
-                echo json_encode(['status' => 'error', 'message' => 'This file type is not allowed: .' . $uploadExt]);
+                echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($uploadExt)]);
+                break;
+            }
+            $guard = orbitraGuardPhpFile($_FILES['file']['tmp_name'], $target);
+            if (!$guard['ok']) {
+                echo json_encode(['status' => 'error', 'message' => $guard['message']]);
                 break;
             }
             @mkdir(dirname($target), 0775, true);
             echo json_encode(move_uploaded_file($_FILES['file']['tmp_name'], $target)
-                ? ['status' => 'success', 'data' => ['path' => $relative]]
+                ? orbitraGuardedWriteOk($guard, ['data' => ['path' => $relative]])
                 : ['status' => 'error', 'message' => 'Could not store the file (check permissions)']);
             break;
 
@@ -10801,8 +10892,9 @@ try {
         // Create, upload, rename, move and delete inside a landing's folder.
         // Every one of them resolves through orbitraLandingFilePath(), so a crafted
         // path cannot reach outside landings/<id>/, and every write is checked
-        // against the extension whitelist — a .php here would be code execution
-        // in the web root.
+        // against the extension whitelist. .php is on it only while PHP landings
+        // are allowed, and every .php write gets the ZIP upload's scan
+        // (orbitraGuardPhpWrite) — it is code execution in the web root.
         case 'landing_file_op':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 echo json_encode(['status' => 'error', 'message' => 'POST required']);
@@ -10835,16 +10927,21 @@ try {
                     break;
                 }
                 if (($bad = $checkWritable($target)) !== '') {
-                    echo json_encode(['status' => 'error', 'message' => 'This file type is not allowed: .' . $bad]);
+                    echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($bad)]);
                     break;
                 }
                 if (file_exists($target)) {
                     echo json_encode(['status' => 'error', 'message' => 'A file with that name already exists']);
                     break;
                 }
+                $guard = orbitraGuardPhpWrite($target, (string) ($data['content'] ?? ''));
+                if (!$guard['ok']) {
+                    echo json_encode(['status' => 'error', 'message' => $guard['message']]);
+                    break;
+                }
                 @mkdir(dirname($target), 0775, true);
-                file_put_contents($target, (string) ($data['content'] ?? ''));
-                echo json_encode(['status' => 'success']);
+                file_put_contents($target, $guard['content']);
+                echo json_encode(orbitraGuardedWriteOk($guard));
                 break;
             }
 
@@ -10872,11 +10969,16 @@ try {
                     break;
                 }
                 if (($bad = $checkWritable($to)) !== '') {
-                    echo json_encode(['status' => 'error', 'message' => 'This file type is not allowed: .' . $bad]);
+                    echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($bad)]);
                     break;
                 }
                 if (file_exists($to)) {
                     echo json_encode(['status' => 'error', 'message' => 'A file with that name already exists']);
+                    break;
+                }
+                $guard = orbitraGuardPhpFile($from, $to);
+                if (!$guard['ok']) {
+                    echo json_encode(['status' => 'error', 'message' => $guard['message']]);
                     break;
                 }
                 @mkdir(dirname($to), 0775, true);
@@ -10921,12 +11023,17 @@ try {
             }
             $uploadExt = strtolower(pathinfo($target, PATHINFO_EXTENSION));
             if (!in_array($uploadExt, orbitraLandingEditableExtensions(), true)) {
-                echo json_encode(['status' => 'error', 'message' => 'This file type is not allowed: .' . $uploadExt]);
+                echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($uploadExt)]);
+                break;
+            }
+            $guard = orbitraGuardPhpFile($_FILES['file']['tmp_name'], $target);
+            if (!$guard['ok']) {
+                echo json_encode(['status' => 'error', 'message' => $guard['message']]);
                 break;
             }
             @mkdir(dirname($target), 0775, true);
             echo json_encode(move_uploaded_file($_FILES['file']['tmp_name'], $target)
-                ? ['status' => 'success', 'data' => ['path' => $relative]]
+                ? orbitraGuardedWriteOk($guard, ['data' => ['path' => $relative]])
                 : ['status' => 'error', 'message' => 'Could not store the file (check permissions)']);
             break;
 
@@ -10945,13 +11052,18 @@ try {
                     }
                     $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
                     if (!in_array($ext, orbitraLandingEditableExtensions(), true)) {
-                        echo json_encode(['status' => 'error', 'message' => 'This file type cannot be edited: .' . $ext]);
+                        echo json_encode(['status' => 'error', 'message' => orbitraFileTypeRefusal($ext, 'cannot be edited')]);
                         break;
                     }
 
                     if (file_exists($file) && is_file($file)) {
-                        file_put_contents($file, $content);
-                        echo json_encode(['status' => 'success']);
+                        $guard = orbitraGuardPhpWrite($file, (string) $content);
+                        if (!$guard['ok']) {
+                            echo json_encode(['status' => 'error', 'message' => $guard['message']]);
+                            break;
+                        }
+                        file_put_contents($file, $guard['content']);
+                        echo json_encode(orbitraGuardedWriteOk($guard));
                     } else {
                         echo json_encode(['status' => 'error', 'message' => 'File not found']);
                     }

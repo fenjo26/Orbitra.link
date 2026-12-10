@@ -3099,7 +3099,7 @@ export default {
     },
     "generalSettings": {
         "allowPhpLandings": "Permitir landings en PHP",
-        "allowPhpLandingsHint": "Desactivado por defecto. Un landing PHP ejecuta código subido dentro del tracker, en la raíz web. Las subidas se analizan en busca de llamadas a shell y eval, pero un análisis del código no es un sandbox: actívalo solo para landings cuyo código sea de confianza.",
+        "allowPhpLandingsHint": "Desactivado por defecto. Un landing PHP ejecuta código subido dentro del tracker, en la raíz web. Las subidas se analizan en busca de llamadas a shell y eval, pero un análisis del código no es un sandbox: actívalo solo para landings cuyo código sea de confianza. Cuando está activado, cualquier archivo .php de un landing u oferta local se ejecuta en su propia dirección (/lander/<slug>/form.php) y puede crearse en el editor de archivos; index.php solo se ejecuta dentro de un clic real y no aparece en la vista previa.",
         "phpLandingTimeout": "Tiempo límite de ejecución, segundos",
         "phpLandingTimeoutHint": "De 1 a 9. Un landing que tarde más se corta, para que una página lenta no bloquee los procesos que comparte todo el sitio.",
         "serverIpOverride": "Anulación de IP del servidor",

@@ -3099,7 +3099,7 @@ export default {
     },
     "generalSettings": {
         "allowPhpLandings": "PHP 랜딩 허용",
-        "allowPhpLandingsHint": "기본값은 꺼짐이에요. PHP 랜딩은 웹 루트의 트래커 안에서 업로드된 코드를 실행해요. 업로드 파일은 shell 및 eval 호출을 검사하지만, 소스 검사는 샌드박스가 아니에요. 코드를 신뢰하는 랜딩에만 켜세요.",
+        "allowPhpLandingsHint": "기본값은 꺼짐이에요. PHP 랜딩은 웹 루트의 트래커 안에서 업로드된 코드를 실행해요. 업로드 파일은 shell 및 eval 호출을 검사하지만, 소스 검사는 샌드박스가 아니에요. 코드를 신뢰하는 랜딩에만 켜세요. 켜면 로컬 랜딩이나 오퍼의 모든 .php 파일이 자체 주소(/lander/<slug>/form.php)에서 실행되고 파일 편집기에서 만들 수 있어요. index.php는 실제 클릭 안에서만 실행되며 미리보기에는 표시되지 않아요.",
         "phpLandingTimeout": "실행 제한 시간(초)",
         "phpLandingTimeoutHint": "1~9 사이로 설정해요. 제한 시간을 넘긴 랜딩은 중단되어, 느린 페이지 하나가 사이트 전체가 공유하는 워커를 점유하지 않아요.",
         "serverIpOverride": "서버 IP 직접 지정",

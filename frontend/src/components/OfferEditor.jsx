@@ -436,6 +436,8 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
             if (res.data.status === 'success') {
                 setSavedSomething(true);
                 setPreviewNonce(Date.now());
+                // PHP saves are scanned like a ZIP upload; stripped calls are reported back.
+                if (res.data.warning) alert(res.data.warning);
             } else {
                 alert(res.data.message || t('landingEditor.fileSaveError', 'Could not save file'));
             }
@@ -451,6 +453,7 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
         try {
             const res = await axios.post(`${API_URL}?action=offer_file_op`, { id: currentOfferId, ...payload });
             if (res.data.status !== 'success') throw new Error(res.data.message || 'failed');
+            if (res.data.warning) alert(res.data.warning);
             fetchOfferFiles(currentOfferId);
             if (okMessage) alert(okMessage);
             return true;
