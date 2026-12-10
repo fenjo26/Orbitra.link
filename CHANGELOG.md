@@ -7,6 +7,16 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.1] — 2026-12-10
+
+Fixes: the white page on iPhone Chrome, the click direction of direct-URL streams and the clipped List / Flow toggle.
+
+### Fixed
+
+- **White page on iPhone when switching sections**: `index.html` declared `lang="en"` over the localized UI, so Chrome offered — and on iOS auto-applied — "translate from English". Page translation swaps React's text nodes, and the next section switch threw `NotFoundError` and unmounted the panel. The panel now opts out of translation (`translate="no"`, `<meta name="google" content="notranslate">`), `<html lang>` follows the UI language, and `removeChild` / `insertBefore` tolerate nodes moved by a translation forced from the browser menu.
+- **Click log direction for direct-URL redirect streams**: a stream that sends to a URL of its own (Direct URL mode, or an offer entry carrying a URL) puts no `offer_id` on the click, so the Direction column and the click card showed "-". It now resolves the stream's URL with the same macros as an offer; several rotating URLs are not guessed.
+- **Streams header List / Flow toggle** was squeezed away by the period select next to it; it no longer shrinks and matches the select's look.
+
 ## [2.3.0] — 2026-12-10
 
 Google Ads conversion upload and a working Google Ads cost import, VirusTotal domain reputation for link checks, 403 / 500 / 503 stream actions and a stream flow diagram.

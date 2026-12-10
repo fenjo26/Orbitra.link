@@ -1,4 +1,4 @@
-# Orbitra v2.3.0 Tracker
+# Orbitra v2.3.1 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,16 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.3.0
+## 🆕 What's New in v2.3.1
 
-- 🎯 **Google Ads conversion upload** — leads and sales go back to Google Ads by the click's gclid / gbraid / wbraid, so Smart Bidding optimises on real conversions; status → conversion action mapping, retries for a day, a validate-only setup check
-- 🔧 **Google Ads cost import works again** — moved off the switched-off API v19, fixed the query and the response parsing, and Performance Max spend is imported too
-- ☣️ **VirusTotal domain reputation** — the domains your links open (their own and where the redirect chain ends) are checked once a day; a flagged domain is marked and announced in Telegram before an ad platform or a browser blocks it
-- 🚫 **403 / 500 / 503 actions** for streams and action landings, with nginx's stock error page (503 says Retry-After)
-- 🌊 **Stream flow diagram** — campaign → streams → landings → offers for the period, ribbon width = share of traffic, CTR of every landing, configured routes without traffic dashed
-- 🌐 **Fresh domains no longer stick on "Wrong IP"** after moving to Cloudflare — a stale answer of the server's DNS is cross-checked with public DNS
+- 📱 **No more white page on iPhone** — Chrome no longer auto-translates the panel (it was told the page is English), and a translation forced from the browser menu no longer blanks the app on a section switch
+- 🧭 **Click log direction for direct-URL streams** — a redirect stream with its own URL now shows where the click went instead of "-"
+- 🌊 **Stream flow toggle** — the List / Flow switch in the streams header is no longer squeezed away on narrow screens
 
-Previous release — v2.2.17: a PHP landing as a domain's root site.
+Previous release — v2.3.0: Google Ads conversion upload, VirusTotal domain reputation, 403 / 500 / 503 actions, stream flow diagram.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
