@@ -1,6 +1,6 @@
 {
-    "version": "2.2.16",
-    "release_notes": "Orbitra 2.2.16: the Groups window gets checkboxes, select-all, search by name or ID and \"Delete selected\" — clear out dozens of groups in one go; their items are left ungrouped. On iPhone, Back and the edge swipe now move between panel sections (the campaign editor included, with its unsaved-changes guard) instead of leaving the panel for a blank page. A column dragged past the screen edge can no longer hide its own resize handle: widths are capped. PHP in local landings and offers (issue #28): with \"Allow PHP landings\" on, any .php file in the landing runs at its own address (/lander/<slug>/form.php), not only the LeadForge order handlers, and .php files can be created and edited in the file editor — every save is scanned like an uploaded archive.",
+    "version": "2.2.17",
+    "release_notes": "Orbitra 2.2.17: a PHP landing can now be a domain's root site. With \"Allow PHP landings\" on, index.php answers the domain root (and folder/index.php its folder), and name.php answers the clean address /name; an HTML page of the same name still wins. The page sees the visitor's click when they came through a campaign and an empty click otherwise — the same rule the root site's HTML macros follow. A page's own redirect is kept. A literal /name.php address is never executed at the root, so a site file cannot replace a tracker script.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-10"
 }

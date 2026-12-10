@@ -7,6 +7,19 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.17] — 2026-12-10
+
+A PHP landing can be a domain's root site.
+
+### Added
+
+- **PHP root site** (issue #28 follow-up): with *Allow PHP landings* on, a local landing bound as the domain's **Root static site** may be PHP. `index.php` answers `/` and `folder/index.php` answers `/folder/`; `name.php` answers the clean URL `/name`. An HTML page of the same name still wins, so bundles that ship both are unchanged. The page gets `$rawClick` from the visitor's click cookie — empty when there is none, the same rule the root site's `{subid}` / `{offer}` macros follow — and its output goes through the same macro and popup pipeline. A page's own redirect or `Content-Type` is kept.
+
+### Changed
+
+- Binding a PHP landing as the root site used to answer 503 "cannot be served as a static root site"; with PHP landings off it now answers 503 naming the setting.
+- A literal `/name.php` URL is still never executed at the root, so a site file cannot shadow `/api.php` or `/admin.php`.
+
 ## [2.2.16] — 2026-12-10
 
 Bulk delete for groups, a Back button that works on iPhone, and PHP in local landings that does what the setting says.

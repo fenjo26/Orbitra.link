@@ -1,4 +1,4 @@
-# Orbitra v2.2.16 Tracker
+# Orbitra v2.2.17 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,11 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.16
+## 🆕 What's New in v2.2.17
 
-- ☑️ **Bulk delete for groups** — checkboxes, select all, search by name or ID and "Delete selected" in the Groups window
-- 📱 **Back works on iPhone** — Back and the edge swipe move between panel sections instead of leaving the panel
-- ↔️ **Columns stay reachable** — a column can no longer be dragged so wide that its resize handle leaves the screen
-- 🐘 **PHP in local landings** — any .php file in a landing or offer runs at its own address and can be created in the file editor (with "Allow PHP landings" on)
+- 🐘 **PHP landing as a domain's root site** — index.php opens at the domain root, name.php at the clean address /name; the page sees the visitor's click when they came through a campaign (with "Allow PHP landings" on)
 
-Previous release — v2.2.15: change log with before/after, Impact table, coloured counts, narrow columns.
+Previous release — v2.2.16: bulk delete for groups, Back on iPhone, any .php in local landings.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
