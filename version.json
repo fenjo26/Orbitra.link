@@ -1,6 +1,6 @@
 {
-    "version": "2.2.15",
-    "release_notes": "Orbitra 2.2.15: a change log for campaigns, offers, landings and traffic sources — write down what you changed (a bid, a creative, a payout, something in the ad account), see it as a marker on the dashboard and Analytics charts, and compare the numbers before and after it (1–30 day windows, counted by click time, with warnings while postbacks are still arriving or the sample is small). The campaign editor suggests recording material edits after a save; the report's Impact table ranks every change by what it did. Tables: counts in Sales, Leads, Rejected, Trash, Registrations, Deposits and Conv are coloured, and a click on the dot in the column header picks your own colour; colours adapt to light themes. Name and group columns can now be dragged narrow. Also: the campaign's Notes tab is merged into Notes & changes, ready campaign rules are laid out as a grid, all nine languages are complete. Migration 93 adds the change log table.",
+    "version": "2.2.16",
+    "release_notes": "Orbitra 2.2.16: the Groups window gets checkboxes, select-all, search by name or ID and \"Delete selected\" — clear out dozens of groups in one go; their items are left ungrouped. On iPhone, Back and the edge swipe now move between panel sections (the campaign editor included, with its unsaved-changes guard) instead of leaving the panel for a blank page. A column dragged past the screen edge can no longer hide its own resize handle: widths are capped. PHP in local landings and offers (issue #28): with \"Allow PHP landings\" on, any .php file in the landing runs at its own address (/lander/<slug>/form.php), not only the LeadForge order handlers, and .php files can be created and edited in the file editor — every save is scanned like an uploaded archive.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-09"
+    "released_at": "2026-12-10"
 }

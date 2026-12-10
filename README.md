@@ -1,4 +1,4 @@
-# Orbitra v2.2.15 Tracker
+# Orbitra v2.2.16 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,14 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.2.15
+## 🆕 What's New in v2.2.16
 
-- 📝 **Change log** — record what you changed on a campaign, offer, landing or traffic source; see it on the charts and compare the numbers before and after ([guide](docs/guide-change-log.md))
-- 📈 **Impact table** — every change ranked by its effect on CR, approve, EPC, ROI and profit, with honest warnings while postbacks are still arriving
-- 🎨 **Coloured counts** — Sales, Leads, Rejected and Conv stand out in the tables; click the dot in a column header to pick your own colour
-- ↔️ **Narrow columns** — Name and Group can be dragged as narrow as you like; long names end in an ellipsis
+- ☑️ **Bulk delete for groups** — checkboxes, select all, search by name or ID and "Delete selected" in the Groups window
+- 📱 **Back works on iPhone** — Back and the edge swipe move between panel sections instead of leaving the panel
+- ↔️ **Columns stay reachable** — a column can no longer be dragged so wide that its resize handle leaves the screen
+- 🐘 **PHP in local landings** — any .php file in a landing or offer runs at its own address and can be created in the file editor (with "Allow PHP landings" on)
 
-Previous release — v2.2.14: offer copies with files, campaign reports in new tabs, each browser tab keeps its section.
+Previous release — v2.2.15: change log with before/after, Impact table, coloured counts, narrow columns.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

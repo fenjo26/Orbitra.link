@@ -7,6 +7,27 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.16] — 2026-12-10
+
+Bulk delete for groups, a Back button that works on iPhone, and PHP in local landings that does what the setting says.
+
+### Added
+
+- **Bulk delete in the Groups window**: checkboxes, select all (over the filtered list), search by name or ID, **Delete selected (N)**. Items of a deleted group are left ungrouped. The `delete_*_group` API actions accept an `ids` array (chunked, one transaction); a single `id` still works. Strings in all nine locales.
+- **PHP in local landings and offers** (issue #28): with *Allow PHP landings* on, any `.php` file inside a local landing or offer runs at its own address — `/lander/<slug>/form.php`, `/offers/<id>/step2.php` — not only the LeadForge order handlers. Same switch, path containment and execution budget; the page gets `$rawClick` from the visitor's click cookies. At the domain root only the order handlers run, so a landing file can never shadow the tracker's own `/api.php` or `/admin.php`.
+- The landing and offer **file editors create and edit `.php`** while PHP landings are allowed.
+
+### Changed
+
+- Every `.php` write from the editors — save, create, rename / move, single-file upload — gets the same scan as an uploaded archive: `exec`, `system`, `eval` and the like are refused, `ini_set` / `set_time_limit` are stripped with a warning. The offer editor used to save PHP unscanned.
+- With PHP landings off, the editor says which setting enables `.php` instead of "This file type cannot be edited"; the setting's hint describes what PHP support covers.
+
+### Fixed
+
+- **Back and the iPhone edge swipe** left the panel for a blank page: sections now push browser history entries and are restored on Back, the campaign editor included (the unsaved-changes guard is kept).
+- A last column dragged past the screen edge took its resize handle out of reach: widths are capped (Actions 320px, others 1200px) and stored widths are clamped on load.
+- A `.php` file in a local landing other than the six LeadForge handler names returned 404 even with PHP landings allowed.
+
 ## [2.2.15] — 2026-12-09
 
 The tracker learns what you did, not only what the numbers were: a change log with markers on the charts and a before/after for every change. Tables get coloured counts and columns that shrink.
