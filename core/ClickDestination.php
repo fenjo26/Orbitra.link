@@ -15,8 +15,9 @@
  * are configured NOW: an offer URL edited after the click shows the new URL.
  *
  * Returned per click id:
- *   kind    offer | landing | action | safe_page | none
- *   url     resolved destination (offer), landing URL/name, or ''
+ *   kind    offer | direct_url | landing | action | safe_page | none
+ *   url     resolved destination (offer, or a redirect stream's own URL), landing
+ *           URL/name, or ''
  *   action  stream action type (not_found, show_text, show_html, do_nothing,
  *           to_campaign) when kind = action
  *   payload action payload (target campaign id for to_campaign), else ''
@@ -43,7 +44,7 @@ if (!function_exists('orbitraClickDestinations')) {
                 "SELECT cl.id, cl.offer_id, cl.landing_id, cl.parameters_json, cl.ip,
                         cl.campaign_id, cl.referer,
                         COALESCE(NULLIF(cl.country_code, ''), cl.country) AS country,
-                        cl.is_safe_page, s.schema_type, s.action_payload
+                        cl.is_safe_page, s.schema_type, s.action_payload, s.schema_custom_json
                  FROM clicks cl
                  LEFT JOIN streams s ON s.id = cl.stream_id
                  WHERE cl.id IN ($in)"
@@ -82,6 +83,18 @@ if (!function_exists('orbitraClickDestinations')) {
                 }
             } elseif (!empty($r['is_safe_page'])) {
                 $dest['kind'] = 'safe_page';
+            } elseif (($r['schema_type'] ?? '') === 'redirect'
+                && ($directUrl = orbitraStreamDirectUrl((string) ($r['schema_custom_json'] ?? ''))) !== '') {
+                // A redirect stream that sends to a URL of its own (Direct URL
+                // mode, or an offer entry carrying a URL): no offer_id lands
+                // on the click, so the column used to show "-".
+                $params = json_decode((string) ($r['parameters_json'] ?? ''), true);
+                $dest['kind'] = 'direct_url';
+                $dest['url'] = orbitraResolveOfferUrlMacros(
+                    $directUrl, $id, 0, is_array($params) ? $params : [],
+                    ['ip' => (string) ($r['ip'] ?? ''), 'country' => (string) ($r['country'] ?? '')]
+                        + orbitraTrackerContextFromClickRow($pdo, $r)
+                );
             } elseif (($r['schema_type'] ?? '') === 'action') {
                 $raw = trim((string) ($r['action_payload'] ?? ''));
                 $type = $raw;
@@ -119,5 +132,32 @@ if (!function_exists('orbitraClickDestinations')) {
             $out[$id] = $dest;
         }
         return $out;
+    }
+}
+
+if (!function_exists('orbitraStreamDirectUrl')) {
+    /**
+     * The URL a redirect stream sends to without a tracker offer, as the
+     * runtime picks it (index.php / click.php): Direct URL mode first, else an
+     * offer entry that carries a URL. Several URL entries rotate, so only an
+     * unambiguous one is returned; '' when the stream redirects to offers.
+     */
+    function orbitraStreamDirectUrl(string $schemaCustomJson): string
+    {
+        $custom = json_decode($schemaCustomJson, true);
+        if (!is_array($custom)) {
+            return '';
+        }
+        if (!empty($custom['direct_url']) || ($custom['redirect_mode'] ?? '') === 'direct_url') {
+            return trim((string) ($custom['direct_url'] ?? ''));
+        }
+        $urls = [];
+        foreach ((array) ($custom['offers'] ?? []) as $entry) {
+            if (is_array($entry) && trim((string) ($entry['url'] ?? '')) !== '') {
+                $urls[] = trim((string) $entry['url']);
+            }
+        }
+        $urls = array_values(array_unique($urls));
+        return count($urls) === 1 ? $urls[0] : '';
     }
 }

@@ -22,9 +22,9 @@ const ClickDirection = ({ destination, fallbackUrl = '', wrap = false }) => {
     const d = destination || {};
     const muted = { color: 'var(--color-text-muted)' };
 
-    if ((d.kind === 'offer' || d.kind === 'landing') && d.url) {
+    if ((d.kind === 'offer' || d.kind === 'direct_url' || d.kind === 'landing') && d.url) {
         const isHttp = /^https?:\/\//i.test(d.url);
-        const title = d.kind === 'offer' ? `${d.url}\n${t('logs.dirReconstructed')}` : d.url;
+        const title = d.kind === 'landing' ? d.url : `${d.url}\n${t('logs.dirReconstructed')}`;
         return isHttp ? (
             <a
                 href={d.url}
