@@ -1,6 +1,6 @@
 {
-    "version": "2.3.1",
-    "release_notes": "Orbitra 2.3.1. No more white page on iPhone: Chrome was told the panel is English and auto-translated it, and page translation broke the panel on every section switch — the panel now opts out of browser translation and survives one forced from the browser menu. The click log shows where direct-URL redirect streams sent the click instead of \"-\". The List / Flow toggle in the streams header is no longer squeezed away on narrow screens.",
+    "version": "2.3.2",
+    "release_notes": "Orbitra 2.3.2. The campaign report now opens on today instead of the last 7 days, also when opened from the campaign editor, so checking today's numbers no longer means re-picking the period. Saved period presets live in Analytics.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-10"
+    "released_at": "2026-12-11"
 }

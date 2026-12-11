@@ -7,6 +7,14 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.2] — 2026-12-11
+
+The campaign report opens on today.
+
+### Changed
+
+- **Campaign report opens on today**: the report overlay started on the last 7 days, so checking today's numbers meant re-picking the period on every open. It now opens on today, also when opened from the campaign editor's Reports menu (a period picked earlier in the session no longer lingers there). Saved period presets live in Analytics.
+
 ## [2.3.1] — 2026-12-10
 
 Fixes: the white page on iPhone Chrome, the click direction of direct-URL streams and the clipped List / Flow toggle.

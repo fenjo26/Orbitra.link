@@ -1,4 +1,4 @@
-# Orbitra v2.3.1 Tracker
+# Orbitra v2.3.2 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,11 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.3.1
+## 🆕 What's New in v2.3.2
 
-- 📱 **No more white page on iPhone** — Chrome no longer auto-translates the panel (it was told the page is English), and a translation forced from the browser menu no longer blanks the app on a section switch
-- 🧭 **Click log direction for direct-URL streams** — a redirect stream with its own URL now shows where the click went instead of "-"
-- 🌊 **Stream flow toggle** — the List / Flow switch in the streams header is no longer squeezed away on narrow screens
+- 📅 **Campaign report opens on today** — no more re-picking the period on every open; saved period presets live in Analytics
 
-Previous release — v2.3.0: Google Ads conversion upload, VirusTotal domain reputation, 403 / 500 / 503 actions, stream flow diagram.
+Previous release — v2.3.1: no more white page on iPhone, click log direction for direct-URL streams.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
