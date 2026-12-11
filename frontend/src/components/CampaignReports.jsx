@@ -135,13 +135,13 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
 
     // Date & Timezone Picker. The range survives a reload of an open overlay
     // (sessionStorage); opening from Campaigns clears the key, so every fresh
-    // open starts at the default. A stored preset is re-derived, not replayed
+    // open starts at today. A stored preset is re-derived, not replayed
     // as literal dates — "today" must still mean today tomorrow.
     const savedRange = (() => {
         try { return JSON.parse(sessionStorage.getItem('orbitra_reports_range') || 'null'); } catch { return null; }
     })();
     const todayPreset = (savedRange?.preset && savedRange.preset !== 'custom' && getPresetDates(savedRange.preset))
-        || getPresetDates('last7Days') || getPresetDates('today');
+        || getPresetDates('today');
     const [dateFrom, setDateFrom] = useState(
         savedRange?.preset === 'custom'
             ? (savedRange?.from || todayPreset?.from || formatDate(new Date()))
@@ -1352,7 +1352,7 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                                 const p = preset || 'custom';
                                 try { sessionStorage.setItem('orbitra_reports_range', JSON.stringify({ preset: p, from, to })); } catch { /* storage unavailable */ }
                             }}
-                            initialPreset={savedRange?.preset || 'last7Days'}
+                            initialPreset={savedRange?.preset || 'today'}
                             selectedTimezone={timezone}
                             onTimezoneChange={setTimezone}
                         />

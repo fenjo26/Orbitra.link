@@ -3420,7 +3420,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                 <div className="absolute right-0 top-full mt-1 w-56 rounded-2xl shadow-xl z-50 py-2" style={{ backgroundColor: 'var(--color-bg-card)', border: '1px solid var(--color-border)' }}>
                                     <div className="px-3 py-2 text-xs font-semibold uppercase" style={{ color: 'var(--color-text-muted)' }}>{t('campaignEditor.reports')}</div>
                                     <button
-                                        onClick={() => { setShowReportsMenu(false); setShowReports(true); }}
+                                        onClick={() => { try { sessionStorage.removeItem('orbitra_reports_range'); } catch { /* storage unavailable */ } setShowReportsMenu(false); setShowReports(true); }}
                                         className="w-full text-left px-4 py-2 text-sm flex items-center gap-2"
                                         style={{ color: 'var(--color-success)' }}
                                     >
