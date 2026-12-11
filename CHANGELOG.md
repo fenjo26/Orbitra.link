@@ -7,6 +7,22 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **MCP keys limited to a list of tools**: in the API keys dialog, **Key with tool limits** creates a read or write key with ticked MCP tools. The key sees only those tools in `tools/list` (the rest answer `Unknown tool`) and works only through `mcp.php` — `api.php` and `admin_api.php` refuse it, so the list cannot be sidestepped through the REST API. Tools that delete data are marked red.
+- **MCP write journal** (`mcp_write_log`): every MCP call that can change data is recorded with its key, tool and arguments before it runs, and finished as `ok` / `error`. If the record cannot be written, the change is not made. Password/token-looking arguments are masked. The latest entries show in the API keys dialog.
+- **Per-key rate limit on `mcp.php`**: 120 tool calls a minute per key, each key with its own budget.
+
+### Changed
+
+- `tools/list` on `mcp.php` lists only what the key may call: read keys no longer see write tools. Tools now carry `readOnlyHint` / `destructiveHint` annotations.
+
+### Upgrading
+
+One migration (96): `user_api_keys.allowed_tools` and the `mcp_write_log` table. Existing keys are unchanged.
+
 ## [2.3.2] — 2026-12-11
 
 The campaign report opens on today.

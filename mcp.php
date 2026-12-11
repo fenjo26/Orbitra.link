@@ -9,6 +9,10 @@
  * else — no header field, and its only auth mechanism is OAuth. So the URL is
  * the credential. Treat it like one: it is shown once in the panel, it can be
  * revoked from Users -> API Keys, and a read-scoped key cannot change anything.
+ * A key may also be limited to a list of tools (user_api_keys.allowed_tools):
+ * it then sees and calls only those. Every call that can change data is
+ * journaled in mcp_write_log before it runs, and each key gets 120 tool
+ * calls a minute.
  *
  * Why this exists alongside mcp/src/index.js: the Node server speaks stdio and
  * therefore only works with desktop clients that can launch a local process.
@@ -79,6 +83,15 @@ register_shutdown_function(function () {
     $out = implode('', array_reverse($chunks));
 
     $decoded = json_decode($out, true);
+
+    // The write was cut short inside api.php: close its journal row with
+    // whatever api.php answered, so it does not stay 'pending'.
+    $logId = (int) ($GLOBALS['ORBITRA_MCP_WRITE_LOG_ID'] ?? 0);
+    if ($logId > 0 && isset($GLOBALS['pdo']) && $GLOBALS['pdo'] instanceof PDO && function_exists('mcpWriteLogFinish')) {
+        $GLOBALS['ORBITRA_MCP_WRITE_LOG_ID'] = 0;
+        mcpWriteLogFinish($GLOBALS['pdo'], $logId, is_array($decoded) && ($decoded['status'] ?? '') !== 'error', is_array($decoded) ? $decoded : substr(trim($out), 0, 300));
+    }
+
     $text = is_array($decoded)
         ? (($decoded['status'] ?? '') === 'error'
             ? 'Error: Orbitra API error: ' . ($decoded['message'] ?? 'unknown')
@@ -147,7 +160,7 @@ if ($providedKey === '') {
 
 try {
     $stmt = $pdo->prepare(
-        "SELECT k.id, k.user_id, k.permissions, u.username
+        "SELECT k.id, k.user_id, k.key_name, k.permissions, k.allowed_tools, u.username
          FROM user_api_keys k JOIN users u ON u.id = k.user_id
          WHERE k.api_key = ? LIMIT 1"
     );
@@ -165,6 +178,9 @@ if (!$keyRow) {
 
 $keyPermissions = strtolower((string) ($keyRow['permissions'] ?? 'read'));
 $canWrite = $keyPermissions === 'write' || $keyPermissions === 'full';
+// null = every tool the permission allows; a list = only these tools. A tool
+// outside the list is not shown in tools/list and answers "Unknown tool".
+$allowedTools = mcpParseAllowedTools($keyRow['allowed_tools'] ?? null);
 
 try {
     $pdo->prepare("UPDATE user_api_keys SET last_used = datetime('now') WHERE id = ?")->execute([$keyRow['id']]);
@@ -210,7 +226,8 @@ foreach ($messages as $msg) {
                         . 'conversions and reports; management tools create and edit campaigns, offers, domains, '
                         . 'traffic sources and landings. This connection uses a '
                         . ($canWrite ? 'write' : 'read-only')
-                        . ' API key' . ($canWrite ? '.' : ', so management tools will be refused.'),
+                        . ' API key' . ($allowedTools !== null ? ' limited to the tools listed by tools/list' : '')
+                        . '.' . ($canWrite ? ' Every change made through it is journaled with its arguments.' : ''),
                 ]);
                 break;
 
@@ -225,10 +242,16 @@ foreach ($messages as $msg) {
             case 'tools/list':
                 $list = [];
                 foreach (mcpTools() as $t) {
+                    // A key only sees what it may call: no wasted turns on
+                    // tools that would be refused anyway.
+                    if (!mcpKeyAllowsTool($t, $canWrite, $allowedTools)) {
+                        continue;
+                    }
                     $list[] = [
                         'name' => $t['name'],
                         'description' => $t['description'] ?? '',
                         'inputSchema' => $t['inputSchema'] ?? ['type' => 'object'],
+                        'annotations' => mcpToolAnnotations($t),
                     ];
                 }
                 $responses[] = mcpResult($id, ['tools' => $list]);
@@ -238,11 +261,21 @@ foreach ($messages as $msg) {
                 $name = (string) ($params['name'] ?? '');
                 $args = is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
                 $tools = mcpTools();
-                if (!isset($tools[$name])) {
+                // Outside a key's allowlist a tool does not exist for it.
+                if (!isset($tools[$name]) || ($allowedTools !== null && !in_array($name, $allowedTools, true))) {
                     $responses[] = mcpError($id, -32602, 'Unknown tool: ' . $name);
                     break;
                 }
                 $tool = $tools[$name];
+
+                if (!mcpRateLimitAllow($pdo, (int) $keyRow['id'])) {
+                    $responses[] = mcpResult($id, mcpToolText(
+                        'Rate limit: this API key made more than 120 tool calls in the last minute. '
+                        . 'Wait a minute before the next call, and batch work where a tool allows it.',
+                        true
+                    ));
+                    break;
+                }
                 // Remembered for the shutdown handler, in case the in-process
                 // dispatch below is cut short by an exit() inside api.php.
                 $GLOBALS['ORBITRA_MCP_RPC_ID'] = $id;
@@ -262,10 +295,30 @@ foreach ($messages as $msg) {
                     break;
                 }
 
+                // Journal the write first; no journal row, no write.
+                $logId = 0;
+                if (mcpCallWrites($tool, $args)) {
+                    try {
+                        $logId = mcpWriteLogStart($pdo, $keyRow, $name, $args);
+                    } catch (\Throwable $e) {
+                        $responses[] = mcpResult($id, mcpToolText(
+                            'Error: the change was not made because it could not be recorded in the MCP write log ('
+                            . $e->getMessage() . '). Try again in a moment.',
+                            true
+                        ));
+                        break;
+                    }
+                    $GLOBALS['ORBITRA_MCP_WRITE_LOG_ID'] = $logId;
+                }
+
                 try {
                     $data = mcpDispatchTool($pdo, $providedKey, $tool, $args);
+                    $GLOBALS['ORBITRA_MCP_WRITE_LOG_ID'] = 0;
+                    mcpWriteLogFinish($pdo, $logId, true, $data);
                     $responses[] = mcpResult($id, mcpToolText($data));
                 } catch (\Throwable $e) {
+                    $GLOBALS['ORBITRA_MCP_WRITE_LOG_ID'] = 0;
+                    mcpWriteLogFinish($pdo, $logId, false, $e->getMessage());
                     // A failing tool is a result, not a protocol error: the model
                     // should see the message and be able to correct its arguments.
                     $responses[] = mcpResult($id, mcpToolText('Error: ' . $e->getMessage(), true));

@@ -24,6 +24,12 @@ In the Orbitra UI: **Users → your user → API Keys → Generate key**.
 
 - Choose **Read** for analytics only, or **Write** to also let the assistant create/edit/delete.
 - Copy the key (shown once).
+- Or choose **Key with tool limits** and tick the tools the assistant may call. Such a key
+  sees only those tools in `tools/list` (anything else answers `Unknown tool`), and it works
+  **only through the remote endpoint `mcp.php`** — not with this local Node server and not as a
+  REST API key, since only `mcp.php` knows which API calls a tool makes. Connect it as
+  `https://your-tracker/mcp.php?k=KEY` (Claude connector, or
+  `claude mcp add --transport http orbitra "https://your-tracker/mcp.php?k=KEY"`).
 
 ## 3. Install
 
@@ -142,6 +148,14 @@ Quit Claude Desktop completely (⌘Q on macOS) and reopen it — the config is o
 - Treat the API key like a password. Prefer a **read** key unless you need management.
 - The server only sends the key as `Authorization: Bearer` / `X-Api-Key` to *your* Orbitra URL.
 - Write actions map to normal Orbitra API calls and are subject to the same rules/logging.
+- On `mcp.php`, every call that can change data (including `orbitra_api_request` with POST) is
+  written to `mcp_write_log` **before** it runs; if that row cannot be written the call is not
+  made. Rows end as `ok` or `error`; argument values named like passwords/tokens/keys are masked.
+  The latest entries show in the API keys dialog.
+- `mcp.php` allows each key 120 tool calls a minute; over that, the call returns an error the
+  model can read and wait out. Keys do not share the budget.
+- `tools/list` on `mcp.php` lists only the tools the key may call: a read key does not see write
+  tools. Tools carry `readOnlyHint` / `destructiveHint` annotations.
 - `ORBITRA_INSECURE=1` disables TLS verification — use only for local development.
 
 ## Troubleshooting

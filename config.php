@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 95;
+    $LATEST_SCHEMA_VERSION = 96;
 
     $schemaVersion = 0;
     try {
@@ -1263,10 +1263,29 @@ try {
         key_name TEXT NOT NULL,
         api_key TEXT NOT NULL UNIQUE,
         permissions TEXT DEFAULT 'read',
+        allowed_tools TEXT,                               -- JSON list of MCP tool names; NULL = every tool the permission allows
         last_used DATETIME,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    -- One row per MCP tool call that can change data, written BEFORE the call
+    -- (status 'pending') and finished after it ('ok' / 'error'). A call whose
+    -- row cannot be written is never made, so every change an agent made
+    -- through MCP is on record. Keeps key_name: the key may be deleted later.
+    CREATE TABLE IF NOT EXISTS mcp_write_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        key_id INTEGER,
+        key_name TEXT,
+        user_id INTEGER,
+        tool TEXT NOT NULL,
+        arguments TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        result TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        finished_at DATETIME
+    );
+    CREATE INDEX IF NOT EXISTS idx_mcp_write_log_created ON mcp_write_log(created_at);
 
     CREATE TABLE IF NOT EXISTS geo_profiles (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -4706,6 +4725,17 @@ try {
                     )');
                 } catch (\Throwable $e) {
                     // Locked: the pass creates the table on first use anyway.
+                }
+            }
+
+            // Migration 96: MCP keys limited to a list of tools
+            // (user_api_keys.allowed_tools) and the MCP write journal
+            // (mcp_write_log, created by $init_sql above).
+            if ($schemaVersion < 96) {
+                try {
+                    $pdo->exec("ALTER TABLE user_api_keys ADD COLUMN allowed_tools TEXT");
+                } catch (\Throwable $e) {
+                    // Column already present on a half-migrated DB.
                 }
             }
 

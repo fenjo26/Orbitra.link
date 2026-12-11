@@ -59,6 +59,14 @@ const UsersPage = ({ user, subTabHint = null }) => {
     const [showModal, setShowModal] = useState(false);
     const [showPermissionsModal, setShowPermissionsModal] = useState(false);
     const [showApiKeysModal, setShowApiKeysModal] = useState(false);
+    // MCP key limited to a list of tools: the picker and its catalog, plus the
+    // journal of what agents changed through MCP with this user's keys.
+    const [toolCatalog, setToolCatalog] = useState([]);
+    const [scopedOpen, setScopedOpen] = useState(false);
+    const [scopedName, setScopedName] = useState('');
+    const [scopedPermission, setScopedPermission] = useState('write');
+    const [scopedTools, setScopedTools] = useState([]);
+    const [mcpWriteLog, setMcpWriteLog] = useState([]);
     const [scopeOptions, setScopeOptions] = useState({});
     const [currentUser, setCurrentUser] = useState(null);
     const [error, setError] = useState('');
@@ -260,6 +268,71 @@ const UsersPage = ({ user, subTabHint = null }) => {
             if (res.data.status === 'success') {
                 setCurrentUser({ ...user, api_keys: res.data.data.api_keys || [] });
                 setShowApiKeysModal(true);
+            }
+        } catch {
+            setError(t('common.error'));
+        }
+        try {
+            const logRes = await axios.get(`${API_URL}?action=mcp_write_log&user_id=${user.id}&limit=30`);
+            setMcpWriteLog(logRes.data.status === 'success' ? (logRes.data.data || []) : []);
+        } catch {
+            setMcpWriteLog([]);
+        }
+    };
+
+    const openScopedKeyForm = async () => {
+        let catalog = toolCatalog;
+        if (!catalog.length) {
+            try {
+                const res = await axios.get(`${API_URL}?action=mcp_tool_catalog`);
+                catalog = res.data.status === 'success' ? (res.data.data || []) : [];
+                setToolCatalog(catalog);
+            } catch {
+                setError(t('common.error'));
+                return;
+            }
+        }
+        // Reads preselected: an agent needs lookups to find the ids it writes
+        // to. Writes start unticked — granting each one is a deliberate act.
+        setScopedTools(catalog.filter((tool) => !tool.writes).map((tool) => tool.name));
+        setScopedPermission('write');
+        setScopedName(`MCP Agent ${(currentUser?.api_keys?.length || 0) + 1}`);
+        setScopedOpen(true);
+    };
+
+    const toggleScopedTool = (name) => {
+        setScopedTools((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
+    };
+
+    const setScopedGroup = (writes, on) => {
+        const names = toolCatalog.filter((tool) => tool.writes === writes).map((tool) => tool.name);
+        setScopedTools((prev) => (on ? [...new Set([...prev, ...names])] : prev.filter((n) => !names.includes(n))));
+    };
+
+    const createScopedKey = async () => {
+        // A read key cannot call write tools whatever its list says, so the
+        // list sent is what the key can actually use.
+        const usable = scopedTools.filter((name) => {
+            const tool = toolCatalog.find((x) => x.name === name);
+            return tool && (scopedPermission === 'write' || !tool.writes);
+        });
+        if (!usable.length) {
+            setError(t('users.scopedPickOne'));
+            return;
+        }
+        try {
+            const res = await axios.post(`${API_URL}?action=generate_api_key`, {
+                user_id: currentUser.id,
+                key_name: scopedName.trim() || 'MCP Agent',
+                permissions: scopedPermission,
+                allowed_tools: usable
+            });
+            if (res.data.status === 'success') {
+                setScopedOpen(false);
+                notifyModal(t('common.success'));
+                openApiKeysModal(currentUser);
+            } else {
+                setError(res.data.message || t('common.error'));
             }
         } catch {
             setError(t('common.error'));
@@ -882,6 +955,18 @@ const UsersPage = ({ user, subTabHint = null }) => {
                                                 }}>
                                                     {key.permissions === 'write' ? 'write' : 'read'}
                                                 </span>
+                                                {Array.isArray(key.allowed_tools) && (
+                                                    <span
+                                                        title={key.allowed_tools.join(', ')}
+                                                        style={{
+                                                            marginLeft: '6px', fontSize: '11px', padding: '2px 8px', borderRadius: '10px',
+                                                            background: 'var(--color-bg-card, #fff)', color: 'var(--color-text-muted)',
+                                                            border: '1px solid var(--color-border)'
+                                                        }}
+                                                    >
+                                                        {t('users.scopedToolsBadge', { count: key.allowed_tools.length })}
+                                                    </span>
+                                                )}
                                             </div>
                                             <code style={{ fontSize: '12px' }}>{key.api_key.substring(0, 16)}...</code>
                                         </div>
@@ -958,6 +1043,140 @@ const UsersPage = ({ user, subTabHint = null }) => {
                                     <Plus size={16} />
                                     {t('users.newWriteKey', 'Write key')}
                                 </button>
+                                <button
+                                    onClick={() => (scopedOpen ? setScopedOpen(false) : openScopedKeyForm())}
+                                    className="btn btn-secondary"
+                                    style={{ flex: 1, borderStyle: 'dashed' }}
+                                >
+                                    <Shield size={16} />
+                                    {t('users.newScopedKey')}
+                                </button>
+                            </div>
+
+                            {scopedOpen && (
+                                <div style={{ marginTop: '12px', padding: '12px', border: '1px solid var(--color-border)', borderRadius: '12px' }}>
+                                    <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '10px', lineHeight: 1.5 }}>
+                                        {t('users.scopedHint')}
+                                    </div>
+                                    <div className="flex gap-2" style={{ marginBottom: '10px' }}>
+                                        <input
+                                            className="form-input"
+                                            style={{ flex: 2 }}
+                                            value={scopedName}
+                                            maxLength={80}
+                                            onChange={(e) => setScopedName(e.target.value)}
+                                            placeholder={t('users.scopedName')}
+                                            aria-label={t('users.scopedName')}
+                                        />
+                                        <select
+                                            className="form-input"
+                                            style={{ flex: 1 }}
+                                            value={scopedPermission}
+                                            onChange={(e) => setScopedPermission(e.target.value)}
+                                            aria-label={t('users.permissions')}
+                                        >
+                                            <option value="write">write</option>
+                                            <option value="read">read</option>
+                                        </select>
+                                    </div>
+                                    {[false, true].map((writes) => {
+                                        const group = toolCatalog.filter((tool) => tool.writes === writes);
+                                        const disabled = writes && scopedPermission !== 'write';
+                                        return (
+                                            <div key={String(writes)} style={{ marginBottom: '10px', opacity: disabled ? 0.5 : 1 }}>
+                                                <div className="flex items-center justify-between" style={{ marginBottom: '6px' }}>
+                                                    <div style={{ fontWeight: 600, fontSize: '13px' }}>
+                                                        {writes ? t('users.scopedWriteTools') : t('users.scopedReadTools')}
+                                                    </div>
+                                                    {!disabled && (
+                                                        <div className="flex gap-2" style={{ fontSize: '12px' }}>
+                                                            <button type="button" className="btn btn-secondary" style={{ padding: '2px 8px', fontSize: '12px' }} onClick={() => setScopedGroup(writes, true)}>
+                                                                {t('users.scopedAll')}
+                                                            </button>
+                                                            <button type="button" className="btn btn-secondary" style={{ padding: '2px 8px', fontSize: '12px' }} onClick={() => setScopedGroup(writes, false)}>
+                                                                {t('users.scopedNone')}
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                {disabled && (
+                                                    <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '6px' }}>
+                                                        {t('users.scopedWriteNeedsWrite')}
+                                                    </div>
+                                                )}
+                                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '2px 12px', maxHeight: '220px', overflowY: 'auto' }}>
+                                                    {group.map((tool) => (
+                                                        <label key={tool.name} title={tool.description} className="flex items-center gap-2" style={{ fontSize: '12px', cursor: disabled ? 'default' : 'pointer' }}>
+                                                            <input
+                                                                type="checkbox"
+                                                                disabled={disabled}
+                                                                checked={!disabled && scopedTools.includes(tool.name)}
+                                                                onChange={() => toggleScopedTool(tool.name)}
+                                                            />
+                                                            <code style={{ color: tool.destructive ? 'var(--color-red, #b91c1c)' : undefined }}>
+                                                                {tool.name.replace(/^orbitra_/, '')}
+                                                            </code>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
+                                        <button type="button" className="btn btn-secondary" onClick={() => setScopedOpen(false)}>
+                                            {t('common.cancel')}
+                                        </button>
+                                        <button type="button" className="btn btn-primary" onClick={createScopedKey}>
+                                            <Plus size={16} />
+                                            {t('users.scopedCreate')}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* What agents changed through MCP with this user's keys */}
+                            <div style={{ marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--color-border)' }}>
+                                <div style={{ fontWeight: 600, fontSize: '14px', marginBottom: '4px' }}>
+                                    {t('users.mcpLogTitle')}
+                                </div>
+                                <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginBottom: '8px', lineHeight: 1.5 }}>
+                                    {t('users.mcpLogHint')}
+                                </div>
+                                {mcpWriteLog.length === 0 ? (
+                                    <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{t('users.mcpLogEmpty')}</div>
+                                ) : (
+                                    <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
+                                        <table className="data-table" style={{ fontSize: '12px', width: '100%' }}>
+                                            <thead>
+                                                <tr>
+                                                    <th>{t('users.mcpLogTime')}</th>
+                                                    <th>{t('users.mcpLogKey')}</th>
+                                                    <th>{t('users.mcpLogTool')}</th>
+                                                    <th>{t('users.mcpLogStatus')}</th>
+                                                    <th>{t('users.mcpLogArgs')}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {mcpWriteLog.map((row) => (
+                                                    <tr key={row.id}>
+                                                        <td style={{ whiteSpace: 'nowrap' }}>{row.created_at}</td>
+                                                        <td>{row.key_name}</td>
+                                                        <td><code>{String(row.tool || '').replace(/^orbitra_/, '')}</code></td>
+                                                        <td
+                                                            title={row.result || ''}
+                                                            style={{ color: row.status === 'ok' ? 'var(--color-green, #15803d)' : row.status === 'error' ? 'var(--color-red, #b91c1c)' : 'var(--color-text-muted)' }}
+                                                        >
+                                                            {row.status}
+                                                        </td>
+                                                        <td title={row.arguments || ''} style={{ maxWidth: '260px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                            <code>{row.arguments}</code>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
                             </div>
 
                             {/* MCP (AI assistant) connection guide */}
@@ -1000,7 +1219,7 @@ const UsersPage = ({ user, subTabHint = null }) => {
                             </div>
 
                             <div className="modal-footer">
-                                <button onClick={() => setShowApiKeysModal(false)} className="btn btn-secondary">
+                                <button onClick={() => { setShowApiKeysModal(false); setScopedOpen(false); }} className="btn btn-secondary">
                                     {t('common.close')}
                                 </button>
                             </div>

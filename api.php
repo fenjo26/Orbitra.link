@@ -2306,7 +2306,7 @@ $apiKeyAuth = null; // ['id','user_id','permissions','role'] when authenticated 
 if ($apiKeyProvided !== '') {
     try {
         $stmtKey = $pdo->prepare(
-            "SELECT k.id, k.user_id, k.permissions, u.role
+            "SELECT k.id, k.user_id, k.permissions, k.allowed_tools, u.role
              FROM user_api_keys k JOIN users u ON u.id = k.user_id
              WHERE k.api_key = ? LIMIT 1"
         );
@@ -2316,6 +2316,18 @@ if ($apiKeyProvided !== '') {
         if (!$keyRow) {
             http_response_code(401);
             echo json_encode(['status' => 'error', 'message' => 'Invalid API key']);
+            exit;
+        }
+
+        // A key limited to a list of MCP tools is enforced by mcp.php, which
+        // knows the tools; api.php only knows actions. So such a key works
+        // here only as mcp.php's own dispatch — the cli/api_invoke.php child
+        // or the in-process fallback — never as a direct HTTP client, or the
+        // list could be sidestepped by calling the actions it maps to.
+        if (($keyRow['allowed_tools'] ?? null) !== null && $keyRow['allowed_tools'] !== ''
+            && PHP_SAPI !== 'cli' && empty($GLOBALS['ORBITRA_MCP_INFLIGHT'])) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'This API key is limited to a list of MCP tools and only works through the MCP endpoint (mcp.php).']);
             exit;
         }
 
@@ -21520,9 +21532,15 @@ try {
             unset($user['permissions_json']);
 
             // Get API keys
-            $stmtKeys = $pdo->prepare("SELECT id, key_name, api_key, permissions, last_used, created_at FROM user_api_keys WHERE user_id = ?");
+            $stmtKeys = $pdo->prepare("SELECT id, key_name, api_key, permissions, allowed_tools, last_used, created_at FROM user_api_keys WHERE user_id = ?");
             $stmtKeys->execute([$id]);
-            $user['api_keys'] = $stmtKeys->fetchAll();
+            $user['api_keys'] = array_map(static function ($k) {
+                // null = not limited; a list = the only MCP tools this key may call.
+                $decoded = ($k['allowed_tools'] ?? null) === null || $k['allowed_tools'] === ''
+                    ? null : json_decode((string) $k['allowed_tools'], true);
+                $k['allowed_tools'] = is_array($decoded) ? array_values($decoded) : null;
+                return $k;
+            }, $stmtKeys->fetchAll());
 
             echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes([$user], ['created_at', 'last_login'])[0]]);
             break;
@@ -21681,14 +21699,77 @@ try {
                     break;
                 }
 
+                // Optional MCP tool allowlist: the key then sees and calls only
+                // these tools, and works only through mcp.php. Unknown names
+                // are dropped; an empty list would be a key that can do
+                // nothing, which is refused rather than stored.
+                $allowedToolsJson = null;
+                if (isset($data['allowed_tools'])) {
+                    require_once __DIR__ . '/core/McpTools.php';
+                    $allowedList = mcpSanitizeAllowedTools($data['allowed_tools']);
+                    if (!$allowedList) {
+                        echo json_encode(['status' => 'error', 'message' => 'Pick at least one MCP tool for this key']);
+                        break;
+                    }
+                    $allowedToolsJson = json_encode($allowedList, JSON_UNESCAPED_SLASHES);
+                }
+
                 // Generate random API key
                 $apiKey = bin2hex(random_bytes(32));
 
-                $stmt = $pdo->prepare("INSERT INTO user_api_keys (user_id, key_name, api_key, permissions) VALUES (?, ?, ?, ?)");
-                $stmt->execute([$userId, $keyName, $apiKey, $keyPermission]);
+                $stmt = $pdo->prepare("INSERT INTO user_api_keys (user_id, key_name, api_key, permissions, allowed_tools) VALUES (?, ?, ?, ?, ?)");
+                $stmt->execute([$userId, mb_substr(trim((string) $keyName), 0, 80) ?: 'API Key', $apiKey, $keyPermission, $allowedToolsJson]);
 
                 echo json_encode(['status' => 'success', 'data' => ['api_key' => $apiKey, 'id' => $pdo->lastInsertId(), 'permissions' => $keyPermission]]);
             }
+            break;
+
+        // The MCP tools a key can be limited to, for the panel's picker.
+        case 'mcp_tool_catalog':
+            if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+                http_response_code(403);
+                echo json_encode(['status' => 'error', 'message' => 'Forbidden']);
+                break;
+            }
+            require_once __DIR__ . '/core/McpTools.php';
+            $catalog = [];
+            foreach (mcpTools() as $t) {
+                $desc = trim((string) ($t['description'] ?? ''));
+                // First sentence is enough for a checkbox label's tooltip.
+                if (preg_match('/^(.{1,200}?[.!?])(\s|$)/u', $desc, $mDesc)) {
+                    $desc = $mDesc[1];
+                }
+                $catalog[] = [
+                    'name' => (string) $t['name'],
+                    'writes' => mcpToolWrites($t) || ($t['handler'] ?? '') === 'api_request',
+                    'destructive' => !empty(mcpToolAnnotations($t)['destructiveHint']),
+                    'description' => $desc,
+                ];
+            }
+            echo json_encode(['status' => 'success', 'data' => $catalog]);
+            break;
+
+        // What agents changed through MCP: the journal mcp.php writes before
+        // every call that can change data. Optional user_id narrows it to one
+        // account's keys.
+        case 'mcp_write_log':
+            if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+                http_response_code(403);
+                echo json_encode(['status' => 'error', 'message' => 'Forbidden']);
+                break;
+            }
+            $logLimit = max(1, min(200, (int) ($_GET['limit'] ?? 50)));
+            $logUser = (int) ($_GET['user_id'] ?? 0);
+            try {
+                $sqlLog = 'SELECT id, key_id, key_name, user_id, tool, arguments, status, result, created_at, finished_at FROM mcp_write_log'
+                    . ($logUser > 0 ? ' WHERE user_id = ?' : '') . ' ORDER BY id DESC LIMIT ' . $logLimit;
+                $stLog = $pdo->prepare($sqlLog);
+                $stLog->execute($logUser > 0 ? [$logUser] : []);
+                $logRows = $stLog->fetchAll(PDO::FETCH_ASSOC);
+            } catch (\Throwable $e) {
+                $logRows = []; // table not created yet: nothing written through MCP so far
+            }
+            echo json_encode(['status' => 'success', 'data' => orbitraLocalizeTimes($logRows, ['created_at', 'finished_at'])]);
             break;
 
         case 'delete_api_key':

@@ -132,7 +132,7 @@ try {
 
     // --- tools/list exposes the three SSL tools --------------------------------
 
-    $raw = file_get_contents("http://$address/mcp.php?k=SSL_ADMIN_READ", false, stream_context_create(['http' => [
+    $raw = file_get_contents("http://$address/mcp.php?k=SSL_ADMIN_WRITE", false, stream_context_create(['http' => [
         'method' => 'POST',
         'header' => "Content-Type: application/json\r\n",
         'content' => json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list']),

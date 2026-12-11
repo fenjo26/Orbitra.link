@@ -76,7 +76,7 @@ if ($apiKey === '') {
 
 try {
     $stmtKey = $pdo->prepare(
-        "SELECT k.id, k.user_id, k.permissions, u.role
+        "SELECT k.id, k.user_id, k.permissions, k.allowed_tools, u.role
          FROM user_api_keys k JOIN users u ON u.id = k.user_id
          WHERE k.api_key = ? LIMIT 1"
     );
@@ -88,6 +88,10 @@ try {
 
 if (!$keyRow) {
     orbitraAdminApiFail(401, 'Invalid API key.');
+}
+// Keys limited to a list of MCP tools work only through mcp.php (see api.php).
+if (($keyRow['allowed_tools'] ?? null) !== null && $keyRow['allowed_tools'] !== '') {
+    orbitraAdminApiFail(403, 'This API key is limited to a list of MCP tools and only works through the MCP endpoint (mcp.php).');
 }
 // update_costs — write-действие: ключи с правами read не проходят, независимо
 // от роли владельца (permissions — контракт ключа, а не пользователя).

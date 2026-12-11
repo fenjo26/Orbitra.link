@@ -569,4 +569,205 @@ function mcpToolWrites(array $tool): bool
         || isset($tool['handler']) && $tool['handler'] !== 'api_request' && empty($tool['readOnly']);
 }
 
+/**
+ * Does this particular call change anything? Like mcpToolWrites(), plus the
+ * generic orbitra_api_request escape hatch, which writes exactly when the
+ * caller asks for POST. Decides what goes into the MCP write journal.
+ */
+function mcpCallWrites(array $tool, array $args): bool
+{
+    if (mcpToolWrites($tool)) {
+        return true;
+    }
+    return ($tool['handler'] ?? '') === 'api_request'
+        && strtoupper((string) ($args['method'] ?? 'GET')) === 'POST';
+}
+
+// ---------------------------------------------------------------------------
+// Per-key tool allowlists (user_api_keys.allowed_tools)
+// ---------------------------------------------------------------------------
+
+/**
+ * The tool names a key is limited to, or null when it is not limited (every
+ * tool its read/write permission allows). Malformed JSON limits the key to
+ * nothing rather than to everything: a broken allowlist must fail closed.
+ *
+ * @return string[]|null
+ */
+function mcpParseAllowedTools($raw): ?array
+{
+    if ($raw === null || $raw === '') {
+        return null;
+    }
+    $list = json_decode((string) $raw, true);
+    if (!is_array($list)) {
+        return [];
+    }
+    return array_values(array_unique(array_filter($list, 'is_string')));
+}
+
+/**
+ * May a key with this permission and allowlist see and call $tool? A write
+ * tool always needs a write key — the allowlist narrows, it never widens.
+ */
+function mcpKeyAllowsTool(array $tool, bool $canWrite, ?array $allowed): bool
+{
+    if (mcpToolWrites($tool) && !$canWrite) {
+        return false;
+    }
+    return $allowed === null || in_array((string) ($tool['name'] ?? ''), $allowed, true);
+}
+
+/**
+ * Keep only real manifest tool names from what the panel sent, so a typo or a
+ * removed tool cannot sit in an allowlist pretending to grant something.
+ *
+ * @return string[]
+ */
+function mcpSanitizeAllowedTools($names): array
+{
+    if (!is_array($names)) {
+        return [];
+    }
+    $known = mcpTools();
+    $out = [];
+    foreach ($names as $n) {
+        if (is_string($n) && isset($known[$n])) {
+            $out[] = $n;
+        }
+    }
+    return array_values(array_unique($out));
+}
+
+/**
+ * MCP tool annotations for clients that decide on confirmation prompts by
+ * them (Claude Code and others): reads are marked read-only, deletes as
+ * destructive.
+ */
+function mcpToolAnnotations(array $tool): array
+{
+    $name = (string) ($tool['name'] ?? '');
+    if (!mcpToolWrites($tool) && ($tool['handler'] ?? '') !== 'api_request') {
+        return ['readOnlyHint' => true];
+    }
+    return [
+        'readOnlyHint' => false,
+        'destructiveHint' => strpos($name, '_delete_') !== false || ($tool['handler'] ?? '') === 'api_request',
+    ];
+}
+
+// ---------------------------------------------------------------------------
+// Per-key request budget
+// ---------------------------------------------------------------------------
+
+/**
+ * Count one tools/call against the key's budget; false once the key has
+ * spent $limit calls in the current $window-second window. Each key has its
+ * own budget, so one runaway agent cannot starve the others. A storage
+ * failure lets the call through: the budget protects the tracker, it must
+ * never be the reason a tool stops working.
+ */
+function mcpRateLimitAllow(PDO $pdo, int $keyId, int $limit = 120, int $window = 60): bool
+{
+    $bucket = 'mcp_key:' . $keyId . ':' . intdiv(time(), $window);
+    try {
+        $pdo->exec('CREATE TABLE IF NOT EXISTS mcp_rate_limits (bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires_at INTEGER NOT NULL)');
+        $pdo->prepare('INSERT INTO mcp_rate_limits (bucket, hits, expires_at) VALUES (?, 1, ?)
+                       ON CONFLICT(bucket) DO UPDATE SET hits = hits + 1')
+            ->execute([$bucket, time() + $window]);
+        $st = $pdo->prepare('SELECT hits FROM mcp_rate_limits WHERE bucket = ?');
+        $st->execute([$bucket]);
+        $hits = (int) $st->fetchColumn();
+        $st->closeCursor();
+        if (random_int(1, 50) === 1) {
+            $pdo->prepare('DELETE FROM mcp_rate_limits WHERE expires_at < ?')->execute([time()]);
+        }
+        return $hits <= $limit;
+    } catch (\Throwable $e) {
+        return true;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// MCP write journal (mcp_write_log)
+// ---------------------------------------------------------------------------
+
+/** Argument values whose names look like secrets are not journaled verbatim. */
+function mcpRedactArgs($args)
+{
+    if (!is_array($args)) {
+        return $args;
+    }
+    $out = [];
+    foreach ($args as $k => $v) {
+        if (is_string($k) && preg_match('/pass(word)?|secret|token|api_?key|private_?key/i', $k) && is_scalar($v) && $v !== '') {
+            $out[$k] = '***';
+        } else {
+            $out[$k] = is_array($v) ? mcpRedactArgs($v) : $v;
+        }
+    }
+    return $out;
+}
+
+/**
+ * Journal a write before it happens. Returns the row id; throws when the row
+ * cannot be written — the caller must then not make the call, so nothing an
+ * agent changes through MCP goes unrecorded.
+ *
+ * The change itself runs in a separate api.php process, so it cannot share a
+ * transaction with this row. Writing first is the next best thing: a row can
+ * exist for a call that then failed (status 'error') or was cut short
+ * (left 'pending'), but a change can never exist without its row.
+ */
+function mcpWriteLogStart(PDO $pdo, array $keyRow, string $tool, array $args): int
+{
+    $json = json_encode(mcpRedactArgs($args) ?: new stdClass(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (strlen((string) $json) > 20000) {
+        $json = substr((string) $json, 0, 20000) . '…';
+    }
+    $insert = static function () use ($pdo, $keyRow, $tool, $json): int {
+        $pdo->prepare('INSERT INTO mcp_write_log (key_id, key_name, user_id, tool, arguments, status)
+                       VALUES (?, ?, ?, ?, ?, \'pending\')')
+            ->execute([(int) ($keyRow['id'] ?? 0), (string) ($keyRow['key_name'] ?? ''), (int) ($keyRow['user_id'] ?? 0), $tool, $json]);
+        return (int) $pdo->lastInsertId();
+    };
+    try {
+        return $insert();
+    } catch (\PDOException $e) {
+        // A database stamped by a build without the table: create it and retry once.
+        if (stripos($e->getMessage(), 'no such table') === false) {
+            throw $e;
+        }
+        $pdo->exec('CREATE TABLE IF NOT EXISTS mcp_write_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, key_id INTEGER, key_name TEXT, user_id INTEGER,
+            tool TEXT NOT NULL, arguments TEXT, status TEXT NOT NULL DEFAULT \'pending\', result TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP, finished_at DATETIME)');
+        return $insert();
+    }
+}
+
+/** Close a journal row: 'ok' with a short result summary, or 'error' with the message. */
+function mcpWriteLogFinish(PDO $pdo, int $logId, bool $ok, $result): void
+{
+    if ($logId <= 0) {
+        return;
+    }
+    $text = is_string($result) ? $result : json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $text = (string) $text;
+    if (strlen($text) > 4000) {
+        $text = substr($text, 0, 4000) . '…';
+    }
+    // Retried briefly: the api.php child may still hold the write lock for a
+    // moment after it answered, and a row left 'pending' reads like a crash.
+    for ($i = 0; $i < 5; $i++) {
+        try {
+            $pdo->prepare("UPDATE mcp_write_log SET status = ?, result = ?, finished_at = datetime('now') WHERE id = ?")
+                ->execute([$ok ? 'ok' : 'error', $text, $logId]);
+            return;
+        } catch (\Throwable $e) {
+            usleep(200000);
+        }
+    }
+}
+
 }

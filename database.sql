@@ -587,6 +587,7 @@ CREATE TABLE user_api_keys (
         key_name TEXT NOT NULL,
         api_key TEXT NOT NULL UNIQUE,
         permissions TEXT DEFAULT 'read',
+        allowed_tools TEXT,
         last_used DATETIME,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
