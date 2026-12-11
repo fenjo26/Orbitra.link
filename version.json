@@ -1,6 +1,6 @@
 {
-    "version": "2.3.2",
-    "release_notes": "Orbitra 2.3.2. The campaign report now opens on today instead of the last 7 days, also when opened from the campaign editor, so checking today's numbers no longer means re-picking the period. Saved period presets live in Analytics.",
+    "version": "2.4.0",
+    "release_notes": "Orbitra 2.4.0. MCP keys can be limited to a list of tools: the key sees and calls only the ticked tools and works only through the MCP endpoint. Every change an AI agent makes through MCP is journaled before it runs (no record, no change) and shown in the API keys dialog. Each key gets 120 MCP calls a minute, and read keys no longer see write tools. One migration.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-11"
 }

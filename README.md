@@ -1,4 +1,4 @@
-# Orbitra v2.3.2 Tracker
+# Orbitra v2.4.0 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,11 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.3.2
+## 🆕 What's New in v2.4.0
 
-- 📅 **Campaign report opens on today** — no more re-picking the period on every open; saved period presets live in Analytics
+- 🔐 **MCP keys limited to a list of tools** — tick exactly which tools an AI agent may call; the key sees nothing else and works only through the MCP endpoint
+- 📒 **MCP change journal** — every change an agent makes through MCP is recorded before it runs, with key, tool and arguments; no record, no change
+- 🚦 **120 MCP calls a minute per key**, and read keys no longer see write tools
 
-Previous release — v2.3.1: no more white page on iPhone, click log direction for direct-URL streams.
+Previous release — v2.3.2: the campaign report opens on today.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

@@ -7,7 +7,9 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.4.0] — 2026-12-11
+
+MCP keys limited to a list of tools, a journal of every change made through MCP, and a per-key rate limit.
 
 ### Added
 
