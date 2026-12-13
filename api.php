@@ -205,6 +205,34 @@ function orbitraEnsurePostbackQueueUserCron(PDO $pdo, array &$notes = [], bool $
     }
 
     $existing = (string) orbitraShell('crontab -l 2>/dev/null');
+    $blockRe = "/\\n?# ORBITRA_POSTBACK_QUEUE_BEGIN[\\s\\S]*?# ORBITRA_POSTBACK_QUEUE_END\\n?/m";
+
+    // install.sh schedules the worker under its own marker
+    // (# orbitra-postback-queue), and an operator may have added a plain line
+    // by hand. Neither carries the BEGIN/END block, so the update self-heal
+    // used to add a second line next to it: two runs a minute, one of them
+    // always bouncing off the worker's lock. A live non-comment line for the
+    // script anywhere outside our block counts as installed — and a block we
+    // added earlier on top of it is removed again.
+    $outside = (string) preg_replace($blockRe, "\n", $existing);
+    if (preg_match('/^[ \t]*[^#\s][^\n]*postback_queue_cron\.php[^\n]*$/m', $outside, $foreign)) {
+        if ($outside !== $existing) {
+            $tmp = @tempnam(sys_get_temp_dir(), 'orbitra_crontab_');
+            if (is_string($tmp) && $tmp !== '') {
+                @file_put_contents($tmp, rtrim($outside) . "\n");
+                orbitraShell('crontab ' . escapeshellarg($tmp) . ' 2>&1');
+                @unlink($tmp);
+                $notes[] = '[Duplicate queue worker cron removed]';
+            }
+        }
+        try {
+            $pdo->prepare("INSERT INTO settings (key, value, updated_at) VALUES ('postback_queue_enabled', '1', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = '1', updated_at = datetime('now')")->execute();
+        } catch (\Throwable $e) {
+            // The cron line is in place either way.
+        }
+        return ['ok' => true, 'already' => true, 'line' => trim($foreign[0])];
+    }
+
     if (!$force && strpos($existing, '# ORBITRA_POSTBACK_QUEUE_BEGIN') !== false) {
         return ['ok' => true, 'already' => true];
     }
@@ -232,7 +260,7 @@ function orbitraEnsurePostbackQueueUserCron(PDO $pdo, array &$notes = [], bool $
     $line = "* * * * * $phpPath " . escapeshellarg($scriptPath) . " >> " . escapeshellarg($logPath) . " 2>&1";
     $block = "# ORBITRA_POSTBACK_QUEUE_BEGIN\n" . $line . "\n# ORBITRA_POSTBACK_QUEUE_END\n";
 
-    $new = trim((string) preg_replace("/\\n?# ORBITRA_POSTBACK_QUEUE_BEGIN[\\s\\S]*?# ORBITRA_POSTBACK_QUEUE_END\\n?/m", "\n", $existing));
+    $new = trim($outside);
     if ($new !== '') {
         $new .= "\n\n";
     }
