@@ -618,7 +618,26 @@ function App() {
     setDashboardPreferences(nextPrefs);
   };
 
-  const fetchData = async () => {
+  // Dashboard polling guard. On a big database one round of the eight dashboard
+  // queries can take longer than the 15s poll; without this the ticks stacked
+  // up, each tick adding eight more queries to the same SQLite file. A poll
+  // tick is skipped while a round is in flight; an explicit fetch (filter
+  // change, refresh after a save) cancels the old round, and only the newest
+  // round may write its results into state.
+  const fetchSeqRef = useRef(0);
+  const fetchInFlightRef = useRef(null);
+
+  // Children get this as refreshData and may call it with anything (an event,
+  // null) — only a literal { poll: true } marks a poll tick.
+  const fetchData = async (fetchOptions) => {
+    const poll = fetchOptions?.poll === true;
+    if (poll && fetchInFlightRef.current) return;
+    if (fetchInFlightRef.current) fetchInFlightRef.current.abort();
+    const controller = new AbortController();
+    fetchInFlightRef.current = controller;
+    const seq = ++fetchSeqRef.current;
+    const isCurrent = () => seq === fetchSeqRef.current;
+    const opts = { signal: controller.signal };
     try {
       // Build query string for dashboard filters
       const params = new URLSearchParams();
@@ -637,21 +656,23 @@ function App() {
       const pStr = params.toString() ? `&${params.toString()}` : '';
 
       const requests = [
-        axios.get(`${API_URL}?action=metrics${pStr}`),
-        axios.get(`${API_URL}?action=chart${pStr}`),
-        axios.get(`${API_URL}?action=campaigns${pStr}`).catch(err => ({ ok: false, error: err })), // Removed limit=10 to show all
-        axios.get(`${API_URL}?action=offers${pStr}`).catch(err => ({ ok: false, error: err })),
-        axios.get(`${API_URL}?action=logs${pStr}&dashboard=true&per_page=20`).catch(err => ({ ok: false, error: err })),
-        axios.get(`${API_URL}?action=landings${pStr}`).catch(err => ({ ok: false, error: err })),
-        axios.get(`${API_URL}?action=traffic_sources${pStr}`).catch(err => ({ ok: false, error: err }))
+        axios.get(`${API_URL}?action=metrics${pStr}`, opts),
+        axios.get(`${API_URL}?action=chart${pStr}`, opts),
+        axios.get(`${API_URL}?action=campaigns${pStr}`, opts).catch(err => ({ ok: false, error: err })), // Removed limit=10 to show all
+        axios.get(`${API_URL}?action=offers${pStr}`, opts).catch(err => ({ ok: false, error: err })),
+        axios.get(`${API_URL}?action=logs${pStr}&dashboard=true&per_page=20`, opts).catch(err => ({ ok: false, error: err })),
+        axios.get(`${API_URL}?action=landings${pStr}`, opts).catch(err => ({ ok: false, error: err })),
+        axios.get(`${API_URL}?action=traffic_sources${pStr}`, opts).catch(err => ({ ok: false, error: err }))
       ];
       // The Countries block costs one more aggregate per poll — asked for only
       // while the block is on screen.
       requests.push(dashboardPreferences.visible_blocks?.includes('countries')
-        ? axios.get(`${API_URL}?action=top_countries${pStr}`).catch(err => ({ ok: false, error: err }))
+        ? axios.get(`${API_URL}?action=top_countries${pStr}`, opts).catch(err => ({ ok: false, error: err }))
         : Promise.resolve(null));
 
       const [resMetrics, resChart, resCampaigns, resOffers, resLogs, resLandings, resSources, resCountries] = await Promise.all(requests);
+      // A newer round (other filters) started meanwhile: its data wins.
+      if (!isCurrent()) return;
 
       if (resMetrics.data.status === 'success') {
         setMetrics(resMetrics.data.data);
@@ -671,11 +692,14 @@ function App() {
       if (resSources.data?.status === 'success') setSources(resSources.data.data || []);
       if (resCountries?.data?.status === 'success') setTopCountries(resCountries.data.data || []);
     } catch (error) {
-      if (error?.response?.status !== 401) {
+      if (!axios.isCancel(error) && isCurrent() && error?.response?.status !== 401) {
         console.error("Error fetching data:", error);
       }
     } finally {
-      setLoading(false);
+      if (isCurrent()) {
+        fetchInFlightRef.current = null;
+        setLoading(false);
+      }
     }
   };
 
@@ -689,7 +713,7 @@ function App() {
     // fetch still runs per tab change — a burst, not a stream.
     if (activeTab !== 'dashboard') return;
     const interval = setInterval(() => {
-      if (!document.hidden) fetchData();
+      if (!document.hidden) fetchData({ poll: true });
     }, 15000);
     return () => clearInterval(interval);
     // dashboardTimezone: the dashboard's own numbers are bucketed by it server-side,
