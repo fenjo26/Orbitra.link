@@ -3,6 +3,7 @@ import { Save, Plus, Edit2, Trash2, RefreshCw, Pipette } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CONVERSION_COLOR_SWATCHES, FALLBACK_CONVERSION_COLOR } from '../utils/conversionColors';
 import { invalidateConversionTypes } from '../utils/conversionTypesStore';
+import { hourCycleOptions } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 
@@ -352,10 +353,10 @@ const ConversionTypesSettings = () => {
                                                     {row.count}
                                                 </td>
                                                 <td style={{ color: 'var(--color-text-secondary)', fontSize: '14px' }}>
-                                                    {row.first_seen ? new Date(row.first_seen).toLocaleString() : '-'}
+                                                    {row.first_seen ? new Date(row.first_seen).toLocaleString(undefined, hourCycleOptions()) : '-'}
                                                 </td>
                                                 <td style={{ color: 'var(--color-text-secondary)', fontSize: '14px' }}>
-                                                    {row.last_seen ? new Date(row.last_seen).toLocaleString() : '-'}
+                                                    {row.last_seen ? new Date(row.last_seen).toLocaleString(undefined, hourCycleOptions()) : '-'}
                                                 </td>
                                                 <td>
                                                     <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>

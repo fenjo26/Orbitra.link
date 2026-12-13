@@ -52,6 +52,7 @@ import {
 import { useLanguage } from '../contexts/LanguageContext';
 import { NotebookPen } from 'lucide-react';
 import { changeMarkersPlugin, formatChangeLine, openChangeFromChart, useChangeMarkers, useShowChangeMarkers } from '../utils/campaignChanges';
+import { formatHourLabel } from '../utils/timeFormat';
 
 ChartJS.register(
     CategoryScale, LinearScale, PointElement, LineElement,
@@ -517,8 +518,8 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
             return d.toLocaleDateString(localeTag, { weekday: 'short' });
         }
         if (groupBy === 'hour' && typeof row.period_key === 'string' && row.period_key.length >= 16) {
-            if (isSingleDay) return row.period_key.slice(11, 16);
-            return `${formatShortDate(row.period_key.slice(0, 10), localeTag)} ${row.period_key.slice(11, 16)}`;
+            if (isSingleDay) return formatHourLabel(row.period_key.slice(11, 16));
+            return `${formatShortDate(row.period_key.slice(0, 10), localeTag)} ${formatHourLabel(row.period_key.slice(11, 16))}`;
         }
         if (groupBy === 'day' && typeof row.period_key === 'string') {
             return formatShortDate(row.period_key, localeTag);

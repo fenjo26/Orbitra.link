@@ -12,6 +12,7 @@ import { OsIcon, BrowserIcon } from './PlatformIcons';
 import { describeOs, describeBrowser } from './uaLabels';
 import ClickDirection from './ClickDirection';
 import { useTimezone } from '../utils/useTimezone';
+import { formatDateTime } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 
@@ -668,7 +669,7 @@ const LogsPage = () => {
                 // Param columns render the row's p_<name> key directly.
                 const renderBaseCell = (colId, log) => {
                     switch (colId) {
-                        case 'time': return <span title={log.created_at_utc ? `UTC: ${log.created_at_utc}` : undefined}>{log.created_at}</span>;
+                        case 'time': return <span title={log.created_at_utc ? `UTC: ${log.created_at_utc}` : undefined}>{formatDateTime(log.created_at)}</span>;
                         case 'click_id': return renderClickIdLink(log.click_id);
                         case 'subid': return log.subid || '-';
                         case 'campaign': return log.campaign_name || t('logs.direct');
@@ -770,7 +771,7 @@ const LogsPage = () => {
                                     renderClickIdLink(log.click_id, 'font-mono')
                                 )}
                                 fields={[
-                                    { id: 'created_at', label: t('logs.colTime'), render: (log) => log.created_at },
+                                    { id: 'created_at', label: t('logs.colTime'), render: (log) => formatDateTime(log.created_at) },
                                     { id: 'destination', label: t('logs.colDestination'), render: renderDestination },
                                     { id: 'direction', label: t('logs.colDirection'), render: (log) => <ClickDirection destination={log.destination} fallbackUrl={log.redirect_url} wrap /> },
                                     { id: 'stream', label: t('logs.colStream'), render: renderStream },
@@ -850,7 +851,7 @@ const LogsPage = () => {
                                 return (
                                     <React.Fragment key={rowKey}>
                                         <tr>
-                                            <td>{log.created_at}</td>
+                                            <td>{formatDateTime(log.created_at)}</td>
                                             <td className="font-mono text-xs">{log.remote_ip || '-'}</td>
                                             <td>{renderClickIdLink(log.click_id)}</td>
                                             <td>{log.campaign_name || '-'}</td>
@@ -935,7 +936,7 @@ const LogsPage = () => {
                         <tbody>
                             {logs.map((log, i) => (
                                 <tr key={i}>
-                                    <td>{log.created_at}</td>
+                                    <td>{formatDateTime(log.created_at)}</td>
                                     <td>
                                         <span className={`status-badge ${log.level === 'ERROR' ? 'status-inactive' :
                                             log.level === 'WARN' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' :
@@ -964,7 +965,7 @@ const LogsPage = () => {
                         <tbody>
                             {logs.map((log, i) => (
                                 <tr key={i}>
-                                    <td>{log.created_at}</td>
+                                    <td>{formatDateTime(log.created_at)}</td>
                                     <td className="font-medium">{log.action}</td>
                                     <td>{log.resource} {log.resource_id ? `#${log.resource_id}` : ''}</td>
                                     <td>{log.ip}</td>
@@ -1018,7 +1019,7 @@ const LogsPage = () => {
                                 const httpCode = log.http_code ?? log.status_code;
                                 return (
                                     <tr key={i}>
-                                        <td>{log.created_at}</td>
+                                        <td>{formatDateTime(log.created_at)}</td>
                                         <td>{log.conversion_id ? `#${log.conversion_id}` : '-'}</td>
                                         <td className="truncate max-w-sm" title={log.url}>{log.url}</td>
                                         <td>

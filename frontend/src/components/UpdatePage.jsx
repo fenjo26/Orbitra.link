@@ -3,6 +3,7 @@ import { RefreshCw, Download, AlertCircle, CheckCircle, Info, ExternalLink } fro
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
 import ServerSetupBanner from './ServerSetupBanner';
+import { hourCycleOptions } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 
@@ -169,7 +170,7 @@ const UpdatePage = () => {
                             like a missed version bump, when it was just the cache. */}
                         {updateInfo?.cached && updateInfo?.checked_at && (
                             <p className="text-xs" style={{ color: 'var(--color-text-muted)', maxWidth: '360px', marginTop: '4px' }}>
-                                {t('update.cachedResult')} {new Date(updateInfo.checked_at * 1000).toLocaleString()}
+                                {t('update.cachedResult')} {new Date(updateInfo.checked_at * 1000).toLocaleString(undefined, hourCycleOptions())}
                             </p>
                         )}
                     </div>

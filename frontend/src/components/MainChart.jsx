@@ -28,6 +28,7 @@ import {
     metricValueKind,
     rgbToCss,
 } from '../utils/chartMetrics';
+import { formatHourLabel } from '../utils/timeFormat';
 
 ChartJS.register(
     CategoryScale,
@@ -91,7 +92,7 @@ const buildAxisLabels = (chartData, language) => {
 
     const granularity = chartData.granularity;
     if (granularity === 'hour') {
-        return periods.map((p, i) => (typeof p === 'string' && p.length >= 16 ? p.slice(11, 16) : fallback[i]));
+        return periods.map((p, i) => (typeof p === 'string' && p.length >= 16 ? formatHourLabel(p.slice(11, 16)) : fallback[i]));
     }
 
     const locale = INTL_LOCALES[language] || 'en-GB';

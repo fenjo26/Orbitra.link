@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { X, Save, Plus, Trash2, Info, Check } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { hourCycleOptions } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 
@@ -288,7 +289,7 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
                                         </span>
                                         {formData.last_checked && (
                                             <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                                                {t('sourceEditor.checkedAt')}: {new Date(formData.last_checked).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US')}
+                                                {t('sourceEditor.checkedAt')}: {new Date(formData.last_checked).toLocaleString(language === 'ru' ? 'ru-RU' : 'en-US', hourCycleOptions())}
                                             </span>
                                         )}
                                     </div>

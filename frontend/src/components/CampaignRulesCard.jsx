@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { Zap, Plus, Trash2, Edit3, Play, ChevronDown, ChevronUp, AlertTriangle } from 'lucide-react';
+import { hourCycleOptions } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 
@@ -60,7 +61,7 @@ const fmtNum = (metric, v) => {
 const fmtTime = (iso) => {
     if (!iso) return '';
     const d = new Date(String(iso).replace(' ', 'T') + (String(iso).includes('Z') ? '' : 'Z'));
-    return isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+    return isNaN(d.getTime()) ? String(iso) : d.toLocaleString(undefined, hourCycleOptions());
 };
 
 export default function CampaignRulesCard({ campaignId, t }) {

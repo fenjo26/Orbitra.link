@@ -14,6 +14,7 @@ import { useDateRange } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import { localizedCountryName } from '../utils/countryNames';
 import { useEntityList } from '../utils/useEntityList';
+import { hourCycleOptions } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 
@@ -493,7 +494,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                                                         verticalAlign: 'middle'
                                                     }}
                                                 >
-                                                    {new Date(conv.created_at).toLocaleString(LOCALE_TAGS[language] || undefined)}
+                                                    {new Date(conv.created_at).toLocaleString(LOCALE_TAGS[language] || undefined, hourCycleOptions())}
                                                 </button>
                                             </td>
                                         </tr>
@@ -539,7 +540,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                                 {
                                     id: 'created',
                                     label: t('conversions.date'),
-                                    render: (c) => new Date(c.created_at).toLocaleString(LOCALE_TAGS[language] || undefined),
+                                    render: (c) => new Date(c.created_at).toLocaleString(LOCALE_TAGS[language] || undefined, hourCycleOptions()),
                                 },
                                 { id: 'id', label: 'ID', render: (c) => c.id },
                                 { id: 'tid', label: 'TID', render: (c) => c.tid || '-' },

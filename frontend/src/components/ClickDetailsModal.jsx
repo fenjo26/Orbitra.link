@@ -7,6 +7,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { localizedCountryName, localizedLanguageName } from '../utils/countryNames';
 import { useTimezone } from '../utils/useTimezone';
 import ReplayPlayerModal from './replay/ReplayPlayerModal';
+import { formatDateTime } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 
@@ -114,7 +115,7 @@ const ClickDetailsModal = ({ clickId, onClose }) => {
     // the separate UTC row is what networks and ad platforms report in.
     const withZone = (local, utc) => (local ? (
         <span title={utc ? `UTC: ${utc}` : undefined}>
-            {local}
+            {formatDateTime(local)}
             {data?.display_timezone && (
                 <span className="ml-2 text-xs" style={{ color: 'var(--color-text-muted)' }}>{data.display_timezone}</span>
             )}
@@ -433,7 +434,7 @@ const ClickDetailsModal = ({ clickId, onClose }) => {
 
                             <SectionHeader title={t('clickDetails.sections.calendar')} />
                             <DetailRow label={t('clickDetails.fields.dateTime')} value={withZone(data.created_at, data.created_at_utc)} />
-                            <DetailRow label={t('clickDetails.fields.dateTimeUtc')} value={data.created_at_utc} />
+                            <DetailRow label={t('clickDetails.fields.dateTimeUtc')} value={formatDateTime(data.created_at_utc)} />
                             <DetailRow label={t('clickDetails.fields.landingAt')} value={withZone(data.landing_at, data.landing_at_utc)} />
                             <DetailRow label={t('clickDetails.fields.offerAt')} value={withZone(data.offer_at, data.offer_at_utc)} />
                             <DetailRow label={t('clickDetails.fields.timeToOffer')} value={lpTimeDelta} />

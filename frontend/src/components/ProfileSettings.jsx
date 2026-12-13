@@ -45,6 +45,7 @@ const ProfileSettings = () => {
         language: currentLanguage,
         timezone: 'Europe/Moscow',
         first_day_of_week: 1,
+        time_format: '24h',
         current_password: '',
         new_password: '',
         confirm_password: ''
@@ -62,6 +63,7 @@ const ProfileSettings = () => {
                         timezone: data.data.timezone || 'Europe/Moscow',
                         // ?? not ||: 0 is Sunday, a real choice, not a missing value.
                         first_day_of_week: data.data.first_day_of_week ?? 1,
+                        time_format: data.data.time_format === '12h' ? '12h' : '24h',
                     });
                     setTotpEnabled(Boolean(data.data.totp_enabled));
                 }
@@ -102,6 +104,7 @@ const ProfileSettings = () => {
                     language: profile.language,
                     timezone: profile.timezone,
                     first_day_of_week: parseInt(profile.first_day_of_week),
+                    time_format: profile.time_format,
                     new_password: profile.new_password,
                     // The backend requires the current password whenever a new
                     // one is set; sent only in that case.
@@ -123,6 +126,8 @@ const ProfileSettings = () => {
                     currentUser.timezone = profile.timezone;
                     // The date picker reads the week start from the stored user.
                     currentUser.first_day_of_week = parseInt(profile.first_day_of_week, 10) === 0 ? 0 : 1;
+                    // Every timestamp in the panel reads the clock format from here.
+                    currentUser.time_format = profile.time_format === '12h' ? '12h' : '24h';
                     localStorage.setItem('orbitra_user', JSON.stringify(currentUser));
                     window.dispatchEvent(new Event('userUpdated'));
                 }
@@ -309,6 +314,22 @@ const ProfileSettings = () => {
                             >
                                 <option value="1">{t('profile.monday')}</option>
                                 <option value="0">{t('profile.sunday')}</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="form-label">{t('profile.timeFormat')}</label>
+                        <div className="relative">
+                            <Clock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[var(--color-text-muted)] pointer-events-none" />
+                            <select
+                                name="time_format"
+                                value={profile.time_format}
+                                onChange={handleChange}
+                                className="form-select pl-12"
+                            >
+                                <option value="24h">{t('profile.timeFormat24')}</option>
+                                <option value="12h">{t('profile.timeFormat12')}</option>
                             </select>
                         </div>
                     </div>

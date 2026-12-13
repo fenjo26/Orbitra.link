@@ -21851,7 +21851,7 @@ try {
                 break;
             }
             if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-                $stmtProfile = $pdo->prepare("SELECT id, username, email, role, language, timezone, first_day_of_week, totp_enabled, created_at FROM users WHERE id = ? LIMIT 1");
+                $stmtProfile = $pdo->prepare("SELECT id, username, email, role, language, timezone, first_day_of_week, time_format, totp_enabled, created_at FROM users WHERE id = ? LIMIT 1");
                 $stmtProfile->execute([$profileUserId]);
                 $profile = $stmtProfile->fetch(PDO::FETCH_ASSOC);
                 if (!$profile) {
@@ -21862,6 +21862,7 @@ try {
                 // Boolean for the panel. totp_secret is deliberately absent:
                 // totp_setup is the ONLY surface that ever reveals it.
                 $profile['totp_enabled'] = (int) ($profile['totp_enabled'] ?? 0) === 1;
+                $profile['time_format'] = ($profile['time_format'] ?? '') === '12h' ? '12h' : '24h';
                 echo json_encode(['status' => 'success', 'data' => $profile]);
                 break;
             }
@@ -21877,7 +21878,7 @@ try {
                 if (!is_array($dataProfile)) {
                     $dataProfile = [];
                 }
-                $stmtProfile = $pdo->prepare("SELECT id, username, password, email, language, timezone, first_day_of_week FROM users WHERE id = ? LIMIT 1");
+                $stmtProfile = $pdo->prepare("SELECT id, username, password, email, language, timezone, first_day_of_week, time_format FROM users WHERE id = ? LIMIT 1");
                 $stmtProfile->execute([$profileUserId]);
                 $profileRow = $stmtProfile->fetch(PDO::FETCH_ASSOC);
                 if (!$profileRow) {
@@ -21937,13 +21938,16 @@ try {
                 $newFirstDay = array_key_exists('first_day_of_week', $dataProfile)
                     ? (in_array((int) $dataProfile['first_day_of_week'], [0, 1], true) ? (int) $dataProfile['first_day_of_week'] : (int) $profileRow['first_day_of_week'])
                     : (int) $profileRow['first_day_of_week'];
+                $newTimeFormat = in_array($dataProfile['time_format'] ?? null, ['24h', '12h'], true)
+                    ? $dataProfile['time_format']
+                    : (($profileRow['time_format'] ?? '') === '12h' ? '12h' : '24h');
 
                 if ($newPassword !== '') {
                     $pdo->prepare("UPDATE users SET password = ? WHERE id = ?")
                         ->execute([password_hash($newPassword, PASSWORD_DEFAULT), $profileUserId]);
                 }
-                $pdo->prepare("UPDATE users SET username = ?, email = ?, language = ?, timezone = ?, first_day_of_week = ? WHERE id = ?")
-                    ->execute([$newUsername, $newEmail, $newLanguage, $newTimezone, $newFirstDay, $profileUserId]);
+                $pdo->prepare("UPDATE users SET username = ?, email = ?, language = ?, timezone = ?, first_day_of_week = ?, time_format = ? WHERE id = ?")
+                    ->execute([$newUsername, $newEmail, $newLanguage, $newTimezone, $newFirstDay, $newTimeFormat, $profileUserId]);
                 echo json_encode(['status' => 'success', 'data' => ['id' => $profileUserId]]);
             }
             break;
@@ -22194,6 +22198,7 @@ try {
                             'language' => $user['language'] ?? 'en',
                             'timezone' => $user['timezone'] ?? 'Europe/Kyiv',
                             'first_day_of_week' => (int) ($user['first_day_of_week'] ?? 1) === 0 ? 0 : 1,
+                            'time_format' => ($user['time_format'] ?? '') === '12h' ? '12h' : '24h',
                             'permissions' => !empty($user['permissions_json']) ? json_decode($user['permissions_json'], true) : [],
                             'csrf_token' => $_SESSION['csrf_token']
                         ]

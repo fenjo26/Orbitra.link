@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 97;
+    $LATEST_SCHEMA_VERSION = 98;
 
     $schemaVersion = 0;
     try {
@@ -1252,6 +1252,7 @@ try {
         language TEXT DEFAULT 'ru',
         timezone TEXT DEFAULT 'Europe/Moscow',
         first_day_of_week INTEGER DEFAULT 1,
+        time_format TEXT DEFAULT '24h',                   -- '24h' | '12h': clock in every panel timestamp
         totp_secret TEXT,                                 -- base32 TOTP secret; NULL = 2FA never configured
         totp_enabled INTEGER DEFAULT 0,                   -- 1 = second factor required at login
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -4749,6 +4750,17 @@ try {
                     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('clicks_report_index_state', 'pending')")->execute();
                 } catch (\Throwable $e) {
                     // Without the flag the lists keep working, just slowly.
+                }
+            }
+
+            if ($schemaVersion < 98) {
+                // Migration 98: the profile's clock format ('24h' | '12h'),
+                // read by every timestamp the panel prints. 24h keeps the
+                // panel exactly as it was.
+                try {
+                    $pdo->exec("ALTER TABLE users ADD COLUMN time_format TEXT DEFAULT '24h'");
+                } catch (\Throwable $e) {
+                    // Column already present on a half-migrated DB.
                 }
             }
 

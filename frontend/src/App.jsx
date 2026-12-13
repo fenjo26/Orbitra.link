@@ -45,6 +45,7 @@ import { applyCustomThemeVars, clearInverseText } from './utils/themeContrast';
 import { useTimezone, adoptProfileTimezone } from './utils/useTimezone';
 import { CHART_METRIC_IDS, EMPTY_CHART_PREFS, sanitizeChartPrefs } from './utils/chartMetrics';
 import { ChangeLogModal } from './components/CampaignChangeLog';
+import { formatDateTime, hourCycleOptions, useTimeFormat } from './utils/timeFormat';
 
 // In development, Vite runs on port 5173 and the API on 8080.
 // In production they are served from the same domain.
@@ -188,6 +189,9 @@ function App() {
     const saved = localStorage.getItem('orbitra_user');
     return saved ? JSON.parse(saved) : null;
   });
+  // Timestamps across the panel read the profile's clock format; subscribing
+  // here re-renders the tree the moment it is saved.
+  useTimeFormat();
   const [needsSetup, setNeedsSetup] = useState(null); // null = checking, true = needs setup, false = has users
   // Each browser tab remembers its own section in sessionStorage (per tab,
   // survives F5): Domains in one tab, Offers in another, and a refresh keeps
@@ -1018,7 +1022,7 @@ function App() {
               </h1>
               {activeTab === 'dashboard' && (
                 <div className="text-sm hidden md:block" style={{ color: 'var(--color-text-secondary)' }}>
-                  {t('app.updated')} {serverTime ? serverTime : new Date().toLocaleTimeString()}
+                  {t('app.updated')} {serverTime ? formatDateTime(serverTime) : new Date().toLocaleTimeString(undefined, hourCycleOptions())}
                   {statsSeam?.tz_rounding === 'nearest_hour' && (
                     <span className="text-xs text-[var(--color-text-secondary)] ml-2">· {t('dashboard.seamHourRounding')}</span>
                   )}

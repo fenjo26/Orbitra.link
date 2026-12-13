@@ -18,6 +18,7 @@ import StatusCount from './common/StatusCount';
 import StatusColorDot from './common/StatusColorDot';
 import { ImpactTableModal } from './CampaignChangeLog';
 import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
+import { formatDateTime } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 const FB_HIERARCHY_LAYERS = ['ad_campaign_id', 'adset_id', 'ad_id'];
@@ -1557,7 +1558,7 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                                                                                 ? t('dimensions.deletedStream', r.name)
                                                                                 : r.name === 'Unnamed Stream'
                                                                                     ? t('dimensions.unnamedStream', r.name)
-                                                                                    : r.name}
+                                                                                    : (layerKeys.length ? layerKeys : layers)[r.depth] === 'hour' ? formatDateTime(r.name) : r.name}
                                                                 </span>
                                                                 {!r.codeLayer && r.dimId && r.dimId !== '0' && r.dimId !== 'Unknown' && r.dimId !== 'none' && r.dimId !== r.name && (
                                                                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-bg-soft)] text-[var(--color-text-muted)] border border-[var(--color-border)]">

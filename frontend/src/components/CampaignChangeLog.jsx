@@ -7,6 +7,7 @@ import {
     CHANGE_CATEGORIES, CHANGE_ENTITIES, categoryLabel, deleteChange, entityLabel, impactCsv, saveChange, useChangeColor,
 } from '../utils/campaignChanges';
 import StatusColorDot from './common/StatusColorDot';
+import { formatDateTime } from '../utils/timeFormat';
 
 // Change log (issue #27): what the operator did to a campaign, an offer, a
 // landing or a traffic source and when, with the numbers before and after
@@ -366,7 +367,7 @@ export const ImpactTableModal = ({ entityType = 'campaign', entityId = 0, title 
                             <tbody>
                                 {sorted.map(({ change: c, impact: i }) => (
                                     <tr key={`${c.entity_type}-${c.id}`} className="border-t border-[var(--color-border)]">
-                                        <td className="px-2 py-1.5 whitespace-nowrap text-[var(--color-text-secondary)]">{c.local_time.slice(0, 16)}</td>
+                                        <td className="px-2 py-1.5 whitespace-nowrap text-[var(--color-text-secondary)]">{formatDateTime(c.local_time.slice(0, 16))}</td>
                                         {overview && (
                                             <td className="px-2 py-1.5 max-w-[200px]">
                                                 <span className="block text-[10px] text-[var(--color-text-muted)]">{entityLabel(t, c.entity_type)}</span>
@@ -626,7 +627,7 @@ const CampaignChangeLog = ({ entityType = 'campaign', entityId, entityName = '',
                                     <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: colorOf(i) }} />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-[var(--color-text-muted)]">
-                                            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{i.local_time.slice(0, 16)}</span>
+                                            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDateTime(i.local_time.slice(0, 16))}</span>
                                             <span>·</span>
                                             <span>{isAuto ? <><Zap size={10} className="inline -mt-0.5" /> {autoLabel(i)}</> : categoryLabel(t, i.category)}</span>
                                             {i.source === 'editor' && <span>· {t('campaignChanges.srcEditor', 'from the editor')}</span>}

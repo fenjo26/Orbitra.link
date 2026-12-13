@@ -17,6 +17,7 @@ import MigrationsPage from './MigrationsPage';
 import UpdatePage from './UpdatePage';
 import AggregatorPage from './AggregatorPage';
 import FeedbackPage from './FeedbackPage';
+import { hourCycleOptions } from '../utils/timeFormat';
 
 const StatusContent = () => {
     const { t } = useLanguage();
@@ -227,7 +228,7 @@ const StatusContent = () => {
                                                     ? ` · ⚠ ${t('dashboard.walDivertActive', { count: comp.click_spool_queue ?? 0 })}`
                                                     : ''}
                                                 {comp.wal_checkpoint_at
-                                                    ? ` · ${t('admin.walCheckpoint')}: ${new Date(comp.wal_checkpoint_at * 1000).toLocaleTimeString()}`
+                                                    ? ` · ${t('admin.walCheckpoint')}: ${new Date(comp.wal_checkpoint_at * 1000).toLocaleTimeString(undefined, hourCycleOptions())}`
                                                     : ''}
                                                 {comp.wal_restarts_ok !== undefined
                                                     ? ` · ${t('admin.walRestartsBg')} ${comp.wal_restarts_ok} · ${t('admin.walRestartsNat')} ${comp.wal_natural_restarts ?? 0}`
@@ -244,7 +245,7 @@ const StatusContent = () => {
                                                     ? ` · ⏳ ${t('admin.statsFreezeRebuild')}`
                                                     : ''}
                                                 {comp.stats_freeze_heartbeat_at
-                                                    ? ` · ${t('admin.statsFreezeLastTick')}: ${new Date(comp.stats_freeze_heartbeat_at * 1000).toLocaleTimeString()}`
+                                                    ? ` · ${t('admin.statsFreezeLastTick')}: ${new Date(comp.stats_freeze_heartbeat_at * 1000).toLocaleTimeString(undefined, hourCycleOptions())}`
                                                     : ''}
                                             </span>
                                         )}

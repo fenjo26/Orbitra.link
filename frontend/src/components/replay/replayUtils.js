@@ -1,3 +1,4 @@
+import { hourCycleOptions } from '../../utils/timeFormat';
 // Shared helpers for the session-recording screens (Logs → Session
 // recordings, the landing editor tab, the player and the heatmap).
 
@@ -29,6 +30,7 @@ export const formatUtcDateTime = (value, language, timeZone) => {
         return d.toLocaleString(language || undefined, {
             timeZone: timeZone || undefined,
             day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+            ...hourCycleOptions(),
         });
     } catch {
         return d.toLocaleString();

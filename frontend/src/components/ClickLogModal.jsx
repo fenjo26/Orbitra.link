@@ -5,6 +5,7 @@ import { cachedGet, invalidateCache } from '../utils/apiCache';
 import ClickDetailsModal from './ClickDetailsModal';
 import { OsIcon, BrowserIcon } from './PlatformIcons';
 import ClickDirection from './ClickDirection';
+import { formatDateTime } from '../utils/timeFormat';
 
 /**
  * Click Log overlay for a single campaign.
@@ -159,7 +160,7 @@ const ClickLogModal = ({
                                                         style={{ color: 'var(--color-text-muted)' }}
                                                         title={log.created_at_utc ? `UTC: ${log.created_at_utc}` : undefined}
                                                     >
-                                                        {log.created_at}
+                                                        {formatDateTime(log.created_at)}
                                                     </span>
                                                     {log.is_safe_page === 1 && (
                                                         <span className="status-badge status-inactive text-[11px]">{t('logs.routeSafe')}</span>

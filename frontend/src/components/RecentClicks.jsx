@@ -9,6 +9,7 @@ import { useIsDesktop, useResizableTableColumns } from './common/resizableColumn
 import useColumnReorder from './common/useColumnReorder';
 import { useLanguage } from '../contexts/LanguageContext';
 import { localizedCountryName } from '../utils/countryNames';
+import { formatDateTime } from '../utils/timeFormat';
 
 const INITIAL_LIMIT = 10;
 
@@ -115,7 +116,7 @@ const RecentClicks = ({ logs, preferences, setPreferences, onShowAll, onOpenSett
                 return (
                     <td key={colId} {...cellProps(colId, "font-mono text-xs whitespace-nowrap")}>
                         <button type="button" onClick={() => openDetails(log)} title={log.created_at_utc ? `UTC: ${log.created_at_utc}` : undefined} className="text-[var(--color-primary)] hover:opacity-80 hover:underline font-medium text-left">
-                            {log.created_at}
+                            {formatDateTime(log.created_at)}
                         </button>
                     </td>
                 );

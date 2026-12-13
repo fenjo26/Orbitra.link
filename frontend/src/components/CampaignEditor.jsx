@@ -35,6 +35,7 @@ import CampaignChangeLog from './CampaignChangeLog';
 import { diffCampaignForm, saveChange } from '../utils/campaignChanges';
 import { PUSH_COST_ENGINES } from '../utils/pushCostEngines';
 import { copyToClipboard } from '../utils/clipboard';
+import { hourCycleOptions } from '../utils/timeFormat';
 
 // S2S postback card: URL with macro insertion at the caret, segmented GET/POST
 // and statuses as toggle chips (known statuses plus any custom token already
@@ -2671,7 +2672,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         const fmtTime = (iso) => {
             if (!iso) return '';
             const d = new Date(String(iso).replace(' ', 'T') + (String(iso).includes('Z') ? '' : 'Z'));
-            return isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+            return isNaN(d.getTime()) ? String(iso) : d.toLocaleString(undefined, hourCycleOptions());
         };
         return (
             <div className="mt-2 rounded-xl px-3 py-2 space-y-1.5" style={{
