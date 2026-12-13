@@ -1,4 +1,4 @@
-# Orbitra v2.4.1 Tracker
+# Orbitra v2.4.2 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,12 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.4.1
+## 🆕 What's New in v2.4.2
 
-- ⚡ **Faster dashboard on big databases** — Offers and Landings get their own click indexes, built once in the background; the Offers block no longer times out on multi-gigabyte databases
-- 🔁 **No more stacked dashboard requests** — a refresh waits for the previous one to finish
-- 🧹 **No duplicate postback queue cron** after an update
+- 🕐 **12-hour clock (AM/PM)** — Profile → Time format; every timestamp in the panel follows it
+- 🧰 **`cli/db_maintenance.php`** — one script for a big database: shows what is wrong, adds missing crons, backs up and shrinks the file
 
-Previous release — v2.4.0: MCP keys limited to a list of tools, MCP change journal.
+Previous release — v2.4.1: faster dashboard on big databases.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

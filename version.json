@@ -1,6 +1,6 @@
 {
-    "version": "2.4.1",
-    "release_notes": "Orbitra 2.4.1. Faster dashboard on big databases: the Offers and Landings lists get their own click indexes, built once in the background by the spool worker (no index meant a scan of the whole clicks table on every refresh). The dashboard no longer stacks a new round of requests while the previous one is still running. The update no longer adds a second postback queue cron next to the installer's. One migration.",
+    "version": "2.4.2",
+    "release_notes": "Orbitra 2.4.2. 12-hour clock: Profile -> Time format switches every timestamp in the panel to AM/PM (24-hour stays the default). New cli/db_maintenance.php for a grown database: status shows what is wrong and what to run next, fix adds missing crons and sets raw click retention, backup writes a compact copy while the tracker runs, compact shrinks the file. One migration.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-13"
 }

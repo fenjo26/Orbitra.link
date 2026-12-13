@@ -7,6 +7,23 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.2] — 2026-12-13
+
+12-hour clock and a maintenance script for big databases.
+
+### Added
+
+- **12-hour clock (AM/PM)**: Profile -> **Time format**, 24-hour (default, unchanged) or 12-hour. Per user. Applies to the dashboard (recent clicks, last update, hourly chart), the click log and click details, conversions, campaign reports by hour, trends, the change log, rules, system status and session recordings.
+- **`cli/db_maintenance.php`** for a database that has grown:
+  - `sudo php cli/db_maintenance.php` — size, real data vs empty space, free disk, crons, statistics folding, report indexes, and the commands to run next;
+  - `fix [--retention=DAYS]` — adds missing `click_spool_cron` / `cleanup_cron` lines and optionally sets raw click retention;
+  - `backup [--dir=PATH]` — a compact, consistent copy (`VACUUM INTO`) while the tracker keeps working;
+  - `compact` — shrinks the file: stops cron and PHP-FPM for a few minutes, writes and checks a compacted copy in incremental auto-vacuum mode, swaps it in and keeps the original. Needs free space for the real data only, not 2.2× the file.
+
+### Upgrading
+
+One migration (98): `users.time_format`, `24h` for everyone.
+
 ## [2.4.1] — 2026-12-13
 
 Faster dashboard on big databases.
