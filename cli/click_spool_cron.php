@@ -28,6 +28,7 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../core/click_logger.php';
 require_once __DIR__ . '/../core/PostbackPending.php';
+require_once __DIR__ . '/../core/ClicksReportIndexes.php';
 
 const SPOOL_DIR          = __DIR__ . '/../var/spool';
 const SPOOL_FILE         = SPOOL_DIR . '/clicks.log';
@@ -613,6 +614,18 @@ try {
     // A failed build must never stop the spool replay; the flag stays where
     // it is and the next tick retries.
     orbitraSpoolLogError('idx_clicks_ip_ua_created build deferred: ' . $e->getMessage());
+}
+
+// --- one-time build: offer/landing report indexes (migration 97) -------------
+// Same reasoning as the block above: minutes under the write lock on a big
+// clicks table, so here and never in a web request. One index per tick, and
+// not in a tick that already built the ip_ua index.
+if (empty($uaIndexStartedAt)) {
+    try {
+        orbitraClicksReportIndexStep($pdo, $db_file ?? null, 'orbitraSpoolLog');
+    } catch (\Throwable $e) {
+        orbitraSpoolLogError('report index build deferred: ' . $e->getMessage());
+    }
 }
 
 // --- take the live spool (lock held only for the rename) -----------------------

@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 96;
+    $LATEST_SCHEMA_VERSION = 97;
 
     $schemaVersion = 0;
     try {
@@ -4736,6 +4736,19 @@ try {
                     $pdo->exec("ALTER TABLE user_api_keys ADD COLUMN allowed_tools TEXT");
                 } catch (\Throwable $e) {
                     // Column already present on a half-migrated DB.
+                }
+            }
+
+            if ($schemaVersion < 97) {
+                // Migration 97: clicks(offer_id, created_at) and
+                // clicks(landing_id, created_at) for the offers/landings lists
+                // (core/ClicksReportIndexes.php). Only the flag here: the
+                // build takes minutes under the write lock on a big table, so
+                // cli/click_spool_cron.php runs it, like migration 55.
+                try {
+                    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('clicks_report_index_state', 'pending')")->execute();
+                } catch (\Throwable $e) {
+                    // Without the flag the lists keep working, just slowly.
                 }
             }
 
