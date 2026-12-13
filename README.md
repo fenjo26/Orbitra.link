@@ -1,4 +1,4 @@
-# Orbitra v2.4.0 Tracker
+# Orbitra v2.4.1 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.4.0
+## 🆕 What's New in v2.4.1
 
-- 🔐 **MCP keys limited to a list of tools** — tick exactly which tools an AI agent may call; the key sees nothing else and works only through the MCP endpoint
-- 📒 **MCP change journal** — every change an agent makes through MCP is recorded before it runs, with key, tool and arguments; no record, no change
-- 🚦 **120 MCP calls a minute per key**, and read keys no longer see write tools
+- ⚡ **Faster dashboard on big databases** — Offers and Landings get their own click indexes, built once in the background; the Offers block no longer times out on multi-gigabyte databases
+- 🔁 **No more stacked dashboard requests** — a refresh waits for the previous one to finish
+- 🧹 **No duplicate postback queue cron** after an update
 
-Previous release — v2.3.2: the campaign report opens on today.
+Previous release — v2.4.0: MCP keys limited to a list of tools, MCP change journal.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

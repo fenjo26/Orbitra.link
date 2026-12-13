@@ -7,6 +7,20 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.1] — 2026-12-13
+
+Faster dashboard on big databases.
+
+### Fixed
+
+- **Offers and Landings lists on big databases**: installs created by the panel had no index on `clicks.offer_id` / `clicks.landing_id`, so SQLite built a temporary index over the whole clicks table on every request — on a multi-gigabyte database the dashboard's Offers block timed out. New indexes `clicks(offer_id, created_at)` and `clicks(landing_id, created_at)`.
+- **Dashboard requests no longer pile up**: a refresh tick is skipped while the previous round is still running; changing filters cancels the old round, and only the newest round updates the screen.
+- **Duplicate postback queue cron**: the update added a second `postback_queue_cron.php` line next to the one `install.sh` schedules. An existing line now counts, and the duplicate is removed.
+
+### Upgrading
+
+One migration (97). It only sets a flag: the indexes are built by `cli/click_spool_cron.php`, one per minute, outside web requests. On a big clicks table each build takes minutes and blocks writes — clicks wait in the spool and are written right after. Needs free disk space of about a third of the database; with less, the build waits and retries every hour.
+
 ## [2.4.0] — 2026-12-11
 
 MCP keys limited to a list of tools, a journal of every change made through MCP, and a per-key rate limit.
