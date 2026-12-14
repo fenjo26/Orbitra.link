@@ -7,6 +7,23 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.3] — 2026-12-14
+
+Reports group by a traffic source's own parameters.
+
+### Fixed
+
+- **Grouping by a URL parameter showed only Unknown** for a parameter declared on the traffic source. The click stores such a value under the source's **alias** (`creo` → `Creative`), and the click log shows it under that name, but the report read the URL name and found nothing. Grouping and filters by `param_*` now read the URL name, every alias a traffic source gives it, and the alias in any letter case — `creo`, `Creative` and `creative` all give the same rows.
+
+### Changed
+
+- **Reports → Group by → "+ URL Param"**: an input with the parameter names recent clicks actually carry (with click counts) instead of a browser prompt. The column header shows the parameter (`creo`), not `param_creo`.
+- **Traffic source → Parameters**: a value without `{…}` gets a note that the source will send it as plain text — the same in every click (a common slip: `creative_name_or_id` instead of `{{ad.name}}`). A line under the list explains that clicks store the value under the alias.
+
+### Upgrading
+
+No migration.
+
 ## [2.4.2] — 2026-12-13
 
 12-hour clock and a maintenance script for big databases.

@@ -1,6 +1,6 @@
 {
-    "version": "2.4.2",
-    "release_notes": "Orbitra 2.4.2. 12-hour clock: Profile -> Time format switches every timestamp in the panel to AM/PM (24-hour stays the default). New cli/db_maintenance.php for a grown database: status shows what is wrong and what to run next, fix adds missing crons and sets raw click retention, backup writes a compact copy while the tracker runs, compact shrinks the file. One migration.",
+    "version": "2.4.3",
+    "release_notes": "Orbitra 2.4.3. Reports: grouping by a URL parameter now finds the value whatever the traffic source calls it - the name from the URL (creo) or the source alias (Creative); it used to show only Unknown for a source-declared parameter. \"+ URL Param\" offers the parameter names recent clicks carry. Traffic source editor warns when a macro has no braces and would be sent as plain text. No migration.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-13"
+    "released_at": "2026-12-14"
 }

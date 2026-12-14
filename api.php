@@ -18091,6 +18091,7 @@ try {
             $date_from = $_GET['date_from'] ?? null;
             $date_to = $_GET['date_to'] ?? null;
             $group_by_raw = (string) ($_GET['group_by'] ?? 'country');
+            require_once __DIR__ . '/core/ClickParams.php';
 
             $allowed_dimensions = [
                 // The ISO code, not clicks.country: it is the key the frozen
@@ -18185,8 +18186,13 @@ try {
                     if (str_starts_with($layer, 'param_') || str_starts_with($layer, 'custom_')) {
                         $paramName = preg_replace('/^(param_|custom_)/', '', $layer);
                         if (preg_match('/^[a-zA-Z0-9_\-]+$/', $paramName)) {
-                            $allowed_dimensions[$layer] = "json_extract(clicks.parameters_json, '\$." . addslashes($paramName) . "')";
-                            continue;
+                            // The URL name or the source alias — a click stores
+                            // a source-declared parameter under its alias.
+                            $paramSql = orbitraParamJsonSql($pdo, $paramName);
+                            if ($paramSql !== null) {
+                                $allowed_dimensions[$layer] = $paramSql;
+                                continue;
+                            }
                         }
                     }
                     echo json_encode(['status' => 'error', 'message' => 'Invalid group_by parameter: ' . htmlspecialchars($layer)]);
@@ -18258,10 +18264,10 @@ try {
                         } else if (str_starts_with($field, 'param_') || str_starts_with($field, 'custom_')) {
                             $paramName = preg_replace('/^(param_|custom_)/', '', $field);
                             if (preg_match('/^[a-zA-Z0-9_\-]+$/', $paramName)) {
-                                $sqlExpr = "json_extract(clicks.parameters_json, '\$." . addslashes($paramName) . "')";
+                                $sqlExpr = orbitraParamJsonSql($pdo, $paramName);
                             }
                         } else if (preg_match('/^[a-zA-Z0-9_\-]+$/', $field)) {
-                            $sqlExpr = "json_extract(clicks.parameters_json, '\$." . addslashes($field) . "')";
+                            $sqlExpr = orbitraParamJsonSql($pdo, $field);
                         }
 
                         if (!$sqlExpr) {

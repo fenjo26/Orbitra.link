@@ -43,6 +43,14 @@ const ReportCustomizerModal = ({
     // Layers (Group By)
     const [layers, setLayers] = useState([]);
 
+    // "+ URL Param" picker. Suggestions are the parameter keys recent clicks
+    // actually carry (the same list as the click log's column picker), so a
+    // source alias such as "Creative" is offered under the name the log shows.
+    // The report resolves both that alias and the URL name ("creo").
+    const [urlParamOpen, setUrlParamOpen] = useState(false);
+    const [urlParamDraft, setUrlParamDraft] = useState('');
+    const [urlParamKeys, setUrlParamKeys] = useState(null);
+
     // User-saved grouping combos (localStorage). System presets arrive via the
     // layerPresets prop; these are the user's own hierarchies.
     const [customGroupTemplates, setCustomGroupTemplates] = useState(() => loadGroupTemplates());
@@ -106,6 +114,11 @@ const ReportCustomizerModal = ({
             if (currentLayers) setLayers([...currentLayers]);
             if (currentFilters) setFilters([...currentFilters]);
             setSearchQuery('');
+            setUrlParamOpen(false);
+            setUrlParamDraft('');
+            // Re-read the parameter keys on the next open: new traffic may
+            // carry keys the last list did not have.
+            setUrlParamKeys(null);
 
             setTemplates(loadColumnTemplates());
             setDefaultTemplateId(loadDefaultTemplateId());
@@ -330,15 +343,42 @@ const ReportCustomizerModal = ({
     // Early return goes AFTER every hook
     if (!isOpen) return null;
 
-    const handleAddUrlParam = () => {
-        const param = window.prompt(t('reportCustomizer.urlParamPrompt', 'Enter URL parameter name (e.g. adset_id, utm_source, custom_id):'));
-        if (param) {
-            const clean = param.trim().replace(/[^a-zA-Z0-9_-]/g, '');
-            if (clean && !layers.includes(`param_${clean}`)) {
-                setLayers([...layers, `param_${clean}`]);
-            }
+    const cleanUrlParam = (raw) => String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+
+    const handleToggleUrlParam = () => {
+        const next = !urlParamOpen;
+        setUrlParamOpen(next);
+        setUrlParamDraft('');
+        if (next && urlParamKeys === null) {
+            setUrlParamKeys([]);
+            fetch('/api.php?action=logs_param_keys')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success' && Array.isArray(data.data)) {
+                        setUrlParamKeys(data.data.filter(p => /^[A-Za-z0-9_-]{1,64}$/.test(p.key)));
+                    }
+                })
+                .catch(() => { /* free input still works */ });
         }
     };
+
+    const handleAddUrlParam = (raw) => {
+        const clean = cleanUrlParam(raw);
+        if (!clean) return;
+        if (!layers.includes(`param_${clean}`) && layers.length < 5) {
+            setLayers([...layers, `param_${clean}`]);
+        }
+        setUrlParamDraft('');
+        setUrlParamOpen(false);
+    };
+
+    const urlParamSuggestions = (() => {
+        const q = urlParamDraft.trim().toLowerCase();
+        return (urlParamKeys || [])
+            .filter(p => !layers.includes(`param_${p.key}`))
+            .filter(p => !q || p.key.toLowerCase().includes(q))
+            .slice(0, 24);
+    })();
 
     const handleAddFilter = () => {
         setFilters([...filters, { field: 'country', op: 'eq', value: '' }]);
@@ -744,13 +784,69 @@ const ReportCustomizerModal = ({
                             </span>
                             <button
                                 type="button"
-                                onClick={handleAddUrlParam}
+                                onClick={handleToggleUrlParam}
                                 className="btn btn-secondary text-xs py-1.5 px-3 rounded-xl flex items-center gap-1 font-medium"
                             >
                                 <Plus className="w-3 h-3" />
                                 {t('reportCustomizer.addUrlParam', '+ URL Param')}
                             </button>
                         </div>
+
+                        {urlParamOpen && (
+                            <div
+                                className="rounded-xl border p-3 space-y-2"
+                                style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-bg-soft)' }}
+                            >
+                                <div className="flex gap-2">
+                                    <input
+                                        type="text"
+                                        autoFocus
+                                        value={urlParamDraft}
+                                        onChange={(e) => setUrlParamDraft(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') { e.preventDefault(); handleAddUrlParam(urlParamDraft); }
+                                            if (e.key === 'Escape') { e.stopPropagation(); setUrlParamOpen(false); }
+                                        }}
+                                        className="form-input text-sm py-1.5 flex-1 min-w-0"
+                                        placeholder={t('reportCustomizer.urlParamPlaceholder', 'Parameter name, e.g. adset_id')}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleAddUrlParam(urlParamDraft)}
+                                        disabled={!cleanUrlParam(urlParamDraft) || layers.length >= 5}
+                                        className="btn btn-primary text-xs py-1.5 px-3 rounded-xl font-medium disabled:opacity-50"
+                                    >
+                                        {t('reportCustomizer.urlParamAdd', 'Add')}
+                                    </button>
+                                </div>
+                                <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                                    {t('reportCustomizer.urlParamHint', 'Use the name from the URL (creo) or the alias set in the traffic source (Creative) — both work.')}
+                                </p>
+                                {urlParamSuggestions.length > 0 && (
+                                    <div className="space-y-1.5">
+                                        <div className="text-xs font-semibold uppercase" style={{ color: 'var(--color-text-muted)' }}>
+                                            {t('reportCustomizer.urlParamRecent', 'In recent clicks')}
+                                        </div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {urlParamSuggestions.map(p => (
+                                                <button
+                                                    key={p.key}
+                                                    type="button"
+                                                    onClick={() => handleAddUrlParam(p.key)}
+                                                    className="text-xs px-2.5 py-1 rounded-lg border transition-colors hover:border-[var(--color-primary)]"
+                                                    style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-primary)', backgroundColor: 'var(--color-bg-card)' }}
+                                                >
+                                                    <span className="font-mono">{p.key}</span>
+                                                    {Number.isFinite(p.clicks) && (
+                                                        <span className="ml-1" style={{ color: 'var(--color-text-muted)' }}>{p.clicks}</span>
+                                                    )}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
                         {(layerPresets.length > 0 || customGroupTemplates.length > 0) && (
                             <div className="flex flex-wrap items-center gap-2">

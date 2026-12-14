@@ -1,4 +1,4 @@
-# Orbitra v2.4.2 Tracker
+# Orbitra v2.4.3 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,12 +11,12 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.4.2
+## 🆕 What's New in v2.4.3
 
-- 🕐 **12-hour clock (AM/PM)** — Profile → Time format; every timestamp in the panel follows it
-- 🧰 **`cli/db_maintenance.php`** — one script for a big database: shows what is wrong, adds missing crons, backs up and shrinks the file
+- 🧩 **Reports group by your traffic source's parameters** — "+ URL Param" works with the URL name (`creo`) or the source alias (`Creative`) and suggests the names recent clicks carry; no more rows of Unknown
+- ✍️ **Traffic source editor** warns when a macro has no braces and would reach every click as plain text
 
-Previous release — v2.4.1: faster dashboard on big databases.
+Previous release — v2.4.2: 12-hour clock, `cli/db_maintenance.php` for big databases.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

@@ -382,7 +382,8 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
                                         </div>
                                         {/* Rows */}
                                         {formData.parameters.map((param, index) => (
-                                            <div key={index} className="grid grid-cols-12 gap-2 items-center">
+                                            <React.Fragment key={index}>
+                                            <div className="grid grid-cols-12 gap-2 items-center">
                                                 <input
                                                     type="text"
                                                     value={param.alias || ''}
@@ -411,7 +412,22 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
                                                     <Trash2 size={14} />
                                                 </button>
                                             </div>
+                                            {/* A value without {…}/{{…}} is not a macro: the
+                                                source sends it as typed, so every click carries
+                                                the same text. Fine for a constant ("all",
+                                                "facebook"); a silent mistake when it reads like a
+                                                macro name ("creative_name_or_id", "ad.name") —
+                                                only that shape gets the note. */}
+                                            {/^[A-Za-z][A-Za-z0-9]*([._][A-Za-z0-9]+)+$/.test(String(param.macro || '').trim()) && (
+                                                <div className="text-xs px-2 -mt-1" style={{ color: 'var(--color-text-muted)' }}>
+                                                    {t('sourceEditor.literalMacroHint', { value: String(param.macro).trim() })}
+                                                </div>
+                                            )}
+                                            </React.Fragment>
                                         ))}
+                                        <p className="text-xs px-2 pt-1" style={{ color: 'var(--color-text-muted)' }}>
+                                            {t('sourceEditor.aliasHint', 'Clicks store the value under the alias: that is the column name in the click log. Reports accept either the alias or the parameter name.')}
+                                        </p>
                                     </div>
                                 ) : (
                                     <p className="text-sm italic" style={{ color: 'var(--color-text-muted)' }}>

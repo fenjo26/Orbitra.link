@@ -310,3 +310,91 @@ if (!function_exists('orbitraMergeClickParamUpdates')) {
         return $keys;
     }
 }
+
+if (!function_exists('orbitraParamStorageKeys')) {
+
+    /**
+     * The keys a URL parameter can sit under in clicks.parameters_json.
+     *
+     * A traffic source maps a URL parameter to an alias, and the click stores
+     * the value under the ALIAS (orbitraSourceParamAliases above): with
+     * {alias: "Creative", param: "creo"} a visit with ?creo=ad-7 is saved as
+     * {"Creative": "ad-7"}. The click log lists keys as stored, so it shows a
+     * "Creative" column; a report grouped by the URL name "creo" read $.creo
+     * and put every click under Unknown.
+     *
+     * Returns the name itself first, then every alias some source gives to a
+     * parameter of that name. A name that matches a source's param or alias
+     * case-insensitively counts too, so "creative" finds the "Creative" key.
+     *
+     * @return string[] at most 8 keys, never empty for a non-empty name
+     */
+    function orbitraParamStorageKeys(PDO $pdo, string $name): array
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return [];
+        }
+        $keys = [$name];
+        $lower = strtolower($name);
+
+        try {
+            $rows = $pdo->query("SELECT parameters_json FROM traffic_sources
+                                 WHERE parameters_json IS NOT NULL AND parameters_json <> ''")
+                ->fetchAll(PDO::FETCH_COLUMN);
+        } catch (\Throwable $e) {
+            $rows = [];
+        }
+        foreach ($rows as $raw) {
+            $decoded = json_decode((string) $raw, true);
+            if (!is_array($decoded)) {
+                continue;
+            }
+            foreach ($decoded as $entry) {
+                if (!is_array($entry)) {
+                    continue;
+                }
+                // Same reading as orbitraSourceParamAliases(): an empty alias
+                // falls back to the parameter name.
+                $param = trim((string) ($entry['param'] ?? ''));
+                $alias = trim((string) ($entry['alias'] ?? $param));
+                if ($alias === '') {
+                    $alias = $param;
+                }
+                if ($param === '' || $alias === '') {
+                    continue;
+                }
+                if (strtolower($param) === $lower || strtolower($alias) === $lower) {
+                    $keys[] = $alias;
+                }
+            }
+        }
+
+        $out = [];
+        foreach ($keys as $k) {
+            // A quote or backslash cannot be written into a JSON path safely.
+            if (strlen($k) > 128 || strpbrk($k, "\"\\") !== false || in_array($k, $out, true)) {
+                continue;
+            }
+            $out[] = $k;
+        }
+        return array_slice($out, 0, 8);
+    }
+
+    /**
+     * SQL that reads a URL parameter from a click, whichever key it was stored
+     * under (see orbitraParamStorageKeys). Empty strings read as NULL, so the
+     * report's COALESCE(..., 'Unknown') buckets them with missing values.
+     */
+    function orbitraParamJsonSql(PDO $pdo, string $name, string $column = 'clicks.parameters_json'): ?string
+    {
+        $parts = [];
+        foreach (orbitraParamStorageKeys($pdo, $name) as $key) {
+            $parts[] = "NULLIF(json_extract($column, " . $pdo->quote('$."' . $key . '"') . "), '')";
+        }
+        if (!$parts) {
+            return null;
+        }
+        return count($parts) === 1 ? $parts[0] : 'COALESCE(' . implode(', ', $parts) . ')';
+    }
+}

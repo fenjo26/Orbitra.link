@@ -203,7 +203,11 @@ export const getDimensionLabel = (dim, t) => {
             return translated;
         }
     }
-    return REPORT_DIMENSION_LABELS[dim] || dim;
+    if (REPORT_DIMENSION_LABELS[dim]) return REPORT_DIMENSION_LABELS[dim];
+    // A user-added URL parameter: show the parameter itself ("creo"), not the
+    // internal layer id ("param_creo").
+    if (dim.startsWith('param_')) return dim.slice(6);
+    return dim;
 };
 
 // --- User-saved column templates (localStorage) ---
