@@ -88,7 +88,7 @@ A new stream starts as *Direct redirect to offer*, so it shows offers only. To a
 
 **Offer selection** in the "Landing + Offer" schema:
 
-- **After the click** (the default for new streams) — the offer is chosen when the visitor actually leaves the landing. LP clicks, LP CTR, and time to offer are honest.
+- **After the click** (the default for new streams) — the offer is chosen when the visitor actually leaves the landing. LP clicks, LP CTR, and time to offer are honest. Works on the campaign test link and on a stream with "Collect clicks" off too (since v2.4.5).
 - **Before the click** — every landing view counts as a click to the offer (legacy behavior, LP CTR around 100%).
 
 How to build the offer link on the landing itself (`{offer}`, `/?_lp=1`, passing `sub_id_N` to the offer) is covered in [Landing pages](landing-pages.md).

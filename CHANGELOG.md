@@ -7,6 +7,19 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.5] — 2026-12-14
+
+The landing's offer button works with "After the click" when the click has no row.
+
+### Fixed
+
+- **"Landing transition failed: no offer attached to this stream" with offer selection "After the click".** The offer for such a stream is chosen on the landing → offer transition (`/?_lp=1`), and the stream was read only from the click's row in the database. A click without a row broke the transition: the campaign **test link**, a stream with **"Collect clicks" off**, statistics switched off, or a click still waiting in the spool. The same setup on "Before the click" worked, because its offer is remembered in a cookie. The landing view now leaves the stream in a signed cookie bound to the click (it cannot be edited or moved to another click), and the transition picks the offer from it when the row is missing — for a plain `/?_lp=1` button and for the signed test hop alike.
+- **A stale offer from an earlier visit could win** on such a click: a browser that had been through a "Before the click" stream kept its `orbitra_offer` cookie. A deferred landing view now clears it.
+
+### Upgrading
+
+No migration, no change to landing code. Reported by a user — thank you.
+
 ## [2.4.4] — 2026-12-14
 
 Every parameter of the link stays on the click, old clicks can be filled in, and logs find a click by its ID.

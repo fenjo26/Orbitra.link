@@ -1863,6 +1863,60 @@ function orbitraServeRootLanding(PDO $pdo, int $landingId, string $uriPath, bool
 }
 
 /**
+ * "After the click" streams pick the offer only on /?_lp=1, from the stream the
+ * click came through. That stream normally comes from the clicks row, but some
+ * clicks have none: a campaign test link, a stream with "Collect clicks" off,
+ * stats switched off, a click still waiting in the spool. Before 2.4.5 every
+ * one of those answered "no offer attached to this stream" while the same
+ * setup on "Before the click" worked (its offer rides in orbitra_offer).
+ * This cookie carries the stream id for them. It is signed and bound to the
+ * click id, so it can neither be replayed onto another click nor edited to
+ * point at another campaign's stream and read its offer URL.
+ */
+function orbitraLpStreamCookieValue(string $clickId, int $streamId, string $secret): string
+{
+    return $streamId . '.' . substr(hash_hmac('sha256', 'lp_stream|' . $clickId . '|' . $streamId, $secret), 0, 32);
+}
+
+/** @return int the stream id the signed cookie names for this click, 0 if absent or forged */
+function orbitraLpStreamFromCookie(string $clickId, string $secret): int
+{
+    $raw = (string) ($_COOKIE['orbitra_lp_stream'] ?? '');
+    if ($clickId === '' || preg_match('/^(\d{1,10})\.([a-f0-9]{32})$/', $raw, $m) !== 1) {
+        return 0;
+    }
+    $streamId = (int) $m[1];
+    return hash_equals(orbitraLpStreamCookieValue($clickId, $streamId, $secret), $raw) ? $streamId : 0;
+}
+
+/**
+ * Picks the offer for a deferred ("after the click") stream from the same
+ * weighted list the stream would have used on the first hop. $requireAfter
+ * keeps a "Before the click" stream whose click simply has no offer from
+ * getting one invented here; the signed cookie is only ever set for a
+ * deferred stream, so that path does not need the check.
+ */
+function orbitraPickDeferredOffer(PDO $pdo, int $streamId, bool $requireAfter): int
+{
+    if ($streamId <= 0) {
+        return 0;
+    }
+    try {
+        $stmt = $pdo->prepare("SELECT schema_custom_json, offer_selection FROM streams WHERE id = ? LIMIT 1");
+        $stmt->execute([$streamId]);
+        $stream = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (\Throwable $e) {
+        return 0;
+    }
+    if (!$stream || ($requireAfter && ($stream['offer_selection'] ?? 'before') !== 'after')) {
+        return 0;
+    }
+    $schema = json_decode($stream['schema_custom_json'] ?? '{}', true);
+    $picked = selectWeightedItem(is_array($schema) ? ($schema['offers'] ?? []) : []);
+    return ($picked && !empty($picked['id'])) ? (int) $picked['id'] : 0;
+}
+
+/**
  * Sign a click id so a landing on another domain can prove which click it came from.
  *
  * The landing→offer link (/?_lp=1) resolves the visitor's click from the
@@ -4151,6 +4205,15 @@ if (isset($_GET['_lp'])) {
                 $lpTestOfferId = (int) $_COOKIE['orbitra_offer'];
             }
             if ($lpTestOfferId <= 0) {
+                // "After the click": the test visit bound no offer, only the
+                // stream (signed cookie, bound to the test click id).
+                $lpTestRef = !empty($_GET['_token']) ? (string) (verifyLpToken((string) $_GET['_token'], $lpSecret) ?? '') : '';
+                if ($lpTestRef === '') {
+                    $lpTestRef = (string) ($_COOKIE['orbitra_click'] ?? '');
+                }
+                $lpTestOfferId = orbitraPickDeferredOffer($pdo, orbitraLpStreamFromCookie($lpTestRef, $lpSecret), false);
+            }
+            if ($lpTestOfferId <= 0) {
                 http_response_code(404);
                 die('Test landing transition failed: no offer bound to the test click. Pass ?offer_id= or open the campaign test link first.');
             }
@@ -4220,20 +4283,13 @@ if (isset($_GET['_lp'])) {
     // click, so the choice happens now, from the same weighted list the stream
     // would have used earlier.
     if ($lpOfferId === 0 && $lpClick && !empty($lpClick['stream_id'])) {
-        try {
-            $lpStmt = $pdo->prepare("SELECT schema_custom_json, offer_selection FROM streams WHERE id = ? LIMIT 1");
-            $lpStmt->execute([(int) $lpClick['stream_id']]);
-            $lpStream = $lpStmt->fetch(PDO::FETCH_ASSOC);
-            if ($lpStream && ($lpStream['offer_selection'] ?? 'before') === 'after') {
-                $lpSchema = json_decode($lpStream['schema_custom_json'] ?? '{}', true);
-                $lpPicked = selectWeightedItem(is_array($lpSchema) ? ($lpSchema['offers'] ?? []) : []);
-                if ($lpPicked && !empty($lpPicked['id'])) {
-                    $lpOfferId = (int) $lpPicked['id'];
-                }
-            }
-        } catch (\Throwable $e) {
-            // Leaves $lpOfferId at 0, which reports "no offer" below rather than 500.
-        }
+        $lpOfferId = orbitraPickDeferredOffer($pdo, (int) $lpClick['stream_id'], true);
+    }
+    // No clicks row to read the stream from (test link, "Collect clicks" off,
+    // stats off, click still in the spool): the landing view left the stream
+    // in a signed cookie bound to this click id.
+    if ($lpOfferId === 0 && !$lpClick) {
+        $lpOfferId = orbitraPickDeferredOffer($pdo, orbitraLpStreamFromCookie((string) $lpClickId, $lpSecret), false);
     }
 
     if ($lpOfferId <= 0) {
@@ -5625,6 +5681,17 @@ if ($actionToPerfrom) {
         setcookie('subid', $clickId, $lpCookieOpts);
         if (!empty($offerIdToLog)) {
             setcookie('orbitra_offer', (string) $offerIdToLog, $lpCookieOpts);
+        } elseif (!empty($deferOffer) && !empty($streamIdToLog)) {
+            // "After the click": no offer yet, so /?_lp=1 needs the stream —
+            // and must find it even when this click leaves no clicks row.
+            // An orbitra_offer left by an earlier "Before the click" visit
+            // would outrank the stream on a row-less click and send the
+            // visitor to that old offer, so it goes.
+            setcookie('orbitra_offer', '', ['expires' => time() - 3600] + $lpCookieOpts);
+            $lpStreamSecret = (string) ($settings['postback_key'] ?? '');
+            setcookie('orbitra_lp_stream', orbitraLpStreamCookieValue(
+                (string) $clickId, (int) $streamIdToLog, $lpStreamSecret !== '' ? $lpStreamSecret : 'orbitra_secret'
+            ), $lpCookieOpts);
         }
         // Time-since-LP-click starts here: remember when the landing was shown.
         // Every landing type counts — a redirect landing hands the visitor to an
