@@ -2459,6 +2459,12 @@ export default {
         "noParams": "无参数。单击“添加”或选择一个模板。",
         "literalMacroHint": "没有花括号时，来源会原样发送“{value}”——每次点击都是同样的文本。要获取广告本身，请使用来源宏，例如 Facebook 的 {{ad.name}} 或 {{ad.id}}。",
         "aliasHint": "点击以别名保存该值——即点击日志中的列名。报表中可使用别名或参数名。",
+        "backfillHint": "补全历史点击：上面的参数将从每次点击保存的链接（landing_page_url）中读取。在此处后来添加参数时很有用——旧点击也会获得该参数。已有的值不会改变。",
+        "backfillSaveFirst": "请先保存参数",
+        "backfillButton": "补全历史点击",
+        "backfillRunning": "正在补全… {percent}%",
+        "backfillDone": "完成：已更新 {count} 次点击。",
+        "backfillError": "已停止：{error}。已更新：{count}。",
         "notesPlaceholder": "附加信息...",
         "templateLabel": "源模板",
         "selectTemplate": "-- 选择模板 --",
@@ -2855,7 +2861,10 @@ export default {
         "routeFilterAll": "所有路由",
         "routeFilterMoney": "仅盈利",
         "routeFilterSafe": "仅安全",
-        "filterByReason": "按原因筛选"
+        "filterByReason": "按原因筛选",
+        "searchClickId": "按点击 ID 搜索…",
+        "clearClickId": "清除",
+        "clickIdAnyDate": "正在查找单个点击：忽略日期范围。"
     },
     "campaignReports": {
         "back": "返回",

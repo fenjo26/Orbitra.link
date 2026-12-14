@@ -2459,6 +2459,12 @@ export default {
         "noParams": "Keine Parameter. Klicken Sie auf „Hinzufügen“ oder wählen Sie eine Vorlage aus.",
         "literalMacroHint": "Ohne geschweifte Klammern sendet die Quelle „{value}“ unverändert – in jedem Klick derselbe Text. Für die Anzeige selbst das Makro der Quelle nutzen, z. B. {{ad.name}} oder {{ad.id}} bei Facebook.",
         "aliasHint": "Klicks speichern den Wert unter dem Alias – so heißt die Spalte im Klick-Log. Berichte akzeptieren den Alias oder den Parameternamen.",
+        "backfillHint": "Frühere Klicks ergänzen: die Parameter oben werden aus dem Link gelesen, den jeder Klick gespeichert hat (landing_page_url). Nützlich, wenn ein Parameter später hinzugefügt wurde – ältere Klicks erhalten ihn auch. Vorhandene Werte bleiben unverändert.",
+        "backfillSaveFirst": "Zuerst die Parameter speichern",
+        "backfillButton": "Frühere Klicks ergänzen",
+        "backfillRunning": "Wird ergänzt… {percent}%",
+        "backfillDone": "Fertig: {count} Klicks aktualisiert.",
+        "backfillError": "Abgebrochen: {error}. Bisher aktualisiert: {count}.",
         "notesPlaceholder": "Zusätzliche Informationen...",
         "templateLabel": "Quellvorlage",
         "selectTemplate": "-- Vorlage auswählen --",
@@ -2855,7 +2861,10 @@ export default {
         "routeFilterAll": "Alle Routen",
         "routeFilterMoney": "Nur Geld",
         "routeFilterSafe": "Nur Safe",
-        "filterByReason": "Nach Grund filtern"
+        "filterByReason": "Nach Grund filtern",
+        "searchClickId": "Nach Klick-ID suchen…",
+        "clearClickId": "Leeren",
+        "clickIdAnyDate": "Suche nach einem Klick: der Zeitraum wird ignoriert."
     },
     "campaignReports": {
         "back": "Zurück",

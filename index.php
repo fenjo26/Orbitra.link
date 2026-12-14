@@ -4658,7 +4658,9 @@ $clickId = generateUuid();
 // orbitraHealQueryString call before $alias is read.)
 require_once __DIR__ . '/core/ClickParams.php';
 $incomingParams = array_merge($_GET, $_POST);
-$clickParams = orbitraCollectClickParams($pdo, $incomingParams, $_COOKIE, $campaign['source_id'] ?? null, true, (int) $campaignId);
+// keepUndeclared: a visitor's own link — every parameter it carries is kept,
+// so one added to the traffic source later still has its history.
+$clickParams = orbitraCollectClickParams($pdo, $incomingParams, $_COOKIE, $campaign['source_id'] ?? null, true, (int) $campaignId, true);
 // {tracker_campaign_name}, {referrer}, {exit_url}, {entry_url} — see core/OfferUrl.php.
 $trackerMacroContext = [
     'campaign_id' => (int) $campaignId,

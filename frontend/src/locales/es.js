@@ -2459,6 +2459,12 @@ export default {
         "noParams": "Sin parámetros. Haga clic en \"Agregar\" o seleccione una plantilla.",
         "literalMacroHint": "Sin llaves, la fuente envía \"{value}\" tal cual: el mismo texto en cada clic. Para el anuncio usa la macro de la fuente, p. ej. {{ad.name}} o {{ad.id}} en Facebook.",
         "aliasHint": "El clic guarda el valor con el alias: es el nombre de la columna en el registro de clics. En los informes vale el alias o el nombre del parámetro.",
+        "backfillHint": "Completar clics anteriores: los parámetros de arriba se leen del enlace que guardó cada clic (landing_page_url). Útil tras añadir aquí un parámetro: los clics antiguos también lo reciben. Los valores existentes no cambian.",
+        "backfillSaveFirst": "Guarda primero los parámetros",
+        "backfillButton": "Completar clics anteriores",
+        "backfillRunning": "Completando… {percent}%",
+        "backfillDone": "Listo: {count} clics actualizados.",
+        "backfillError": "Detenido: {error}. Actualizados hasta ahora: {count}.",
         "notesPlaceholder": "Información adicional...",
         "templateLabel": "Plantilla de origen",
         "selectTemplate": "-- Seleccionar plantilla --",
@@ -2855,7 +2861,10 @@ export default {
         "routeFilterAll": "Todas las rutas",
         "routeFilterMoney": "Solo dinero",
         "routeFilterSafe": "Solo safe",
-        "filterByReason": "Filtrar por razón"
+        "filterByReason": "Filtrar por razón",
+        "searchClickId": "Buscar por ID de clic…",
+        "clearClickId": "Borrar",
+        "clickIdAnyDate": "Buscando un clic: se ignora el periodo."
     },
     "campaignReports": {
         "back": "Volver",

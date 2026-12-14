@@ -19,6 +19,10 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
     const currentId = id || savedId;
     const [showEspHints, setShowEspHints] = useState(false);
     const [activeTab, setActiveTab] = useState('general');
+    // "Fill in past clicks" reads the parameters as SAVED on the server, so it
+    // is offered only while the form matches them.
+    const [savedParamsKey, setSavedParamsKey] = useState(null);
+    const [backfill, setBackfill] = useState(null); // {running, percent, updated, error, done}
     const [templates, setTemplates] = useState(cachedTrafficSourceTemplates || []);
     const [formData, setFormData] = useState({
         name: '',
@@ -66,6 +70,7 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
                         last_checked: data.last_checked || null,
                         status_message: data.status_message || null
                     });
+                    setSavedParamsKey(JSON.stringify(data.parameters || []));
                 }
                 setLoading(false);
             });
@@ -126,6 +131,48 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
         setFormData(prev => ({ ...prev, parameters: newParams }));
     };
 
+    const runBackfill = async () => {
+        if (!currentId || (backfill && backfill.running)) return;
+        let cursor = 0;
+        let updated = 0;
+        let failures = 0;
+        setBackfill({ running: true, percent: 0, updated: 0 });
+        for (;;) {
+            try {
+                const res = await axios.post(`${API_URL}?action=backfill_source_click_params`, { source_id: currentId, cursor });
+                const body = res.data || {};
+                if (body.status !== 'success') {
+                    // A busy database answers "locked": the same window is retried.
+                    if (body.retry && failures < 5) {
+                        failures++;
+                        await new Promise(r => setTimeout(r, 1500));
+                        continue;
+                    }
+                    setBackfill({ running: false, updated, error: body.message || t('common.error') });
+                    return;
+                }
+                failures = 0;
+                const d = body.data || {};
+                updated += Number(d.updated || 0);
+                cursor = Number(d.cursor || cursor);
+                const max = Number(d.max_rowid || 0);
+                if (d.done || max <= 0) {
+                    setBackfill({ running: false, done: true, updated });
+                    return;
+                }
+                setBackfill({ running: true, percent: Math.min(99, Math.floor((cursor / max) * 100)), updated });
+            } catch {
+                if (failures < 5) {
+                    failures++;
+                    await new Promise(r => setTimeout(r, 1500));
+                    continue;
+                }
+                setBackfill({ running: false, updated, error: t('common.error') });
+                return;
+            }
+        }
+    };
+
     const handleSubmit = async () => {
         if (loading || saving || saveSuccess) return;
         if (!formData.name) {
@@ -145,6 +192,7 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
             // the freshly created source instead of guessing by name.
             const saved = res.data.data || {};
             if (!currentId && saved.id) setSavedId(saved.id);
+            setSavedParamsKey(JSON.stringify(formData.parameters || []));
             if (onSave) onSave(saved, false);
             // A green "Saved!" flash, and the editor stays open: the operator
             // closes it when done (the same choreography in every editor).
@@ -428,6 +476,40 @@ const TrafficSourceEditor = ({ id, onClose, onSave, highlightSection }) => {
                                         <p className="text-xs px-2 pt-1" style={{ color: 'var(--color-text-muted)' }}>
                                             {t('sourceEditor.aliasHint', 'Clicks store the value under the alias: that is the column name in the click log. Reports accept either the alias or the parameter name.')}
                                         </p>
+                                        {currentId && (
+                                            <div
+                                                className="mt-2 rounded-xl border p-3 flex flex-wrap items-center gap-3"
+                                                style={{ borderColor: 'var(--color-border)' }}
+                                            >
+                                                <div className="flex-1 min-w-[220px] text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                                                    {t('sourceEditor.backfillHint')}
+                                                </div>
+                                                {savedParamsKey !== null && savedParamsKey !== JSON.stringify(formData.parameters || []) ? (
+                                                    <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                                                        {t('sourceEditor.backfillSaveFirst')}
+                                                    </span>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={runBackfill}
+                                                        disabled={!!(backfill && backfill.running)}
+                                                        className="btn btn-secondary text-xs py-1.5 px-3 rounded-xl font-medium border disabled:opacity-60"
+                                                        style={{ borderColor: 'var(--color-primary)', color: 'var(--color-primary)' }}
+                                                    >
+                                                        {backfill && backfill.running
+                                                            ? t('sourceEditor.backfillRunning', { percent: backfill.percent || 0 })
+                                                            : t('sourceEditor.backfillButton')}
+                                                    </button>
+                                                )}
+                                                {backfill && !backfill.running && (
+                                                    <div className="w-full text-xs" style={{ color: backfill.error ? 'var(--color-red, #ef4444)' : 'var(--color-text-secondary)' }}>
+                                                        {backfill.error
+                                                            ? t('sourceEditor.backfillError', { error: backfill.error, count: backfill.updated || 0 })
+                                                            : t('sourceEditor.backfillDone', { count: backfill.updated || 0 })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 ) : (
                                     <p className="text-sm italic" style={{ color: 'var(--color-text-muted)' }}>

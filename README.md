@@ -1,4 +1,4 @@
-# Orbitra v2.4.3 Tracker
+# Orbitra v2.4.4 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,12 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.4.3
+## 🆕 What's New in v2.4.4
 
-- 🧩 **Reports group by your traffic source's parameters** — "+ URL Param" works with the URL name (`creo`) or the source alias (`Creative`) and suggests the names recent clicks carry; no more rows of Unknown
-- ✍️ **Traffic source editor** warns when a macro has no braces and would reach every click as plain text
+- 🧩 **Every link parameter stays on the click** — add a parameter to the traffic source any time; `{creo}` and `{Creative}` both work in the offer URL
+- ⏪ **"Fill in past clicks"** in the traffic source recovers parameters for clicks recorded before, from the link each click saved
+- 🔎 **Logs: search by click ID** — any date, the click card opens at once
 
-Previous release — v2.4.2: 12-hour clock, `cli/db_maintenance.php` for big databases.
+Previous release — v2.4.3: reports group by a traffic source's own parameters.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

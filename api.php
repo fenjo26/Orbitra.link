@@ -12638,6 +12638,7 @@ try {
                 'stream_id' => $_GET['stream_id'] ?? null,
                 'route' => $_GET['route'] ?? 'all', // 'all', 'money', 'safe'
                 'reason' => $_GET['reason'] ?? '',  // reason code filter
+                'click_id' => $_GET['click_id'] ?? '', // exact click id (traffic, postbacks)
                 'date_from' => $_GET['date_from'] ?? null,
                 'date_to' => $_GET['date_to'] ?? null,
                 'cursor' => $_GET['cursor'] ?? null,
@@ -12750,6 +12751,36 @@ try {
                 'has_more' => $page['has_more'],
                 'next_cursor' => $page['next_cursor'],
             ]);
+            break;
+
+        case 'backfill_source_click_params':
+            // Traffic source -> Parameters -> "Fill in past clicks": recover the
+            // source's parameters for clicks recorded before they were declared,
+            // from the landing URL the click saved. One window of clicks per
+            // call; the panel repeats with the returned cursor until done.
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'Invalid method']);
+                break;
+            }
+            $bfData = json_decode(orbitraRequestBody(), true) ?: [];
+            $bfSourceId = (int) ($bfData['source_id'] ?? 0);
+            $bfCursor = max(0, (int) ($bfData['cursor'] ?? 0));
+            $bfExists = $pdo->prepare('SELECT 1 FROM traffic_sources WHERE id = ?');
+            $bfExists->execute([$bfSourceId]);
+            if ($bfSourceId <= 0 || !$bfExists->fetchColumn()) {
+                echo json_encode(['status' => 'error', 'message' => 'Traffic source not found']);
+                break;
+            }
+            require_once __DIR__ . '/core/ClickParams.php';
+            $bfScope = orbitraCampaignScopeInSql(orbitraCampaignScope($pdo), 'campaign_id');
+            try {
+                $bf = orbitraBackfillSourceClickParamsBatch($pdo, $bfSourceId, $bfCursor, 5000, $bfScope);
+                echo json_encode(['status' => 'success', 'data' => $bf]);
+            } catch (\Throwable $e) {
+                // "database is locked" under a busy spool: the panel retries the
+                // same cursor, nothing of this window was written.
+                echo json_encode(['status' => 'error', 'message' => $e->getMessage(), 'retry' => true]);
+            }
             break;
 
         case 'logs_param_keys':

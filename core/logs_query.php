@@ -211,7 +211,8 @@ function orbitraLogsUtcBound(?string $date, int $tzOffsetSeconds, bool $endOfDay
  *
  * $f keys (all optional): scope_campaign_ids (int[] — the requester's campaign
  * scope, absent/null when unrestricted), campaign_id, stream_id, route (all|money|safe),
- * reason, date_from, date_to (panel-local Y-m-d), cursor (see above).
+ * reason, click_id (traffic/postbacks, exact), date_from, date_to (panel-local
+ * Y-m-d), cursor (see above).
  * Traffic only: param_filters (parsed by orbitraLogsParseParamFilters) and
  * param_cols (click-parameter columns to add as p_<name> aliases).
  *
@@ -242,11 +243,23 @@ function orbitraLogsBuildQuery(string $type, array $f, string $dbTzOffset, int $
         }
     }
 
+    $clickIdFilter = ($type === 'traffic' || $type === 'postbacks')
+        ? strtolower(trim((string) ($f['click_id'] ?? '')))
+        : '';
+
     if ($type === 'traffic' || $type === 'postbacks') {
         $campaignId = isset($f['campaign_id']) ? (int) $f['campaign_id'] : 0;
         if ($campaignId > 0) {
             $where[] = "$alias.campaign_id = ?";
             $params[] = $campaignId;
+        }
+        // Exact click id — the subid a lead carries into the CRM. Traffic
+        // reads the click's primary key, postbacks the click they credit.
+        // Trimmed and lower-cased: a UUID pasted from a CRM often arrives
+        // with spaces or upper-case hex.
+        if ($clickIdFilter !== '') {
+            $where[] = ($type === 'traffic' ? 'cl.id' : 'pb.click_id') . ' = ?';
+            $params[] = $clickIdFilter;
         }
     }
 
@@ -306,6 +319,12 @@ function orbitraLogsBuildQuery(string $type, array $f, string $dbTzOffset, int $
         }
     }
 
+    // An exact click id is the whole question: the panel's date range
+    // (usually "today") would hide a click from last week.
+    if ($clickIdFilter !== '') {
+        $f['date_from'] = null;
+        $f['date_to'] = null;
+    }
     $from = orbitraLogsUtcBound($f['date_from'] ?? null, $tzOffsetSeconds, false);
     if ($from !== null) {
         $where[] = "$alias.created_at >= ?";

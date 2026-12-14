@@ -99,8 +99,12 @@ try {
     $stored = $pdo->query("SELECT parameters_json FROM clicks WHERE campaign_id = $cid ORDER BY rowid")->fetchAll(PDO::FETCH_COLUMN);
     check(count($stored) === 4, 'four clicks, four rows (got ' . count($stored) . ')');
     $first = json_decode((string) ($stored[0] ?? ''), true) ?: [];
-    check(($first['Creative'] ?? null) === 'ad-red' && !isset($first['creo']),
+    check(($first['Creative'] ?? null) === 'ad-red',
         'the click stores creo under the source alias "Creative" (got ' . ($stored[0] ?? 'none') . ')');
+
+    // Clicks recorded before 2.4.4 hold the alias only — the case the report's
+    // name resolution exists for. Reproduce it on every row.
+    $pdo->exec("UPDATE clicks SET parameters_json = json_remove(parameters_json, '$.creo') WHERE campaign_id = $cid");
 
     $pdo->prepare('INSERT INTO users (username, password, role) VALUES (?, ?, ?)')
         ->execute(['rpa_admin', password_hash('x', PASSWORD_DEFAULT), 'admin']);

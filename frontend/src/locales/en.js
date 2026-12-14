@@ -2459,6 +2459,12 @@ export default {
         "noParams": "No parameters. Click \"Add\" or select a template.",
         "literalMacroHint": "No braces — the source sends \"{value}\" as is, the same text in every click. For the ad itself use the source macro, e.g. {{ad.name}} or {{ad.id}} on Facebook.",
         "aliasHint": "Clicks store the value under the alias — that is the column name in the click log. Reports accept either the alias or the parameter name.",
+        "backfillHint": "Fill in past clicks: the parameters above are read from the link each click saved (landing_page_url). Useful after adding a parameter here — older clicks get it too. Existing values are not changed.",
+        "backfillSaveFirst": "Save the parameters first",
+        "backfillButton": "Fill in past clicks",
+        "backfillRunning": "Filling in… {percent}%",
+        "backfillDone": "Done: {count} clicks updated.",
+        "backfillError": "Stopped: {error}. Updated so far: {count}.",
         "notesPlaceholder": "Additional information...",
         "templateLabel": "Source Template",
         "selectTemplate": "-- Select template --",
@@ -2855,7 +2861,10 @@ export default {
         "routeFilterAll": "All routes",
         "routeFilterMoney": "Money only",
         "routeFilterSafe": "Safe only",
-        "filterByReason": "Filter by reason"
+        "filterByReason": "Filter by reason",
+        "searchClickId": "Find by click ID…",
+        "clearClickId": "Clear",
+        "clickIdAnyDate": "Looking up one click: the date range is ignored."
     },
     "campaignReports": {
         "back": "Back",

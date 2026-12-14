@@ -2459,6 +2459,12 @@ export default {
         "noParams": "Không có tham số. Nhấn \"Thêm\" hoặc chọn mẫu.",
         "literalMacroHint": "Không có dấu ngoặc nhọn, nguồn sẽ gửi \"{value}\" nguyên văn — cùng một nội dung trong mọi lượt click. Để lấy chính quảng cáo, hãy dùng macro của nguồn, ví dụ {{ad.name}} hoặc {{ad.id}} trên Facebook.",
         "aliasHint": "Click lưu giá trị theo bí danh — đó là tên cột trong nhật ký click. Báo cáo chấp nhận cả bí danh lẫn tên tham số.",
+        "backfillHint": "Điền cho các click cũ: các tham số ở trên được đọc từ liên kết mà mỗi click đã lưu (landing_page_url). Hữu ích khi tham số được thêm vào đây sau — click cũ cũng nhận được. Giá trị đã có không bị thay đổi.",
+        "backfillSaveFirst": "Hãy lưu tham số trước",
+        "backfillButton": "Điền cho các click cũ",
+        "backfillRunning": "Đang điền… {percent}%",
+        "backfillDone": "Xong: đã cập nhật {count} click.",
+        "backfillError": "Đã dừng: {error}. Đã cập nhật: {count}.",
         "notesPlaceholder": "Thông tin bổ sung...",
         "templateLabel": "Mẫu nguồn",
         "selectTemplate": "-- Chọn mẫu --",
@@ -2855,7 +2861,10 @@ export default {
         "routeFilterAll": "Tất cả tuyến",
         "routeFilterMoney": "Chỉ Money",
         "routeFilterSafe": "Chỉ Safe",
-        "filterByReason": "Lọc theo lý do"
+        "filterByReason": "Lọc theo lý do",
+        "searchClickId": "Tìm theo ID click…",
+        "clearClickId": "Xóa",
+        "clickIdAnyDate": "Đang tìm một click: bỏ qua khoảng thời gian."
     },
     "campaignReports": {
         "back": "Quay lại",

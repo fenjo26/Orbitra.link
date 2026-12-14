@@ -2459,6 +2459,12 @@ export default {
         "noParams": "파라미터가 없어요. “추가”를 누르거나 템플릿을 선택하세요.",
         "literalMacroHint": "중괄호가 없으면 소스가 \"{value}\"를 그대로 보내요 — 모든 클릭에 같은 텍스트가 들어가요. 광고 자체를 받으려면 소스 매크로를 쓰세요. 예: Facebook의 {{ad.name}} 또는 {{ad.id}}.",
         "aliasHint": "클릭은 값을 별칭으로 저장해요 — 클릭 로그의 열 이름이 바로 이것이에요. 리포트에서는 별칭과 파라미터 이름 모두 쓸 수 있어요.",
+        "backfillHint": "지난 클릭 채우기: 위 파라미터를 각 클릭이 저장한 링크(landing_page_url)에서 읽어요. 파라미터를 나중에 추가했을 때 유용해요 — 이전 클릭에도 값이 들어가요. 이미 있는 값은 바뀌지 않아요.",
+        "backfillSaveFirst": "먼저 파라미터를 저장하세요",
+        "backfillButton": "지난 클릭 채우기",
+        "backfillRunning": "채우는 중… {percent}%",
+        "backfillDone": "완료: 클릭 {count}개를 업데이트했어요.",
+        "backfillError": "중단됨: {error}. 지금까지 업데이트: {count}.",
         "notesPlaceholder": "추가 정보...",
         "templateLabel": "소스 템플릿",
         "selectTemplate": "-- 템플릿 선택 --",
@@ -2855,7 +2861,10 @@ export default {
         "routeFilterAll": "모든 경로",
         "routeFilterMoney": "머니 페이지만",
         "routeFilterSafe": "세이프 페이지만",
-        "filterByReason": "사유로 필터"
+        "filterByReason": "사유로 필터",
+        "searchClickId": "클릭 ID로 찾기…",
+        "clearClickId": "지우기",
+        "clickIdAnyDate": "클릭 하나를 찾는 중: 기간은 무시돼요."
     },
     "campaignReports": {
         "back": "뒤로",

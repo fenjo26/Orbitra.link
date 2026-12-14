@@ -204,14 +204,45 @@ if (!function_exists('orbitraClickParamKeys')) {
         return $aliases;
     }
 
+    if (!defined('ORBITRA_UNDECLARED_PARAM_MAX')) {
+        define('ORBITRA_UNDECLARED_PARAM_MAX', 30);
+    }
+
+    /**
+     * Whether an undeclared URL parameter may be kept on the click.
+     *
+     * Left out: names a report or log could not address (only letters, digits,
+     * "_" and "-", up to 64 chars), the tracker's own routing and service keys
+     * (anything starting with "_", campaign tokens, test/debug switches), and
+     * the Meta identifiers, which orbitraMetaCapture validates on its own.
+     */
+    function orbitraUndeclaredParamAllowed(string $key): bool
+    {
+        if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/', $key)) {
+            return false;
+        }
+        static $service = null;
+        if ($service === null) {
+            $service = array_flip([
+                'token', 'api_token', 'campaign', 'campaign_alias', 'c', 'action', 'offer_id',
+                'fallback_campaign_id', 'redirect', 'force_redirect_offer', 'orbitra_debug_assets',
+                'fbclid', 'fbc', 'fbp', 'meta_external_id', 'landing_page_url', 'meta_matching',
+            ]);
+        }
+        return !isset($service[strtolower($key)]);
+    }
+
     /**
      * Build the parameter map for one click.
      *
      * @param array $incoming  $_GET merged with $_POST
      * @param array $cookies   $_COOKIE
      * @param mixed $sourceId  campaigns.source_id, or null
+     * @param bool  $keepUndeclared  also keep URL parameters that neither the
+     *        baseline list nor the source declares (the browser redirect flow
+     *        only — see orbitraUndeclaredParamAllowed for what is left out)
      */
-    function orbitraCollectClickParams(PDO $pdo, array $incoming, array $cookies = [], $sourceId = null, bool $browserContext = true, int $campaignId = 0): array
+    function orbitraCollectClickParams(PDO $pdo, array $incoming, array $cookies = [], $sourceId = null, bool $browserContext = true, int $campaignId = 0, bool $keepUndeclared = false): array
     {
         $maxValueLength = 512;
         $maxKeys = 120;
@@ -254,6 +285,37 @@ if (!function_exists('orbitraClickParamKeys')) {
                     $incoming[$alias] = $incoming[$param];
                 }
                 $store($alias, $incoming[$param]);
+                // Keep the URL name too when the alias differs ("creo" next to
+                // "Creative"): offer/landing macros are written with the name
+                // the link carries ({creo}), and the click log and reports can
+                // then find the value under either name. Before 2.4.4 only the
+                // alias was kept, so {creo} resolved empty.
+                if ($param !== $alias && !isset($params[$param])) {
+                    $store($param, $incoming[$param]);
+                }
+            }
+        }
+
+        // Undeclared URL parameters (2.4.4). A parameter added to the traffic
+        // source later used to be lost for every click before the edit — the
+        // value was in the link, the CRM got it, the tracker had nothing to
+        // report. Kept under their own name, after everything declared, within
+        // a budget of their own so a junk-laden link cannot crowd out the rest.
+        if ($keepUndeclared) {
+            $extra = 0;
+            foreach ($incoming as $key => $value) {
+                if ($extra >= ORBITRA_UNDECLARED_PARAM_MAX) {
+                    break;
+                }
+                $key = (string) $key;
+                if (isset($params[$key]) || !is_scalar($value) || !orbitraUndeclaredParamAllowed($key)) {
+                    continue;
+                }
+                $before = count($params);
+                $store($key, $value);
+                if (count($params) > $before) {
+                    $extra++;
+                }
             }
         }
 
@@ -396,5 +458,117 @@ if (!function_exists('orbitraParamStorageKeys')) {
             return null;
         }
         return count($parts) === 1 ? $parts[0] : 'COALESCE(' . implode(', ', $parts) . ')';
+    }
+}
+
+if (!function_exists('orbitraBackfillClickParams')) {
+
+    /**
+     * Parameters a click can still gain from the landing URL it saved.
+     *
+     * Clicks that went through the Meta capture keep the full page URL
+     * (landing_page_url). Its query string is the link the visitor opened, so
+     * a parameter declared on the traffic source AFTER the click — or one the
+     * tracker did not keep before 2.4.4 — can be recovered from it. Read with
+     * the source's CURRENT declarations; existing keys are never overwritten.
+     *
+     * @return array the keys to add (empty when there is nothing new)
+     */
+    function orbitraBackfillClickParams(PDO $pdo, array $stored, $sourceId): array
+    {
+        $url = (string) ($stored['landing_page_url'] ?? '');
+        $query = (string) (parse_url($url, PHP_URL_QUERY) ?? '');
+        if ($query === '') {
+            return [];
+        }
+        $incoming = orbitraNormalizeQueryString($query);
+        // No Meta capture here: those keys come from the visit itself.
+        $incoming['meta_matching'] = '0';
+        $recovered = orbitraCollectClickParams($pdo, $incoming, [], $sourceId, false, 0, true);
+        unset($recovered['meta_matching']);
+
+        $add = [];
+        foreach ($recovered as $key => $value) {
+            if (!array_key_exists($key, $stored)) {
+                $add[$key] = $value;
+            }
+        }
+        return $add;
+    }
+
+    /**
+     * One batch of the backfill for the campaigns using a traffic source.
+     *
+     * Walks clicks by rowid in fixed windows — the cost of a call does not
+     * grow with the table, and the caller repeats with the returned cursor
+     * until done. Only clicks of campaigns whose CURRENT source is $sourceId.
+     *
+     * @param string $scopeSql extra AND-condition on clicks (campaign access scope), or ''
+     * @return array{scanned:int, updated:int, cursor:int, done:bool, max_rowid:int}
+     */
+    function orbitraBackfillSourceClickParamsBatch(PDO $pdo, int $sourceId, int $cursor, int $window = 5000, string $scopeSql = ''): array
+    {
+        $stmt = $pdo->prepare('SELECT id FROM campaigns WHERE source_id = ?');
+        $stmt->execute([$sourceId]);
+        $campaignIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        $maxRowid = (int) $pdo->query('SELECT COALESCE(MAX(rowid), 0) FROM clicks')->fetchColumn();
+        if (!$campaignIds) {
+            return ['scanned' => 0, 'updated' => 0, 'cursor' => $maxRowid, 'done' => true, 'max_rowid' => $maxRowid];
+        }
+
+        $in = implode(',', $campaignIds);
+        $scope = $scopeSql !== '' ? " AND ($scopeSql)" : '';
+        $rows = $pdo->query(
+            "SELECT rowid AS rid, id, campaign_id, parameters_json FROM clicks
+             WHERE rowid > " . (int) $cursor . "
+             ORDER BY rowid LIMIT " . max(100, $window)
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $updates = [];
+        $last = $cursor;
+        foreach ($rows as $row) {
+            $last = (int) $row['rid'];
+            if (!in_array((int) $row['campaign_id'], $campaignIds, true)) {
+                continue;
+            }
+            $raw = (string) ($row['parameters_json'] ?? '');
+            if ($raw === '' || strpos($raw, 'landing_page_url') === false) {
+                continue;
+            }
+            $stored = json_decode($raw, true);
+            if (!is_array($stored)) {
+                continue;
+            }
+            $add = orbitraBackfillClickParams($pdo, $stored, $sourceId);
+            if ($add) {
+                $updates[(string) $row['id']] = json_encode($stored + $add, JSON_UNESCAPED_UNICODE);
+            }
+        }
+
+        $updated = 0;
+        if ($updates) {
+            // The scope check runs in the UPDATE itself: a scoped user cannot
+            // touch another owner's clicks even if they share the source.
+            $upd = $pdo->prepare("UPDATE clicks SET parameters_json = ? WHERE id = ? AND campaign_id IN ($in)$scope");
+            $pdo->beginTransaction();
+            try {
+                foreach ($updates as $id => $json) {
+                    $upd->execute([$json, $id]);
+                    $updated += $upd->rowCount();
+                }
+                $pdo->commit();
+            } catch (\Throwable $e) {
+                $pdo->rollBack();
+                throw $e;
+            }
+        }
+
+        return [
+            'scanned' => count($rows),
+            'updated' => $updated,
+            'cursor' => $last,
+            'done' => count($rows) < max(100, $window) || $last >= $maxRowid,
+            'max_rowid' => $maxRowid,
+        ];
     }
 }

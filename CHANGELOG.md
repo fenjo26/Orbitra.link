@@ -7,6 +7,24 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.4] — 2026-12-14
+
+Every parameter of the link stays on the click, old clicks can be filled in, and logs find a click by its ID.
+
+### Fixed
+
+- **A parameter added to the traffic source later was lost for every earlier click.** Only the standard parameters and those declared on the source at the moment of the click were kept, so a value the CRM received (`creo=t3` in the link) was missing in the tracker, and reports showed Unknown. A visitor's link now keeps all of its parameters under their own names (up to 30 extra, letters/digits/`_`/`-`; the tracker's own service keys are left out).
+- **`{creo}` in the offer URL resolved empty** when the source maps `creo` to an alias (`Creative`): the click kept the alias only. A source parameter is now kept under both names, so `{creo}` and `{Creative}` both work, and the click log and reports find it either way.
+
+### Added
+
+- **Traffic source → Parameters → "Fill in past clicks"**: reads the source's parameters for clicks recorded before, from the link each click saved (`landing_page_url`, present on clicks that went through the Meta capture). Values a click already has are never changed; running it twice changes nothing. Works in windows of 5,000 clicks, so a big database is fine.
+- **Logs → Traffic: search by click ID.** Paste the subid a lead carries in the CRM — the date range is ignored for it, and the click card opens straight away.
+
+### Upgrading
+
+No migration. Clicks recorded from now on keep all link parameters; for earlier ones use "Fill in past clicks".
+
 ## [2.4.3] — 2026-12-14
 
 Reports group by a traffic source's own parameters.

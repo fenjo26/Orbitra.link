@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Activity, ArrowRightLeft, ShieldAlert, TerminalSquare, ServerCrash, FileStack, Filter, ChevronDown, Download, Columns3, Plus, X, Video, Eye, EyeOff } from 'lucide-react';
+import { Activity, ArrowRightLeft, ShieldAlert, TerminalSquare, ServerCrash, FileStack, Filter, ChevronDown, Download, Columns3, Plus, X, Video, Eye, EyeOff, Search } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { localizedCountryName } from '../utils/countryNames';
 import MobileCards from './common/MobileCards';
@@ -178,17 +178,26 @@ const LogsPage = () => {
 
     // W2: Cloak observability filters
     const [filters, setFilters] = useState(() => {
-        if (typeof window === 'undefined') return { campaign_id: '', stream_id: '', route: 'all', reason: '', date_from: '', date_to: '' };
+        if (typeof window === 'undefined') return { campaign_id: '', stream_id: '', route: 'all', reason: '', click_id: '', date_from: '', date_to: '' };
         const params = new URLSearchParams(window.location.search);
         return {
             campaign_id: params.get('campaign_id') || '',
             stream_id: params.get('stream_id') || '',
             route: params.get('route') || 'all',
             reason: params.get('reason') || '',
+            click_id: params.get('click_id') || '',
             date_from: params.get('date_from') || '',
             date_to: params.get('date_to') || ''
         };
     });
+
+    // Click-id lookup: typed into a draft and applied on Enter, on blur, or as
+    // soon as a whole id is pasted — not on every keystroke.
+    const [clickIdDraft, setClickIdDraft] = useState(() => filters.click_id || '');
+    const applyClickId = (value) => {
+        const v = String(value || '').trim();
+        if (v !== filters.click_id) setFilters(prev => ({ ...prev, click_id: v }));
+    };
 
     const [showFilters, setShowFilters] = useState(() => {
         if (typeof window === 'undefined') return false;
@@ -330,6 +339,7 @@ const LogsPage = () => {
             if (filters.stream_id) params.append('stream_id', filters.stream_id);
             if (filters.route !== 'all') params.append('route', filters.route);
             if (filters.reason) params.append('reason', filters.reason);
+            if (filters.click_id) params.append('click_id', filters.click_id);
             if (filters.date_from) params.append('date_from', filters.date_from);
             if (filters.date_to) params.append('date_to', filters.date_to);
             if (activeParamFilters.length) {
@@ -371,6 +381,11 @@ const LogsPage = () => {
                     setLogs(data.data);
                     setHasMore(!!data.has_more);
                     setNextCursor(data.next_cursor || null);
+                    // A click looked up by id opens straight away — the card
+                    // is what the operator came for.
+                    if (activeTab === 'traffic' && filters.click_id && Array.isArray(data.data) && data.data.length === 1) {
+                        setSelectedClickId(data.data[0].click_id || data.data[0].id);
+                    }
                 } else {
                     setLogs([]);
                 }
@@ -426,7 +441,7 @@ const LogsPage = () => {
     // the table, and the operator had no way back short of reloading the page.
     const renderTrafficFilters = () => (
         <div className="mb-4 p-3 rounded-xl border" style={{ backgroundColor: 'var(--color-bg-soft)', borderColor: 'var(--color-border)' }}>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
                 <button
                     onClick={() => setShowFilters(!showFilters)}
                     className="flex items-center gap-2 text-xs font-medium"
@@ -436,7 +451,43 @@ const LogsPage = () => {
                     {showFilters ? <ChevronDown className="w-4 h-4" /> : <ChevronDown className="w-4 h-4 rotate-[-90deg]" />}
                     {t('logs.filterByCampaign')}
                 </button>
+                <div className="ml-auto relative w-full max-w-sm">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-text-muted)' }} />
+                    <input
+                        type="text"
+                        value={clickIdDraft}
+                        onChange={e => {
+                            const v = e.target.value;
+                            setClickIdDraft(v);
+                            // A full UUID (pasted from a CRM) applies at once; clearing too.
+                            if (v.trim() === '' || /^[0-9a-fA-F-]{36}$/.test(v.trim())) applyClickId(v);
+                        }}
+                        onKeyDown={e => { if (e.key === 'Enter') applyClickId(clickIdDraft); }}
+                        onBlur={() => applyClickId(clickIdDraft)}
+                        placeholder={t('logs.searchClickId')}
+                        aria-label={t('logs.searchClickId')}
+                        className="form-input text-xs py-1.5 rounded-lg w-full font-mono"
+                        style={{ backgroundColor: 'var(--color-bg-card)', borderColor: 'var(--color-border)', paddingLeft: 32, paddingRight: 28 }}
+                    />
+                    {clickIdDraft && (
+                        <button
+                            type="button"
+                            onClick={() => { setClickIdDraft(''); applyClickId(''); }}
+                            className="absolute right-2 top-1/2 -translate-y-1/2"
+                            style={{ color: 'var(--color-text-muted)' }}
+                            title={t('logs.clearClickId')}
+                            aria-label={t('logs.clearClickId')}
+                        >
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
             </div>
+            {filters.click_id && (
+                <div className="mb-2 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                    {t('logs.clickIdAnyDate')}
+                </div>
+            )}
             {showFilters && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     <input

@@ -2459,6 +2459,12 @@ export default {
         "noParams": "Aucun paramètre. Cliquez sur \"Ajouter\" ou sélectionnez un modèle.",
         "literalMacroHint": "Sans accolades, la source envoie « {value} » tel quel : le même texte dans chaque clic. Pour l’annonce, utilisez la macro de la source, ex. {{ad.name}} ou {{ad.id}} sur Facebook.",
         "aliasHint": "Le clic enregistre la valeur sous l’alias : c’est le nom de la colonne dans le journal des clics. Les rapports acceptent l’alias ou le nom du paramètre.",
+        "backfillHint": "Compléter les clics passés : les paramètres ci-dessus sont lus dans le lien enregistré par chaque clic (landing_page_url). Utile après l’ajout d’un paramètre ici — les anciens clics le reçoivent aussi. Les valeurs existantes ne changent pas.",
+        "backfillSaveFirst": "Enregistrez d’abord les paramètres",
+        "backfillButton": "Compléter les clics passés",
+        "backfillRunning": "Complétion… {percent} %",
+        "backfillDone": "Terminé : {count} clics mis à jour.",
+        "backfillError": "Arrêté : {error}. Déjà mis à jour : {count}.",
         "notesPlaceholder": "Informations supplémentaires...",
         "templateLabel": "Modèle source",
         "selectTemplate": "-- Sélectionnez un modèle --",
@@ -2855,7 +2861,10 @@ export default {
         "routeFilterAll": "Toutes les routes",
         "routeFilterMoney": "Seulement argent",
         "routeFilterSafe": "Seulement safe",
-        "filterByReason": "Filtrer par raison"
+        "filterByReason": "Filtrer par raison",
+        "searchClickId": "Rechercher par ID de clic…",
+        "clearClickId": "Effacer",
+        "clickIdAnyDate": "Recherche d’un clic : la période est ignorée."
     },
     "campaignReports": {
         "back": "Retour",
