@@ -613,6 +613,14 @@ server {
         rewrite ^ /index.php last;
     }
 
+    # Content-hashed panel build: cached for a year, a missing chunk is a
+    # 404 (never the SPA shell). Same block as core/nginx_config.php.
+    location ^~ /frontend/dist/assets/ {
+        root /var/www/orbitra;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files \$uri =404;
+    }
+
     # Access to React/Vite static files. ORB-016: root instead of alias —
     # the URI prefix already spells the on-disk path.
     location /frontend/dist/ {

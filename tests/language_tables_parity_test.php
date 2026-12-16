@@ -38,15 +38,24 @@ function check(string $name, bool $ok, string $detail = ''): void
     }
 }
 
-/** Language codes the panel ships: the keys of `translations` in LanguageContext.jsx. */
+/**
+ * Language codes the panel ships, from LanguageContext.jsx: English (bundled
+ * in `translations`) plus the keys of LOCALE_LOADERS, the locales fetched as
+ * their own chunks since 2.4.6.
+ */
 function panelLanguages(string $root): array
 {
     $src = (string) file_get_contents($root . '/frontend/src/contexts/LanguageContext.jsx');
-    if (!preg_match('/export const translations = \{([^}]*)\};/', $src, $m)) {
-        return [];
+    $langs = [];
+    if (preg_match('/export const translations = \{([^}]*)\};/', $src, $m)) {
+        preg_match_all('/\b([a-z]{2})\b/', $m[1], $keys);
+        $langs = $keys[1];
     }
-    preg_match_all('/\b([a-z]{2})\b/', $m[1], $keys);
-    return $keys[1];
+    if (preg_match('/const LOCALE_LOADERS = \{(.*?)\n\};/s', $src, $m)) {
+        preg_match_all('/^\s*([a-z]{2}):/m', $m[1], $keys);
+        $langs = array_merge($langs, $keys[1]);
+    }
+    return array_values(array_unique($langs));
 }
 
 /**

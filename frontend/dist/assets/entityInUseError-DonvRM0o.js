@@ -1,0 +1,1 @@
+const m=(n,e,s=null,o="common.error")=>{if(e?.code==="entity_in_use"){const r=Array.isArray(e.campaigns)?e.campaigns.filter(Boolean):[];return r.length>0?n("common.entityInUse").replace("{campaigns}",r.join(", ")):e.message||n("common.entityInUse").replace("{campaigns}","")}return e?.message||s?.response?.data?.message||s?.message||n(o)};export{m as e};

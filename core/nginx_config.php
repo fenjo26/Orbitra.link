@@ -295,6 +295,13 @@ function orbitraNginxCommonBody(string $fpmSocket): string
     $b .= "    root /var/www/orbitra;\n";
     $b .= "    index index.php admin.php index.html;\n\n";
 
+    $b .= "    # Compression. Debian's stock nginx.conf compresses text/html only, so\n";
+    $b .= "    # the panel's scripts, styles and JSON answers left uncompressed —\n";
+    $b .= "    # several megabytes per full reload. (install.sh's first vhost had\n";
+    $b .= "    # this; the generated one lost it on the first domain save.)\n";
+    $b .= "    gzip on;\n";
+    $b .= "    gzip_types text/plain text/css text/xml text/javascript application/json application/javascript application/xml+rss application/rss+xml font/truetype font/opentype application/vnd.ms-fontobject image/svg+xml;\n\n";
+
     $b .= "    # ORB-013: Internal location for X-Accel-Redirect (flattened, no nested regex).\n";
     $b .= "    # PHP resolves landing asset paths with security checks, then hands\n";
     $b .= "    # off to nginx via X-Accel-Redirect. This location serves the file\n";
@@ -341,6 +348,17 @@ function orbitraNginxCommonBody(string $fpmSocket): string
     $b .= "    # match keeps every other dotfile path denied.\n";
     $b .= "    location = /.well-known/traffic-advice {\n";
     $b .= "        rewrite ^ /index.php last;\n";
+    $b .= "    }\n\n";
+
+    $b .= "    # Panel build output with content-hashed names: a release changes the\n";
+    $b .= "    # URL, so a year of caching is safe and a reload re-uses the bundle\n";
+    $b .= "    # instead of revalidating it. A missing chunk is a 404, not the SPA\n";
+    $b .= "    # shell — HTML under a .js URL breaks the import with a MIME error\n";
+    $b .= "    # the panel cannot recover from; a 404 makes it reload onto the new build.\n";
+    $b .= "    location ^~ /frontend/dist/assets/ {\n";
+    $b .= "        root /var/www/orbitra;\n";
+    $b .= "        add_header Cache-Control \"public, max-age=31536000, immutable\";\n";
+    $b .= "        try_files \$uri =404;\n";
     $b .= "    }\n\n";
 
     $b .= "    # Access to React/Vite static files. ORB-016: root instead of alias —\n";

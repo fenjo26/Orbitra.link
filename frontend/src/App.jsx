@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import axios from 'axios';
 import { AlertCircle, X } from 'lucide-react';
 import { useLanguage } from './contexts/LanguageContext';
@@ -13,19 +13,6 @@ import LinkChecksBlock from './components/linkchecks/LinkChecksBlock';
 import { useLinkChecksSummary } from './components/linkchecks/useLinkChecks';
 import { DEFAULT_BLOCK_COLUMNS } from './components/dashboardBlockColumns';
 import RecentClicks from './components/RecentClicks';
-import Domains from './components/Domains';
-import BackorderDomains from './components/BackorderDomains';
-import Campaigns from './components/Campaigns';
-import TrafficSimulation from './components/TrafficSimulation';
-import Landings from './components/Landings';
-import Offers from './components/Offers';
-import TrafficSources from './components/TrafficSources';
-import ConversionsLog from './components/ConversionsLog';
-import PostbackSettings from './components/PostbackSettings';
-import AffiliateNetworks from './components/AffiliateNetworks';
-import AdminPage from './components/AdminPage';
-import TrendsPage from './components/TrendsPage';
-import CampaignEditor from './components/CampaignEditor';
 import DashboardHeader from './components/DashboardHeader';
 import GeoDbBanner from './components/GeoDbBanner';
 import BrowserCheckBanner from './components/BrowserCheckBanner';
@@ -33,12 +20,6 @@ import ServerSetupBanner from './components/ServerSetupBanner';
 import DashboardSettingsModal from './components/DashboardSettingsModal';
 import { DEFAULT_METRICS } from './components/dashboardMetrics';
 import { DEFAULT_CLICK_COLUMNS, migrateClickColumns } from './components/recentClicksColumns';
-import LeadForgePage from './components/LeadForgePage';
-import CRMPage from './components/CRMPage';
-import GalleryPage from './components/GalleryPage';
-import PushBasePage from './components/PushBasePage';
-import NotificationsPage from './components/NotificationsPage';
-import AiAssistant from './components/ai/AiAssistant';
 import { useAiContext } from './components/ai/aiContext';
 import { canAccessTab, firstAllowedTab, canWriteResource, financeVisibility, financeHiddenMetric } from './utils/permissions';
 import { applyCustomThemeVars, clearInverseText } from './utils/themeContrast';
@@ -46,6 +27,29 @@ import { useTimezone, adoptProfileTimezone } from './utils/useTimezone';
 import { CHART_METRIC_IDS, EMPTY_CHART_PREFS, sanitizeChartPrefs } from './utils/chartMetrics';
 import { ChangeLogModal } from './components/CampaignChangeLog';
 import { formatDateTime, hourCycleOptions, useTimeFormat } from './utils/timeFormat';
+
+// Every section but the dashboard is its own chunk, fetched the first time
+// it is opened. The dashboard (the page a reload lands on most) stays in the
+// entry bundle; the rest no longer has to be downloaded and parsed before it.
+const Domains = lazy(() => import('./components/Domains'));
+const BackorderDomains = lazy(() => import('./components/BackorderDomains'));
+const Campaigns = lazy(() => import('./components/Campaigns'));
+const TrafficSimulation = lazy(() => import('./components/TrafficSimulation'));
+const Landings = lazy(() => import('./components/Landings'));
+const Offers = lazy(() => import('./components/Offers'));
+const TrafficSources = lazy(() => import('./components/TrafficSources'));
+const ConversionsLog = lazy(() => import('./components/ConversionsLog'));
+const PostbackSettings = lazy(() => import('./components/PostbackSettings'));
+const AffiliateNetworks = lazy(() => import('./components/AffiliateNetworks'));
+const AdminPage = lazy(() => import('./components/AdminPage'));
+const TrendsPage = lazy(() => import('./components/TrendsPage'));
+const CampaignEditor = lazy(() => import('./components/CampaignEditor'));
+const LeadForgePage = lazy(() => import('./components/LeadForgePage'));
+const CRMPage = lazy(() => import('./components/CRMPage'));
+const GalleryPage = lazy(() => import('./components/GalleryPage'));
+const PushBasePage = lazy(() => import('./components/PushBasePage'));
+const NotificationsPage = lazy(() => import('./components/NotificationsPage'));
+const AiAssistant = lazy(() => import('./components/ai/AiAssistant'));
 
 // In development, Vite runs on port 5173 and the API on 8080.
 // In production they are served from the same domain.
@@ -135,6 +139,16 @@ const loadActiveMetrics = (user) => {
     return [...DEFAULT_ACTIVE_METRICS];
   }
 };
+
+
+// Shown while a section's chunk downloads (first open after a reload).
+function PageChunkSpinner() {
+  return (
+    <div className="flex items-center justify-center h-64">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--color-primary)]"></div>
+    </div>
+  );
+}
 
 function App() {
   const { t } = useLanguage();
@@ -1146,6 +1160,7 @@ function App() {
               </>
             )}
 
+            <Suspense fallback={<PageChunkSpinner />}>
             {activeTab === 'domains' && (
               <Domains campaigns={campaigns} user={user} />
             )}
@@ -1270,6 +1285,7 @@ function App() {
             ) : activeTab.startsWith('admin_') && (
               <AdminPage page={activeTab} user={user} subTabHint={activeTab === 'admin_users' ? subTabHint : null} />
             )}
+            </Suspense>
 
             {showSettingsModal && (
               <DashboardSettingsModal
@@ -1287,7 +1303,11 @@ function App() {
       </main>
       {/* Built-in AI assistant: a floating button on every page; without a
           key it opens on the setup step instead of hiding. */}
-      {!loading && <AiAssistant user={user} />}
+      {!loading && (
+        <Suspense fallback={null}>
+          <AiAssistant user={user} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -24,5 +24,21 @@ export default defineConfig({
     // reload. admin.php resolves the entry through .vite/manifest.json —
     // never a hardcoded filename.
     manifest: true,
+    rollupOptions: {
+      output: {
+        // Libraries change far less often than the panel's own code: in a
+        // chunk of their own they stay cached across releases (the hashed
+        // assets are served with a one-year cache).
+        // Only libraries the entry needs anyway: anything else from
+        // node_modules (rrweb for replays, the date picker) stays with the
+        // lazy section that imports it instead of loading on every page.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|axios|chart\.js|react-chartjs-2|@kurkle)[\\/]/.test(id)) {
+            return 'vendor';
+          }
+          return undefined;
+        },
+      },
+    },
   },
 })

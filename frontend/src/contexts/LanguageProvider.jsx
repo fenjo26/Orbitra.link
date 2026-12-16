@@ -1,29 +1,42 @@
 import React, { useState, useEffect } from 'react';
-import { translations, LanguageContext, detectBrowserLanguage } from './LanguageContext';
+import { translations, LanguageContext, isSupportedLanguage, loadLocale, resolveInitialLanguage } from './LanguageContext';
 
 export const LanguageProvider = ({ children }) => {
     // Precedence: user profile → manual choice → browser language → 'en'.
-    const [language, setLanguageState] = useState(() => {
-        try {
-            const user = JSON.parse(localStorage.getItem('orbitra_user') || '{}');
-            if (user && user.language && translations[user.language]) {
-                return user.language;
-            }
-            const saved = localStorage.getItem('orbitra_lang');
-            if (saved && translations[saved]) {
-                return saved;
-            }
-        } catch { /* no storage access or malformed JSON — detect from the browser */ }
-        return detectBrowserLanguage();
-    });
+    // main.jsx has already loaded this language's dictionary; if that failed,
+    // t() falls back to English and the effect below retries.
+    const [language, setLanguageState] = useState(resolveInitialLanguage);
+    // Bumped when a dictionary arrives, so t() re-reads `translations`.
+    const [, setLoadedTick] = useState(0);
+
+    // Switch only once the dictionary is here: changing the code first would
+    // render every label in English for the length of the fetch.
+    const switchTo = (lang, persist) => {
+        if (!isSupportedLanguage(lang)) return;
+        loadLocale(lang)
+            .then(() => {
+                setLanguageState(lang);
+                setLoadedTick((n) => n + 1);
+                if (persist) {
+                    try { localStorage.setItem('orbitra_lang', lang); } catch { /* storage unavailable */ }
+                }
+            })
+            .catch(() => { /* chunk unreachable — stay on the current language */ });
+    };
+
+    useEffect(() => {
+        if (!translations[language]) {
+            loadLocale(language).then(() => setLoadedTick((n) => n + 1)).catch(() => {});
+        }
+    }, [language]);
 
     // Update language from user session if it changes (e.g. upon login)
     useEffect(() => {
         const checkUserLang = () => {
             try {
                 const user = JSON.parse(localStorage.getItem('orbitra_user') || '{}');
-                if (user && user.language && translations[user.language] && user.language !== language) {
-                    setLanguageState(user.language);
+                if (user && isSupportedLanguage(user.language) && user.language !== language) {
+                    switchTo(user.language, false);
                 }
             } catch { /* storage unavailable or malformed user — keep the current language */ }
         };
@@ -41,12 +54,7 @@ export const LanguageProvider = ({ children }) => {
         } catch { /* no document (tests) */ }
     }, [language]);
 
-    const setLanguage = (lang) => {
-        if (translations[lang]) {
-            setLanguageState(lang);
-            localStorage.setItem('orbitra_lang', lang);
-        }
-    };
+    const setLanguage = (lang) => switchTo(lang, true);
 
     // Translation function — always returns a string, never an object.
     // The second argument is either a fallback string (returned only when the

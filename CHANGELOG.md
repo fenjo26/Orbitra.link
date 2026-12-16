@@ -7,6 +7,26 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.4.6] — 2026-12-16
+
+The panel opens faster on a full reload (F5, a new tab, the PWA from the home screen).
+
+### Changed
+
+- **The panel loads only what it shows.** Its script used to be a single 6.2 MB file: all nine interface languages (400–560 KB each) and every section of the panel, downloaded and parsed before the first screen appeared. The start bundle now holds the dashboard, the libraries it needs and English (the fallback for any missing key); the language you use arrives as its own file before the first render, so the panel never flashes English; every other section (Campaigns, Offers, Landings, Domains, Settings, the campaign editor, the AI assistant, …) is fetched the first time it is opened. A full reload now transfers about 1.7 MB instead of 6.2 MB — roughly 0.5 MB compressed instead of 1.8 MB.
+- **Libraries are a chunk of their own** (React, Chart.js, axios): a release that changes only the panel's code no longer makes browsers download them again.
+
+### Fixed
+
+- **Scripts, styles and API answers were sent uncompressed.** install.sh's first nginx config had compression, but the config the panel generates (on every domain save, SSL issue and update) did not, and Debian's stock nginx.conf compresses HTML only. The generated vhost now turns on gzip for text, scripts, JSON and SVG.
+- **Hashed build files are cached for a year.** `/frontend/dist/assets/` is served with `Cache-Control: public, max-age=31536000, immutable`; the file names change with every build, so a release is still picked up on the next reload. A missing chunk now answers 404 instead of the panel's HTML.
+- **The service worker re-downloaded the whole bundle on every reload.** Build files were served stale-while-revalidate: the cached copy came first, and a background fetch of the same multi-megabyte file followed each time, competing with the panel's own data requests. Hashed files are now cache-first, with no network request at all once cached. Its cache (renamed, the old one is dropped) keeps the newest 80 files; before, every release added a full bundle to the browser's storage and nothing was ever removed.
+- **A panel left open across an update** reloads itself once if a section it opens belongs to the removed build, instead of showing an empty page.
+
+### Upgrading
+
+No migration. The update rewrites the nginx config through the same path as before and reloads nginx; if that step fails on your server, everything keeps working on the old config — finish it with `sudo php /var/www/orbitra/cli/nginx_sync.php`. After the update, reload the panel once.
+
 ## [2.4.5] — 2026-12-14
 
 The landing's offer button works with "After the click" when the click has no row.

@@ -1,4 +1,4 @@
-# Orbitra v2.4.5 Tracker
+# Orbitra v2.4.6 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,11 +11,11 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.4.5
+## 🆕 What's New in v2.4.6
 
-- 🛠 **Fix: the landing's offer button with "After the click"** — no more "no offer attached to this stream" on the campaign test link or on a stream with "Collect clicks" off
+- ⚡ **The panel opens faster on a full reload** — the start bundle is 1.7 MB instead of 6.2 MB (other languages and sections load on demand), nginx now compresses scripts and caches the build for a year
 
-Previous release — v2.4.4: every link parameter stays on the click, "Fill in past clicks", click ID search in logs.
+Previous release — v2.4.5: the landing's offer button with "After the click" works when the click has no row.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

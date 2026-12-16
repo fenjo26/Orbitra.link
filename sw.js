@@ -6,9 +6,13 @@
  *    shell is served no-store, so a normal reload always picks up a new
  *    build; the cached copy exists only as an offline fallback for a
  *    standalone PWA launch without a network.
- *  - /frontend/dist/* build output: stale-while-revalidate. Filenames are
- *    content-hashed, so every entry is immutable — a new release means new
- *    URLs, and the old URLs keep working for sessions still on the old shell.
+ *  - /frontend/dist/assets/* (content-hashed build chunks): cache-first. A
+ *    hashed URL never changes content, so a cached copy is served with no
+ *    network request at all. The old stale-while-revalidate re-downloaded the
+ *    whole multi-megabyte bundle in the background on every reload, competing
+ *    with the panel's own data requests. The cache keeps the newest
+ *    ASSET_CACHE_LIMIT entries; older releases' chunks are dropped.
+ *  - Other /frontend/dist/* files (icons, unhashed): stale-while-revalidate.
  *  - Everything else (api.php, click.php, landers, postbacks) is not
  *    intercepted at all. This worker only ever runs in an admin's browser,
  *    but it still stays strictly inside the panel's own URLs.
@@ -19,7 +23,11 @@
 
 const DIST_PREFIX = '/frontend/dist/';
 const HTML_CACHE = 'orbitra-panel-html-v1';
-const ASSET_CACHE = 'orbitra-assets-v1';
+// v2: v1 grew by a full bundle per release and was never trimmed; the new
+// name makes activate() drop it.
+const ASSET_CACHE = 'orbitra-assets-v2';
+const HASHED_PREFIX = DIST_PREFIX + 'assets/';
+const ASSET_CACHE_LIMIT = 80;
 
 // The panel entry path (/admin.php or the secret admin path) is carried on
 // the registration URL as ?panel=…; the SW script URL persists for the life
@@ -161,6 +169,27 @@ const staleWhileRevalidate = async (request) => {
     return cached || (await refresh) || Response.error();
 };
 
+// Cache.keys() lists entries in insertion order: drop the oldest.
+const trimAssetCache = async (cache) => {
+    const keys = await cache.keys();
+    const excess = keys.length - ASSET_CACHE_LIMIT;
+    for (let i = 0; i < excess; i++) {
+        await cache.delete(keys[i]);
+    }
+};
+
+const cacheFirst = async (request) => {
+    const cache = await caches.open(ASSET_CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response && response.ok) {
+        await cache.put(request, response.clone());
+        trimAssetCache(cache).catch(() => {});
+    }
+    return response;
+};
+
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     if (request.method !== 'GET') return;
@@ -175,6 +204,10 @@ self.addEventListener('fetch', (event) => {
 
     if (request.mode === 'navigate' && url.pathname === PANEL_PATH) {
         event.respondWith(networkFirstHtml(request));
+        return;
+    }
+    if (url.pathname.startsWith(HASHED_PREFIX)) {
+        event.respondWith(cacheFirst(request));
         return;
     }
     if (url.pathname.startsWith(DIST_PREFIX)) {

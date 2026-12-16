@@ -1,6 +1,6 @@
 {
-    "version": "2.4.5",
-    "release_notes": "Orbitra 2.4.5. Fix: with offer selection \"After the click\" the landing's offer button answered \"Landing transition failed: no offer attached to this stream\" whenever the click had no row in the database: the campaign test link, a stream with \"Collect clicks\" off, statistics switched off, or a click still waiting to be written. \"Before the click\" worked in the same setup. The transition now finds the stream from a signed cookie and picks the offer as usual. No migration, landing code does not change.",
+    "version": "2.4.6",
+    "release_notes": "Orbitra 2.4.6. The panel opens faster on a full reload. Its script was one 6 MB file with all nine languages and every section inside; now the start bundle carries only the dashboard and your own language, other sections load the first time you open them (about 1.7 MB instead of 6.2 MB, about 0.5 MB compressed). The generated nginx config now compresses scripts and JSON and caches the hashed build files for a year; the panel's service worker no longer re-downloads the whole bundle in the background on every reload. The nginx config is rewritten automatically during this update. No migration.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-14"
+    "released_at": "2026-12-16"
 }

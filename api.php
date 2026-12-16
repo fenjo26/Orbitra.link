@@ -20973,7 +20973,7 @@ try {
                         orbitraEnsureAccelSymlink();
                         $nginxRes = orbitraSyncNginx($pdo);
                         if ($nginxRes['status'] === 'success') {
-                            $output[] = '[Nginx vhost hardened: the alias directive is gone, nginx reloaded]';
+                            $output[] = '[Nginx vhost brought up to this release (alias-free, compression, long cache for the panel build), nginx reloaded]';
                         } elseif ($nginxRes['status'] === 'pending') {
                             $output[] = '[Nginx vhost hardened, but the reload failed — ' . $nginxRes['message'] . ']';
                         } elseif ($nginxRes['status'] === 'error') {
