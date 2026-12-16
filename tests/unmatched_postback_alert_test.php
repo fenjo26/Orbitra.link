@@ -3,8 +3,14 @@
  * tests/unmatched_postback_alert_test.php
  *
  * The "lost postback" Telegram alert fires only for a postback that came
- * through the keyed route and cannot be attributed, and at most once a
- * minute per reason.
+ * through the keyed route and cannot be attributed, at most once a minute
+ * per reason and once a day per click id.
+ *
+ * Field report (2026-12-16): a network kept re-sending a postback for a click
+ * the tracker never had. The answer was 404, the network retried for hours,
+ * and every retry past the minute posted the same alert again. Now the
+ * unknown click is answered 200 (rejected, nothing to retry) and the alert
+ * names each click id once a day.
  *
  * Field report (2026-12-01, review of the alert's first version): the alert
  * was described as "valid postback key, but no usable click id" and switched
@@ -44,6 +50,28 @@ $check('browser pixel', $allowed('/testkey42/postback?subid=x', 'testkey42', 'pi
 $check('CLI replay (no URI)', $allowed('', 'testkey42', 'postback') === false);
 $check('no key configured', $allowed('/postback?subid=x', '', 'postback') === false);
 $check('a prefix of the key is not the key', $allowed('/testkey42x/postback', 'testkey42', 'postback') === false);
+
+echo "== how often ==\n";
+$claim = 'orbitraUnmatchedPostbackAlertClaim';
+$t = 1_800_000_000;
+[$ok, $st] = $claim([], 'nf', 'A', $t);
+$check('first lost click: alert', $ok === true);
+[$ok, $st2] = $claim($st, 'nf', 'B', $t + 10);
+$check('another click within the minute: quiet', $ok === false);
+[$ok, $st] = $claim($st, 'nf', 'A', $t + 120);
+$check('the same click retried after the minute: still quiet', $ok === false);
+[$ok, $st] = $claim($st, 'nf', 'B', $t + 130);
+$check('the click muted by the minute: named on its first retry after it', $ok === true);
+[$ok, $st] = $claim($st, 'nf', 'A', $t + 86401);
+$check('the same click a day later: one more alert', $ok === true);
+[$ok, ] = $claim($st, 'other', 'A', $t + 86402);
+$check('another reason is counted on its own', $ok === true);
+[$ok, ] = $claim(['nf' => $t], 'nf', 'C', $t + 5);
+$check('old flat cooldown file is still honoured', $ok === false);
+$big = ['reasons' => [], 'ids' => []];
+for ($i = 0; $i < 2100; $i++) { $big['ids']['nf|x' . $i] = $t + $i; }
+[, $st] = $claim($big, 'nf', 'new', $t + 3000);
+$check('remembered ids are capped', count($st['ids']) === 2000 && isset($st['ids']['nf|new']));
 
 $gatePdo = new PDO('sqlite::memory:');
 $fileA = orbitraUnmatchedPostbackCooldownFile($gatePdo, '/a');
@@ -105,7 +133,7 @@ try {
     // 1. Keyed route, a click this tracker never issued: one alert.
     $resetSends();
     $code = $harness->get("/{$key}/postback?subid=no-such-click&status=sale&payout=10")['code'];
-    $check('keyed route + unknown click id → 404 and one Telegram message', $code === 404 && $sends() === 1);
+    $check('keyed route + unknown click id → 200 and one Telegram message', $code === 200 && $sends() === 1);
     $check('…the message names the subid', is_file($stubLog) && strpos((string) file_get_contents($stubLog), 'no-such-click') !== false);
 
     // 2. Another lost click within the minute: the chat stays quiet.
@@ -122,7 +150,7 @@ try {
     //    tester: rejected, journaled, and never an alert.
     $resetSends();
     $code = $harness->get('/postback.php?subid=keyless-lost-click&status=sale&payout=10')['code'];
-    $check('legacy /postback.php + unknown click id → 404 and no Telegram message', $code === 404 && $sends() === 0);
+    $check('legacy /postback.php + unknown click id → 200 and no Telegram message', $code === 200 && $sends() === 0);
     $code = $harness->get('/postback.php?status=sale&payout=10')['code'];
     $check('legacy /postback.php + no subid → 400 and no Telegram message', $code === 400 && $sends() === 0);
 
@@ -131,7 +159,7 @@ try {
     @unlink($cooldownFile);
     $resetSends();
     $code = $harness->get("/{$key}/postback?subid=third-lost-click&status=sale&payout=10")['code'];
-    $check('alert switched off → 404 and no Telegram message', $code === 404 && $sends() === 0);
+    $check('alert switched off → 200 and no Telegram message', $code === 200 && $sends() === 0);
 
     // 6. A postback that does match is nobody's idea of lost.
     $harness->setSetting('telegram_notify_unmatched_postbacks', '1');

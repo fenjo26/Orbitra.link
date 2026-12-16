@@ -50,7 +50,7 @@ An alias for `tid` changes what the postback means: one conversion per transacti
 
 ### Responses
 
-`200` — the conversion is recorded. `4xx` — the request is rejected (wrong key, unknown click). A postback sent to an old or mistyped key is answered with `404 Invalid postback key` and listed in **Logs → Postbacks**, so a network that still uses the old address is easy to spot. `500` / `503` — a write error; the network should retry the postback. The conversion, its counters and the Conversions API events are written in a single transaction: an error can never produce a "200 and a lost event".
+`200` — the conversion is recorded. A postback for a click this tracker does not have is also answered `200`, with the body `Rejected: Click ID not found in database.`: nothing is recorded, the postback is listed in **Logs → Postbacks** as rejected, and the network has no reason to keep re-sending it (many retry on any non-2xx answer, some for hours). The Telegram alert about lost postbacks names each such click id once a day. `4xx` — the request is rejected (wrong key, missing subid or status). A postback sent to an old or mistyped key is answered with `404 Invalid postback key` and listed in **Logs → Postbacks**, so a network that still uses the old address is easy to spot. `500` / `503` — a write error; the network should retry the postback. The conversion, its counters and the Conversions API events are written in a single transaction: an error can never produce a "200 and a lost event".
 
 ### How the status is determined
 

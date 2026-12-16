@@ -7,7 +7,14 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.4.7] — 2026-12-16
+
+A network no longer re-sends a postback for an unknown click for hours; campaigns can be viewed as a table on a phone.
+
+### Fixed
+
+- **A network re-sending a postback for an unknown click, for hours.** A postback whose click this tracker does not have was answered `404`; many networks take anything but 2xx as a failed delivery and retry, some for hours, and each retry landed in the postback log and the Telegram alerts again. It is now answered `200` with `Rejected: Click ID not found in database.`: still nothing is recorded and the log still shows it as rejected, but there is nothing left to retry. A click that may still be on its way (the spool) keeps its `503` / parked answer.
+- **The lost-postback alert repeated itself.** It was limited to one message a minute per reason, so a retried postback came back every minute. Each unknown click id is now announced once a day; a burst of different ones is still one message a minute.
 
 ### Added
 

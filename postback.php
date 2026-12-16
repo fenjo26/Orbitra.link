@@ -389,7 +389,12 @@ if (!$clickData) {
         } catch (\Throwable $e) {
         }
     }
-    orbitraPostbackExit(404, "Click ID not found in database.", [
+    // 200, not 404: the click is not here and will not appear, so a retry
+    // cannot help. Many networks re-send on anything but 2xx, some for hours,
+    // and each retry used to land in the log and the alerts again. The body
+    // and the journal still say it was rejected. (A click that may still be
+    // in the spool is handled above with a 503 or a parked 200.)
+    orbitraPostbackExit(200, "Rejected: Click ID not found in database.", [
         'result' => 'rejected',
         'error' => 'Click ID not found in database',
         'click_id' => $clickId

@@ -6,7 +6,7 @@
  * up to a minute. A conversion reported in that window used to get 404 and
  * was lost. Covered here, over real HTTP and the real spool cron:
  *
- *  - idle spool + unknown subid          → 404, exactly as before;
+ *  - idle spool + unknown subid          → rejected (200, so no retries);
  *  - ordinary conversion                 → 200 recorded, exactly as before;
  *  - click in the spool                  → 200 "waiting", parked as
  *    pending_click, no conversion yet; after the cron the conversion exists,
@@ -106,7 +106,7 @@ try {
     // --- 1. idle spool: nothing changes -----------------------------------------
     check(!orbitraPostbackClickMayBeInFlight($work), 'idle spool: no click can be in flight');
     $r = $post('subid=no-such-click&status=lead&payout=1');
-    check($r['code'] === 404, 'unknown subid with an idle spool is still 404 (got ' . $r['code'] . ')');
+    check($r['code'] === 200 && str_contains($r['body'], 'Rejected'), 'unknown subid with an idle spool is rejected with 200 (got ' . $r['code'] . ')');
     $rows = $logRow('no-such-click');
     check(count($rows) === 1 && $rows[0]['result'] === 'rejected', 'and is logged as rejected, not parked');
 

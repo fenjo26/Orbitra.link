@@ -196,7 +196,8 @@ try {
     $r = $cli();
     check($r['code'] === 0 && $r['stdout'] === '' && str_contains($r['stderr'], 'left untouched') && $storedKey() === $installerKey, 'a second run keeps the key and prints nothing');
     check($postbackCode("{$installerKey}/", $clickId) === 200, 'a trailing slash on the postback path is accepted (router.php)');
-    check($postbackCode($installerKey, 'no-such-click') === 404, 'the current key with an unknown click is the postback handler\'s own 404');
+    $r = $harness->get("/{$installerKey}/postback?subid=no-such-click&status=lead&payout=1");
+    check($r['code'] === 200 && str_contains($r['body'], 'Rejected: Click ID not found'), 'the current key with an unknown click reaches the postback handler and is rejected (got ' . $r['code'] . ')');
 } finally {
     $harness->stop();
 }

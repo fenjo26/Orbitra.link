@@ -181,7 +181,7 @@ try {
     check($r['code'] === 200 && count($conv) === 1 && ($conv[0]['status'] ?? '') === 'sale' && abs((float) ($conv[0]['payout'] ?? 0) - 5.5) < 0.001, 'the built-ins alone work as before');
 
     $r = $postback("cid=no-such-click&st=sale&amt=1");
-    check($r['code'] === 404, 'an unknown id under an alias is still 404 (got ' . $r['code'] . ')');
+    check($r['code'] === 200 && str_contains((string) $r['body'], 'Rejected: Click ID not found'), 'an unknown id under an alias is still rejected (got ' . $r['code'] . ')');
     $r = $postback("cid={$clickId}&amt=1");
     check($r['code'] === 400 && stripos($r['body'], 'status') !== false, 'no status under any name: still 400 (got ' . $r['code'] . ' ' . $r['body'] . ')');
 

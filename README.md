@@ -1,4 +1,4 @@
-# Orbitra v2.4.6 Tracker
+# Orbitra v2.4.7 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,11 +11,12 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.4.6
+## 🆕 What's New in v2.4.7
 
-- ⚡ **The panel opens faster on a full reload** — the start bundle is 1.7 MB instead of 6.2 MB (other languages and sections load on demand), nginx now compresses scripts and caches the build for a year
+- 🔁 **No more endless postback retries for an unknown click** — such a postback is answered `200` (rejected, logged), so networks stop re-sending it; the Telegram alert names each unknown click id once a day
+- 📱 **Campaigns on a phone: Cards / Table switch** — the table keeps the pause switch and the name pinned on the left
 
-Previous release — v2.4.5: the landing's offer button with "After the click" works when the click has no row.
+Previous release — v2.4.6: the panel opens faster on a full reload.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

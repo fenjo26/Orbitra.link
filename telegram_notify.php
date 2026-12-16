@@ -110,18 +110,30 @@ function notifyUnmatchedPostback($pdo, string $reason, ?string $clickId, ?string
         return;
     }
 
-    // 60-second cooldown per reason, without touching SQLite
+    // One alert per reason per minute and one per click id per day, kept in a
+    // temp file without touching SQLite (orbitraUnmatchedPostbackAlertClaim).
     $cooldownFile = orbitraUnmatchedPostbackCooldownFile($pdo);
-    $now = time();
-    $last = is_file($cooldownFile) ? json_decode((string) file_get_contents($cooldownFile), true) : [];
-    if (!is_array($last)) {
-        $last = [];
-    }
-    if (isset($last[$reason]) && ($now - (int) $last[$reason]) < 60) {
+    $fh = @fopen($cooldownFile, 'c+');
+    if ($fh === false) {
         return;
     }
-    $last[$reason] = $now;
-    @file_put_contents($cooldownFile, json_encode($last), LOCK_EX);
+    try {
+        @flock($fh, LOCK_EX);
+        $state = json_decode((string) stream_get_contents($fh), true);
+        [$allowed, $state] = orbitraUnmatchedPostbackAlertClaim(is_array($state) ? $state : [], $reason, $clickId, time());
+        if ($allowed) {
+            ftruncate($fh, 0);
+            rewind($fh);
+            fwrite($fh, (string) json_encode($state));
+            fflush($fh);
+        }
+    } finally {
+        @flock($fh, LOCK_UN);
+        fclose($fh);
+    }
+    if (!$allowed) {
+        return;
+    }
 
     $time = AdminPushNotify::panelClock($pdo)->format('H:i:s');
     $safeReason = orbitraTelegramEscape($reason);

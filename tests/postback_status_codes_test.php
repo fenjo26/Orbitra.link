@@ -140,11 +140,12 @@ try {
     assertEquals(200, $resp['code'], 'Status code should be 200');
     assertContains('recorded successfully', $resp['body'], 'Body should confirm recording');
 
-    // Test 5: subid matching no click should return 404
-    echo "\nTest 5: subid matching no click should return 404\n";
+    // Test 5: subid matching no click is rejected with 200 — a permanent
+    // failure, so the network must not be invited to retry it for hours.
+    echo "\nTest 5: subid matching no click should return 200 with a rejection\n";
     $resp = $harness->get("/{$postbackKey}/postback?subid=nonexistent_click_id_xyz&status=lead");
-    assertEquals(404, $resp['code'], 'Status code should be 404');
-    assertContains('not found', $resp['body'], 'Body should contain error message');
+    assertEquals(200, $resp['code'], 'Status code should be 200 (no retry)');
+    assertContains('Rejected: Click ID not found', $resp['body'], 'Body should say the postback was rejected');
 
     // Test 6: Database error (simulated by pointing at an unwritable location)
     // This is hard to test reliably without breaking the test harness itself,
