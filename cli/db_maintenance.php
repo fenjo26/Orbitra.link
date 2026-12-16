@@ -320,6 +320,93 @@ function dbmServices(string $pattern): array
     return $units;
 }
 
+/**
+ * Services to stop so nothing writes the database: cron, and whatever runs
+ * PHP for the web. PHP-FPM when there is one; otherwise Apache or LiteSpeed
+ * (mod_php / lsphp run PHP inside the web server itself).
+ */
+function dbmServicesToStop(): array
+{
+    $web = dbmServices('php*-fpm*');
+    if (!$web) {
+        foreach (['apache2*', 'httpd*', 'lsws*', 'lshttpd*', 'openlitespeed*'] as $p) {
+            $web = array_merge($web, dbmServices($p));
+        }
+    }
+    return [dbmServices('cron*'), array_values(array_unique($web))];
+}
+
+/**
+ * Processes that may still write the database, as pid => command line:
+ *  - PHP interpreters running one of Orbitra's scripts (a cron job mid-run);
+ *  - anything else holding the database file open (Linux /proc).
+ * This script itself and its ancestors (the `sudo php ... compact` that
+ * started it, the shell) never count: waiting for them waits forever.
+ * $psOut / $self / $procDir are for tests.
+ */
+function dbmBusyProcesses(string $root, string $dbFile, ?string $psOut = null, ?int $self = null, ?string $procDir = null): array
+{
+    $self ??= getmypid();
+    $psOut ??= dbmSh('ps -eo pid=,ppid=,args=');
+    $procDir ??= '/proc';
+    $parent = [];
+    $args = [];
+    foreach (preg_split('/\R/', trim($psOut)) as $line) {
+        if (preg_match('/^\s*(\d+)\s+(\d+)\s+(.*)$/', $line, $m)) {
+            $parent[(int) $m[1]] = (int) $m[2];
+            $args[(int) $m[1]] = trim($m[3]);
+        }
+    }
+    $mine = [$self => true];
+    for ($p = $parent[$self] ?? 0, $guard = 0; $p > 1 && $guard < 64; $p = $parent[$p] ?? 0, $guard++) {
+        $mine[$p] = true;
+    }
+    $busy = [];
+    foreach ($args as $pid => $cmd) {
+        if (isset($mine[$pid])) {
+            continue;
+        }
+        $bin = basename((string) strtok($cmd, ' '));
+        // php, php8.3, php-cgi, php-fpm workers are named "php-fpm: pool www".
+        if (preg_match('/^php[\d.\-a-z]*:?$/i', $bin) && str_contains($cmd, $root . '/') && !str_starts_with($bin, 'php-fpm')) {
+            $busy[$pid] = $cmd;
+        }
+    }
+    // Who has the database (or its -wal/-shm) open right now.
+    $targets = [];
+    foreach (['', '-wal', '-shm'] as $sfx) {
+        $rp = @realpath($dbFile . $sfx);
+        if ($rp !== false) {
+            $targets[$rp] = true;
+        }
+    }
+    foreach (@glob($procDir . '/[0-9]*/fd/*', GLOB_NOSORT) ?: [] as $fd) {
+        $pid = (int) basename(dirname($fd, 2));
+        if (isset($mine[$pid]) || isset($busy[$pid])) {
+            continue;
+        }
+        $link = @readlink($fd);
+        if ($link !== false && isset($targets[$link])) {
+            $busy[$pid] = $args[$pid] ?? trim(str_replace("\0", ' ', (string) @file_get_contents($procDir . "/$pid/cmdline")));
+        }
+    }
+    ksort($busy);
+    return $busy;
+}
+
+function dbmProcesses(string $root, string $dbFile): void
+{
+    $busy = dbmBusyProcesses($root, $dbFile);
+    if (!$busy) {
+        dbmOk('no other process is using the database');
+        return;
+    }
+    dbmOut('Processes using the database:');
+    foreach ($busy as $pid => $cmd) {
+        dbmInfo("$pid  $cmd");
+    }
+}
+
 function dbmCompact(string $root, string $dbFile, array $opts): void
 {
     if (!dbmIsRoot() && !dbmTestMode()) {
@@ -351,29 +438,41 @@ function dbmCompact(string $root, string $dbFile, array $opts): void
     }
     $pdo = null;
 
-    $fpm = dbmTestMode() ? [] : dbmServices('php*-fpm*');
-    $cron = dbmTestMode() ? [] : dbmServices('cron*');
+    [$cron, $web] = dbmTestMode() ? [[], []] : dbmServicesToStop();
+    if (!$web && !dbmTestMode()) {
+        dbmWarn('no PHP-FPM, Apache or LiteSpeed service found to stop; the panel may keep running during the copy');
+        dbmInfo('anything written then (new clicks) stays in the old file and is lost');
+    }
     $stopped = [];
     $old = $dbFile . '.before-compact-' . date('Y-m-d_Hi');
     $new = $dbFile . '.compact-tmp';
     $swapped = false;
     try {
-        foreach (array_merge($cron, $fpm) as $u) {
+        foreach (array_merge($cron, $web) as $u) {
             dbmOut("Stopping $u...");
             dbmSh('systemctl stop ' . escapeshellarg($u));
             $stopped[] = $u;
         }
-        // Cron jobs already running keep writing until they finish.
-        $busy = static function () use ($root): bool {
-            $pids = preg_split('/\s+/', trim(dbmSh('pgrep -f ' . escapeshellarg($root . '/.*\.php'))));
-            return (bool) array_diff(array_filter($pids), [(string) getmypid()]);
-        };
-        $deadline = time() + (dbmTestMode() ? 0 : 180);
-        while (time() < $deadline && $busy()) {
-            sleep(2);
-        }
-        if (!dbmTestMode() && $busy()) {
-            throw new RuntimeException('Orbitra PHP processes are still running after 3 minutes; try again later');
+        // Cron jobs already running keep writing until they finish (a spool
+        // tick lasts about a minute).
+        if (!dbmTestMode()) {
+            $deadline = time() + 180;
+            $said = false;
+            while (($busy = dbmBusyProcesses($root, $dbFile)) && time() < $deadline) {
+                if (!$said) {
+                    dbmOut('Waiting for ' . count($busy) . ' running Orbitra job(s) to finish...');
+                    $said = true;
+                }
+                sleep(2);
+            }
+            if ($busy) {
+                $list = '';
+                foreach ($busy as $pid => $cmd) {
+                    $list .= PHP_EOL . "           $pid  $cmd";
+                }
+                throw new RuntimeException('these processes still use the database after 3 minutes:' . $list
+                    . PHP_EOL . '         stop them (kill PID) and run compact again');
+            }
         }
 
         $pdo = dbmPdo($dbFile);
@@ -396,13 +495,19 @@ function dbmCompact(string $root, string $dbFile, array $opts): void
 
         // The old -wal/-shm belong to the old file: they travel with it, never
         // stay next to the new one.
-        rename($dbFile, $old);
+        // link + rename: the database path never goes missing, so a process
+        // opening it mid-swap cannot create an empty database there.
+        if (!@link($dbFile, $old) && !@copy($dbFile, $old)) {
+            throw new RuntimeException('could not keep the old file as ' . $old . '; the original was not touched');
+        }
         foreach (['-wal', '-shm'] as $sfx) {
             if (file_exists($dbFile . $sfx)) {
                 rename($dbFile . $sfx, $old . $sfx);
             }
         }
-        rename($new, $dbFile);
+        if (!rename($new, $dbFile)) {
+            throw new RuntimeException('could not put the compacted file in place; the original was not touched');
+        }
         foreach (['', '-wal', '-shm'] as $sfx) {
             if (file_exists($dbFile . $sfx)) {
                 dbmChownLike($dbFile . $sfx, $old);
@@ -427,6 +532,10 @@ function dbmCompact(string $root, string $dbFile, array $opts): void
     dbmInfo('open the panel, check clicks are coming in, then delete it:  rm ' . $old . '*');
 }
 
+// Tests include this file for its functions only.
+if (defined('ORBITRA_DBM_LIB')) {
+    return;
+}
 switch ($command) {
     case 'status':
         dbmStatus($root, $dbFile);
@@ -437,10 +546,13 @@ switch ($command) {
     case 'backup':
         dbmBackup($root, $dbFile, $opts);
         break;
+    case 'processes':
+        dbmProcesses($root, $dbFile);
+        break;
     case 'compact':
         dbmCompact($root, $dbFile, $opts);
         break;
     default:
-        dbmOut('Usage: sudo php ' . $root . '/cli/db_maintenance.php [status|fix [--retention=DAYS]|backup [--dir=PATH]|compact [--yes]]');
+        dbmOut('Usage: sudo php ' . $root . '/cli/db_maintenance.php [status|fix [--retention=DAYS]|backup [--dir=PATH]|compact [--yes]|processes]');
         exit(1);
 }

@@ -27,6 +27,45 @@ function check($condition, string $label): void
     }
 }
 
+// Which processes block compact. The real case: the script was started as
+// `sudo php .../db_maintenance.php compact`; that sudo and the shell running
+// ps carry the Orbitra path too and must never count (waiting for its own
+// parent is what hung compact for 3 minutes).
+define('ORBITRA_DBM_LIB', true);
+$argv = ['db_maintenance.php', 'status'];
+require __DIR__ . '/../cli/db_maintenance.php';
+$psFixture = <<<PS
+      1       0 /sbin/init
+    900       1 /usr/sbin/cron -f
+   1000     900 /bin/sh -c sudo php /var/www/orbitra/cli/db_maintenance.php compact
+   1001    1000 sudo php /var/www/orbitra/cli/db_maintenance.php compact
+   1002    1001 php /var/www/orbitra/cli/db_maintenance.php compact
+   1003    1002 sh -c ps -eo pid=,ppid=,args= 2>/dev/null; pgrep -f '/var/www/orbitra/.*\.php'
+   2000     900 /bin/sh -c flock -n /tmp/x /usr/bin/php /var/www/orbitra/cli/click_spool_cron.php
+   2001    2000 flock -n /tmp/x /usr/bin/php /var/www/orbitra/cli/click_spool_cron.php
+   2002    2001 /usr/bin/php8.3 /var/www/orbitra/cli/click_spool_cron.php
+   3000       1 php-fpm: pool www
+   4000       1 php /var/www/other-site/artisan queue:work
+   5000       1 vim /var/www/orbitra/config.php
+PS;
+$busy = dbmBusyProcesses('/var/www/orbitra', '/nonexistent/orbitra_db.sqlite', $psFixture, 1002, '/nonexistent-proc');
+check(array_keys($busy) === [2002], 'only the running cron job blocks compact, never the script, its sudo or its shell (got ' . implode(',', array_keys($busy)) . ')');
+$busy = dbmBusyProcesses('/var/www/orbitra', '/nonexistent/orbitra_db.sqlite', str_replace('   2002    2001 /usr/bin/php8.3 /var/www/orbitra/cli/click_spool_cron.php', '', $psFixture), 1002, '/nonexistent-proc');
+check($busy === [], 'with the cron job finished nothing blocks compact');
+
+// A process holding the database file open counts even when it is not an
+// Orbitra script (an Apache child with mod_php).
+$procDir = sys_get_temp_dir() . '/orbitra_dbm_proc_' . getmypid();
+$fakeDb = $procDir . '/orbitra_db.sqlite';
+@mkdir($procDir . '/7000/fd', 0777, true);
+@mkdir($procDir . '/1002/fd', 0777, true);
+touch($fakeDb);
+@symlink(realpath($fakeDb), $procDir . '/7000/fd/5');
+@symlink(realpath($fakeDb), $procDir . '/1002/fd/5');
+$busy = dbmBusyProcesses('/var/www/orbitra', $fakeDb, $psFixture . "\n   7000       1 /usr/sbin/apache2 -k start", 1002, $procDir);
+check(isset($busy[7000]) && !isset($busy[1002]), 'a web server process with the database open blocks compact; the script itself does not');
+exec('rm -rf ' . escapeshellarg($procDir));
+
 $work = sys_get_temp_dir() . '/orbitra_dbm_' . getmypid();
 @mkdir($work . '/cli', 0777, true);
 copy(__DIR__ . '/../cli/db_maintenance.php', $work . '/cli/db_maintenance.php');
