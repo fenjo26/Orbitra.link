@@ -1,12 +1,13 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Search, Trash2, Settings2, DollarSign, XCircle, ChevronUp, ChevronDown, ChevronsUpDown, RefreshCw, X, Copy, BarChart2, SlidersHorizontal, GripVertical, MoreVertical, AlertTriangle, Link2, FileText, Target, Check, Shuffle, Zap, GitCompare, NotebookPen } from 'lucide-react';
+import { Plus, Search, Trash2, Settings2, DollarSign, XCircle, ChevronUp, ChevronDown, ChevronsUpDown, RefreshCw, X, Copy, BarChart2, SlidersHorizontal, GripVertical, MoreVertical, AlertTriangle, Link2, FileText, Target, Check, Shuffle, Zap, GitCompare, NotebookPen, LayoutList, Table2 } from 'lucide-react';
 import { previousPeriod, metricDelta } from '../utils/periodCompare';
 import { DeltaBadge } from './common/PeriodCompare';
 import InfoBanner from './InfoBanner';
 import GroupsModal from './GroupsModal';
 import PaginationToolbar from './common/PaginationToolbar';
 import MobileCards from './common/MobileCards';
+import SegmentedControl from './common/SegmentedControl';
 import { useCardMetrics } from './common/useCardMetrics';
 import { ColRow } from './common/ColumnResize';
 import { useIsDesktop, useResizableTableColumns } from './common/resizableColumns';
@@ -29,6 +30,10 @@ import { campaignLinkUrl } from '../utils/campaignUrl';
 import { financeVisibility, financeHiddenMetric, canWriteResource } from '../utils/permissions';
 import StatusCount from './common/StatusCount';
 import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
+
+// Pinned column widths in the phone table view (see mobileTable below): the
+// switch and the name stay on screen, so they must leave room for metrics.
+const MOBILE_TABLE_WIDTHS = { state: 64, name: 124 };
 
 // What a card shows before the user says otherwise. Four numbers is what fits
 // above the fold on a phone; the picker goes up to eight.
@@ -365,6 +370,23 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
     // Resizable columns — desktop table only; below lg the list renders as
     // MobileCards and skips resizing entirely.
     const isDesktop = useIsDesktop();
+    // Below lg the list is cards by default; a phone can switch to the
+    // desktop table instead (the toggle above the list, remembered per
+    // device). Some operators scan the whole list for a bad campaign and
+    // pause it — one row per campaign suits that better than a card feed.
+    const MOBILE_VIEW_KEY = 'orbitra_campaigns_mobile_view';
+    const [mobileView, setMobileViewState] = useState(() => {
+        try {
+            return localStorage.getItem(MOBILE_VIEW_KEY) === 'table' ? 'table' : 'cards';
+        } catch {
+            return 'cards';
+        }
+    });
+    const setMobileView = (view) => {
+        setMobileViewState(view);
+        try { localStorage.setItem(MOBILE_VIEW_KEY, view); } catch { /* storage unavailable */ }
+    };
+    const mobileTable = !isDesktop && mobileView === 'table';
     // One reorderable list drives the WHOLE table — the fixed identity
     // columns and the metric columns share it, so every column (except the
     // checkbox anchor) carries the drag grip, the sort arrow and the resize
@@ -411,9 +433,15 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
     const columnDefs = useMemo(() => orderedColumns.map(id => {
         const def = ALL_REPORT_METRICS.find(m => m.id === id);
         const label = fixedColLabels[id] || def?.shortLabel || def?.label || id;
-        return { id, width: colWidth(id, label) };
-    }), [orderedColumns, fixedColLabels]);
-    const colResize = useResizableTableColumns({ tableId: 'campaigns', columns: columnDefs, enabled: isDesktop });
+        const width = colWidth(id, label);
+        // On a phone the pinned switch and name must leave room for metrics.
+        if (mobileTable && MOBILE_TABLE_WIDTHS[id]) return { id, width: Math.min(width, MOBILE_TABLE_WIDTHS[id]) };
+        return { id, width };
+    }), [orderedColumns, fixedColLabels, mobileTable]);
+    // The fixed layout (colgroup + widths) also drives the pinned offsets, so
+    // the phone table needs it too; dragging a handle simply does not happen
+    // on touch.
+    const colResize = useResizableTableColumns({ tableId: 'campaigns', columns: columnDefs, enabled: isDesktop || mobileTable });
 
     // Sticky identity: the leading run of fixed columns through the campaign
     // name stays pinned to the left edge while the metric columns scroll
@@ -424,6 +452,21 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
     // column — or earlier, if the name was dragged out of the leading block.
     const pinnedLefts = useMemo(() => {
         const lefts = {};
+        // Phone table: the screen is too narrow for the whole leading block
+        // (checkbox + ID + status + name is ~300px of a 390px screen). Only
+        // the pause switch and the name stay; the checkbox and ID scroll
+        // away under them.
+        if (mobileTable) {
+            const nameIdx = orderedColumns.indexOf('name');
+            if (nameIdx === -1) return lefts;
+            if (orderedColumns[nameIdx - 1] === 'state') {
+                lefts.state = 0;
+                lefts.name = colResize.widthOf.state || 0;
+            } else {
+                lefts.name = 0;
+            }
+            return lefts;
+        }
         let left = 0;
         for (const id of orderedColumns) {
             if (!BASE_FIXED_ORDER.includes(id)) break;
@@ -433,7 +476,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
         }
         return lefts;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [orderedColumns, colResize.widthOf]);
+    }, [orderedColumns, colResize.widthOf, mobileTable]);
     const isPinned = (id) => pinnedLefts[id] !== undefined;
     // Headers sit one layer above the sticky thead (z-index 10) so the pinned
     // corner never slides under a scrolling metric header; body cells stay
@@ -1289,7 +1332,20 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
             {/* Main Campaigns Data Table — desktop table / mobile stacked cards.
                 Both render the same paged rows and the same customiser-driven
                 metric set. */}
-            <div className="tracker-table-container hidden lg:block">
+            {/* Phone only: cards or the desktop table. */}
+            <div className="lg:hidden mb-3" data-testid="campaigns-mobile-view">
+                <SegmentedControl
+                    ariaLabel={t('campaigns.mobileViewLabel')}
+                    value={mobileView}
+                    onChange={setMobileView}
+                    options={[
+                        { value: 'cards', label: t('campaigns.mobileViewCards'), icon: LayoutList },
+                        { value: 'table', label: t('campaigns.mobileViewTable'), icon: Table2 },
+                    ]}
+                />
+            </div>
+
+            <div className={`tracker-table-container ${mobileTable ? '' : 'hidden lg:block'}`}>
                 <table className="page-table tracker-table" style={{ fontVariantNumeric: 'tabular-nums', ...colResize.tableStyle }}>
                     {colResize.colgroup}
                     <thead>
@@ -1510,7 +1566,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
             {/* Mobile stacked cards (below lg): name + status on top, the
                 metrics the user checks as label/value pairs, the rest behind
                 the "More" expander. Driven by the same customiser columns. */}
-            <div className="lg:hidden">
+            <div className={mobileTable ? 'hidden' : 'lg:hidden'}>
                 <MobileCards
                     rows={pagedCampaigns}
                     getId={(camp) => camp.id}

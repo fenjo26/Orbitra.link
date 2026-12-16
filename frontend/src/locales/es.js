@@ -871,6 +871,9 @@ export default {
         "crHint": "Conversiones ÷ Clics × 100%"
     },
     "campaigns": {
+        "mobileViewCards": "Tarjetas",
+        "mobileViewTable": "Tabla",
+        "mobileViewLabel": "Vista de la lista",
         "allGroups": "Todos los grupos",
         "groups": "Grupos",
         "sources": "Fuentes",

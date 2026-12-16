@@ -871,6 +871,9 @@ export default {
         "crHint": "Конверсії ÷ Кліки × 100%"
     },
     "campaigns": {
+        "mobileViewCards": "Картки",
+        "mobileViewTable": "Таблиця",
+        "mobileViewLabel": "Вигляд списку",
         "allGroups": "Усі групи",
         "groups": "Групи",
         "sources": "Джерела",

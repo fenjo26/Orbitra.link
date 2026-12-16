@@ -871,6 +871,9 @@ export default {
         "crHint": "Chuyển đổi ÷ Click × 100%"
     },
     "campaigns": {
+        "mobileViewCards": "Thẻ",
+        "mobileViewTable": "Bảng",
+        "mobileViewLabel": "Kiểu hiển thị danh sách",
         "allGroups": "Tất cả nhóm",
         "groups": "Nhóm",
         "sources": "Nguồn",

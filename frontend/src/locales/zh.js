@@ -871,6 +871,9 @@ export default {
         "crHint": "转化 ÷ 点击 × 100%"
     },
     "campaigns": {
+        "mobileViewCards": "卡片",
+        "mobileViewTable": "表格",
+        "mobileViewLabel": "列表视图",
         "allGroups": "所有分组",
         "groups": "团体",
         "sources": "来源",

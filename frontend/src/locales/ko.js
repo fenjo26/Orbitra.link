@@ -871,6 +871,9 @@ export default {
         "crHint": "전환 ÷ 클릭 × 100%"
     },
     "campaigns": {
+        "mobileViewCards": "카드",
+        "mobileViewTable": "표",
+        "mobileViewLabel": "목록 보기",
         "allGroups": "모든 그룹",
         "groups": "그룹",
         "sources": "소스",

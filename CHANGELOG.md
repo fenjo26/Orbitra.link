@@ -7,6 +7,12 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Campaigns on a phone: cards or table.** A "Cards / Table" switch above the campaign list (phones and narrow windows only, remembered per device). Table shows the desktop table with horizontal scrolling; the pause switch and the campaign name stay pinned on the left, so a badly converting campaign can be spotted and paused without scrolling a card feed. Cards remain the default.
+
 ## [2.4.6] — 2026-12-16
 
 The panel opens faster on a full reload (F5, a new tab, the PWA from the home screen).
