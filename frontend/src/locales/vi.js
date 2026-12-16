@@ -637,6 +637,7 @@ export default {
         "partnerDeiterDesc": "deiter-shop.ru tập hợp ở một nơi mọi dịch vụ mà người làm traffic online cần: proxy, máy chủ, chương trình affiliate, case study và bài viết. Mỗi dịch vụ đều có đánh giá và bạn có thể viết thêm đánh giá của mình; mã DEITER được giảm giá ở hầu hết các dịch vụ.",
         "partnerPortproofDesc": "Portproof bán proxy di động 4G/5G và dân cư, tính phí theo GB. Chỉ một số dư và một lần đăng nhập cho cả hai kho, qua HTTP hoặc SOCKS5 — không phải xoay xở nhiều tài khoản.",
         "partnerCliproxyDesc": "CliProxy cung cấp pool IP mới nhất từ 195+ quốc gia và khu vực: dùng thử miễn phí, đường truyền riêng, gói vĩnh viễn và tài nguyên sạch, chất lượng với giá hợp lý.",
+        "partnerLyraproxyDesc": "LyraProxy cung cấp proxy residential, mobile và ISP cho media buying, chạy đa tài khoản và thu thập dữ liệu web: nhắm theo quốc gia và thành phố, phiên xoay hoặc sticky, HTTP và SOCKS5, hoạt động với trình duyệt antidetect. Chỉ trả tiền cho lưu lượng, nạp bằng crypto, đăng nhập qua Telegram. Giảm 10% cho lần mua lưu lượng đầu tiên với mã ORBITRA10.",
     },
     "profile": {
         "title": "Cài đặt hồ sơ",

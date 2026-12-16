@@ -189,6 +189,13 @@ const partners = [
         descKey: 'feedback.partnerCliproxyDesc',
         logoChip: '#FFFFFF',
     },
+    {
+        name: 'LyraProxy',
+        url: 'https://lyraproxy.com/register/?promo=ORBITRA10&utm_source=orbitra',
+        logo: '/partners/lyraproxy-logo.png',
+        descKey: 'feedback.partnerLyraproxyDesc',
+        logoChip: '#FFFFFF',
+    },
 ];
 
 const FeedbackPage = () => {

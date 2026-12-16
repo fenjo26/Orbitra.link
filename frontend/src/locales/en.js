@@ -637,6 +637,7 @@ export default {
         "partnerDeiterDesc": "deiter-shop.ru gathers every service an online-traffic pro needs in one place: proxies, servers, affiliate programs, cases and articles. Each service carries reviews you can add your own to, and code DEITER gives a discount at almost all of them.",
         "partnerPortproofDesc": "Portproof sells mobile 4G/5G and residential proxies billed by the GB. One balance and one login cover both pools, over HTTP or SOCKS5 — no separate accounts to juggle.",
         "partnerCliproxyDesc": "CliProxy offers a fresh IP pool from 195+ countries and regions: free trial, dedicated private lines, permanent plans and clean, high-quality resources at a fair price.",
+        "partnerLyraproxyDesc": "LyraProxy offers residential, mobile and ISP proxies for media buying, multi-accounting and web scraping: country and city targeting, rotating or sticky sessions, HTTP and SOCKS5, works with antidetect browsers. Pay only for traffic, crypto top-up, Telegram login. 10% off your first traffic purchase with code ORBITRA10.",
     },
     "profile": {
         "title": "Profile Settings",

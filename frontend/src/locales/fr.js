@@ -637,6 +637,7 @@ export default {
         "partnerDeiterDesc": "deiter-shop.ru rassemble au même endroit tout ce dont un pro du trafic online a besoin : proxys, serveurs, programmes d'affiliation, cas pratiques et articles. Chaque service porte des avis auxquels vous pouvez ajouter le vôtre, et le code DEITER donne une réduction chez presque tous.",
         "partnerPortproofDesc": "Portproof vend des proxys mobiles 4G/5G et résidentiels facturés au Go. Un seul solde et un seul identifiant couvrent les deux pools, en HTTP ou SOCKS5 — pas de comptes séparés à gérer.",
         "partnerCliproxyDesc": "CliProxy propose un pool d'IP fraîches de 195+ pays et régions : essai gratuit, lignes privées dédiées, offres permanentes et ressources propres de qualité à prix juste.",
+        "partnerLyraproxyDesc": "LyraProxy propose des proxys résidentiels, mobiles et ISP pour le media buying, le multi-comptes et le scraping : ciblage par pays et ville, sessions rotatives ou sticky, HTTP et SOCKS5, compatible avec les navigateurs anti-détection. Paiement au trafic seul, recharge en crypto, connexion via Telegram. 10 % de réduction sur le premier achat de trafic avec le code ORBITRA10.",
     },
     "profile": {
         "title": "Paramètres du profil",
