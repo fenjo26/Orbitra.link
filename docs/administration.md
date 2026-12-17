@@ -117,7 +117,7 @@ If `exec` is disabled on the hosting, the page shows commands for manual updatin
 | Menu item | What it does |
 |---|---|
 | **Archive** | Deleted campaigns, offers, landings, sources, affiliate networks: restore or erase forever |
-| **Clear statistics** | Delete clicks and conversions for a period or all of them |
+| **Clear statistics** | Delete clicks, conversions or both — older than 30 / 60 / 90 days or all of them (admin only, asks for confirmation, irreversible). Clearing clicks also removes the hourly report totals of those hours, so they leave the reports too; conversions are deleted by their own date |
 | **Migrations** | Database schema version, Keitaro import ([Keitaro Migration](keitaro-migration.md)) |
 | **Status** | Disk, CPU, RAM, database size |
 | **Logs** | Traffic, postbacks, S2S, system, audit ([Reports and logs](reports.md#logs)) |
