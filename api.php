@@ -20864,7 +20864,7 @@ try {
                             $returnCode = 1;
                             $output[] = '[Composer install failed — source was updated, but dependencies need attention]';
                         } elseif ($composerResult['degraded']) {
-                            $composerNotice = ' ВНИМАНИЕ: ' . $composerResult['hint'];
+                            $composerNotice = "\nВНИМАНИЕ: " . $composerResult['hint'];
                         }
                     }
 
@@ -20877,27 +20877,30 @@ try {
                     // and a patched-but-old 8.2/8.3 keeps the soft 8.4+ hint.
                     $phpNotice = '';
                     $phpSecurity = orbitraPhpSecurityStatus();
+                    // Each notice is its own paragraph: the panel splits the
+                    // report on "ВНИМАНИЕ:" and shows lines that are commands
+                    // as code, so a command stays on a line of its own.
+                    $phpBranch = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
                     if ($phpSecurity['level'] === 'eol') {
-                        $phpNotice = ' ВНИМАНИЕ: сервер работает на PHP ' . PHP_VERSION
-                            . ' без патча от CVE-2026-109618/109619 («php2shell», неаутентифицированный RCE): '
-                            . 'ветка снята с поддержки, исправления для неё не будет. '
-                            . 'Обновите PHP: sudo bash install.sh (поставит PHP 8.5 рядом, '
-                            . 'обновит сокет nginx и пул FPM) — подробности в docs/deployment.md.';
+                        $phpNotice = "\nВНИМАНИЕ: PHP " . PHP_VERSION . ' на сервере уязвим к CVE-2026-109618/109619 '
+                            . '(«php2shell», удалённое выполнение кода без авторизации), и исправления для этой ветки не будет. '
+                            . "Переведите сервер на PHP 8.5 (install.sh поставит его рядом и переключит nginx и FPM):\n"
+                            . "sudo bash install.sh\n"
+                            . 'Подробности — docs/deployment.md, раздел «Обновление PHP».';
                     } elseif ($phpSecurity['level'] === 'vulnerable') {
-                        $phpNotice = ' ВНИМАНИЕ: PHP ' . PHP_VERSION
-                            . ' уязвим к CVE-2026-109618/109619 («php2shell», неаутентифицированный RCE, '
-                            . 'эксплойт публичный). Обновите пакеты PHP до ' . $phpSecurity['fixed_in']
-                            . ' и новее: NEEDRESTART_MODE=a apt install -y --only-upgrade \'php'
-                            . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '-*\''
-                            . ' (обычный apt upgrade \'php*\' разворачивает glob на весь архив и падает на конфликтах), '
-                            . 'затем перезапустите php-fpm и nginx '
-                            . '(дистрибутивные сборки вшивают фикс бэкпортом — проверьте: '
-                            . 'apt changelog php-fpm | grep 109618).';
+                        $phpNotice = "\nВНИМАНИЕ: PHP " . PHP_VERSION . ' на сервере уязвим к CVE-2026-109618/109619 '
+                            . '(«php2shell», удалённое выполнение кода без авторизации, эксплойт публичный). '
+                            . 'Нужен PHP ' . $phpSecurity['fixed_in'] . " или новее — выполните на сервере:\n"
+                            . "sudo NEEDRESTART_MODE=a apt install -y --only-upgrade 'php" . $phpBranch . "-*'\n"
+                            . 'sudo systemctl restart php' . $phpBranch . "-fpm nginx\n"
+                            . 'Дистрибутивный PHP может получить исправление без смены версии; тогда это предупреждение '
+                            . "ложное — проверьте:\n"
+                            . 'apt changelog php' . $phpBranch . '-fpm | grep 109618';
                     } elseif (PHP_VERSION_ID < 80400) {
-                        $phpNotice = ' ВНИМАНИЕ: сервер работает на PHP ' . PHP_VERSION
-                            . ' — Orbitra её поддерживает, но версия больше не получает обновлений безопасности. '
-                            . 'Рекомендуется PHP 8.4+: перезапустите sudo bash install.sh (поставит свежий PHP, '
-                            . 'обновит сокет nginx и пул FPM) — подробности в docs/deployment.md, раздел «Обновление PHP».';
+                        $phpNotice = "\nВНИМАНИЕ: PHP " . PHP_VERSION . ' на сервере больше не получает обновлений безопасности. '
+                            . "Рекомендуется PHP 8.4+ (install.sh поставит свежий PHP и переключит nginx и FPM):\n"
+                            . "sudo bash install.sh\n"
+                            . 'Подробности — docs/deployment.md, раздел «Обновление PHP».';
                     }
                     if ($phpSecurity['level'] !== 'ok') {
                         try {
@@ -20984,9 +20987,9 @@ try {
                     }
 
                     if ($returnCode === 0) {
-                        echo json_encode(['status' => 'success', 'message' => 'Обновлено успешно.' . $composerNotice . $phpNotice . ' Вывод: ' . implode(" ", $output)]);
+                        echo json_encode(['status' => 'success', 'message' => 'Обновлено успешно.' . $composerNotice . $phpNotice . "\nВывод:\n" . implode("\n", $output)]);
                     } else {
-                        echo json_encode(['status' => 'error', 'message' => 'Ошибка git pull: ' . implode(" ", $output)]);
+                        echo json_encode(['status' => 'error', 'message' => "Ошибка git pull:\n" . implode("\n", $output)]);
                     }
                 } else {
                     echo json_encode([

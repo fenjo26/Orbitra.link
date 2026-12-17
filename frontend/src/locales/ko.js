@@ -3742,6 +3742,7 @@ export default {
         "currentBuildHint": "버전 번호가 그대로여도 업데이트할 때마다 바뀌어요.",
         "reloadedOntoNewBuild": "패널이 새 빌드로 다시 로드되었어요.",
         "updateOutput": "업데이트가 알려준 내용:",
+        "technicalLog": "기술 로그 (git, composer)",
         "latestVersion": "최신 버전",
         "updateAvailable": "업데이트 있음!",
         "newVersionText": "새 버전을 사용할 수 있어요",

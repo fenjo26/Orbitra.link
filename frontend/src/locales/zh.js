@@ -3742,6 +3742,7 @@ export default {
         "currentBuildHint": "每次更新都会变，即使版本号不变。",
         "reloadedOntoNewBuild": "面板已重新加载到新构建。",
         "updateOutput": "更新报告的内容:",
+        "technicalLog": "技术日志（git、composer）",
         "latestVersion": "最新版本",
         "updateAvailable": "更新可用！",
         "newVersionText": "有新版本可用",

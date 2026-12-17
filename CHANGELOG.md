@@ -7,6 +7,12 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- **The Update page dumped the updater's whole answer as one paragraph.** The PHP advisory, git's file list and composer's chatter ran together into a wall of text. The report now reads as: each warning in its own yellow block with the commands as code on separate lines, the updater's own notes as a list (database backup, nginx, queue worker, geo database), and the raw git / composer output folded under "Technical log". The server joins the output with newlines and words the PHP advisory as a short paragraph with the commands on lines of their own; reports from older servers are read too.
+
 ## [2.5.0] — 2026-12-17
 
 The browser pixel and Orbitra Pixel for landings outside the tracker, "Unseen first" rotation and Double Meta Refresh; the offer conversion cap now works, analytics with period comparison no longer times out on big databases, the traffic log always says where a click went, and Settings → Statistics cleanup actually deletes.

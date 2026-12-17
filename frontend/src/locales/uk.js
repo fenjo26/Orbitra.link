@@ -3742,6 +3742,7 @@ export default {
         "currentBuildHint": "Змінюється з кожним оновленням, навіть якщо номер версії той самий.",
         "reloadedOntoNewBuild": "Панель перезавантажено на нову збірку.",
         "updateOutput": "Що повідомило оновлення:",
+        "technicalLog": "Технічний журнал (git, composer)",
         "latestVersion": "Остання версія",
         "updateAvailable": "Оновлення доступне!",
         "newVersionText": "Доступна нова версія",

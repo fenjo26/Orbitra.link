@@ -3742,6 +3742,7 @@ export default {
         "currentBuildHint": "Ändert sich bei jedem Update, auch wenn die Versionsnummer gleich bleibt.",
         "reloadedOntoNewBuild": "Das Panel wurde auf den neuen Build neu geladen.",
         "updateOutput": "Was das Update gemeldet hat:",
+        "technicalLog": "Technisches Protokoll (git, composer)",
         "latestVersion": "Neueste Version",
         "updateAvailable": "Update verfügbar!",
         "newVersionText": "Eine neue Version ist verfügbar",

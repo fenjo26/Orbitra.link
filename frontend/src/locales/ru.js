@@ -3325,6 +3325,7 @@ export default {
         "currentBuildHint": "Меняется при каждом обновлении, даже если номер версии тот же.",
         "reloadedOntoNewBuild": "Панель перезагружена на новую сборку.",
         "updateOutput": "Что сообщило обновление:",
+        "technicalLog": "Технический журнал (git, composer)",
         "latestVersion": "Последняя версия",
         "updateAvailable": "Доступно обновление!",
         "newVersionText": "Вышла новая версия",

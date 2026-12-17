@@ -4,6 +4,7 @@ import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
 import ServerSetupBanner from './ServerSetupBanner';
 import { hourCycleOptions } from '../utils/timeFormat';
+import { parseUpdateReport, isCommandLine } from '../utils/updateReport';
 
 const API_URL = '/api.php';
 
@@ -30,6 +31,14 @@ const readInstalledReport = () => {
         return null;
     }
 };
+
+const WarningText = ({ text }) => (
+    <>
+        {text.split('\n').map((line, i) => (isCommandLine(line)
+            ? <code key={i} style={{ display: 'block', margin: '6px 0', padding: '6px 8px', borderRadius: '8px', background: 'var(--color-bg-soft)', fontSize: '12px', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{line.trim()}</code>
+            : <p key={i} style={{ margin: '4px 0' }}>{line}</p>))}
+    </>
+);
 
 const UpdatePage = () => {
     const { t } = useLanguage();
@@ -319,21 +328,50 @@ const UpdatePage = () => {
                             <p style={{ fontSize: '14px', color: 'var(--color-success)', opacity: 0.9 }}>
                                 {t('update.reloadedOntoNewBuild')}
                             </p>
-                            {installedReport.message && (
-                                <div style={{
+                            {installedReport.message && (() => {
+                                const report = parseUpdateReport(installedReport.message);
+                                const box = {
                                     marginTop: '10px',
                                     background: 'var(--color-bg-card)',
                                     borderRadius: '12px',
                                     padding: '10px 12px',
                                     fontSize: '13px',
                                     color: 'var(--color-text-primary)'
-                                }}>
-                                    <p style={{ fontWeight: 500, marginBottom: '6px' }}>{t('update.updateOutput')}</p>
-                                    <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 0 }}>
-                                        {installedReport.message}
-                                    </p>
-                                </div>
-                            )}
+                                };
+                                if (!report.structured) {
+                                    return (
+                                        <div style={box}>
+                                            <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 0 }}>{installedReport.message}</p>
+                                        </div>
+                                    );
+                                }
+                                return (
+                                    <>
+                                        {report.warnings.map((w, i) => (
+                                            <div key={i} className="alert alert-warning mt-3 flex items-start gap-2" style={{ fontSize: '13px' }}>
+                                                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-1" />
+                                                <div style={{ minWidth: 0 }}><WarningText text={w} /></div>
+                                            </div>
+                                        ))}
+                                        {report.notes.length > 0 && (
+                                            <div style={box}>
+                                                <p style={{ fontWeight: 500, marginBottom: '6px' }}>{t('update.updateOutput')}</p>
+                                                <ul style={{ margin: 0, paddingLeft: '18px', listStyle: 'disc' }}>
+                                                    {report.notes.map((n, i) => (
+                                                        <li key={i} style={{ overflowWrap: 'anywhere' }}>{n}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                        {report.log && (
+                                            <details style={box}>
+                                                <summary style={{ cursor: 'pointer', fontWeight: 500 }}>{t('update.technicalLog')}</summary>
+                                                <pre style={{ marginTop: '8px', maxHeight: '320px', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: '12px' }}>{report.log}</pre>
+                                            </details>
+                                        )}
+                                    </>
+                                );
+                            })()}
                         </div>
                         <button
                             type="button"
@@ -367,7 +405,11 @@ const UpdatePage = () => {
                     borderRadius: '16px',
                     padding: '16px',
                     color: 'var(--color-danger)',
-                    fontSize: '14px'
+                    fontSize: '14px',
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
+                    maxHeight: '420px',
+                    overflow: 'auto'
                 }}>
                     {error}
                 </div>

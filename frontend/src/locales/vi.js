@@ -3742,6 +3742,7 @@ export default {
         "currentBuildHint": "Đổi sau mỗi bản cập nhật, kể cả khi số phiên bản không thay đổi.",
         "reloadedOntoNewBuild": "Bảng điều khiển đã được tải lại trên bản build mới.",
         "updateOutput": "Nội dung cập nhật báo lại:",
+        "technicalLog": "Nhật ký kỹ thuật (git, composer)",
         "latestVersion": "Phiên bản mới nhất",
         "updateAvailable": "Có bản cập nhật!",
         "newVersionText": "Đã có phiên bản mới",
