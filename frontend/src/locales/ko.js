@@ -251,7 +251,17 @@ export default {
         "recheck": "실행했어요. 다시 확인",
         "stillNeeded": "서버가 아직 새 설정을 보고하지 않았어요. 명령 출력에서 오류를 확인하세요.",
         "moreOnUpdatePage": "업데이트 페이지 열기",
-        "ok": "서버에서 수동 작업이 필요 없어요. 트래커의 권한과 헬퍼가 갖춰져 있어요."
+        "ok": "서버에서 수동 작업이 필요 없어요. 트래커의 권한과 헬퍼가 갖춰져 있어요.",
+        "php": {
+            "title_vulnerable": "서버의 PHP를 업데이트하세요: {version} 버전은 취약해요",
+            "title_eol": "PHP {version}은 취약하고 더 이상 패치되지 않아요",
+            "title_old": "PHP 업데이트를 권장해요",
+            "text_vulnerable": "PHP {version}은 {cves}(\"php2shell\")에 취약해요: 인증 없이 원격 코드 실행, 공개 익스플로잇 존재. PHP {fixed} 이상에서 수정됐어요. 업데이트 버튼은 root 권한이 없어 PHP를 업데이트할 수 없어요 — SSH로 실행하세요:",
+            "text_eol": "PHP {version}은 {cves}(\"php2shell\")에 취약하고 지원이 종료된 브랜치예요. 설치 스크립트가 PHP 8.5를 함께 설치하고 nginx와 PHP-FPM을 전환해요 — SSH로 실행하세요:",
+            "text_old": "PHP {version}은 작동하지만 더 이상 보안 업데이트를 받지 않아요. 설치 스크립트가 최신 PHP를 설치하고 nginx와 PHP-FPM을 전환해요 — 편할 때 SSH로 실행하세요:",
+            "backportHint": "배포판 PHP 패키지는 버전 변경 없이 수정이 포함될 수 있어요. 확인하세요 — 명령이 무언가를 출력하면 이미 수정이 설치된 거예요:",
+            "backportDone": "이미 수정됨 — 숨기기"
+        }
     },
     "security": {
         "totpTitle": "2단계 인증",

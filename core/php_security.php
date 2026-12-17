@@ -56,3 +56,88 @@ function orbitraPhpSecurityStatus(?int $versionId = null): array
         'cves' => ['CVE-2026-109618', 'CVE-2026-109619'],
     ];
 }
+
+/**
+ * What the Update page's server card shows about the running interpreter:
+ * the advisory level plus the commands that fix it. level "old" is a
+ * patched 8.2 / 8.3 that only stopped getting security updates (a
+ * recommendation, not an alarm).
+ *
+ * Ubuntu / Debian ship the fix as a backport under the old version number
+ * (8.5.4-0ubuntu1.7 still reports PHP 8.5.4), so a version-only verdict
+ * would flag a patched server forever. The package changelog that dpkg
+ * leaves under /usr/share/doc names the CVE once the fix is in: found
+ * there, the build counts as patched ("backported" = true, level ok).
+ * Minimal images that strip /usr/share/doc fall back to the version check
+ * and the card's "the fix is already in" button.
+ *
+ * @return array{level:string, php_version:string, fixed_in:?string, cves:string[], commands:string[], check_command:?string, backported:bool}
+ */
+function orbitraPhpSecurityAction(?int $versionId = null, ?string $docRoot = null): array
+{
+    $status = orbitraPhpSecurityStatus($versionId);
+    $id = $status['php_version_id'];
+    $branch = intdiv($id, 10000) . '.' . (intdiv($id, 100) % 100);
+    $installer = 'cd ' . dirname(__DIR__) . ' && sudo bash install.sh';
+
+    $level = $status['level'];
+    $backported = false;
+    if ($level === 'vulnerable' && orbitraPhpChangelogHasFix($branch, $status['cves'], $docRoot ?? '/usr/share/doc')) {
+        $level = 'ok';
+        $backported = true;
+    }
+    if ($level === 'ok' && $id < 80400) {
+        $level = 'old';
+    }
+    $commands = [];
+    $check = null;
+    if ($level === 'vulnerable') {
+        // apt update first: a stale index asks the mirror for builds it has
+        // already replaced (404). Only the installed php packages are named —
+        // the bare 'php8.5-*' glob lists the whole archive and drowns the
+        // output in "Skipping …, it is not installed".
+        $commands = [
+            'sudo apt update',
+            "sudo NEEDRESTART_MODE=a apt install -y --only-upgrade \$(dpkg-query -W -f='\${db:Status-Abbrev} \${Package}\\n' 'php{$branch}-*' | awk '/^ii/{print \$2}')",
+            "sudo systemctl restart php{$branch}-fpm nginx",
+        ];
+        // Distribution builds carry the fix as a backport under the old
+        // version number; this is how the operator tells a false alarm.
+        $check = "apt changelog php{$branch}-fpm | grep 109618";
+    } elseif ($level === 'eol' || $level === 'old') {
+        $commands = [$installer];
+    }
+
+    return [
+        'level' => $level,
+        'php_version' => $status['php_version'],
+        'fixed_in' => $status['fixed_in'],
+        'cves' => $status['cves'],
+        'commands' => $commands,
+        'check_command' => $check,
+        'backported' => $backported,
+    ];
+}
+
+/** True when a php{branch} package changelog under $docRoot names one of the CVEs. */
+function orbitraPhpChangelogHasFix(string $branch, array $cves, string $docRoot): bool
+{
+    foreach (['common', 'fpm', 'cli'] as $pkg) {
+        foreach (['changelog.Debian.gz', 'changelog.gz'] as $file) {
+            $path = rtrim($docRoot, '/') . "/php{$branch}-{$pkg}/{$file}";
+            if (!is_readable($path)) {
+                continue;
+            }
+            $text = @file_get_contents('compress.zlib://' . $path, false, null, 0, 4 * 1024 * 1024);
+            if (!is_string($text)) {
+                continue;
+            }
+            foreach ($cves as $cve) {
+                if (strpos($text, $cve) !== false) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}

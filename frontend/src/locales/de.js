@@ -251,7 +251,17 @@ export default {
         "recheck": "Ausgeführt — erneut prüfen",
         "stillNeeded": "Der Server meldet die neue Einrichtung noch nicht. Prüfen Sie die Ausgabe des Befehls auf Fehler.",
         "moreOnUpdatePage": "Update-Seite öffnen",
-        "ok": "Keine manuellen Schritte auf dem Server nötig: Rechte und Hilfsprogramme des Trackers sind eingerichtet."
+        "ok": "Keine manuellen Schritte auf dem Server nötig: Rechte und Hilfsprogramme des Trackers sind eingerichtet.",
+        "php": {
+            "title_vulnerable": "PHP auf dem Server aktualisieren: Version {version} ist verwundbar",
+            "title_eol": "PHP {version} ist verwundbar und wird nicht mehr gepatcht",
+            "title_old": "PHP-Update empfohlen",
+            "text_vulnerable": "PHP {version} ist von {cves} („php2shell“) betroffen: Remote-Code-Ausführung ohne Anmeldung, Exploit öffentlich. Behoben in PHP {fixed} und neuer. Der Update-Button kann PHP nicht aktualisieren (keine Root-Rechte) — per SSH ausführen:",
+            "text_eol": "PHP {version} ist von {cves} („php2shell“) betroffen, und dieser Zweig wird nicht mehr unterstützt. Der Installer installiert PHP 8.5 parallel und stellt nginx und PHP-FPM darauf um — per SSH ausführen:",
+            "text_old": "PHP {version} läuft, erhält aber keine Sicherheitsupdates mehr. Der Installer installiert ein aktuelles PHP und stellt nginx und PHP-FPM darauf um — bei Gelegenheit per SSH ausführen:",
+            "backportHint": "Ein PHP-Paket der Distribution kann den Fix ohne Versionsänderung enthalten. Prüfen — gibt der Befehl etwas aus, ist der Fix bereits installiert:",
+            "backportDone": "Fix ist schon drin — ausblenden"
+        }
     },
     "security": {
         "totpTitle": "Zwei-Faktor-Authentifizierung",

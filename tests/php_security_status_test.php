@@ -72,6 +72,40 @@ if ($st['php_version'] !== PHP_VERSION || $st['php_version_id'] !== PHP_VERSION_
         . ', expected ' . PHP_VERSION . ' / ' . PHP_VERSION_ID;
 }
 
+// The Update page's server card: level + the commands that fix it.
+$actions = [
+    // versionId => [level, commands, has check command]
+    80504 => ['vulnerable', ['sudo apt update', "sudo NEEDRESTART_MODE=a apt install -y --only-upgrade $(dpkg-query -W -f='\${db:Status-Abbrev} \${Package}\\n' 'php8.5-*' | awk '/^ii/{print \$2}')", 'sudo systemctl restart php8.5-fpm nginx'], true],
+    80512 => ['ok', [], false],
+    80336 => ['old', ['cd ' . dirname(__DIR__) . ' && sudo bash install.sh'], false],
+    80427 => ['ok', [], false],
+    80120 => ['eol', ['cd ' . dirname(__DIR__) . ' && sudo bash install.sh'], false],
+];
+foreach ($actions as $versionId => [$level, $commands, $hasCheck]) {
+    $a = orbitraPhpSecurityAction($versionId, sys_get_temp_dir() . '/orbitra-no-doc-' . getmypid());
+    if ($a['level'] !== $level || $a['commands'] !== $commands || ($a['check_command'] !== null) !== $hasCheck) {
+        $failures[] = "action {$versionId}: " . json_encode($a);
+    }
+}
+
+// Ubuntu keeps the version string (8.5.4-0ubuntu1.7 says 8.5.4) and names
+// the CVE in the package changelog: that build is patched, not vulnerable.
+$doc = sys_get_temp_dir() . '/orbitra-php-doc-' . getmypid();
+@mkdir($doc . '/php8.5-common', 0777, true);
+file_put_contents($doc . '/php8.5-common/changelog.Debian.gz', gzencode("php8.5 (8.5.4-0ubuntu1.6) resolute-security\n  * SECURITY UPDATE: something else (CVE-2026-1)\n"));
+$a = orbitraPhpSecurityAction(80504, $doc);
+if ($a['level'] !== 'vulnerable' || $a['backported']) {
+    $failures[] = 'changelog without the CVE must stay vulnerable: ' . json_encode($a);
+}
+file_put_contents($doc . '/php8.5-common/changelog.Debian.gz', gzencode("php8.5 (8.5.4-0ubuntu1.7) resolute-security\n  * SECURITY UPDATE: RCE in request startup\n    - CVE-2026-109618\n"));
+$a = orbitraPhpSecurityAction(80504, $doc);
+if ($a['level'] !== 'ok' || !$a['backported'] || $a['commands'] !== []) {
+    $failures[] = 'backported fix in the changelog must read as ok: ' . json_encode($a);
+}
+@unlink($doc . '/php8.5-common/changelog.Debian.gz');
+@rmdir($doc . '/php8.5-common');
+@rmdir($doc);
+
 if ($failures) {
     echo "php_security_status_test: FAIL\n" . implode("\n", $failures) . "\n";
     exit(1);

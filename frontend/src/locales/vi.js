@@ -251,7 +251,17 @@ export default {
         "recheck": "Tôi đã chạy — kiểm tra lại",
         "stillNeeded": "Máy chủ chưa gửi thông tin về thiết lập mới. Hãy kiểm tra kết quả lệnh xem có lỗi không.",
         "moreOnUpdatePage": "Mở trang Cập nhật",
-        "ok": "Không cần thao tác thủ công trên máy chủ: quyền và trình trợ giúp của tracker đã được thiết lập đầy đủ."
+        "ok": "Không cần thao tác thủ công trên máy chủ: quyền và trình trợ giúp của tracker đã được thiết lập đầy đủ.",
+        "php": {
+            "title_vulnerable": "Cập nhật PHP trên máy chủ: phiên bản {version} có lỗ hổng",
+            "title_eol": "PHP {version} có lỗ hổng và sẽ không được vá",
+            "title_old": "Nên cập nhật PHP",
+            "text_vulnerable": "PHP {version} bị ảnh hưởng bởi {cves} (\"php2shell\"): thực thi mã từ xa không cần xác thực, đã có exploit công khai. Đã sửa trong PHP {fixed} trở lên. Nút Cập nhật không thể nâng cấp PHP (không có quyền root) — hãy chạy qua SSH:",
+            "text_eol": "PHP {version} bị ảnh hưởng bởi {cves} (\"php2shell\") và nhánh này đã hết hỗ trợ. Trình cài đặt sẽ cài PHP 8.5 song song và chuyển nginx, PHP-FPM sang đó — chạy qua SSH:",
+            "text_old": "PHP {version} vẫn chạy nhưng không còn nhận bản vá bảo mật. Trình cài đặt sẽ cài PHP mới và chuyển nginx, PHP-FPM sang đó — chạy qua SSH khi thuận tiện:",
+            "backportHint": "Gói PHP của bản phân phối có thể đã có bản vá mà không đổi số phiên bản. Kiểm tra — nếu lệnh in ra gì đó, bản vá đã được cài:",
+            "backportDone": "Đã có bản vá — ẩn"
+        }
     },
     "security": {
         "totpTitle": "Xác thực hai yếu tố",

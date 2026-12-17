@@ -20594,6 +20594,10 @@ try {
                     // A convenience only: the Integrations card shows the crontab line to add by hand.
                 }
             }
+            // PHP advisory for the Update page's server card: the updater
+            // runs as the web user and cannot upgrade PHP, so the commands
+            // are shown there with the other manual server steps.
+            $setupStatus['php_security'] = orbitraPhpSecurityAction();
             echo json_encode(['status' => 'success', 'data' => $setupStatus]);
             break;
 
@@ -20868,41 +20872,13 @@ try {
                         }
                     }
 
-                    // PHP version advisory. The updater runs as the web user
-                    // and must not apt-get, so an ageing interpreter is
-                    // surfaced with the fix instead of being installed
-                    // silently. The wording follows the php2shell advisory
-                    // (CVE-2026-109618/109619): vulnerable branches get the
-                    // patch command, EOL branches get the move-to-8.5 path,
-                    // and a patched-but-old 8.2/8.3 keeps the soft 8.4+ hint.
-                    $phpNotice = '';
-                    $phpSecurity = orbitraPhpSecurityStatus();
-                    // Each notice is its own paragraph: the panel splits the
-                    // report on "ВНИМАНИЕ:" and shows lines that are commands
-                    // as code, so a command stays on a line of its own.
-                    $phpBranch = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
-                    if ($phpSecurity['level'] === 'eol') {
-                        $phpNotice = "\nВНИМАНИЕ: PHP " . PHP_VERSION . ' на сервере уязвим к CVE-2026-109618/109619 '
-                            . '(«php2shell», удалённое выполнение кода без авторизации), и исправления для этой ветки не будет. '
-                            . "Переведите сервер на PHP 8.5 (install.sh поставит его рядом и переключит nginx и FPM):\n"
-                            . "sudo bash install.sh\n"
-                            . 'Подробности — docs/deployment.md, раздел «Обновление PHP».';
-                    } elseif ($phpSecurity['level'] === 'vulnerable') {
-                        $phpNotice = "\nВНИМАНИЕ: PHP " . PHP_VERSION . ' на сервере уязвим к CVE-2026-109618/109619 '
-                            . '(«php2shell», удалённое выполнение кода без авторизации, эксплойт публичный). '
-                            . 'Нужен PHP ' . $phpSecurity['fixed_in'] . " или новее — выполните на сервере:\n"
-                            . "sudo NEEDRESTART_MODE=a apt install -y --only-upgrade 'php" . $phpBranch . "-*'\n"
-                            . 'sudo systemctl restart php' . $phpBranch . "-fpm nginx\n"
-                            . 'Дистрибутивный PHP может получить исправление без смены версии; тогда это предупреждение '
-                            . "ложное — проверьте:\n"
-                            . 'apt changelog php' . $phpBranch . '-fpm | grep 109618';
-                    } elseif (PHP_VERSION_ID < 80400) {
-                        $phpNotice = "\nВНИМАНИЕ: PHP " . PHP_VERSION . ' на сервере больше не получает обновлений безопасности. '
-                            . "Рекомендуется PHP 8.4+ (install.sh поставит свежий PHP и переключит nginx и FPM):\n"
-                            . "sudo bash install.sh\n"
-                            . 'Подробности — docs/deployment.md, раздел «Обновление PHP».';
-                    }
-                    if ($phpSecurity['level'] !== 'ok') {
+                    // PHP version advisory: shown on the Update page's server
+                    // card (server_setup_status → php_security), not in this
+                    // report; the system log still records an exposed build.
+                    // Same verdict as the card: a distro backport found in
+                    // the package changelog is not logged as exposed.
+                    $phpSecurity = orbitraPhpSecurityAction();
+                    if (in_array($phpSecurity['level'], ['vulnerable', 'eol'], true)) {
                         try {
                             $pdo->prepare('INSERT INTO system_logs (level, message, context) VALUES (?, ?, ?)')->execute([
                                 'WARNING',
@@ -20987,7 +20963,7 @@ try {
                     }
 
                     if ($returnCode === 0) {
-                        echo json_encode(['status' => 'success', 'message' => 'Обновлено успешно.' . $composerNotice . $phpNotice . "\nВывод:\n" . implode("\n", $output)]);
+                        echo json_encode(['status' => 'success', 'message' => 'Обновлено успешно.' . $composerNotice . "\nВывод:\n" . implode("\n", $output)]);
                     } else {
                         echo json_encode(['status' => 'error', 'message' => "Ошибка git pull:\n" . implode("\n", $output)]);
                     }

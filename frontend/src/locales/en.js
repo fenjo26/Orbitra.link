@@ -251,7 +251,17 @@ export default {
         "recheck": "I ran it — check again",
         "stillNeeded": "The server has not reported the new setup yet. Check the command output for errors.",
         "moreOnUpdatePage": "Open the Update page",
-        "ok": "No manual steps needed on the server: the tracker's permissions and helpers are in place."
+        "ok": "No manual steps needed on the server: the tracker's permissions and helpers are in place.",
+        "php": {
+            "title_vulnerable": "Update PHP on the server: version {version} is vulnerable",
+            "title_eol": "PHP {version} is vulnerable and will not be fixed",
+            "title_old": "Updating PHP is recommended",
+            "text_vulnerable": "PHP {version} is vulnerable to {cves} (\"php2shell\"): unauthenticated remote code execution, public exploit. Fixed in PHP {fixed} and later. The Update button cannot upgrade PHP (it has no root) — run these over SSH:",
+            "text_eol": "PHP {version} is vulnerable to {cves} (\"php2shell\") and its branch is end-of-life. The installer puts PHP 8.5 alongside and switches nginx and PHP-FPM to it — run over SSH:",
+            "text_old": "PHP {version} works but no longer gets security updates. The installer puts a current PHP alongside and switches nginx and PHP-FPM to it — run over SSH when convenient:",
+            "backportHint": "A distribution's PHP package can carry the fix without a version change. Check — if the command prints anything, the fix is already installed:",
+            "backportDone": "The fix is already in — hide"
+        }
     },
     "security": {
         "totpTitle": "Two-Factor Authentication",
