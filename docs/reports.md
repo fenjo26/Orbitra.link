@@ -10,6 +10,7 @@ All reports, charts and logs show time in a single zone: the one selected in the
 - **"Campaigns / Offers / Landings / Sources / Countries" blocks** — top 10. The **Countries** block sits under the four, across the full width, and is switched on and off in the dashboard settings. It follows the dashboard's period and campaign filter; unique clicks are counted across campaigns, and per campaign when the dashboard is filtered to one. Clicking a column header sorts by any column on screen — and the full list is sorted before the top is cut. The sorting is remembered per block. Clicking a row opens that entity's settings — a campaign straight in its multi-tab editor, an offer, landing or source on its page with the editor already open (a PWA landing opens in its own constructor); a read-only user lands on the plain list page.
 - **Columns and empty rows of the top 10 tables** — picked in the dashboard settings. Clicks, unique clicks and conversions are the default; cost, revenue and profit are added with a tick (a user without the finance right does not see them). Profit is green or red. Rows with no clicks, conversions and money in the period are hidden by default — the block header counts how many ("Hidden empty: 1"); the switch is in the same settings. When the picked columns are wider than the card, the table scrolls sideways inside it.
 - **Latest clicks** — by default: event ID, date and time, campaign, OS (logo), browser (logo), IP, destination. The gear icon opens column selection (geo, device type, raw User-Agent and domain are also available). Columns can be dragged by the handle and resized; double-clicking the edge resets the width.
+- **Direction** in Latest clicks answers "where did the visitor go": the name of the offer or landing on the line above, and under it the link the tracker sent them to (with the network's parameters and the click ID); the full link is in the tooltip. Where there is no link, the line under the name says why: "Shown by the tracker" — the page of an offer or landing uploaded to the tracker was served by the tracker itself; "The offer has no URL" — there was nowhere to send them. An offer or landing deleted after the click is marked deleted; a click that recorded only its stream is signed with the stream's name ("Stream: Main"); a pixel impression on an outside site reads "No redirect".
 - If no geo database is installed, or only Sypex Geo is, a banner at the top suggests connecting one.
 
 ## Campaign list
@@ -58,6 +59,7 @@ The **Session recordings** tab lists replays of recorded visits with filters, so
 - **CSV:** the same filters and visible columns, up to 100,000 rows, `;` separator, UTF-8 with BOM (Excel opens it in columns). Cells starting with `= + - @` are escaped.
 - **The "Sub ID 1" column** — the incoming `sub_id_1` parameter, not the click ID. The click ID that goes to the network is the event ID.
 - **OS and browser** — logo and version; in-app browsers (Facebook, Instagram, TikTok…) and bot names are recognized.
+- **Destination and Direction** — the name of the landing or offer, and where the visitor went. Direction is the link with the network's parameters and the click ID (the full one in the tooltip, with the offer's name); for a page the tracker itself served (an uploaded offer or landing) — "Shown by the tracker" or "The offer has no URL"; for a click that recorded only its stream — "Stream: …"; for a pixel impression on an outside site — "No redirect". A stream action and the safe page read as on the click card.
 
 ### Click card
 
@@ -65,7 +67,7 @@ Opens from a click ID in the dashboard, logs and postback journal:
 
 - device: OS and browser with versions, brand and model, in-app browser, bot name — parsed from the stored User-Agent on open, so it works for old clicks too;
 - the stream that took the click ("EU (regular)"), uniqueness (campaign / stream / global), proxy flag, ISP / ASN;
-- **Destination** — the actual redirect URL with the network's parameters and the click ID, or the stream action (404, text, safe page, "to campaign #N");
+- **Destination** — the actual redirect URL with the network's parameters and the click ID, or the stream action (404, text, safe page, "to campaign #N"). Where the place has no link — the name of the offer or landing whose page the tracker served (marked so below the name), "Offer #N (deleted)" / "Landing #N (deleted)" for one deleted after the click, "Stream: …" for a click that recorded only its stream, or "No redirect" (a pixel impression on an outside site);
 - the domain the click arrived on;
 - time in the panel's zone with the zone name plus a separate UTC line; landing view time, offer click time, and time to offer;
 - time on landing and scroll depth;

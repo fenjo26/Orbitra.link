@@ -163,10 +163,14 @@ const RecentClicks = ({ logs, preferences, setPreferences, onShowAll, onOpenSett
             case 'redirect_url':
                 return (
                     <td key={colId} {...cellProps(colId, "")}>
+                        {/* The name of the place (offer, landing) on its own line
+                            above the URL: this table has no column for it, and a
+                            truncated URL alone does not say where the visitor
+                            went. Two lines on every row, so the rows stay even. */}
                         <div className="flex items-center gap-2 text-xs min-w-0">
                             <ArrowRight size={14} className="text-[var(--color-text-muted)] shrink-0" />
-                            <div className="min-w-0">
-                                <ClickDirection destination={log.destination} fallbackUrl={log.redirect_url} />
+                            <div className="min-w-0 min-h-[30px] flex flex-col justify-center leading-[15px]">
+                                <ClickDirection destination={log.destination} fallbackUrl={log.redirect_url} stacked />
                             </div>
                         </div>
                     </td>
