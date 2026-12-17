@@ -450,7 +450,7 @@ The lead's `eventID` is `<click id>_lead`, the same id the Conversions API event
 
 **Thank-you page.** On a bundle's `thank_you.php` / `success.php` (LeadForge's included) the Lead fires on load — the page is only reached after the form handler accepted the lead. Same `eventID`, so a lead caught on submit and again on the thank-you page counts once.
 
-**External landings (tracking.js).** A landing on another domain with the campaign's tracking script gets the same pixels from the tracker when the click registers. `KTracking.reportConversion(0, 'lead')` also fires the browser Lead; a page can call `window.OrbitraPixelLead()` itself. If the page already has one of the pixel ids pasted in, tracking.js adds nothing.
+**External landings ([Orbitra Pixel](orbitra-pixel.md)).** A landing on another domain with the campaign's tracking script gets the same pixels from the tracker when the click registers. `KTracking.reportConversion(0, 'lead')` also fires the browser Lead; a page can call `window.OrbitraPixelLead()` itself. If the page already has one of the pixel ids pasted in, tracking.js adds nothing.
 
 A pixel id already pasted into a page is not injected a second time.
 

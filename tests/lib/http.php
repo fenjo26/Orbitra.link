@@ -1181,6 +1181,8 @@ class OrbitraTestHarness
             'meta-matching.js',
             // Browser-check collector: the cloak JS step inlines it.
             'bc.js',
+            // Orbitra Pixel on external landings (tests/orbitra_pixel_browser_test.php).
+            'tracking.js',
             'core',
         ];
 

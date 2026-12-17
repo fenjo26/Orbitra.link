@@ -46,6 +46,7 @@
 - [PWA и Web Push](pwa-push.md)
 - [PWA Funnel](../pwa-funnel.md)
 - [Конверсионные попапы](conversion-popups.md)
+- [Orbitra Pixel](orbitra-pixel.md)
 - [Записи сессий и карта кликов](session-recordings.md)
 - [Галерея контента](content-gallery.md)
 - [Библиотека креативов](creatives-library.md)

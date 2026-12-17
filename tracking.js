@@ -441,7 +441,74 @@
         })();
     }
 
+    // === Thank-you page mode (Orbitra Pixel) ===
+    //   <script>… var orbitra_conversion = 'lead'; </script>   (or {status, revenue, tid})
+    // The page is not a new visit: no click is registered. The click of the
+    // landing is found — ?subid= / ?_subid= / ?clickid= in the URL (the
+    // tracker's {subid} macro), else what this script remembered on the
+    // landing (this site's localStorage / cookie, 7 days) — the conversion is
+    // reported on it (no tid: a reload updates the same conversion instead of
+    // adding one), and the click's Meta / TikTok pixels fire Lead with the
+    // CAPI eventID.
+    var conversionCfg = window.orbitra_conversion;
+
+    function landingSubid() {
+        try {
+            var m = window.location.search.match(/[?&](?:_subid|subid|clickid|click_id)=([A-Za-z0-9_.\-]{6,80})/);
+            if (m) { return decodeURIComponent(m[1]); }
+        } catch (e) { /* malformed search */ }
+        try {
+            var rec = JSON.parse(localStorage.getItem(subidKey) || 'null');
+            if (rec && rec.s && (Date.now() - rec.t) < 7 * 86400000) { return String(rec.s); }
+        } catch (e) { /* private mode */ }
+        return readCookie('orbitra_subid') || readCookie('orbitra_click') || null;
+    }
+
+    function runConversion() {
+        var cfg = typeof conversionCfg === 'object' && conversionCfg ? conversionCfg : { status: String(conversionCfg) };
+        var status = String(cfg.status || 'lead');
+        var subid = landingSubid();
+        if (!subid) {
+            if (window.console) { console.warn('[Orbitra Pixel] thank-you page: no click found (open it from the landing, or pass ?subid={subid})'); }
+            fireReady();
+            return;
+        }
+        state.subid = subid;
+        var isLead = status.toLowerCase() === 'lead';
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', base + '/pixel.gif?action=browser_pixels&subid=' + encodeURIComponent(subid) + (isLead ? '&lead=1' : ''), true);
+        xhr.timeout = 6000;
+        function report() {
+            var extra = {};
+            if (cfg.tid) { extra.tid = cfg.tid; }
+            window.KTracking.reportConversion(cfg.revenue || 0, status, extra);
+            fireReady();
+        }
+        xhr.onload = function () {
+            try {
+                var px = JSON.parse(xhr.responseText).pixels;
+                if (px && px.js && !document.querySelector('script[data-orbitra-pixel]')) {
+                    var src = document.documentElement ? document.documentElement.innerHTML : '';
+                    var pasted = (px.ids || []).some(function (id) { return id && src.indexOf(String(id)) !== -1; });
+                    if (!pasted) {
+                        var s = document.createElement('script');
+                        s.setAttribute('data-orbitra-pixel', '1');
+                        s.text = String(px.js);
+                        (document.head || document.documentElement).appendChild(s);
+                    }
+                }
+            } catch (e) { /* pixels are a bonus; the conversion still goes */ }
+            report();
+        };
+        xhr.onerror = xhr.ontimeout = report;
+        try { xhr.send(null); } catch (e) { report(); }
+    }
+
     function boot() {
+        if (conversionCfg) {
+            try { runConversion(); } catch (e) { fireReady(); }
+            return;
+        }
         try { initDwell(); } catch (e) {}
         prepareMatching(function () { try { registerClick(); } catch (e) { fireReady(); } });
     }

@@ -3208,6 +3208,28 @@ if ($uriPath === '/pixel.gif') {
         orbitraReplayIngest($pdo);
         exit;
     }
+    if (($_GET['action'] ?? '') === 'browser_pixels') {
+        // Orbitra Pixel on a thank-you page (tracking.js, orbitra_conversion):
+        // the click's Meta / TikTok pixels with Lead fired on load. Pixel ids
+        // are public page content, so no proof beyond the click id is asked.
+        require_once __DIR__ . '/core/BrowserPixels.php';
+        header('Access-Control-Allow-Origin: *');
+        header('Cache-Control: no-store');
+        header('Content-Type: application/json; charset=utf-8');
+        $bpSubid = (string) ($_GET['subid'] ?? '');
+        if (preg_match('/^[A-Za-z0-9_.-]{6,80}$/', $bpSubid) !== 1) {
+            echo json_encode(['pixels' => null]);
+            exit;
+        }
+        [$bpCampaign, $bpParams] = orbitraBrowserPixelClickContext($pdo, $bpSubid);
+        $bpPixels = orbitraBrowserPixelsCollect($pdo, $bpCampaign, $bpParams);
+        $bpJs = orbitraBrowserPixelJs($bpPixels, $bpSubid, '', ($_GET['lead'] ?? '') === '1');
+        echo json_encode(['pixels' => $bpJs === '' ? null : [
+            'js' => $bpJs,
+            'ids' => array_values(array_map(static fn($p) => $p['pixel_id'], $bpPixels)),
+        ]], JSON_UNESCAPED_SLASHES);
+        exit;
+    }
     $orbitraPixelGif = base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
     $orbitraPixelHeaders = function () {
         if (headers_sent()) {

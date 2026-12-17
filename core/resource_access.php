@@ -57,6 +57,7 @@ function orbitraResourceAccessMap(): array
                 'popup_template', 'popup_overview', 'browser_check_click',
                 'campaign_rules', 'campaign_rule_preview', 'campaign_rule_log',
                 'campaign_changes', 'campaign_change_impact',
+                'orbitra_pixel_summary', 'orbitra_pixel_check',
             ],
             'write' => [
                 'save_campaign', 'delete_campaign', 'bulk_delete_campaigns', 'bulk_set_campaign_domain', 'copy_campaign',

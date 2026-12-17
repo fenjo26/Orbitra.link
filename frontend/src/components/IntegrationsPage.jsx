@@ -15,6 +15,7 @@ import TelegramFunnelBotsPage from './TelegramFunnelBotsPage';
 import AiSetupForm from './ai/AiSetupForm';
 import LinkChecksSettings from './linkchecks/LinkChecksSettings';
 import PopupSettings from './PopupSettings';
+import OrbitraPixelPanel from './OrbitraPixelPanel';
 import { buildSnippet, METHOD_INSTALL_HINTS } from '../utils/integrationSnippets';
 import { campaignLinkUrl } from '../utils/campaignUrl';
 
@@ -4230,6 +4231,22 @@ const IntegrationsPage = () => {
             ctaText: t('integrations.openRegistrar', 'Open Registrar'),
             isDynadot: true
         },
+        orbitra_pixel: {
+            category: 'sites',
+            badge: 'PIXEL',
+            badgeBg: 'rgba(16, 185, 129, 0.15)',
+            badgeColor: '#059669',
+            icon: <Sparkles className="w-5 h-5" />,
+            iconBg: 'rgba(16, 185, 129, 0.1)',
+            iconColor: '#10b981',
+            title: t('orbitraPixel.title'),
+            subtitle: t('orbitraPixel.subtitle'),
+            description: t('orbitraPixel.description'),
+            isConnected: true,
+            statText: t('orbitraPixel.stat'),
+            ctaText: t('orbitraPixel.cta'),
+            isOrbitraPixel: true
+        },
         kclient_php: {
             landingTip: 'integrations.landingTipKclient',
             installHint: 'tracking.instKclientPhp',
@@ -6768,6 +6785,8 @@ $wpdb->query("DELETE FROM " . $wpdb->prefix . "options WHERE option_name LIKE '_
                             <div style={{ padding: '24px', flex: 1, overflow: 'auto' }}>
                                 <ExternalPwasPage embedded />
                             </div>
+                        ) : activeObj.isOrbitraPixel ? (
+                            <OrbitraPixelPanel onOpenVault={() => setActiveTab('pixel_vault')} />
                         ) : activeObj.isAppConfig ? renderAppConfigPanel() : activeObj.isPixelVault ? renderPixelVaultPanel() : activeObj.isFacebookCosts ? renderFacebookCostsPanel() : activeObj.isPushCosts ? (
                             <PushCostsPanel t={t} connections={pushConnections} loading={pushLoading} onRefresh={fetchPushConnections}
                                 costStatusBadge={costStatusBadge} costNextUpdate={costNextUpdate} costDiagText={costDiagText}

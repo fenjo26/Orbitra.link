@@ -24334,6 +24334,36 @@ try {
             break;
 
         // ==================== Campaign Pixels ====================
+        // Orbitra Pixel card (core/OrbitraPixel.php): what tracking.js switches
+        // on for a campaign, and a check of a page that should carry it.
+        case 'orbitra_pixel_summary':
+        case 'orbitra_pixel_check':
+            require_once __DIR__ . '/core/OrbitraPixel.php';
+            $opBody = $action === 'orbitra_pixel_check' ? (json_decode(orbitraRequestBody(), true) ?: []) : [];
+            $opCampaignId = (int) ($_GET['campaign_id'] ?? $opBody['campaign_id'] ?? 0);
+            $opStmt = $pdo->prepare("SELECT * FROM campaigns WHERE id = ? LIMIT 1");
+            $opStmt->execute([$opCampaignId]);
+            $opCampaign = $opStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$opCampaign) {
+                echo json_encode(['status' => 'error', 'message' => 'Campaign not found']);
+                break;
+            }
+            orbitraAssertCampaignInScope(orbitraCampaignScope($pdo), $opCampaign, false);
+            if ($action === 'orbitra_pixel_summary') {
+                echo json_encode(['status' => 'success', 'data' => orbitraPixelSummary($pdo, $opCampaignId)]);
+                break;
+            }
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'POST required']);
+                break;
+            }
+            $opUrl = trim((string) ($opBody['url'] ?? ''));
+            if ($opUrl !== '' && !preg_match('#^https?://#i', $opUrl)) {
+                $opUrl = 'https://' . $opUrl;
+            }
+            echo json_encode(['status' => 'success', 'data' => orbitraPixelCheckPage($pdo, $opCampaignId, $opUrl)]);
+            break;
+
         case 'campaign_pixels':
             $campaign_id = $_GET['campaign_id'] ?? null;
             if (!$campaign_id) {
