@@ -7,6 +7,21 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Orbitra Pixel** (Integrations → Tracking & Sites): one snippet for landings outside Orbitra — counts the click, puts the campaign's Facebook / TikTok pixels on the page, and on the thank-you page (`orbitra_conversion = 'lead'`) counts the lead on the landing's click, in the tracker and in the pixels, without duplicates on reload. Built-in installation check.
+- **Browser pixel** in the Pixel Vault: a Meta / TikTok profile can be a plain browser pixel (the CAPI token is optional); the tracker puts it on every page it serves for the campaign — PageView, Lead on form submit and on thank-you pages, with the CAPI event id so leads count once. A pixel id in the ad link (`?pixel=`, `?tt_pixel=`) is added too.
+- **Unseen first** rotation in streams: a returning visitor gets a landing / offer they have not seen yet.
+- **Double Meta Refresh** redirect type (no referrer reaches the offer); Keitaro double-meta streams import as is.
+- **Server-Timing** header on clicks: `app;dur=<ms>` — the tracker's own time, without the network.
+
+### Fixed
+
+- **Offer conversion cap and alternative offer** were saved but never applied; now a capped offer leaves the rotation or hands its share to the alternative offer (index.php, click.php, Click API). Migration 99.
+- The campaign Tracking tab's thank-you example reported the lead before the click registered (and on a new click, with a random tid per reload); it now uses the thank-you mode.
+
 ## [2.4.7] — 2026-12-16
 
 A network no longer re-sends a postback for an unknown click for hours; campaigns can be viewed as a table on a phone.

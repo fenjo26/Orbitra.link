@@ -8,6 +8,8 @@ A common line about self-hosted trackers: "the farther the GEO is from the serve
 
 Orbitra processes a click in a few milliseconds: in the load test (4 vCPU, 480 clicks per second) the median was 4–6.5 ms. The rest of the time the visitor waits for the network.
 
+You can see the tracker's own share on any click: every response carries `Server-Timing: app;dur=6.4` — milliseconds spent inside the tracker, without the network. In the browser: DevTools → Network → the request → Timing; in a terminal: `curl -sI https://your-domain/alias | grep -i server-timing`.
+
 Light in optical fibre covers about 100 km per millisecond one way. Real routes are longer than a straight line, so a round trip (RTT) comes out roughly like this:
 
 | Server in Frankfurt → visitor in | RTT, roughly |

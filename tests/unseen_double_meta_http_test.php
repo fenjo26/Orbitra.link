@@ -68,6 +68,8 @@ try {
     }
     $check('four visits: three different offers, then the one seen longest ago',
         count(array_unique(array_slice($got, 0, 3))) === 3 && $got[3] === $got[0], json_encode($got));
+    $timing = $rawHeader($resp, 'Server-Timing:');
+    $check('click redirect carries Server-Timing: app;dur=<ms>', is_string($timing) && preg_match('/^app;dur=\d+\.\d$/', $timing) === 1, (string) $timing);
     $check('seen cookie lists the offer ids', $cookie !== '' && str_contains(urldecode($cookie), 'o:'), $cookie);
 
     // Double meta: a campaign whose offer uses it.

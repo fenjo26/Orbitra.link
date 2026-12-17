@@ -8,6 +8,8 @@ require_once __DIR__ . '/core/click_logger.php';
 // ORB-016: the alias-free X-Accel location resolves through this symlink;
 // serveLandingAsset() ensures it before handing a file off to nginx.
 require_once __DIR__ . '/core/accel_symlink.php';
+require_once __DIR__ . '/core/server_timing.php';
+orbitraServerTimingStart();
 require_once __DIR__ . '/core/double_meta.php';
 require_once __DIR__ . '/core/unseen_rotation.php';
 require_once __DIR__ . '/core/offer_cap.php';

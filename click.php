@@ -7,6 +7,8 @@
 //   /click.php?token=...&redirect=0
 
 require_once 'config.php';
+require_once __DIR__ . '/core/server_timing.php';
+orbitraServerTimingStart();
 
 if (file_exists(__DIR__ . '/vendor/autoload.php')) {
     require_once __DIR__ . '/vendor/autoload.php';
