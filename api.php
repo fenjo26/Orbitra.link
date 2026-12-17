@@ -23278,6 +23278,41 @@ try {
             }
             break;
 
+        case 'cleanup_stats':
+            // Settings → Statistics cleanup. Admin only (not in the resource
+            // map), POST only; see core/stats_cleanup.php for what each scope
+            // removes (raw rows AND the frozen hourly rollups).
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'Invalid method']);
+                break;
+            }
+            if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+                echo json_encode(['status' => 'error', 'message' => 'Forbidden']);
+                break;
+            }
+            $data = json_decode(orbitraRequestBody(), true);
+            if (!is_array($data)) {
+                $data = [];
+            }
+            $scope = (string) ($data['scope'] ?? '');
+            $days = (int) ($data['days'] ?? -1);
+            if (!in_array($scope, ['clicks', 'conversions', 'all'], true) || !in_array($days, [0, 30, 60, 90], true)) {
+                echo json_encode(['status' => 'error', 'message' => 'Invalid scope or period']);
+                break;
+            }
+            require_once __DIR__ . '/core/stats_cleanup.php';
+            @set_time_limit(0);
+            ignore_user_abort(true);
+            try {
+                $result = orbitraStatsCleanup($pdo, $scope, $days);
+            } catch (RuntimeException $e) {
+                echo json_encode(['status' => 'error', 'code' => $e->getMessage(), 'message' => 'Conversions table rebuild is still running; try again later.']);
+                break;
+            }
+            logAudit($pdo, 'CLEAR_STATS', 'Statistics', null, ['scope' => $scope, 'days' => $days] + $result);
+            echo json_encode(['status' => 'success', 'data' => $result]);
+            break;
+
         case 'purge_metadata':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 echo json_encode(['status' => 'error', 'message' => 'Invalid method']);

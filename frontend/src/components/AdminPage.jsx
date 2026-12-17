@@ -447,6 +447,56 @@ const ImportContent = () => {
 
 const CleanupContent = () => {
     const { t } = useLanguage();
+    const [days, setDays] = React.useState('30');
+    const [busy, setBusy] = React.useState(null);
+    const [message, setMessage] = React.useState('');
+    const [errorMsg, setErrorMsg] = React.useState('');
+
+    const periodLabels = {
+        '30': t('admin.olderThan30'),
+        '60': t('admin.olderThan60'),
+        '90': t('admin.olderThan90'),
+        '0': t('admin.allStatistics'),
+    };
+    const scopeConfirm = {
+        clicks: 'admin.cleanupConfirmClicks',
+        conversions: 'admin.cleanupConfirmConversions',
+        all: 'admin.cleanupConfirmAll',
+    };
+
+    const runCleanup = async (scope) => {
+        if (busy) return;
+        const question = t(scopeConfirm[scope]).replace('{period}', periodLabels[days]);
+        if (!window.confirm(question)) return;
+        setBusy(scope);
+        setMessage('');
+        setErrorMsg('');
+        try {
+            const res = await fetch(`${API_URL}?action=cleanup_stats`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ scope, days: Number(days) }),
+            });
+            const data = await res.json();
+            if (data.status !== 'success') {
+                setErrorMsg(data.code === 'conversions_rebuild_pending'
+                    ? t('admin.cleanupRebuildPending')
+                    : (data.message || t('common.error')));
+                return;
+            }
+            const r = data.data || {};
+            setMessage(t('admin.cleanupDone')
+                .replace('{clicks}', String(r.clicks ?? 0))
+                .replace('{conversions}', String(r.conversions ?? 0)));
+        } catch (e) {
+            setErrorMsg(e?.message ? String(e.message) : t('admin.networkError'));
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const buttonLabel = (scope, key) => (busy === scope ? t('admin.cleanupRunning') : t(key));
+
     return (
         <div className="page-card">
             <div className="page-header" style={{ borderBottom: 'none', paddingBottom: 0, marginBottom: 0 }}>
@@ -464,19 +514,22 @@ const CleanupContent = () => {
             <div className="mt-6 form-section">
                 <div>
                     <label className="form-label">{t('admin.deleteData')}</label>
-                    <select className="form-select">
-                        <option>{t('admin.olderThan30')}</option>
-                        <option>{t('admin.olderThan60')}</option>
-                        <option>{t('admin.olderThan90')}</option>
-                        <option>{t('admin.allStatistics')}</option>
+                    <select className="form-select" value={days} onChange={(e) => setDays(e.target.value)} disabled={!!busy}>
+                        <option value="30">{t('admin.olderThan30')}</option>
+                        <option value="60">{t('admin.olderThan60')}</option>
+                        <option value="90">{t('admin.olderThan90')}</option>
+                        <option value="0">{t('admin.allStatistics')}</option>
                     </select>
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                    <button className="btn btn-secondary">{t('admin.clearClicks')}</button>
-                    <button className="btn btn-secondary">{t('admin.clearConversions')}</button>
-                    <button className="btn btn-danger">{t('admin.clearAll')}</button>
+                    <button className="btn btn-secondary" disabled={!!busy} onClick={() => runCleanup('clicks')}>{buttonLabel('clicks', 'admin.clearClicks')}</button>
+                    <button className="btn btn-secondary" disabled={!!busy} onClick={() => runCleanup('conversions')}>{buttonLabel('conversions', 'admin.clearConversions')}</button>
+                    <button className="btn btn-danger" disabled={!!busy} onClick={() => runCleanup('all')}>{buttonLabel('all', 'admin.clearAll')}</button>
                 </div>
             </div>
+
+            {message && <div className="alert alert-success mt-4">{message}</div>}
+            {errorMsg && <div className="alert alert-danger mt-4 text-sm">{errorMsg}</div>}
         </div>
     );
 };
