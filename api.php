@@ -24427,6 +24427,7 @@ try {
                     $type = $profileType;
                     $pixel_id = (string) $profile['pixel_id'];
                     $token = (string) $profile['token'];
+                    $browserPixelSet = (int) ($profile['browser_pixel'] ?? 0) === 1 ? 1 : 0;
                     if (!array_key_exists('events', $data)) {
                         $events = (string) ($profile['events'] ?? 'PageView,Lead');
                     }
@@ -24452,6 +24453,11 @@ try {
                     echo json_encode(['status' => 'error', 'message' => 'Campaign ID, type, and pixel ID are required']);
                     break;
                 }
+                // Browser pixel (core/BrowserPixels.php): from the Vault profile,
+                // else as sent; absent keeps what the row has.
+                if (!isset($browserPixelSet) && array_key_exists('browser_pixel', $data)) {
+                    $browserPixelSet = (int) $data['browser_pixel'] === 1 ? 1 : 0;
+                }
 
                 if ($id) {
                     if ($profileIdProvided) {
@@ -24465,6 +24471,14 @@ try {
                     $stmt = $pdo->prepare("INSERT INTO campaign_pixels (campaign_id, pixel_profile_id, type, pixel_id, token, events, is_active, mapping_json, test_event_code, proxy_url, api_version, event_source_url, connection_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
                     $stmt->execute([$campaign_id, $pixelProfileId ?: null, $type, $pixel_id, $token, $events, $is_active, $mapping_json, $test_event_code, $proxy_url, $api_version, $event_source_url, $connection_id]);
                     $id = $pdo->lastInsertId();
+                }
+                if (isset($browserPixelSet)) {
+                    try {
+                        $pdo->prepare("UPDATE campaign_pixels SET browser_pixel = ? WHERE id = ? AND campaign_id = ?")
+                            ->execute([in_array($type, ['facebook', 'tiktok'], true) ? $browserPixelSet : 0, $id, $campaign_id]);
+                    } catch (\Throwable $e) {
+                        // Migration 100 not applied yet: the pixel is saved, the switch waits.
+                    }
                 }
 
                 echo json_encode(['status' => 'success', 'data' => [
@@ -24575,7 +24589,7 @@ try {
 
             $stmt = $pdo->query("
                 SELECT id, traffic_source, niche, name, pixel_id, token, event_url,
-                       test_event_code, events, is_active, created_at, updated_at
+                       test_event_code, events, is_active, browser_pixel, created_at, updated_at
                 FROM pixel_profiles
                 ORDER BY lower(niche), lower(name), id
             ");
@@ -24589,6 +24603,7 @@ try {
                     : (strlen($token) <= 8 ? str_repeat('•', strlen($token)) : substr($token, 0, 4) . '…' . substr($token, -4));
                 unset($profile['token']);
                 $profile['is_active'] = (int) ($profile['is_active'] ?? 0);
+                $profile['browser_pixel'] = (int) ($profile['browser_pixel'] ?? 0);
 
                 $niche = trim((string) ($profile['niche'] ?? '')) ?: 'General';
                 $source = trim((string) ($profile['traffic_source'] ?? '')) ?: 'facebook';
@@ -24643,8 +24658,8 @@ try {
                 $copyName = trim((string) ($data['name'] ?? '')) ?: ((string) $sourceProfile['name'] . ' Copy');
                 $insertCopy = $pdo->prepare("
                     INSERT INTO pixel_profiles
-                        (traffic_source, niche, name, pixel_id, token, event_url, test_event_code, events, is_active)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (traffic_source, niche, name, pixel_id, token, event_url, test_event_code, events, is_active, browser_pixel)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 $insertCopy->execute([
                     $sourceProfile['traffic_source'],
@@ -24656,6 +24671,7 @@ try {
                     $sourceProfile['test_event_code'],
                     $sourceProfile['events'],
                     $sourceProfile['is_active'],
+                    (int) ($sourceProfile['browser_pixel'] ?? 0),
                 ]);
                 $newId = (int) $pdo->lastInsertId();
                 logAudit($pdo, 'CREATE', 'Pixel Profile', (string) $newId, ['duplicated_from' => $duplicateFromId]);
@@ -24682,6 +24698,13 @@ try {
             $testEventCode = substr(trim((string) ($data['test_event_code'] ?? '')), 0, 50);
             $events = substr(trim((string) ($data['events'] ?? 'PageView,Lead,Purchase')) ?: 'PageView,Lead,Purchase', 0, 255);
             $isActive = isset($data['is_active']) ? ((int) $data['is_active'] === 1 ? 1 : 0) : 1;
+            // Browser pixel (core/BrowserPixels.php): null = not sent, which
+            // keeps an edited profile's setting and leaves a new one with a
+            // token CAPI-only, as before the switch existed.
+            $browserPixel = array_key_exists('browser_pixel', $data) ? ((int) $data['browser_pixel'] === 1 ? 1 : 0) : null;
+            if (in_array($trafficSource, ['facebook', 'tiktok'], true) === false) {
+                $browserPixel = 0; // browser code exists for Meta and TikTok only
+            }
 
             if ($name === '' || $pixelId === '') {
                 echo json_encode(['status' => 'error', 'message' => 'Name and Pixel ID are required']);
@@ -24708,13 +24731,23 @@ try {
                     if ($token === '') {
                         $token = (string) $existingToken;
                     }
+                    if ($browserPixel === null) {
+                        $bpStmt = $pdo->prepare("SELECT browser_pixel FROM pixel_profiles WHERE id = ? LIMIT 1");
+                        $bpStmt->execute([$id]);
+                        $browserPixel = (int) $bpStmt->fetchColumn() === 1 ? 1 : 0;
+                    }
+                    if ($token === '' && $browserPixel !== 1) {
+                        $pdo->rollBack();
+                        echo json_encode(['status' => 'error', 'message' => 'Add a Conversions API token or turn on the browser pixel']);
+                        break;
+                    }
                     $update = $pdo->prepare("
                         UPDATE pixel_profiles
                         SET traffic_source=?, niche=?, name=?, pixel_id=?, token=?, event_url=?,
-                            test_event_code=?, events=?, is_active=?, updated_at=CURRENT_TIMESTAMP
+                            test_event_code=?, events=?, is_active=?, browser_pixel=?, updated_at=CURRENT_TIMESTAMP
                         WHERE id=?
                     ");
-                    $update->execute([$trafficSource, $niche, $name, $pixelId, $token, $eventUrl, $testEventCode, $events, $isActive, $id]);
+                    $update->execute([$trafficSource, $niche, $name, $pixelId, $token, $eventUrl, $testEventCode, $events, $isActive, $browserPixel, $id]);
 
                     // Keep every attached campaign in sync with the central
                     // record. campaign_pixels remains the runtime snapshot used
@@ -24722,22 +24755,26 @@ try {
                     $sync = $pdo->prepare("
                         UPDATE campaign_pixels
                         SET type=?, pixel_id=?, token=?, events=?, test_event_code=?,
-                            event_source_url=?, is_active=?
+                            event_source_url=?, is_active=?, browser_pixel=?
                         WHERE pixel_profile_id=?
                     ");
-                    $sync->execute([$trafficSource, $pixelId, $token, $events, $testEventCode, $eventUrl, $isActive, $id]);
+                    $sync->execute([$trafficSource, $pixelId, $token, $events, $testEventCode, $eventUrl, $isActive, $browserPixel, $id]);
                 } else {
+                    // Without a token the profile can only be a browser pixel.
                     if ($token === '') {
-                        $pdo->rollBack();
-                        echo json_encode(['status' => 'error', 'message' => 'Conversions API token is required']);
-                        break;
+                        if ($browserPixel === 0 || !in_array($trafficSource, ['facebook', 'tiktok'], true)) {
+                            $pdo->rollBack();
+                            echo json_encode(['status' => 'error', 'message' => 'Add a Conversions API token or turn on the browser pixel']);
+                            break;
+                        }
+                        $browserPixel = 1;
                     }
                     $insert = $pdo->prepare("
                         INSERT INTO pixel_profiles
-                            (traffic_source, niche, name, pixel_id, token, event_url, test_event_code, events, is_active)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            (traffic_source, niche, name, pixel_id, token, event_url, test_event_code, events, is_active, browser_pixel)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ");
-                    $insert->execute([$trafficSource, $niche, $name, $pixelId, $token, $eventUrl, $testEventCode, $events, $isActive]);
+                    $insert->execute([$trafficSource, $niche, $name, $pixelId, $token, $eventUrl, $testEventCode, $events, $isActive, (int) ($browserPixel ?? 0)]);
                     $id = (int) $pdo->lastInsertId();
                 }
                 $pdo->commit();
@@ -24835,8 +24872,8 @@ try {
                     $insert = $pdo->prepare("
                         INSERT INTO campaign_pixels
                             (campaign_id, pixel_profile_id, type, pixel_id, token, events, is_active,
-                             mapping_json, test_event_code, proxy_url, api_version, event_source_url)
-                        VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?, '', '', ?)
+                             mapping_json, test_event_code, proxy_url, api_version, event_source_url, browser_pixel)
+                        VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?, '', '', ?, ?)
                     ");
                     $insert->execute([
                         $campaignId,
@@ -24847,6 +24884,7 @@ try {
                         $profile['events'],
                         $profile['test_event_code'],
                         $profile['event_url'],
+                        (int) ($profile['browser_pixel'] ?? 0),
                     ]);
                     $campaignPixelId = (int) $pdo->lastInsertId();
                 }

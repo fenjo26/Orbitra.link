@@ -268,7 +268,7 @@ const IntegrationsPage = () => {
     // means "keep the existing secret".
     const emptyPixelProfileForm = {
         traffic_source: 'facebook', niche: 'General', name: '', pixel_id: '', token: '',
-        event_url: '', test_event_code: '', events: 'PageView,Lead,Purchase', is_active: 1
+        event_url: '', test_event_code: '', events: 'PageView,Lead,Purchase', is_active: 1, browser_pixel: 1
     };
     const [pixelProfiles, setPixelProfiles] = useState([]);
     const [pixelProfilesLoading, setPixelProfilesLoading] = useState(false);
@@ -3434,12 +3434,19 @@ const IntegrationsPage = () => {
         test_event_code: profile.test_event_code || '',
         events: profile.events || 'PageView,Lead,Purchase',
         is_active: profile.is_active ? 1 : 0,
+        browser_pixel: profile.browser_pixel ? 1 : 0,
         has_token: !!profile.has_token,
     });
+    // Browser code exists for Meta and TikTok; a profile needs a token or the
+    // browser pixel, else it does nothing (core/BrowserPixels.php).
+    const pixelProfileBrowserCapable = ['facebook', 'tiktok'].includes(pixelProfileForm.traffic_source);
+    const pixelProfileNeedsToken = pixelProfileEditing === 'new'
+        && !pixelProfileForm.token.trim()
+        && !(pixelProfileBrowserCapable && pixelProfileForm.browser_pixel);
 
     const handlePixelProfileSave = async () => {
         if (!pixelProfileForm.name.trim() || !pixelProfileForm.pixel_id.trim()) return;
-        if (pixelProfileEditing === 'new' && !pixelProfileForm.token.trim()) return;
+        if (pixelProfileNeedsToken) return;
         setPixelProfileMessage(null);
         try {
             const payload = { ...pixelProfileForm };
@@ -3595,7 +3602,7 @@ const IntegrationsPage = () => {
                                         placeholder="12020948572849" />
                                 </div>
                                 <div>
-                                    <label className="form-label">{t('pixelVault.capiToken')} {pixelProfileEditing === 'new' ? '*' : ''}</label>
+                                    <label className="form-label">{t('pixelVault.capiToken')} {pixelProfileNeedsToken ? '*' : ''}</label>
                                     <input type="password" className="form-input font-mono" value={pixelProfileForm.token}
                                         onChange={e => setPixelProfileForm({ ...pixelProfileForm, token: e.target.value })}
                                         placeholder={pixelProfileEditing === 'new' ? 'EAA…' : t('pixelVault.keepToken')} />
@@ -3626,6 +3633,16 @@ const IntegrationsPage = () => {
                                     onChange={e => setPixelProfileForm({ ...pixelProfileForm, is_active: e.target.checked ? 1 : 0 })} />
                                 {t('pixelVault.active')}
                             </label>
+                            {pixelProfileBrowserCapable && (
+                                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '13px', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
+                                    <input type="checkbox" style={{ marginTop: '3px' }} checked={!!pixelProfileForm.browser_pixel}
+                                        onChange={e => setPixelProfileForm({ ...pixelProfileForm, browser_pixel: e.target.checked ? 1 : 0 })} />
+                                    <span>
+                                        {t('pixelVault.browserPixel')}
+                                        <span style={{ display: 'block', fontSize: '11.5px', color: 'var(--color-text-muted)', marginTop: '2px' }}>{t('pixelVault.browserPixelHint')}</span>
+                                    </span>
+                                </label>
+                            )}
                             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                                 <button className="btn btn-secondary btn-sm" onClick={() => handlePixelProfileTest()}
                                     disabled={pixelProfileTesting === 'form' || !['facebook', 'tiktok'].includes(pixelProfileForm.traffic_source)
@@ -3638,7 +3655,7 @@ const IntegrationsPage = () => {
                                     </button>
                                     <button className="btn btn-primary btn-sm" onClick={handlePixelProfileSave}
                                         disabled={!pixelProfileForm.name.trim() || !pixelProfileForm.pixel_id.trim()
-                                            || (pixelProfileEditing === 'new' && !pixelProfileForm.token.trim())}>
+                                            || pixelProfileNeedsToken}>
                                         {t('common.save')}
                                     </button>
                                 </div>
@@ -3714,6 +3731,7 @@ const IntegrationsPage = () => {
                                                             ID: <span style={{ fontFamily: 'monospace' }}>{profile.pixel_id}</span>
                                                             {' · '}{t('pixelVault.events')}: {profile.events || '—'}
                                                             {' · '}{t('pixelVault.token')}: <span style={{ fontFamily: 'monospace' }}>{profile.token_masked || '—'}</span>
+                                                            {profile.browser_pixel ? <>{' · '}{t('pixelVault.browserPixelShort')}</> : null}
                                                         </div>
                                                         {profile.event_url && <div style={{ marginTop: '3px', fontSize: '11px', color: 'var(--color-text-muted)', wordBreak: 'break-all' }}>{profile.event_url}</div>}
                                                     </div>

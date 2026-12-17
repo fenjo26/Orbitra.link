@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 99;
+    $LATEST_SCHEMA_VERSION = 100;
 
     $schemaVersion = 0;
     try {
@@ -4771,6 +4771,21 @@ try {
                     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_conversions_offer_created ON conversions(offer_id, created_at)");
                 } catch (\Throwable $e) {
                     // Index is an optimisation; the count still works without it.
+                }
+            }
+
+            if ($schemaVersion < 100) {
+                // Migration 100: browser pixel (core/BrowserPixels.php). A Pixel
+                // Vault profile, and its copy on each campaign, can put the
+                // pixel's own browser code on every page the tracker serves for
+                // that campaign. Off for existing rows: their landings may
+                // already carry the pixel.
+                foreach (['pixel_profiles', 'campaign_pixels'] as $pxTable) {
+                    try {
+                        $pdo->exec("ALTER TABLE {$pxTable} ADD COLUMN browser_pixel INTEGER DEFAULT 0");
+                    } catch (\Throwable $e) {
+                        // Column already present on a half-migrated DB.
+                    }
                 }
             }
 

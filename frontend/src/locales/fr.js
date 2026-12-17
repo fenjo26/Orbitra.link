@@ -3273,7 +3273,11 @@ export default {
         "saveCampaignFirst": "Enregistrez la campagne avant d’attacher un profil du coffre-fort.",
         "attached": "Profil de pixel attaché",
         "detached": "Profil de pixel détaché",
-        "vaultProfile": "Coffre"
+        "vaultProfile": "Coffre",
+        "browserPixel": "Pixel navigateur sur les pages du tracker",
+        "browserPixelHint": "Orbitra ajoute le code de ce pixel à chaque landing et page d'offre qu'il sert pour les campagnes ayant ce profil : PageView au chargement, Lead à l'envoi d'un formulaire. Pas besoin de token ; avec un token, le lead navigateur et le lead CAPI ne comptent qu'une fois. Un pixel déjà collé dans la page n'est pas ajouté deux fois.",
+        "browserPixelShort": "pixel navigateur",
+        "quickTokenHint": "Sans token, le pixel fonctionne seulement dans le navigateur (Orbitra l'ajoute aux landings). Avec un token, les conversions passent aussi par la Conversions API."
     },
     "pixels": {
         "title": "Suivi des pixels",

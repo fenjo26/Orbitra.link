@@ -215,6 +215,10 @@ function orbitraMetaMatchingScript(PDO $pdo, string $clickId): string
 
 function orbitraInjectMetaMatching(string $html, PDO $pdo, string $clickId): string
 {
+    // Every page the tracker serves for a click passes here, so the
+    // campaign's browser pixels ride along (core/BrowserPixels.php).
+    require_once __DIR__ . '/BrowserPixels.php';
+    $html = orbitraInjectBrowserPixels($html, $pdo, $clickId);
     $script = orbitraMetaMatchingScript($pdo, $clickId);
     if ($script === '') { return $html; }
     // Fetch early but defer execution until page-level consent/configuration

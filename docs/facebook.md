@@ -433,6 +433,21 @@ only already available identifiers can be captured.
 
 ---
 
+## 4. Browser pixel on the tracker's pages
+
+When CAPI is not an option (no token, optimisation on leads), the plain browser pixel is enough, and Orbitra can put it on the pages for you. In **⚙ → Integrations → Pixel Vault** a Meta or TikTok profile has the switch **Browser pixel on the tracker's pages** (on by default for new profiles). With it the token is optional.
+
+Attach the profile to a campaign (campaign editor → pixel). From then on every page Orbitra serves for that campaign's clicks gets the pixel code in `<head>`: local landings, local offers and LeadForge offer pages, action HTML. One landing or offer works with a different pixel in every campaign; moving to another ad account means switching the profile, not editing the page.
+
+| Event (from the profile's Events list) | When |
+|---|---|
+| `PageView` | every served page |
+| `Lead` (Meta) / `SubmitForm` (TikTok) | when a form on the page is submitted, once per click; fired again on the next served page if the submit left before the request did |
+
+The lead's `eventID` is `<click id>_lead`, the same id the Conversions API event of a `lead` postback carries, so a profile with both a token and the browser pixel counts the lead once. Purchases stay server-side: the browser never sees the sale.
+
+A pixel id already pasted into the page is not injected a second time. External landings (on other domains) are not served by Orbitra and do not get the pixel.
+
 ## Files
 
 | Path | Role |

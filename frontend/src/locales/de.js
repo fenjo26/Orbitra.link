@@ -3273,7 +3273,11 @@ export default {
         "saveCampaignFirst": "Speichern Sie die Kampagne, bevor Sie ein Pixel-Vault-Profil anhängen.",
         "attached": "Pixel-Profil angehängt",
         "detached": "Pixel-Profil getrennt",
-        "vaultProfile": "Vault"
+        "vaultProfile": "Vault",
+        "browserPixel": "Browser-Pixel auf den Seiten des Trackers",
+        "browserPixelHint": "Orbitra fügt den Code dieses Pixels in jede Landingpage und Angebotsseite ein, die es für Kampagnen mit diesem Profil ausliefert: PageView beim Laden, Lead beim Absenden eines Formulars. Kein Token nötig; mit Token werden Browser- und CAPI-Lead einmal gezählt. Ein bereits eingebautes Pixel wird nicht doppelt eingefügt.",
+        "browserPixelShort": "Browser-Pixel",
+        "quickTokenHint": "Ohne Token arbeitet das Pixel nur im Browser (Orbitra fügt es in die Landingpages ein). Mit Token gehen Conversions zusätzlich über die Conversions API."
     },
     "pixels": {
         "title": "Tracking-Pixel",

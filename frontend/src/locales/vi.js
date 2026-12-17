@@ -3273,7 +3273,11 @@ export default {
         "saveCampaignFirst": "Hãy lưu chiến dịch trước khi gắn hồ sơ Pixel Vault.",
         "attached": "Đã gắn hồ sơ pixel",
         "detached": "Đã gỡ hồ sơ pixel",
-        "vaultProfile": "Vault"
+        "vaultProfile": "Vault",
+        "browserPixel": "Pixel trình duyệt trên các trang của tracker",
+        "browserPixelHint": "Orbitra tự gắn mã pixel này vào mọi landing và trang offer mà nó phục vụ cho các chiến dịch dùng hồ sơ này: PageView khi tải trang, Lead khi gửi form. Không cần token; nếu có token, lead từ trình duyệt và CAPI chỉ được tính một lần. Pixel đã dán sẵn trong trang sẽ không bị thêm lần nữa.",
+        "browserPixelShort": "pixel trình duyệt",
+        "quickTokenHint": "Không có token, pixel chỉ chạy trong trình duyệt (Orbitra tự gắn vào landing). Có token thì chuyển đổi còn được gửi qua Conversions API."
     },
     "pixels": {
         "title": "Tracking Pixel",

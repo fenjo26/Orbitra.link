@@ -3273,7 +3273,11 @@ export default {
         "saveCampaignFirst": "请先保存广告系列，再绑定配置库中的像素。",
         "attached": "像素配置已绑定",
         "detached": "像素配置已解绑",
-        "vaultProfile": "配置库"
+        "vaultProfile": "配置库",
+        "browserPixel": "在追踪器页面上放置浏览器像素",
+        "browserPixelHint": "对于绑定了此配置的广告系列,Orbitra 会把该像素代码加到它提供的每个落地页和 Offer 页面:加载时 PageView,提交表单时 Lead。无需令牌;有令牌时,浏览器和 CAPI 的线索只计一次。页面里已手动加入的像素不会重复添加。",
+        "browserPixelShort": "浏览器像素",
+        "quickTokenHint": "没有令牌时,像素只在浏览器中工作(Orbitra 会把它加到落地页)。有令牌时,转化还会通过 Conversions API 发送。"
     },
     "pixels": {
         "title": "追踪像素",

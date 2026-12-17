@@ -3273,7 +3273,11 @@ export default {
         "saveCampaignFirst": "픽셀 볼트 프로필을 연결하기 전에 캠페인을 저장하세요.",
         "attached": "픽셀 프로필을 연결했어요",
         "detached": "픽셀 프로필 연결을 해제했어요",
-        "vaultProfile": "볼트"
+        "vaultProfile": "볼트",
+        "browserPixel": "트래커 페이지의 브라우저 픽셀",
+        "browserPixelHint": "이 프로필이 연결된 캠페인에서 Orbitra가 제공하는 모든 랜딩과 오퍼 페이지에 픽셀 코드를 넣어요. 로드 시 PageView, 폼 제출 시 Lead. 토큰은 필요 없어요. 토큰이 있으면 브라우저 리드와 CAPI 리드는 한 번만 집계돼요. 페이지에 이미 넣은 픽셀은 다시 추가하지 않아요.",
+        "browserPixelShort": "브라우저 픽셀",
+        "quickTokenHint": "토큰이 없으면 픽셀은 브라우저에서만 작동해요(Orbitra가 랜딩에 넣어요). 토큰이 있으면 전환이 Conversions API로도 전송돼요."
     },
     "pixels": {
         "title": "추적 픽셀",

@@ -223,10 +223,11 @@ export const PixelPicker = ({ label, value, profileId, trafficSource, resolveSer
                                     className="form-input font-mono text-xs" />
                             </div>
                             <div>
-                                <label className="form-label text-xs">{t('fbConv.token')} *</label>
-                                <input type="password" required placeholder="EAAG..." value={quickForm.token}
+                                <label className="form-label text-xs">{t('fbConv.token')}</label>
+                                <input type="password" placeholder="EAAG..." value={quickForm.token}
                                     onChange={e => setQuickForm({ ...quickForm, token: e.target.value })}
                                     className="form-input font-mono text-xs" />
+                                <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>{t('pixelVault.quickTokenHint')}</p>
                             </div>
                             <div>
                                 <label className="form-label text-xs">{t('fbConv.testEventCode')}</label>

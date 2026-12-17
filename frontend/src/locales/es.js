@@ -3273,7 +3273,11 @@ export default {
         "saveCampaignFirst": "Guarda la campaña antes de adjuntar un perfil de la bóveda.",
         "attached": "Perfil de píxel adjuntado",
         "detached": "Perfil de píxel desvinculado",
-        "vaultProfile": "Bóveda"
+        "vaultProfile": "Bóveda",
+        "browserPixel": "Píxel de navegador en las páginas del tracker",
+        "browserPixelHint": "Orbitra añade el código de este píxel a cada landing y página de oferta que sirve para las campañas con este perfil: PageView al cargar, Lead al enviar un formulario. No hace falta token; con token, el lead del navegador y el de CAPI se cuentan una vez. Un píxel ya pegado en la página no se añade dos veces.",
+        "browserPixelShort": "píxel de navegador",
+        "quickTokenHint": "Sin token el píxel funciona solo en el navegador (Orbitra lo añade a las landings). Con token, las conversiones también van por la Conversions API."
     },
     "pixels": {
         "title": "Píxeles de seguimiento",
