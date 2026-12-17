@@ -23393,6 +23393,12 @@ try {
         // === TRENDS API ===
         case 'trends':
             require_once __DIR__ . '/core/AnalyticsTrends.php';
+            // A period comparison with pacing reads the clicks of both ranges;
+            // on a large database that can outrun PHP-FPM's default
+            // max_execution_time (30 s), and the panel then gets an empty 500.
+            if (function_exists('set_time_limit')) {
+                @set_time_limit(90);
+            }
             $groupBy = $_GET['group_by'] ?? 'day';
             $dateFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-7 days'));
             $dateTo = $_GET['date_to'] ?? date('Y-m-d');
@@ -23476,6 +23482,10 @@ try {
         // multi-period, or arbitrary filter segments) in a single batched call.
         case 'analytics_compare':
             require_once __DIR__ . '/core/AnalyticsTrends.php';
+            // Up to 16 series, two passes over the clicks each (see 'trends').
+            if (function_exists('set_time_limit')) {
+                @set_time_limit(120);
+            }
             {
                 $body = [];
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

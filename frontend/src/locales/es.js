@@ -1749,6 +1749,7 @@ export default {
         "regexpPlaceholder": "p. ej. ^(google|bing)",
         "regexpHint": "Expresión regular PCRE, sin distinguir mayúsculas. También /patrón/flags.",
         "invalidRegex": "Expresión regular no válida: {pattern}",
+        "loadFailed": "No se pudieron cargar los datos ({reason}). Prueba un período más corto o quita un filtro.",
         "comparePeriods": "Comparar períodos",
         "comparePeriodsHint": "Superponer un período anterior o personalizado como línea discontinua",
         "compareWith": "Comparar con",

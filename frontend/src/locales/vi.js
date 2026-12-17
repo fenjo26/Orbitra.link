@@ -1749,6 +1749,7 @@ export default {
         "regexpPlaceholder": "ví dụ: ^(google|bing)",
         "regexpHint": "Biểu thức chính quy PCRE, không phân biệt hoa thường. Cũng hỗ trợ dạng /pattern/flags.",
         "invalidRegex": "Biểu thức chính quy không hợp lệ: {pattern}",
+        "loadFailed": "Không tải được dữ liệu ({reason}). Hãy thử khoảng thời gian ngắn hơn hoặc bỏ bớt bộ lọc.",
         "comparePeriods": "So sánh khoảng thời gian",
         "comparePeriodsHint": "Hiển thị chồng khoảng thời gian trước hoặc tùy chọn bằng đường nét đứt",
         "compareWith": "So sánh với",

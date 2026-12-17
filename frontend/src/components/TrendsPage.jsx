@@ -447,8 +447,30 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
             }
 
             const res = await fetch(`${API_URL}?${params}`, { signal });
-            const data = await res.json();
+            // An empty body means PHP died before it could answer — its time or
+            // memory limit on a heavy range. api.php's own errors are JSON.
+            let data = null;
+            try {
+                data = await res.json();
+            } catch {
+                data = null;
+            }
             if (signal?.aborted) return;
+            // A failed request used to leave "no data for the period" on screen,
+            // which reads as an empty account rather than as an error.
+            if (!res.ok || !data || typeof data !== 'object') {
+                const serverMessage = data && data.status === 'error' && typeof data.message === 'string'
+                    ? data.message
+                    : '';
+                const reason = `HTTP ${res.status}${serverMessage ? ` — ${serverMessage}` : ''}`;
+                console.error('Error fetching trends:', reason);
+                setFilterError(t('trends.loadFailed', { reason }));
+                setTableData([]);
+                setTotals(null);
+                setPacingTotals(null);
+                setCompareData(null);
+                return;
+            }
             setSeamNote(data.stats_seam?.raw_available_from ? data.stats_seam.raw_available_from : null);
             if (data.status === 'error' && data.code === 'invalid_regex') {
                 setFilterError(t('trends.invalidRegex', { pattern: data.pattern }));

@@ -1749,6 +1749,7 @@ export default {
         "regexpPlaceholder": "例如 ^(google|bing)",
         "regexpHint": "PCRE 正则表达式，不区分大小写。也可写成 /模式/标志。",
         "invalidRegex": "无效的正则表达式：{pattern}",
+        "loadFailed": "数据加载失败（{reason}）。请尝试缩短时间范围或移除筛选条件。",
         "comparePeriods": "对比周期",
         "comparePeriodsHint": "以虚线叠加显示上一周期或自定义周期数据",
         "compareWith": "对比周期",

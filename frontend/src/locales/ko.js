@@ -1749,6 +1749,7 @@ export default {
         "regexpPlaceholder": "예: ^(google|bing)",
         "regexpHint": "PCRE 정규식, 대소문자 구분 안 함. /pattern/flags 형식도 사용할 수 있습니다.",
         "invalidRegex": "잘못된 정규식: {pattern}",
+        "loadFailed": "데이터를 불러오지 못했습니다({reason}). 기간을 줄이거나 필터를 제거해 보세요.",
         "comparePeriods": "기간 비교",
         "comparePeriodsHint": "이전 기간 또는 사용자 지정 기간을 점선으로 겹쳐 표시",
         "compareWith": "비교 대상",

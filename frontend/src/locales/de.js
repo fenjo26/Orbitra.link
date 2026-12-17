@@ -1749,6 +1749,7 @@ export default {
         "regexpPlaceholder": "z. B. ^(google|bing)",
         "regexpHint": "PCRE-Regex, ohne Groß-/Kleinschreibung. /Muster/Flags geht auch.",
         "invalidRegex": "Ungültiger regulärer Ausdruck: {pattern}",
+        "loadFailed": "Die Daten konnten nicht geladen werden ({reason}). Versuche einen kürzeren Zeitraum oder entferne einen Filter.",
         "comparePeriods": "Zeiträume vergleichen",
         "comparePeriodsHint": "Vorherigen oder benutzerdefinierten Zeitraum als gestrichelte Linie überlagern",
         "compareWith": "Vergleichen mit",

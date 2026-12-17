@@ -1749,6 +1749,7 @@ export default {
         "regexpPlaceholder": "e.g. ^(google|bing)",
         "regexpHint": "PCRE regular expression, case-insensitive. /pattern/flags also works.",
         "invalidRegex": "Invalid regular expression: {pattern}",
+        "loadFailed": "Failed to load the data ({reason}). Try a shorter period or remove a filter.",
         "comparePeriods": "Compare periods",
         "comparePeriodsHint": "Overlay a previous or custom period as dashed lines",
         "compareWith": "Compare with",

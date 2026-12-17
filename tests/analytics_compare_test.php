@@ -8,7 +8,10 @@
 //      campaigns, offers, landings, creatives (via creative_usages -> clicks.ad_ref),
 //      and multi-period slots in one batched call;
 //   3. derived metrics (roi, epc, cpa) match formulas;
-//   4. action=creatives_simple returns lightweight creative asset list.
+//   4. range-wide uniques and paced totals come from one pass; a cutoff the
+//      clock has not passed paces nothing; the indexed per-click money lookup
+//      and the join fallback agree;
+//   5. action=creatives_simple returns lightweight creative asset list.
 //
 // Run: php tests/analytics_compare_test.php
 
@@ -106,8 +109,14 @@ try {
     $insClick->execute([$c4, $campB, '10.1.0.4', '2026-11-19 10:00:00', 1, 1.0, '']);
     $insConv->execute([$c4, 5.0]);
 
+    // Real revenue lives in revenue_records: 7.0 on c1 (before the pacing
+    // cutoff), 3.0 on c3.
+    $insRr = $pdo->prepare('INSERT INTO revenue_records (connection_id, click_id, amount) VALUES (0, ?, ?)');
+    $insRr->execute([$c1, 7.0]);
+    $insRr->execute([$c3, 3.0]);
+
     // 1. Trends period comparison + pacing cutoff at hour 12 (UTC)
-    $tRes = $getApi([
+    $trendsQuery = [
         'action'             => 'trends',
         'group_by'           => 'hour',
         'date_from'          => '2026-11-19',
@@ -117,7 +126,8 @@ try {
         'pacing_cutoff_hour' => 12,
         'timezone'           => 'UTC',
         'filters'            => json_encode([['field' => 'campaign_id', 'operator' => 'equals', 'value' => (string) $campA]]),
-    ]);
+    ];
+    $tRes = $getApi($trendsQuery);
     assertEquals(1, (int) ($tRes['totals']['clicks'] ?? -1), 'Trends compare: primary clicks = 1');
     assertEquals(2, (int) ($tRes['compare']['totals']['clicks'] ?? -1), 'Trends compare: full yesterday clicks = 2');
     assertEquals(1, (int) ($tRes['compare']['pacing_totals']['clicks'] ?? -1), 'Trends compare: pacing yesterday clicks (<=12:59) = 1');
@@ -125,6 +135,15 @@ try {
     assertEquals(500.0, (float) ($tRes['totals']['roi'] ?? -1), 'Trends derived ROI: (12-2)/2 * 100 = 500%');
     assertEquals(12.0, (float) ($tRes['totals']['epc'] ?? -1), 'Trends derived EPC: 12/1 = 12.0');
     assertEquals(2.0, (float) ($tRes['totals']['cpa'] ?? -1), 'Trends derived CPA: 2/1 = 2.0');
+
+    // Range-wide uniques (COUNT(DISTINCT ip)) and the paced totals come from
+    // one pass over the range.
+    assertEquals(2, (int) ($tRes['compare']['totals']['unique_clicks'] ?? -1), 'Trends compare: full yesterday unique clicks (two IPs) = 2');
+    assertEquals(1, (int) ($tRes['compare']['pacing_totals']['unique_clicks'] ?? -1), 'Trends compare: paced yesterday unique clicks = 1');
+    assertEquals(7.0, (float) ($tRes['compare']['totals']['real_revenue'] ?? -1), 'Trends compare: real revenue is summed from revenue_records');
+    assertEquals(7.0, (float) ($tRes['compare']['pacing_totals']['real_revenue'] ?? -1), 'Trends compare: paced real revenue = 7.0');
+    assertEquals(1, (int) ($tRes['pacing_totals']['clicks'] ?? -1), 'Trends pacing: primary clicks before 12:59 = 1');
+    assertEquals(3.0, (float) ($tRes['pacing_totals']['real_revenue'] ?? -1), 'Trends pacing: primary real revenue = 3.0');
 
     // 2. analytics_compare POST: Campaign A vs Campaign B vs Creative asset
     $cmpRes = $postApi(['action' => 'analytics_compare', 'timezone' => 'UTC'], [
@@ -172,6 +191,35 @@ try {
         }
     }
     assertEquals(true, $found, 'creatives_simple returns seeded creative asset');
+
+    // 4. A cutoff the clock has not passed leaves nothing out: for a range
+    //    ending today the panel sends the current hour, and the paced totals
+    //    are the range totals (no third pass over the clicks).
+    $nowUtc = gmdate('Y-m-d H:i:s');
+    $insClick->execute(['cmp_c5_' . bin2hex(random_bytes(4)), $campB, '10.1.0.5', $nowUtc, 0, 1.5, '']);
+    $live = $getApi([
+        'action'             => 'trends',
+        'group_by'           => 'day',
+        'date_from'          => substr($nowUtc, 0, 10),
+        'date_to'            => substr($nowUtc, 0, 10),
+        'pacing_cutoff_hour' => (int) substr($nowUtc, 11, 2),
+        'timezone'           => 'UTC',
+    ]);
+    assertEquals(1, (int) ($live['totals']['clicks'] ?? -1), 'Trends pacing: the click of today is in the totals');
+    assertEquals($live['totals'] ?? null, $live['pacing_totals'] ?? null, 'Trends pacing: a cutoff that is not in the past paces nothing — paced totals are the range totals');
+
+    // 5. Per-click money: the indexed lookup and the join fallback agree, in
+    //    the grouped pass and in the paced conditional pass both.
+    $moneyQuery = $trendsQuery;
+    $moneyQuery['compare_from'] = '2026-11-18';
+    $moneyQuery['compare_to'] = '2026-11-19';
+    $lookupRes = $getApi($moneyQuery);
+    $pdo->exec('DROP INDEX idx_conversions_click');
+    $pdo->exec('DROP INDEX idx_revenue_records_click');
+    $joinRes = $getApi($moneyQuery);
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_conversions_click ON conversions(click_id)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_revenue_records_click ON revenue_records(click_id)');
+    assertEquals($lookupRes, $joinRes, 'Trends: without the lookup indexes the join fallback returns what the lookup does');
 } catch (Throwable $e) {
     fwrite(STDERR, "FAILED: " . $e->getMessage() . "\n");
     $testPassed = false;

@@ -1749,6 +1749,7 @@ export default {
         "regexpPlaceholder": "ex. ^(google|bing)",
         "regexpHint": "Expression régulière PCRE, insensible à la casse. /motif/flags fonctionne aussi.",
         "invalidRegex": "Expression régulière invalide : {pattern}",
+        "loadFailed": "Impossible de charger les données ({reason}). Essayez une période plus courte ou retirez un filtre.",
         "comparePeriods": "Comparer les périodes",
         "comparePeriodsHint": "Superposer une période précédente ou personnalisée en pointillés",
         "compareWith": "Comparer avec",

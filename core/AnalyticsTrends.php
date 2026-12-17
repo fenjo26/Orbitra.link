@@ -242,18 +242,74 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
         $trendPeriodExpr = "strftime('$dateFormat', cl.created_at, '$dbTzOffset')";
         $dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
+        // Pacing: the range capped at cutoffHour:59:59 on its last day. A cutoff
+        // at or past the current moment leaves nothing out — that is what the
+        // panel sends for a range ending today — so the paced totals are the
+        // range totals and nothing extra is read or computed for them.
+        $pacingToUtc = null;
+        if ($pacingCutoffHour !== null && $pacingCutoffHour < 23) {
+            [$lastDayStartUtc] = orbitraLocalDayBoundsUtc($dateTo, $dbTzOffset);
+            $pacingUpperTs = strtotime($lastDayStartUtc . ' UTC') + ($pacingCutoffHour + 1) * 3600;
+            $pacingBound = gmdate('Y-m-d H:i:s', $pacingUpperTs);
+            if (strcmp($pacingBound, gmdate('Y-m-d H:i:s')) < 0) {
+                $pacingToUtc = $pacingBound;
+            }
+        }
+
         $conversionsValueColumn = getConversionsValueColumn($pdo);
         $revenueRecordsValueColumn = getRevenueRecordsValueColumn($pdo);
 
-        $cvJoin = $conversionsValueColumn !== null
-            ? "LEFT JOIN (SELECT click_id, SUM($conversionsValueColumn) as rev FROM conversions GROUP BY click_id) cv ON cv.click_id = cl.id"
-            : "";
-        $cvSelect = $conversionsValueColumn !== null ? "COALESCE(SUM(COALESCE(cv.rev, 0)), 0)" : "0";
+        // Per-click money, two ways. Preferred: a correlated lookup — one
+        // indexed probe per click of the range. The join onto "(SELECT
+        // click_id, SUM(..) FROM conversions GROUP BY click_id)" made SQLite
+        // materialise the whole table, every conversion ever recorded, for each
+        // pass over the range, so a 7-day report cost as much as the account's
+        // entire history. The join stays as the fallback for a database without
+        // the lookup index: a probe that scans is worse than either.
+        // @return array{0:string,1:string} the expression per click row, extra FROM
+        $perClickSource = static function (PDO $pdo, string $table, ?string $valueColumn, string $alias, string $index): array {
+            if ($valueColumn === null) {
+                return ['0', ''];
+            }
+            try {
+                $indexed = (bool) $pdo->query("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = '$index'")->fetchColumn();
+            } catch (\Throwable $e) {
+                $indexed = false;
+            }
+            if ($indexed) {
+                return ["(SELECT COALESCE(SUM($alias.$valueColumn), 0) FROM $table $alias WHERE $alias.click_id = cl.id)", ''];
+            }
+            return [
+                "COALESCE($alias.rev, 0)",
+                "LEFT JOIN (SELECT click_id, SUM($valueColumn) as rev FROM $table GROUP BY click_id) $alias ON $alias.click_id = cl.id",
+            ];
+        };
+        [$cvExpr, $cvJoin] = $perClickSource($pdo, 'conversions', $conversionsValueColumn, 'cvt', 'idx_conversions_click');
+        [$rrExpr, $rrJoin] = $perClickSource($pdo, 'revenue_records', $revenueRecordsValueColumn, 'rr', 'idx_revenue_records_click');
+        $trendJoins = implode("\n            ", array_filter([$cvJoin, $rrJoin]));
+        $trendSumSql = static fn(string $expr): string => "COALESCE(SUM($expr), 0)";
 
-        $rrJoin = $revenueRecordsValueColumn !== null
-            ? "LEFT JOIN (SELECT click_id, SUM($revenueRecordsValueColumn) as rev FROM revenue_records GROUP BY click_id) rr ON rr.click_id = cl.id"
-            : "";
-        $rrSelect = $revenueRecordsValueColumn !== null ? "COALESCE(SUM(COALESCE(rr.rev, 0)), 0)" : "0";
+        // With a cutoff in the past (a comparison period), the paced totals are
+        // the range totals minus what the last day recorded at or after the
+        // cutoff. Those rows are summed here, in the same pass; only they make
+        // SQLite evaluate the money expressions a second time.
+        $afterSql = static fn(string $expr): string => "COALESCE(SUM(CASE WHEN cl.created_at >= ? THEN $expr ELSE 0 END), 0)";
+        $afterColumns = '';
+        $sqlParams = $params;
+        if ($pacingToUtc !== null) {
+            $afterSelects = [
+                $afterSql('1') . ' as a_clicks',
+                $afterSql('cl.is_conversion') . ' as a_conversions',
+                $afterSql('cl.cost') . ' as a_cost',
+                $afterSql($cvExpr) . ' as a_revenue',
+                $afterSql($rrExpr) . ' as a_real_revenue',
+                $afterSql('CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 THEN 1 ELSE 0 END') . ' as a_prelander_clicks',
+                $afterSql('CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END') . ' as a_lp_clicks',
+            ];
+            $afterColumns = ",\n                " . implode(",\n                ", $afterSelects);
+            // The SELECT-list placeholders come before the WHERE ones in the SQL text.
+            $sqlParams = array_merge(array_fill(0, count($afterSelects), $pacingToUtc), $params);
+        }
 
         $sql = "
             SELECT
@@ -262,21 +318,20 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
                 COALESCE(SUM(cl.{$trendUniqCol}), 0) as unique_clicks,
                 COALESCE(SUM(cl.is_conversion), 0) as conversions,
                 COALESCE(SUM(cl.cost), 0) as cost,
-                $cvSelect as revenue,
-                $rrSelect as real_revenue,
+                {$trendSumSql($cvExpr)} as revenue,
+                {$trendSumSql($rrExpr)} as real_revenue,
                 COALESCE(SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 THEN 1 ELSE 0 END), 0) as prelander_clicks,
                 COALESCE(SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0
-                                  AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_clicks
+                                  AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_clicks$afterColumns
             FROM clicks cl
-            $cvJoin
-            $rrJoin
+            $trendJoins
             WHERE $whereSQL
             GROUP BY period
             ORDER BY period ASC
         ";
 
         $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($sqlParams);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         // Zero-fill linear day/hour axes so every range spans its full window.
@@ -337,6 +392,8 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             'clicks' => 0, 'conversions' => 0, 'revenue' => 0.0, 'real_revenue' => 0.0,
             'cost' => 0.0, 'prelander_clicks' => 0, 'lp_clicks' => 0,
         ];
+        // The same sums over the rows at or after the pacing cutoff (the a_ columns).
+        $afterSums = $trendSums;
 
         $tableData = [];
         $chartLabels = [];
@@ -373,6 +430,11 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             foreach (['clicks', 'conversions', 'revenue', 'real_revenue', 'cost', 'prelander_clicks', 'lp_clicks'] as $sumKey) {
                 $trendSums[$sumKey] += (float) ($row[$sumKey] ?? 0);
             }
+            if ($pacingToUtc !== null) {
+                foreach ($afterSums as $afterKey => $_) {
+                    $afterSums[$afterKey] += (float) ($row['a_' . $afterKey] ?? 0);
+                }
+            }
 
             $rowData = [
                 'period'        => $period,
@@ -402,9 +464,24 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             }
         }
 
-        // Totals over the whole selected range (unique_clicks is COUNT(DISTINCT ip)).
-        $uniqStmt = $pdo->prepare("SELECT COUNT(DISTINCT cl.ip) FROM clicks cl WHERE $whereSQL");
-        $uniqStmt->execute($params);
+        // Range-wide unique visitors: COUNT(DISTINCT ip) — the rows above sum the
+        // insert-time flags, a different question. With a cutoff in the past the
+        // same pass counts them before the cutoff too: uniques cannot be
+        // subtracted from the totals the way money can. This used to be two
+        // passes, and with the primary range's own pacing pass a period
+        // comparison read the clicks of the range three times over.
+        $uniqSelects = ['COUNT(DISTINCT cl.ip) as unique_clicks'];
+        $uniqParams = $params;
+        if ($pacingToUtc !== null) {
+            $uniqSelects[] = 'COUNT(DISTINCT CASE WHEN cl.created_at < ? THEN cl.ip END) as p_unique_clicks';
+            // The SELECT-list placeholder comes before the WHERE ones in the SQL text.
+            $uniqParams = array_merge([$pacingToUtc], $params);
+        }
+        $uniqStmt = $pdo->prepare('SELECT ' . implode(', ', $uniqSelects) . " FROM clicks cl WHERE $whereSQL");
+        $uniqStmt->execute($uniqParams);
+        $uniqRow = $uniqStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $uniqClicks = (int) ($uniqRow['unique_clicks'] ?? 0);
+
         $totClicks = (int) $trendSums['clicks'];
         $totConversions = (int) $trendSums['conversions'];
         $totRevenue = (float) $trendSums['revenue'];
@@ -415,7 +492,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
 
         $trendTotals = [
             'clicks'        => $totClicks,
-            'unique_clicks' => (int) $uniqStmt->fetchColumn(),
+            'unique_clicks' => $uniqClicks,
             'conversions'   => $totConversions,
             'revenue'       => round($totRevenue, 2),
             'real_revenue'  => round($totRealRevenue, 2),
@@ -430,59 +507,43 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             'cpa'           => $trendCpa($totCost, $totConversions),
         ];
 
-        // Optional pacing totals: cap the final day of the range at cutoffHour:59:59 local.
+        // Pacing totals (see $pacingToUtc above): the range minus what its last
+        // day recorded at or after the cutoff.
         $pacingTotals = null;
-        if ($pacingCutoffHour !== null && $pacingCutoffHour < 23) {
-            [$lastDayStartUtc] = orbitraLocalDayBoundsUtc($dateTo, $dbTzOffset);
-            $pacingUpperTs = strtotime($lastDayStartUtc . ' UTC') + ($pacingCutoffHour + 1) * 3600;
-            $pacingToUtc = gmdate('Y-m-d H:i:s', $pacingUpperTs);
-            $pWhereClauses = array_merge(["cl.created_at >= ? AND cl.created_at < ?"], $entityClauses);
-            $pParams = array_merge([$trendFromUtc, $pacingToUtc], $entityParams);
-            $pWhereSQL = implode(' AND ', $pWhereClauses);
-
-            $pSql = "
-                SELECT
-                    COUNT(cl.id) as clicks,
-                    COUNT(DISTINCT cl.ip) as unique_clicks,
-                    COALESCE(SUM(cl.is_conversion), 0) as conversions,
-                    COALESCE(SUM(cl.cost), 0) as cost,
-                    $cvSelect as revenue,
-                    $rrSelect as real_revenue,
-                    COALESCE(SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 THEN 1 ELSE 0 END), 0) as prelander_clicks,
-                    COALESCE(SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0
-                                      AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_clicks
-                FROM clicks cl
-                $cvJoin
-                $rrJoin
-                WHERE $pWhereSQL
-            ";
-            $pStmt = $pdo->prepare($pSql);
-            $pStmt->execute($pParams);
-            $pRow = $pStmt->fetch(PDO::FETCH_ASSOC) ?: [];
-            $pClicks = (int) ($pRow['clicks'] ?? 0);
-            $pConv = (int) ($pRow['conversions'] ?? 0);
-            $pRev = (float) ($pRow['revenue'] ?? 0);
-            $pRealRev = (float) ($pRow['real_revenue'] ?? 0);
-            $pCost = (float) ($pRow['cost'] ?? 0);
+        if ($pacingToUtc !== null) {
+            $pClicks = $totClicks - (int) $afterSums['clicks'];
+            $pConv = $totConversions - (int) $afterSums['conversions'];
+            $pRev = $totRevenue - $afterSums['revenue'];
+            $pRealRev = $totRealRevenue - $afterSums['real_revenue'];
+            $pCost = $totCost - $afterSums['cost'];
             $pProfit = $pRev - $pCost;
             $pRealProfit = $pRealRev - $pCost;
+            // Rounded from a difference of sums: with amounts of three or more
+            // decimals a total sitting exactly on half a cent can round the
+            // other way than a direct sum of the same rows would.
+            // + 0.0: a difference of equal sums can come out as -0.0.
+            $pacedMoney = static fn(float $total, float $after): float => round($total - $after, 2) + 0.0;
             $pacingTotals = [
                 'clicks'        => $pClicks,
-                'unique_clicks' => (int) ($pRow['unique_clicks'] ?? 0),
+                'unique_clicks' => (int) ($uniqRow['p_unique_clicks'] ?? 0),
                 'conversions'   => $pConv,
-                'revenue'       => round($pRev, 2),
-                'real_revenue'  => round($pRealRev, 2),
-                'cost'          => round($pCost, 2),
-                'profit'        => round($pProfit, 2),
-                'real_profit'   => round($pRealProfit, 2),
-                'ctr'           => $trendCtr((int) ($pRow['lp_clicks'] ?? 0), (int) ($pRow['prelander_clicks'] ?? 0)),
+                'revenue'       => $pacedMoney($totRevenue, $afterSums['revenue']),
+                'real_revenue'  => $pacedMoney($totRealRevenue, $afterSums['real_revenue']),
+                'cost'          => $pacedMoney($totCost, $afterSums['cost']),
+                'profit'        => round($pProfit, 2) + 0.0,
+                'real_profit'   => round($pRealProfit, 2) + 0.0,
+                'ctr'           => $trendCtr(
+                    (int) $trendSums['lp_clicks'] - (int) $afterSums['lp_clicks'],
+                    (int) $trendSums['prelander_clicks'] - (int) $afterSums['prelander_clicks']
+                ),
                 'cr'            => $trendCr($pConv, $pClicks),
                 'roi'           => $trendRoi($pProfit, $pCost),
                 'real_roi'      => $trendRoi($pRealProfit, $pCost),
                 'epc'           => $trendEpc($pRev, $pClicks),
                 'cpa'           => $trendCpa($pCost, $pConv),
             ];
-        } elseif ($pacingCutoffHour === 23) {
+        } elseif ($pacingCutoffHour !== null) {
+            // Hour 23, or a cutoff the clock has not reached yet.
             $pacingTotals = $trendTotals;
         }
 
