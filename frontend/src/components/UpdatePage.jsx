@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, Download, AlertCircle, CheckCircle, Info, ExternalLink } from 'lucide-react';
+import { RefreshCw, Download, AlertCircle, CheckCircle, Info, ExternalLink, X } from 'lucide-react';
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
 import ServerSetupBanner from './ServerSetupBanner';
@@ -7,13 +7,37 @@ import { hourCycleOptions } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 
+// What the panel's own last update reported. It is written right before the
+// reload that moves the tab onto the new build (finishUpdate in UpdatePage)
+// and read back on the next mount: the server's notes — a Composer warning,
+// "nginx kept as it was" — must outlive that reload.
+const INSTALLED_REPORT_KEY = 'orbitra_update_installed';
+const INSTALLED_REPORT_TTL_MS = 15 * 60 * 1000;
+
+const readInstalledReport = () => {
+    try {
+        const raw = sessionStorage.getItem(INSTALLED_REPORT_KEY);
+        if (!raw) return null;
+        const report = JSON.parse(raw);
+        const fresh = report && typeof report.message === 'string'
+            && Date.now() - (Number(report.at) || 0) <= INSTALLED_REPORT_TTL_MS;
+        if (!fresh) {
+            sessionStorage.removeItem(INSTALLED_REPORT_KEY);
+            return null;
+        }
+        return report;
+    } catch {
+        return null;
+    }
+};
+
 const UpdatePage = () => {
     const { t } = useLanguage();
     const [updateInfo, setUpdateInfo] = useState(null);
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState(false);
-    const [updateStep, setUpdateStep] = useState(''); // 'downloading', 'installing', 'complete'
-    const [updateSuccess, setUpdateSuccess] = useState(false);
+    const [updateStep, setUpdateStep] = useState(''); // 'downloading', 'installing'
+    const [installedReport, setInstalledReport] = useState(readInstalledReport);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
 
@@ -44,6 +68,24 @@ const UpdatePage = () => {
         checkUpdate();
     }, [checkUpdate]);
 
+    // An update replaces the panel build under the running tab. The old bundle
+    // is not switched by itself: a tab that is not reloaded keeps working from
+    // the service worker's cache (the old chunks answer from there, so the
+    // missing-file reload never fires) and goes on showing the old forms. So
+    // the tab is reloaded here, onto the new build; the report goes to
+    // sessionStorage first, see INSTALLED_REPORT_KEY.
+    const finishUpdate = (text) => {
+        try {
+            sessionStorage.setItem(INSTALLED_REPORT_KEY, JSON.stringify({ message: text, at: Date.now() }));
+        } catch { /* storage unavailable — reload onto the new build anyway */ }
+        window.location.reload();
+    };
+
+    const dismissInstalledReport = () => {
+        try { sessionStorage.removeItem(INSTALLED_REPORT_KEY); } catch { /* nothing stored */ }
+        setInstalledReport(null);
+    };
+
     const handleUpdate = async () => {
         if (updateInfo && updateInfo.update_available === false) {
             // Version-based checker may say "up to date" even when the user just wants to pull latest commits.
@@ -53,7 +95,6 @@ const UpdatePage = () => {
         }
 
         setUpdating(true);
-        setUpdateSuccess(false);
         setMessage('');
         setError('');
         setUpdateStep('downloading');
@@ -67,14 +108,7 @@ const UpdatePage = () => {
             const data = res.data;
 
             if (data.status === 'success') {
-                setUpdateStep('complete');
-                setUpdateSuccess(true);
-                setMessage(data.message || t('update.updateSuccess'));
-
-                // Re-check version after update
-                setTimeout(() => {
-                    checkUpdate();
-                }, 1500);
+                finishUpdate(data.message || t('update.updateSuccess'));
             } else {
                 setUpdateStep('');
                 setError(data.message || t('update.updateError'));
@@ -88,7 +122,7 @@ const UpdatePage = () => {
             const beforeCommit = updateInfo?.current_commit || null;
             setUpdateStep('downloading');
             setMessage(t('update.answeringSlow'));
-            let confirmed = false;
+            let landedText = '';
             for (const waitMs of [4000, 10000, 20000]) {
                 await new Promise(r => setTimeout(r, waitMs));
                 try {
@@ -100,19 +134,21 @@ const UpdatePage = () => {
                             // keeps the version identical; the local commit
                             // moving is then the only honest "it landed".
                             || (info.current_commit && beforeCommit && info.current_commit !== beforeCommit))) {
-                        confirmed = true;
-                        setUpdateInfo(info);
-                        setUpdateStep('complete');
-                        setUpdateSuccess(true);
                         const landedLabel = (info.current_version && info.current_version !== beforeVersion)
                             ? info.current_version
                             : (info.current_commit || info.current_version);
-                        setMessage(t('update.silentTimeoutSuccess', { version: landedLabel }));
+                        landedText = t('update.silentTimeoutSuccess', { version: landedLabel });
                         break;
                     }
                 } catch { /* still updating, or the panel is mid-restart — keep waiting */ }
             }
-            if (!confirmed) {
+            if (landedText) {
+                // The commit has moved, but the answer never came back, so
+                // nothing says the server's post-pull steps are over. Give
+                // them a moment before the reload's own requests arrive.
+                await new Promise(r => setTimeout(r, 1500));
+                finishUpdate(landedText);
+            } else {
                 setUpdateStep('');
                 setMessage('');
                 setError((e?.message ? String(e.message) : t('common.networkError')) + '. ' + t('update.silentTimeoutHint'));
@@ -153,6 +189,24 @@ const UpdatePage = () => {
                         <p style={{ fontSize: '24px', fontWeight: 600, color: 'var(--color-text-primary)' }}>
                             {updateInfo?.current_version || '—'}
                         </p>
+                        {/* The commit of the installed build. Null on a zip install. */}
+                        {updateInfo?.current_commit && (
+                            <div style={{ marginTop: '4px' }}>
+                                <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+                                    {t('update.currentBuild')}{' '}
+                                    <code style={{
+                                        background: 'var(--color-bg-soft)',
+                                        padding: '1px 6px',
+                                        borderRadius: '6px',
+                                        fontSize: '13px',
+                                        color: 'var(--color-text-primary)'
+                                    }}>{updateInfo.current_commit}</code>
+                                </p>
+                                <p className="text-xs" style={{ color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                                    {t('update.currentBuildHint')}
+                                </p>
+                            </div>
+                        )}
                     </div>
                     <div>
                         <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginBottom: '4px' }}>{t('update.latestVersion')}</p>
@@ -178,8 +232,9 @@ const UpdatePage = () => {
             </div>
 
             {/* Root-side step the in-panel update cannot do (cli/server_setup.sh).
-                Remounted after an update so it re-checks the new code's requirement. */}
-            <ServerSetupBanner key={updateSuccess ? 'after-update' : 'before-update'} variant="card" />
+                The update's own reload mounts it fresh, so it re-checks the new
+                code's requirement without help. */}
+            <ServerSetupBanner variant="card" />
 
             {/* Update Status */}
             {updateInfo?.update_available ? (
@@ -233,15 +288,15 @@ const UpdatePage = () => {
                 </div>
             )}
 
-            {/* Update Success Message */}
-            {updateSuccess && (
+            {/* The update that just ran: shown again after the reload onto the new build */}
+            {installedReport && (
                 <div style={{
                     background: 'var(--color-success-bg)',
                     borderRadius: '16px',
                     padding: '20px',
                     border: '1px solid var(--color-success)'
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
                         <div style={{
                             width: '48px',
                             height: '48px',
@@ -249,24 +304,52 @@ const UpdatePage = () => {
                             borderRadius: '50%',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center'
+                            justifyContent: 'center',
+                            flexShrink: 0
                         }}>
                             <CheckCircle className="w-6 h-6" style={{ color: 'white' }} />
                         </div>
-                        <div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
                             <h4 style={{ fontWeight: 600, color: 'var(--color-success)', marginBottom: '4px', fontSize: '16px' }}>
                                 ✅ {t('update.updateComplete')}
                             </h4>
                             <p style={{ fontSize: '14px', color: 'var(--color-success)', opacity: 0.9 }}>
                                 {t('update.updateCompleteDesc')}
                             </p>
+                            <p style={{ fontSize: '14px', color: 'var(--color-success)', opacity: 0.9 }}>
+                                {t('update.reloadedOntoNewBuild')}
+                            </p>
+                            {installedReport.message && (
+                                <div style={{
+                                    marginTop: '10px',
+                                    background: 'var(--color-bg-card)',
+                                    borderRadius: '12px',
+                                    padding: '10px 12px',
+                                    fontSize: '13px',
+                                    color: 'var(--color-text-primary)'
+                                }}>
+                                    <p style={{ fontWeight: 500, marginBottom: '6px' }}>{t('update.updateOutput')}</p>
+                                    <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 0 }}>
+                                        {installedReport.message}
+                                    </p>
+                                </div>
+                            )}
                         </div>
+                        <button
+                            type="button"
+                            onClick={dismissInstalledReport}
+                            className="p-2 rounded-lg"
+                            style={{ color: 'var(--color-text-muted)', minHeight: 44, minWidth: 44 }}
+                            aria-label={t('common.close')}
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
                     </div>
                 </div>
             )}
 
             {/* Messages */}
-            {message && !updateSuccess && (
+            {message && (
                 <div style={{
                     background: 'var(--color-success-bg)',
                     borderRadius: '16px',
@@ -327,9 +410,7 @@ const UpdatePage = () => {
                                     </p>
                                     <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
                                         {updating ? (
-                                            updateStep === 'downloading' ? t('update.downloading') :
-                                                updateStep === 'installing' ? t('update.installing') :
-                                                    updateStep === 'complete' ? t('update.complete') : ''
+                                            updateStep === 'downloading' ? t('update.downloading') : t('update.installing')
                                         ) : t('update.autoUpdateDesc')}
                                     </p>
                                 </div>
@@ -367,8 +448,7 @@ const UpdatePage = () => {
                                         height: '100%',
                                         background: 'var(--color-primary)',
                                         borderRadius: '2px',
-                                        width: updateStep === 'downloading' ? '33%' :
-                                            updateStep === 'installing' ? '66%' : '100%',
+                                        width: updateStep === 'downloading' ? '33%' : '66%',
                                         transition: 'width 0.5s ease'
                                     }} />
                                 </div>
@@ -385,7 +465,7 @@ const UpdatePage = () => {
                                     <span style={{ color: updateStep === 'installing' ? 'var(--color-primary)' : 'var(--color-text-muted)' }}>
                                         2. {t('update.stepInstall')}
                                     </span>
-                                    <span style={{ color: updateStep === 'complete' ? 'var(--color-success)' : 'var(--color-text-muted)' }}>
+                                    <span style={{ color: 'var(--color-text-muted)' }}>
                                         3. {t('update.stepComplete')}
                                     </span>
                                 </div>

@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Offer conversion cap and alternative offer** were saved but never applied; now a capped offer leaves the rotation or hands its share to the alternative offer (index.php, click.php, Click API). Migration 99.
 - The campaign Tracking tab's thank-you example reported the lead before the click registered (and on a new click, with a random tid per reload); it now uses the thank-you mode.
+- **The panel kept running the previous build after an in-panel update.** The tab was never reloaded, and the service worker answered its old chunks from cache, so an update without a version bump looked as if it had not landed (the Pixel Vault went on without the browser-pixel switch). The panel now reloads onto the new build itself and keeps the update's output on the Update page; that page also shows the installed commit.
 
 ## [2.4.7] — 2026-12-16
 
