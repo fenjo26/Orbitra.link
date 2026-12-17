@@ -13,6 +13,7 @@ orbitraServerTimingStart();
 require_once __DIR__ . '/core/double_meta.php';
 require_once __DIR__ . '/core/unseen_rotation.php';
 require_once __DIR__ . '/core/offer_cap.php';
+require_once __DIR__ . '/core/BrowserPixels.php';
 
 // Second hop of a "Double meta refresh" redirect (core/double_meta.php). Runs
 // before every path, domain-root and campaign handler: the hop is a signed
@@ -1444,6 +1445,12 @@ function orbitraServeLanderPath(PDO $pdo, string $slug, string $rest): void
         $landerToken = issueLpToken($landerClickId, $landerSecret);
     }
     $html = applyLandingMacros($html, $landerClickId, '', '', [], $landerToken);
+    // A thank-you page of the bundle (thanks.html, spasibo.html…): the pixels
+    // go in with Lead fired on load; the generic injection below then sees
+    // them and adds nothing (core/BrowserPixels.php).
+    if ($landerClickId !== '' && orbitraBrowserPixelIsThankYouPage($rest)) {
+        $html = orbitraInjectBrowserPixels($html, $pdo, $landerClickId, true);
+    }
     $html = orbitraInjectPopup(orbitraInjectLpTimer($html, $landerClickId), $landerClickId);
 
     // The binding's offer closes the offer hop the same way the root bridge
@@ -2590,6 +2597,17 @@ function orbitraServeOfferPath(PDO $pdo, int $offerId, string $rest): void
     // No stream picked an offer for this view, so the macro resolves to the same
     // entry point a hand-written landing uses.
     $html = str_replace('{offer}', '/?_lp=1', $html);
+
+    // The click's browser pixels on the offer's sub-pages too; a thank-you page
+    // fires Lead on load (core/BrowserPixels.php). ?subid= is what LeadForge
+    // and most handlers append when they redirect to the thank-you page.
+    $opClick = (string) ($_GET['subid'] ?? '');
+    if (preg_match('/^[A-Za-z0-9_.-]{6,80}$/', $opClick) !== 1) {
+        $opClick = trim((string) ($_COOKIE['orbitra_click'] ?? $_COOKIE['orbitra_subid'] ?? ''));
+    }
+    if ($opClick !== '') {
+        $html = orbitraInjectBrowserPixels($html, $pdo, $opClick, orbitraBrowserPixelIsThankYouPage($rest));
+    }
 
     if (!headers_sent()) {
         $secure = orbitraIsHttps();

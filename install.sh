@@ -660,6 +660,14 @@ server {
         rewrite ^ /index.php last;
     }
 
+    # A local offer's HTML pages (thanks.html, about.html…). offers/<id>/ is a
+    # real directory under the web root, so try_files used to hand them out
+    # straight off disk: no click macros, no <base>, no browser pixel and no
+    # Lead on the thank-you page. index.php serves them (orbitraServeOfferPath).
+    location ~ ^/offers/[^/]+/.*\.html?\$ {
+        rewrite ^ /index.php last;
+    }
+
     # /landings/<id>/ is the storage directory behind /lander/<slug>/, not a
     # public route. Nothing under it is ever executed.
     location ~ ^/landings/.*\.php\$ {

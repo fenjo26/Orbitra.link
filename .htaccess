@@ -37,6 +37,11 @@ RewriteRule ^admin_api/ admin_api.php [L,QSA]
 # disk and Apache answers with its own 404 before PHP ever runs.
 RewriteRule ^lander/ index.php [L,QSA]
 
+# A local offer's HTML pages: offers/<id>/ is a real directory, so without this
+# Apache serves them straight off disk — no click macros, no browser pixel, no
+# Lead on the thank-you page. index.php serves them (orbitraServeOfferPath).
+RewriteRule ^offers/[^/]+/.*\.html?$ index.php [L,QSA]
+
 # Sensitive file extensions: the SQLite database and its -wal/-shm/-journal
 # side files, plus logs, environment files, shell scripts, docs and composer
 # artifacts (install.sh, *.md, composer.phar/lock). Kept below the specific

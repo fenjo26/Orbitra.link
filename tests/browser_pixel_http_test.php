@@ -52,6 +52,16 @@ echo '<html><head></head><body>landing</body></html>';
 $notTy = (string) ob_get_clean();
 $check('other bundle pages are not wrapped', !str_contains($notTy, 'data-orbitra-pixel'));
 
+foreach (['thank_you.php', 'thank-you.html', 'thankyou.htm', 'thanks.html', 'Spasibo.php', 'success.php', 'order_success.html', 'merci.html', '/offers/5/thanks.html?subid=1'] as $ok) {
+    $check("thank-you page: $ok", orbitraBrowserPixelIsThankYouPage($ok));
+}
+foreach (['index.html', 'order.php', 'thanks.css', 'thanksgiving.html', 'success.js', 'about.html'] as $no) {
+    $check("not a thank-you page: $no", !orbitraBrowserPixelIsThankYouPage($no));
+}
+$check('manual mode: submit listener checks data-orbitra-lead=manual / window.orbitra_lead_manual',
+    str_contains(orbitraBrowserPixelJs($fbOnly, 'c'), 'document.querySelector("[data-orbitra-lead=manual]")')
+    && str_contains(orbitraBrowserPixelJs($fbOnly, 'c'), 'window.orbitra_lead_manual'));
+
 // --- HTTP ---------------------------------------------------------------------
 $harness = new OrbitraTestHarness(dirname(__DIR__));
 $harness->useProductionRouter();
@@ -146,6 +156,20 @@ try {
     $check('Click API: pixels for tracking.js (campaign + link)', is_array($pxInfo)
         && in_array('2222222222', $pxInfo['ids'] ?? [], true) && in_array('123123123123', $pxInfo['ids'] ?? [], true)
         && str_contains((string) ($pxInfo['js'] ?? ''), 'OrbitraPixelLead'), json_encode($api['info'] ?? $api));
+
+    // Local offer html sub-pages: pixel everywhere, Lead on load on the thank-you page.
+    $pdo->prepare("INSERT INTO offers (name, url, is_local, state, is_archived) VALUES ('Local', '', 1, 'active', 0)")->execute();
+    $localOffer = (int) $pdo->lastInsertId();
+    $offerDir = $harness->getWorkingDir() . '/offers/' . $localOffer;
+    @mkdir($offerDir, 0777, true);
+    file_put_contents("$offerDir/index.html", '<html><head></head><body>offer</body></html>');
+    file_put_contents("$offerDir/thanks.html", '<html><head><title>T</title></head><body>thanks</body></html>');
+    file_put_contents("$offerDir/about.html", '<html><head><title>A</title></head><body>about</body></html>');
+    $pdo->prepare("INSERT INTO clicks (id, campaign_id, ip, user_agent, country_code, parameters_json, created_at) VALUES ('px-offer-click-1', ?, '1.1.1.1', 'UA', 'US', '{}', datetime('now'))")->execute([$ids['pxa']]);
+    $t = $page("/offers/$localOffer/thanks.html?subid=px-offer-click-1");
+    $check('offer thanks.html: pixel + Lead on load', str_contains($t, 'fbq("init","2222222222")') && str_contains($t, 'window.OrbitraPixelLead();'), substr($t, 0, 300));
+    $o = $page("/offers/$localOffer/about.html?subid=px-offer-click-1");
+    $check('offer about.html: pixel, no Lead on load', str_contains($o, 'fbq("init","2222222222")') && !str_contains($o, 'window.OrbitraPixelLead();'), substr($o, 0, 300));
 
     // Switch off on the profile → synced to the campaign → no pixel.
     [, $j] = $call('save_pixel_profile', ['id' => $profileA, 'traffic_source' => 'facebook', 'name' => 'Browser A', 'pixel_id' => '2222222222', 'browser_pixel' => 0]);

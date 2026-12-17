@@ -204,7 +204,11 @@ function orbitraBrowserPixelJs(array $pixels, string $clickId, string $html = ''
             . 'function f(){' . $fire . '}'
             . 'window.OrbitraPixelLead=function(){if(g()==="done")return;f();s("done")};'
             . ($leadOnLoad ? 'window.OrbitraPixelLead();' : 'if(g()==="pending"){f();s("done")}')
-            . 'document.addEventListener("submit",function(){if(g()==="done")return;s("pending");f();setTimeout(function(){s("done")},1500)},true);'
+            // data-orbitra-lead="manual" anywhere on the page (or
+            // window.orbitra_lead_manual = true): an AJAX form that must only
+            // count a lead the server accepted — no Lead on submit; the page
+            // calls window.OrbitraPixelLead() on success.
+            . 'document.addEventListener("submit",function(){if(window.orbitra_lead_manual||document.querySelector("[data-orbitra-lead=manual]"))return;if(g()==="done")return;s("pending");f();setTimeout(function(){s("done")},1500)},true);'
             . '})();';
     }
     return $js;
@@ -246,8 +250,21 @@ function orbitraBrowserPixelInsert(string $html, string $script): string
     return $script . $html;
 }
 
-/** Bundle pages that ARE the lead: the page a form handler redirects to. */
-const ORBITRA_THANK_YOU_PAGES = ['thank_you.php', 'thankyou.php', 'thanks.php', 'success.php'];
+/**
+ * Is this bundle page the thank-you page — the page a form handler sends the
+ * visitor to once the lead is accepted? By file name, .php / .html / .htm:
+ * thank_you, thank-you, thankyou, thanks, thx, success, order_success,
+ * spasibo, and the common translations (merci, gracias, danke, grazie,
+ * obrigado, dziekujemy, tesekkurler).
+ */
+function orbitraBrowserPixelIsThankYouPage(string $path): bool
+{
+    $base = strtolower(basename(parse_url($path, PHP_URL_PATH) ?? $path));
+    if (preg_match('/^(.+)\.(php|html?)$/', $base, $m) !== 1) {
+        return false;
+    }
+    return preg_match('/^(thank[-_]?you|thanks|thx|success|order[-_]?success|success[-_]?page|spasibo|merci|gracias|danke|grazie|obrigado|dziekujemy|tesekkurler)$/', $m[1]) === 1;
+}
 
 /**
  * Wrap a thank-you page's output: the pixels (PageView + Lead on load) go in
@@ -256,7 +273,7 @@ const ORBITRA_THANK_YOU_PAGES = ['thank_you.php', 'thankyou.php', 'thanks.php', 
  */
 function orbitraBrowserPixelThankYouStart(PDO $pdo, string $page, string $clickId): void
 {
-    if ($clickId === '' || !in_array(strtolower($page), ORBITRA_THANK_YOU_PAGES, true)) {
+    if ($clickId === '' || !orbitraBrowserPixelIsThankYouPage($page)) {
         return;
     }
     [$campaignId, $params] = orbitraBrowserPixelClickContext($pdo, $clickId);

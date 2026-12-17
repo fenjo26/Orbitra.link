@@ -82,6 +82,8 @@ Watch live events with the **Meta Pixel Helper** Chrome extension.
 
 **Do I need a Conversions API token?** No. Without a token the browser pixel works. With one, conversions also go server-side on the postback — leads are still counted once.
 
+**A custom AJAX form — Lead must go only when the lead was accepted.** Put `data-orbitra-lead="manual"` on the form and call `window.OrbitraPixelLead()` on a successful server answer. Submitting the form then sends nothing by itself. Repeated calls and a thank-you page afterwards do not add a second Lead: the event goes once per click, and Facebook merges copies by `eventID`.
+
 **How do I report a conversion from my own code?** `KTracking.reportConversion(0, 'lead')` — counts the lead in the tracker and sends `Lead` to the pixels.
 
 **The thank-you page belongs to the affiliate network.** You cannot put code there — the network's postback brings the conversion, and Lead reaches Facebook through the Conversions API.

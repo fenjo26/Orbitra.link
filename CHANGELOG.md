@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Browser pixel** in the Pixel Vault: a Meta / TikTok profile can be a plain browser pixel (the CAPI token is optional); the tracker puts it on every page it serves for the campaign — PageView, Lead on form submit and on thank-you pages, with the CAPI event id so leads count once. A pixel id in the ad link (`?pixel=`, `?tt_pixel=`) is added too.
 - **Unseen first** rotation in streams: a returning visitor gets a landing / offer they have not seen yet.
 - **Double Meta Refresh** redirect type (no referrer reaches the offer); Keitaro double-meta streams import as is.
+- **Lead detection for custom forms**: `data-orbitra-lead="manual"` on a form turns off Lead-on-submit; the page calls `window.OrbitraPixelLead()` on success. Thank-you pages recognised by name (`thanks`, `thank-you`, `spasibo`, `success`… as `.php` / `.html`), and a local offer's HTML pages now go through the tracker (nginx / .htaccess route) instead of being served as plain files.
 - **Server-Timing** header on clicks: `app;dur=<ms>` — the tracker's own time, without the network.
 
 ### Fixed

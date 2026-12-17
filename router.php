@@ -114,6 +114,15 @@ if ($domain) {
     }
 }
 
+// A local offer's HTML pages go through index.php on every host, as nginx and
+// .htaccess route them (macros, <base>, browser pixel, Lead on thank-you):
+// offers/<id>/ is a real directory, so the file-exists fall-through below
+// would otherwise serve them raw.
+if (preg_match('#^/offers/[^/]+/.*\.html?$#i', (string) $uri)) {
+    include 'index.php';
+    exit;
+}
+
 // Second hop of a double meta refresh redirect: a tracker page on any host,
 // never the admin panel (index.php answers it before anything else).
 if (($uri === '/' || $uri === '') && isset($_GET['_dm'])) {

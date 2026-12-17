@@ -410,6 +410,8 @@ foreach ($configs as $where => $config) {
         $handlerAt !== false && $bundleAt !== false && $genericAt !== false
             && $handlerAt < $genericAt && $bundleAt < $genericAt
     );
+    $offerHtmlAt = strpos($config, 'location ~ ^/offers/[^/]+/.*\\.html?$');
+    $assert("$where: a local offer's HTML pages go through index.php", $offerHtmlAt !== false);
     $assert(
         "$where: uploaded PHP under /landings/ is never executed",
         strpos($config, 'location ~ ^/landings/.*\\.php$') !== false

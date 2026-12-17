@@ -408,6 +408,14 @@ function orbitraNginxCommonBody(string $fpmSocket): string
     $b .= "        rewrite ^ /index.php last;\n";
     $b .= "    }\n\n";
 
+    $b .= "    # A local offer's HTML pages (thanks.html, about.html…). offers/<id>/ is a\n";
+    $b .= "    # real directory under the web root, so try_files used to hand them out\n";
+    $b .= "    # straight off disk: no click macros, no <base>, no browser pixel and no\n";
+    $b .= "    # Lead on the thank-you page. index.php serves them (orbitraServeOfferPath).\n";
+    $b .= "    location ~ ^/offers/[^/]+/.*\\.html?\$ {\n";
+    $b .= "        rewrite ^ /index.php last;\n";
+    $b .= "    }\n\n";
+
     $b .= "    # /landings/<id>/ is the storage directory behind /lander/<slug>/, not a\n";
     $b .= "    # public route. Nothing under it is ever executed.\n";
     $b .= "    location ~ ^/landings/.*\\.php\$ {\n";
