@@ -10,6 +10,7 @@ require_once __DIR__ . '/core/click_logger.php';
 require_once __DIR__ . '/core/accel_symlink.php';
 require_once __DIR__ . '/core/double_meta.php';
 require_once __DIR__ . '/core/unseen_rotation.php';
+require_once __DIR__ . '/core/offer_cap.php';
 
 // Second hop of a "Double meta refresh" redirect (core/double_meta.php). Runs
 // before every path, domain-root and campaign handler: the hop is a signed
@@ -1929,7 +1930,7 @@ function orbitraPickDeferredOffer(PDO $pdo, int $streamId, bool $requireAfter): 
     }
     $schema = json_decode($stream['schema_custom_json'] ?? '{}', true);
     $schema = is_array($schema) ? $schema : [];
-    $picked = orbitraRotatePick(is_array($schema['offers'] ?? null) ? $schema['offers'] : [], $schema, 'o', 'selectWeightedItem');
+    $picked = orbitraRotatePick(orbitraApplyOfferCaps($pdo, is_array($schema['offers'] ?? null) ? $schema['offers'] : []), $schema, 'o', 'selectWeightedItem');
     return ($picked && !empty($picked['id'])) ? (int) $picked['id'] : 0;
 }
 
@@ -5177,7 +5178,7 @@ if ($selectedStream) {
         // way; picking the offer now at least still sends the visitor somewhere.
         $deferOffer = ($selectedStream['offer_selection'] ?? 'before') === 'after'
             && $selectedLanding !== null;
-        $selectedOffer = $deferOffer ? null : orbitraRotatePick($customSchema['offers'] ?? [], $customSchema, 'o', 'selectWeightedItem');
+        $selectedOffer = $deferOffer ? null : orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem');
 
         if ($selectedOffer)
             $offerIdToLog = $selectedOffer['id'] ?? 0;
@@ -5384,7 +5385,7 @@ if ($selectedStream) {
             // needs to change for the hop to complete.
             $deferOffer = ($selectedStream['offer_selection'] ?? 'before') === 'after'
                 && $selectedLanding !== null;
-            $selectedOffer = $deferOffer ? null : orbitraRotatePick($customSchema['offers'] ?? [], $customSchema, 'o', 'selectWeightedItem');
+            $selectedOffer = $deferOffer ? null : orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem');
             if ($selectedOffer) {
                 $offerIdToLog = $selectedOffer['id'] ?? 0;
             }
@@ -5432,7 +5433,7 @@ if ($selectedStream) {
         }
 
         if (empty($finalUrl)) {
-            $selectedOffer = orbitraRotatePick($customSchema['offers'] ?? [], $customSchema, 'o', 'selectWeightedItem');
+            $selectedOffer = orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem');
 
             // Support direct URL inside offers array or lookup from offers table
             if ($selectedOffer) {
@@ -5445,7 +5446,7 @@ if ($selectedStream) {
                     $offerIdToLog = $selectedOffer['id'] ?? 0;
                 }
             } else {
-                $offerIdToLog = $selectedStream['offer_id'] ?? 0;
+                $offerIdToLog = orbitraOfferCapSingle($pdo, (int) ($selectedStream['offer_id'] ?? 0));
             }
 
             if ($offerIdToLog && empty($finalUrl)) {

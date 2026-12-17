@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 98;
+    $LATEST_SCHEMA_VERSION = 99;
 
     $schemaVersion = 0;
     try {
@@ -4761,6 +4761,16 @@ try {
                     $pdo->exec("ALTER TABLE users ADD COLUMN time_format TEXT DEFAULT '24h'");
                 } catch (\Throwable $e) {
                     // Column already present on a half-migrated DB.
+                }
+            }
+
+            if ($schemaVersion < 99) {
+                // Migration 99: the offer conversion cap (core/offer_cap.php)
+                // counts today's conversions of an offer on the click path.
+                try {
+                    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_conversions_offer_created ON conversions(offer_id, created_at)");
+                } catch (\Throwable $e) {
+                    // Index is an optimisation; the count still works without it.
                 }
             }
 

@@ -14,6 +14,7 @@ require_once __DIR__ . '/geo_databases.php';
 require_once __DIR__ . '/Device.php';
 require_once __DIR__ . '/UserAgent.php';
 require_once __DIR__ . '/OfferUrl.php';
+require_once __DIR__ . '/offer_cap.php';
 require_once __DIR__ . '/CloakDetector.php';
 require_once __DIR__ . '/StreamFilters.php';
 require_once __DIR__ . '/ip_access.php';
@@ -962,7 +963,7 @@ function orbitraClickApiV3(PDO $pdo): void
         }
     } elseif ($routeSchemaType === 'landing_offer') {
         $pickedLanding = orbitraClickApiSelectWeightedItem($customSchema['landings'] ?? []);
-        $pickedOffer = orbitraClickApiSelectWeightedItem($customSchema['offers'] ?? []);
+        $pickedOffer = orbitraClickApiSelectWeightedItem(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []));
         if ($pickedLanding) $landingIdToLog = (int) ($pickedLanding['id'] ?? 0) ?: null;
         if ($pickedOffer) $offerIdToLog = (int) ($pickedOffer['id'] ?? 0);
 
@@ -1014,11 +1015,11 @@ function orbitraClickApiV3(PDO $pdo): void
         $finalUrl = null;
     } else {
         // redirect schema
-        $pickedOffer = orbitraClickApiSelectWeightedItem($customSchema['offers'] ?? []);
+        $pickedOffer = orbitraClickApiSelectWeightedItem(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []));
         if ($pickedOffer) {
             $offerIdToLog = (int) ($pickedOffer['id'] ?? 0);
         } else {
-            $offerIdToLog = (int) ($selectedStream['offer_id'] ?? 0);
+            $offerIdToLog = orbitraOfferCapSingle($pdo, (int) ($selectedStream['offer_id'] ?? 0));
         }
 
         if ($offerIdToLog) {

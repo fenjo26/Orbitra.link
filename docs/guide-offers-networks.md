@@ -57,7 +57,7 @@ On **Notes & Parameters**:
 
 - **Countries** — where the offer works. Used for filtering and as a hint in streams;
 - **Payouts** — CPA (per conversion) or CPC (per click) and the amount. The real payout normally arrives in the postback; this value is the fallback;
-- **Conversion Cap** — a daily limit; when reached, traffic can go to an alternative offer;
+- **Conversion Cap** — a daily limit of conversions, the day counted in the chosen timezone. Once it is reached the offer leaves the rotation, and with an **Alternative offer** set its share of the stream goes there (since v2.4.8). Every conversion type counts unless its "Affects the offer cap" switch is off (Settings → Conversion types); rejected leads count by default, since networks count them too. If every offer of a stream is capped and none has an alternative, the stream keeps sending to them rather than dropping the traffic — set an alternative if overcap leads are worthless;
 - **Values** — up to 10 custom values passed to the landing page as macros, handy for prices or product names that differ per offer.
 
 ![Country and payout](images/guides/on-04-offer-payout.webp)

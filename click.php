@@ -15,6 +15,7 @@ require_once __DIR__ . '/core/geo_databases.php';
 require_once __DIR__ . '/core/Device.php';
 require_once __DIR__ . '/core/UserAgent.php';
 require_once __DIR__ . '/core/OfferUrl.php';
+require_once __DIR__ . '/core/offer_cap.php';
 require_once __DIR__ . '/core/CloakDetector.php';
 require_once __DIR__ . '/core/click_logger.php';
 // The shared geo resolver (orbitraClickApiGetGeoData) lives with the Click API
@@ -553,14 +554,14 @@ if ($stream) {
             $offerUrl = trim((string) ($customSchema['direct_url'] ?? ''));
         }
         if ($offerUrl === '' && $actionToPerform === null) {
-            $pickedOffer = clickSelectWeightedItem($customSchema['offers'] ?? []);
+            $pickedOffer = clickSelectWeightedItem(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []));
             if (!empty($pickedOffer['url'])) {
                 $offerUrl = (string) $pickedOffer['url'];
             } else {
                 if (!empty($pickedOffer['id'])) {
                     $offerId = $pickedOffer['id'];
                 } elseif ($stream['offer_id']) {
-                    $offerId = $stream['offer_id'];
+                    $offerId = orbitraOfferCapSingle($pdo, (int) $stream['offer_id']);
                 }
                 if ($offerId) {
                     $offer = orbitraGetOfferDestination($pdo, (int) $offerId);

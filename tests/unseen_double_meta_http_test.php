@@ -91,6 +91,26 @@ try {
     $check('second hop: 200 with no-referrer', $second['code'] === 200 && $rawHeader($second, 'Referrer-Policy:') === 'no-referrer');
     $check('second hop refreshes to the offer', str_contains($second['body'], 'url=https://dm.example/x?a=1&amp;b=2'), substr($second['body'], 0, 300));
 
+    // Offer cap: offer CAP (cap 1, alt ALT) already has a conversion today.
+    $pdo = $harness->getPdo();
+    $pdo->prepare("INSERT INTO offers (name, url, is_local, state, is_archived) VALUES ('ALT', 'https://alt.example/', 0, 'active', 0)")->execute();
+    $altOffer = (int) $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO offers (name, url, is_local, state, is_archived, capping_limit, capping_timezone, alt_offer_id) VALUES ('CAP', 'https://cap.example/', 0, 'active', 0, 1, 'UTC', ?)")->execute([$altOffer]);
+    $capOffer = (int) $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO campaigns (name, alias, token, state, is_archived) VALUES ('CAP', 'capcamp', 'cap-token', 'active', 0)")->execute();
+    $capCampaign = (int) $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO streams (campaign_id, name, type, position, schema_type, schema_custom_json, is_active, collect_clicks)
+        VALUES (?, 'cap', 'regular', 1, 'redirect', ?, 1, 1)")
+        ->execute([$capCampaign, json_encode(['offers' => [['id' => $capOffer, 'weight' => 100]]])]);
+    $pdo = null;
+    $before = $get($harness, "/?campaign_id=$capCampaign", [$ua, 'X-Forwarded-For: 8.8.4.50']);
+    $check('under the cap → the offer', ($rawHeader($before, 'Location:') ?? '') === 'https://cap.example/', (string) $rawHeader($before, 'Location:'));
+    $pdo = $harness->getPdo();
+    $pdo->prepare("INSERT INTO conversions (click_id, status, offer_id) VALUES ('cap-test-click', 'lead', ?)")->execute([$capOffer]);
+    $pdo = null;
+    $after = $get($harness, "/?campaign_id=$capCampaign", [$ua, 'X-Forwarded-For: 8.8.4.51']);
+    $check('cap reached → the alternative offer', ($rawHeader($after, 'Location:') ?? '') === 'https://alt.example/', (string) $rawHeader($after, 'Location:'));
+
     $tampered = $get($harness, preg_replace('/.$/', '0', $hop) === $hop ? preg_replace('/.$/', '1', $hop) : preg_replace('/.$/', '0', $hop), [$ua]);
     $check('tampered token → 404', $tampered['code'] === 404, (string) $tampered['code']);
 } catch (\Throwable $e) {
