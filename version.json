@@ -1,6 +1,6 @@
 {
-    "version": "2.4.7",
-    "release_notes": "Orbitra 2.4.7. A postback for a click this tracker does not have is now answered 200 (\"Rejected: Click ID not found\") instead of 404: nothing is recorded and the postback log still shows it as rejected, but networks that retry on any non-2xx answer no longer re-send it for hours. The Telegram alert about lost postbacks names each unknown click id once a day instead of on every retry. Campaigns on a phone: a Cards / Table switch above the list; Table keeps the pause switch and the name pinned on the left. No migration.",
+    "version": "2.5.0",
+    "release_notes": "Orbitra 2.5.0. Browser pixel in the Pixel Vault: a Meta / TikTok profile works without a CAPI token, the tracker puts the pixel on its pages (PageView, Lead on form submit and thank-you pages, deduplicated with CAPI); Orbitra Pixel — one snippet for landings outside Orbitra that counts the click and the lead. Streams get \"Unseen first\" rotation and a Double Meta Refresh redirect. Fixed: the offer conversion cap and alternative offer now apply; analytics with period comparison no longer times out on big databases; the date-range panel is no longer cut off; the traffic log and Recent clicks always say where a click went instead of \"-\"; Settings → Statistics cleanup actually deletes clicks and conversions; the panel reloads onto the new build after an update. Migration 99 runs on update; the nginx config is re-synced automatically.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-16"
+    "released_at": "2026-12-17"
 }

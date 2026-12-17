@@ -1,4 +1,4 @@
-# Orbitra v2.4.7 Tracker
+# Orbitra v2.5.0 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,12 +11,14 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.4.7
+## 🆕 What's New in v2.5.0
 
-- 🔁 **No more endless postback retries for an unknown click** — such a postback is answered `200` (rejected, logged), so networks stop re-sending it; the Telegram alert names each unknown click id once a day
-- 📱 **Campaigns on a phone: Cards / Table switch** — the table keeps the pause switch and the name pinned on the left
+- 🎯 **Browser pixel** — a Meta / TikTok profile works without a CAPI token; the tracker puts the pixel on its pages (PageView, Lead on form submit and thank-you pages, deduplicated with CAPI), plus a pixel id from the ad link
+- 🧩 **Orbitra Pixel** — one snippet for landings outside Orbitra: counts the click, adds the campaign's pixels, counts the lead on the thank-you page
+- 🔀 **Streams: "Unseen first" rotation and Double Meta Refresh redirect**
+- 🛠 **Fixes** — the offer conversion cap now applies, analytics with period comparison no longer times out on big databases, the date picker is no longer cut off, the traffic log always says where a click went, Settings → Statistics cleanup actually deletes
 
-Previous release — v2.4.6: the panel opens faster on a full reload.
+Previous release — v2.4.7: no more endless postback retries for an unknown click.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

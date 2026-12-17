@@ -7,7 +7,11 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.5.0] — 2026-12-17
+
+The browser pixel and Orbitra Pixel for landings outside the tracker, "Unseen first" rotation and Double Meta Refresh; the offer conversion cap now works, analytics with period comparison no longer times out on big databases, the traffic log always says where a click went, and Settings → Statistics cleanup actually deletes.
+
+Migration 99 runs on update. The update rewrites the nginx config (local offer HTML pages now go through the tracker); if that step fails, finish it with `sudo php /var/www/orbitra/cli/nginx_sync.php`. The panel reloads onto the new build by itself.
 
 ### Added
 
