@@ -1,39 +1,56 @@
 <?php
 /**
- * Browser pixel: the tracker puts a campaign's Meta / TikTok pixel code on the
- * pages it serves for that campaign — local landings, local offers (including
- * LeadForge offer pages), action HTML — so one landing or offer works with a
- * different pixel in every campaign and nobody edits the page when the ad
- * account changes.
+ * Browser pixel: the tracker puts a click's Meta / TikTok pixel code on the
+ * pages it serves for it — local landings, local offers (including LeadForge
+ * offer pages and their thank-you page), action HTML — and hands the same code
+ * to tracking.js on external landings. One landing or offer works with a
+ * different pixel in every campaign or ad account; nobody edits the page when
+ * the ad account changes.
  *
- * Which pixels: campaign_pixels rows of the click's campaign with
- * browser_pixel = 1 and is_active = 1 (a Pixel Vault profile attached to the
- * campaign carries the switch over; migration 100). A token is not needed —
- * this is the plain browser pixel for when CAPI is not an option.
+ * Which pixels, both at once (deduplicated by id):
+ *   1. the campaign's: campaign_pixels rows with browser_pixel = 1 and
+ *      is_active = 1 (a Pixel Vault profile attached to the campaign carries
+ *      the switch; migration 100). No token needed.
+ *   2. the link's: a pixel id in the click URL, Keitaro-style — ?pixel=,
+ *      ?pixel_id=, ?pixelid=, ?fbpixel=, ?fb_pixel= for Meta (digits),
+ *      ?tt_pixel=, ?ttpixel=, ?tiktok_pixel= for TikTok. One campaign, many ad
+ *      accounts, each ad carrying its own pixel. Events: PageView + Lead.
  *
- * Events, by the profile's "Events" list:
- *   - PageView: fired on every served page;
- *   - Lead: fired when a form on the page is submitted (Meta "Lead", TikTok
- *     "SubmitForm"), once per click, and again on the next served page of the
- *     same click if the submit navigated away before the request left.
- *     eventID is "<click id>_lead" — the same id the server-side CAPI event
- *     for a "lead" postback carries, so with a token as well Meta and TikTok
- *     count the lead once.
- * Purchase and other money events stay server-side (postback → CAPI): the
- * browser never sees the sale.
+ * Events (a profile fires those in its "Events" list):
+ *   - PageView: every served page;
+ *   - Lead (Meta) / SubmitForm (TikTok): when a form on the page is submitted,
+ *     once per click (fired again on the next page if the submit navigated away
+ *     before the request left), and on load of a thank-you page
+ *     (thank_you.php / success.php of a bundle, see index.php
+ *     orbitraRunBundlePhp) or when tracking.js reports a lead.
+ *     eventID is "<click id>_lead" — the id the server-side CAPI event of a
+ *     "lead" postback carries — so every copy, browser or server, counts once.
+ * Purchase and other money events stay server-side (postback → CAPI).
  *
- * A pixel id already present in the page (pasted by hand) is not injected a
- * second time.
+ * A pixel id already present in the page (pasted by hand, or by a Keitaro-
+ * style {pixel} macro) is not injected a second time.
  */
 
-/** Rows to inject for a campaign: [['type' => 'facebook'|'tiktok', 'pixel_id' => …, 'events' => […]], …] */
+const ORBITRA_LINK_PIXEL_PARAMS = [
+    'facebook' => ['pixel', 'pixel_id', 'pixelid', 'fbpixel', 'fb_pixel'],
+    'tiktok' => ['tt_pixel', 'ttpixel', 'tiktok_pixel'],
+];
+
+function orbitraBrowserPixelIdValid(string $type, string $id): bool
+{
+    return $type === 'facebook'
+        ? preg_match('/^\d{8,20}$/', $id) === 1
+        : preg_match('/^[A-Z0-9]{10,30}$/', $id) === 1;
+}
+
+/** The campaign's Pixel Vault / campaign pixels with the browser switch on. */
 function orbitraBrowserPixelsForCampaign(PDO $pdo, int $campaignId): array
 {
     static $cache = [];
-    $key = spl_object_id($pdo) . ':' . $campaignId;
     if ($campaignId <= 0) {
         return [];
     }
+    $key = spl_object_id($pdo) . ':' . $campaignId;
     if (isset($cache[$key])) {
         return $cache[$key];
     }
@@ -44,47 +61,85 @@ function orbitraBrowserPixelsForCampaign(PDO $pdo, int $campaignId): array
             ORDER BY id");
         $stmt->execute([$campaignId]);
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $type = (string) $r['type'];
             $id = trim((string) ($r['pixel_id'] ?? ''));
-            // Meta ids are digits; TikTok ids are uppercase letters and digits.
-            if (preg_match('/^[A-Za-z0-9]{6,40}$/', $id) !== 1) {
+            if (!orbitraBrowserPixelIdValid($type, $id)) {
                 continue;
             }
             $events = array_values(array_filter(array_map('trim', explode(',', (string) ($r['events'] ?? 'PageView,Lead')))));
-            $out[] = ['type' => (string) $r['type'], 'pixel_id' => $id, 'events' => $events ?: ['PageView', 'Lead']];
+            $out[] = ['type' => $type, 'pixel_id' => $id, 'events' => $events ?: ['PageView', 'Lead']];
         }
     } catch (\Throwable $e) {
-        $out = []; // migration 100 not applied yet, or no pixels table
+        $out = []; // migration 100 not applied yet
     }
     return $cache[$key] = $out;
 }
 
-/** The click's campaign: the one this request routed, else the click row. */
-function orbitraBrowserPixelCampaignId(PDO $pdo, string $clickId): int
+/** Pixels named in the click's own link parameters. */
+function orbitraBrowserPixelsFromParams(array $params): array
+{
+    $out = [];
+    foreach (ORBITRA_LINK_PIXEL_PARAMS as $type => $keys) {
+        foreach ($keys as $k) {
+            $id = trim((string) ($params[$k] ?? ''));
+            if ($id !== '' && orbitraBrowserPixelIdValid($type, $id)) {
+                $out[] = ['type' => $type, 'pixel_id' => $id, 'events' => ['PageView', 'Lead']];
+            }
+        }
+    }
+    return $out;
+}
+
+/** Campaign pixels + link pixels, one entry per id (the campaign's settings win). */
+function orbitraBrowserPixelsCollect(PDO $pdo, int $campaignId, array $params): array
+{
+    $seen = [];
+    $out = [];
+    foreach (array_merge(orbitraBrowserPixelsForCampaign($pdo, $campaignId), orbitraBrowserPixelsFromParams($params)) as $p) {
+        $k = $p['type'] . ':' . $p['pixel_id'];
+        if (!isset($seen[$k])) {
+            $seen[$k] = true;
+            $out[] = $p;
+        }
+    }
+    return $out;
+}
+
+/** [campaign id, click params] of a click: this request's when it routed it, else the stored row. */
+function orbitraBrowserPixelClickContext(PDO $pdo, string $clickId): array
 {
     if ($clickId === '') {
-        return 0;
+        return [0, []];
     }
     if (isset($GLOBALS['clickId'], $GLOBALS['campaignId']) && (string) $GLOBALS['clickId'] === $clickId) {
-        return (int) $GLOBALS['campaignId'];
+        return [(int) $GLOBALS['campaignId'], is_array($GLOBALS['clickParams'] ?? null) ? $GLOBALS['clickParams'] : []];
     }
     try {
-        $stmt = $pdo->prepare("SELECT campaign_id FROM clicks WHERE id = ? LIMIT 1");
+        $stmt = $pdo->prepare("SELECT campaign_id, parameters_json FROM clicks WHERE id = ? LIMIT 1");
         $stmt->execute([$clickId]);
-        $cid = $stmt->fetchColumn();
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
         $stmt->closeCursor();
-        return (int) $cid;
+        if (!$row) {
+            return [0, []];
+        }
+        $params = json_decode((string) ($row['parameters_json'] ?? ''), true);
+        return [(int) $row['campaign_id'], is_array($params) ? $params : []];
     } catch (\Throwable $e) {
-        return 0;
+        return [0, []];
     }
 }
 
-function orbitraBrowserPixelScript(array $pixels, string $clickId, string $html = ''): string
+/**
+ * The pixel JavaScript (no <script> tag), or '' when nothing is left to inject.
+ * $leadOnLoad: the page itself is the lead (a thank-you page).
+ */
+function orbitraBrowserPixelJs(array $pixels, string $clickId, string $html = '', bool $leadOnLoad = false): string
 {
     $fb = $tt = [];
     $fbView = $ttView = $fbLead = $ttLead = false;
     foreach ($pixels as $p) {
         if ($html !== '' && stripos($html, $p['pixel_id']) !== false) {
-            continue; // already pasted into the page by hand
+            continue; // already on the page
         }
         $ev = array_map('strtolower', $p['events']);
         $view = in_array('pageview', $ev, true);
@@ -139,32 +194,47 @@ function orbitraBrowserPixelScript(array $pixels, string $clickId, string $html 
         if ($ttLead && $tt) {
             $fire .= 'try{ttq.track("SubmitForm",{},{event_id:E})}catch(x){}';
         }
-        // done: fired from this page; pending: submitted, the page may have
-        // gone before the request left — fire again on the next page (the
-        // networks drop the duplicate by eventID).
+        // window.OrbitraPixelLead(): one way to say "this was the lead", for
+        // tracking.js (KTracking.reportConversion) and the page's own code.
+        // "done" in sessionStorage keeps it to once per click per tab; the
+        // networks drop any repeat by eventID anyway.
         $js .= '(function(){var E=' . $eid . ',K=' . $key . ';'
             . 'function g(){try{return sessionStorage.getItem(K)}catch(x){return null}}'
             . 'function s(v){try{sessionStorage.setItem(K,v)}catch(x){}}'
             . 'function f(){' . $fire . '}'
-            . 'if(g()==="pending"){f();s("done")}'
+            . 'window.OrbitraPixelLead=function(){if(g()==="done")return;f();s("done")};'
+            . ($leadOnLoad ? 'window.OrbitraPixelLead();' : 'if(g()==="pending"){f();s("done")}')
             . 'document.addEventListener("submit",function(){if(g()==="done")return;s("pending");f();setTimeout(function(){s("done")},1500)},true);'
             . '})();';
     }
-    return '<script data-orbitra-pixel="1">' . $js . '</script>';
+    return $js;
 }
 
-/** Put the campaign's browser pixels into a served page (no-op without any). */
-function orbitraInjectBrowserPixels(string $html, PDO $pdo, string $clickId): string
+/** Back-compat wrapper: the pixel as a <script> tag, or ''. */
+function orbitraBrowserPixelScript(array $pixels, string $clickId, string $html = '', bool $leadOnLoad = false): string
+{
+    $js = orbitraBrowserPixelJs($pixels, $clickId, $html, $leadOnLoad);
+    return $js === '' ? '' : '<script data-orbitra-pixel="1">' . $js . '</script>';
+}
+
+/** Put the click's browser pixels into a served page (no-op without any). */
+function orbitraInjectBrowserPixels(string $html, PDO $pdo, string $clickId, bool $leadOnLoad = false): string
 {
     if ($html === '' || $clickId === '' || str_contains($html, 'data-orbitra-pixel="1"')) {
         return $html;
     }
-    $pixels = orbitraBrowserPixelsForCampaign($pdo, orbitraBrowserPixelCampaignId($pdo, $clickId));
+    [$campaignId, $params] = orbitraBrowserPixelClickContext($pdo, $clickId);
+    $pixels = orbitraBrowserPixelsCollect($pdo, $campaignId, $params);
     if (!$pixels) {
         return $html;
     }
-    $script = orbitraBrowserPixelScript($pixels, $clickId, $html);
-    if ($script === '') {
+    return orbitraBrowserPixelInsert($html, orbitraBrowserPixelScript($pixels, $clickId, $html, $leadOnLoad));
+}
+
+/** $script into <head> (else after <body>, else in front). Pure string work. */
+function orbitraBrowserPixelInsert(string $html, string $script): string
+{
+    if ($script === '' || str_contains($html, 'data-orbitra-pixel="1"')) {
         return $html;
     }
     if (preg_match('/<\/head>/i', $html)) {
@@ -174,4 +244,45 @@ function orbitraInjectBrowserPixels(string $html, PDO $pdo, string $clickId): st
         return preg_replace_callback('/<body\b[^>]*>/i', static fn($m) => $m[0] . $script, $html, 1);
     }
     return $script . $html;
+}
+
+/** Bundle pages that ARE the lead: the page a form handler redirects to. */
+const ORBITRA_THANK_YOU_PAGES = ['thank_you.php', 'thankyou.php', 'thanks.php', 'success.php'];
+
+/**
+ * Wrap a thank-you page's output: the pixels (PageView + Lead on load) go in
+ * when the page is flushed. The pixel list is read now; the buffer callback
+ * only does string work, so it is safe even if the page calls exit.
+ */
+function orbitraBrowserPixelThankYouStart(PDO $pdo, string $page, string $clickId): void
+{
+    if ($clickId === '' || !in_array(strtolower($page), ORBITRA_THANK_YOU_PAGES, true)) {
+        return;
+    }
+    [$campaignId, $params] = orbitraBrowserPixelClickContext($pdo, $clickId);
+    $pixels = orbitraBrowserPixelsCollect($pdo, $campaignId, $params);
+    if (!$pixels) {
+        return;
+    }
+    ob_start(static function ($buffer) use ($pixels, $clickId) {
+        $buffer = (string) $buffer;
+        if (stripos($buffer, '<html') === false && stripos($buffer, '<body') === false) {
+            return $buffer; // not a page (a redirect, JSON)
+        }
+        return orbitraBrowserPixelInsert($buffer, orbitraBrowserPixelScript($pixels, $clickId, $buffer, true));
+    });
+}
+
+/** For tracking.js (Click API info): ['js' => …, 'ids' => […]] or null. */
+function orbitraBrowserPixelInfo(PDO $pdo, int $campaignId, array $params, string $clickId): ?array
+{
+    if ($clickId === '') {
+        return null;
+    }
+    $pixels = orbitraBrowserPixelsCollect($pdo, $campaignId, $params);
+    $js = orbitraBrowserPixelJs($pixels, $clickId);
+    if ($js === '') {
+        return null;
+    }
+    return ['js' => $js, 'ids' => array_values(array_map(static fn($p) => $p['pixel_id'], $pixels))];
 }

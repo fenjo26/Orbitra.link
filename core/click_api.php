@@ -653,6 +653,13 @@ function orbitraClickApiV3(PDO $pdo): void
                     $contResp['info']['popup'] = $contPopup;
                 }
             }
+            // Browser pixels (core/BrowserPixels.php): every page of the visit.
+            require_once __DIR__ . '/BrowserPixels.php';
+            [$contPxCampaign, $contPxParams] = orbitraBrowserPixelClickContext($pdo, (string) $contSubid);
+            $contPixels = orbitraBrowserPixelInfo($pdo, $contPxCampaign, array_merge($contPxParams, array_filter($_GET, 'is_scalar')), (string) $contSubid);
+            if ($contPixels !== null) {
+                $contResp['info']['pixels'] = $contPixels;
+            }
             // Recording: the same click_id appends to the same recording file,
             // so the pages of the visit glue into one session.
             $contReplay = orbitraReplayArm($pdo, $contSubid);
@@ -1290,6 +1297,14 @@ function orbitraClickApiV3(PDO $pdo): void
         }
         // Session recording (landing editor → Session recordings): armed only
         // when the click's landing records and the click was sampled.
+        // Browser pixels for the external landing (core/BrowserPixels.php):
+        // the campaign's, plus one named in the link (raw query — the Click
+        // API keeps only declared parameters on the click).
+        require_once __DIR__ . '/BrowserPixels.php';
+        $pixelInfo = orbitraBrowserPixelInfo($pdo, (int) $campaignId, array_merge($clickParams, array_filter($incomingParams, 'is_scalar')), (string) $clickId);
+        if ($pixelInfo !== null) {
+            $resp['info']['pixels'] = $pixelInfo;
+        }
         // Browser check collector for external pages (core/BrowserCheck.php).
         $bcPayload = orbitraBcArm($pdo, (string) $clickId);
         if ($bcPayload !== null) {

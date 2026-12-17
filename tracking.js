@@ -221,6 +221,21 @@
                     pop.setAttribute('data-orbitra-popup', JSON.stringify(popupCfg));
                     (document.head || document.documentElement).appendChild(pop);
                 }
+                // Browser pixels (Pixel Vault "browser pixel" on the campaign, or
+                // ?pixel= in the link): the same Meta / TikTok code the tracker
+                // puts on its own pages. A page that already carries one of the
+                // ids (pasted by hand) is left alone — no double PageView.
+                var pxCfg = decoded.info.pixels;
+                if (pxCfg && pxCfg.js && !document.querySelector('script[data-orbitra-pixel]')) {
+                    var pageSrc = document.documentElement ? document.documentElement.innerHTML : '';
+                    var pasted = (pxCfg.ids || []).some(function (id) { return id && pageSrc.indexOf(String(id)) !== -1; });
+                    if (!pasted) {
+                        var px = document.createElement('script');
+                        px.setAttribute('data-orbitra-pixel', '1');
+                        px.text = String(pxCfg.js);
+                        (document.head || document.documentElement).appendChild(px);
+                    }
+                }
                 // Session recording (landing editor → Session recordings): present
                 // only when this click was sampled for recording.
                 // Browser check (Settings → Bot protection): signals for the bot verdict.
@@ -272,7 +287,12 @@
         },
 
         // KTracking.reportConversion(revenue, status [, params [, cb]])
+        // A 'lead' also fires the browser pixels' Lead with the CAPI eventID
+        // (window.OrbitraPixelLead, core/BrowserPixels.php) — counted once.
         reportConversion: function (revenue, status, params, cb) {
+            if (String(status || '').toLowerCase() === 'lead' && typeof window.OrbitraPixelLead === 'function') {
+                try { window.OrbitraPixelLead(); } catch (e) { /* the conversion still goes */ }
+            }
             var query = {
                 action: 'conversion',
                 status: status,

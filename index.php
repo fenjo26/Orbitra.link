@@ -1103,7 +1103,15 @@ function orbitraRunBundlePhp(PDO $pdo, string $root, string $rest, array $contex
         $cookieClick !== '' ? ['click_id' => $cookieClick, 'subid' => $cookieClick] : [],
         $context
     ));
-    unset($cookieClick, $timeout, $isHandler);
+    // A thank-you page is the lead: the click's browser pixels fire Lead on
+    // load (core/BrowserPixels.php). LeadForge passes ?subid= to it.
+    require_once __DIR__ . '/core/BrowserPixels.php';
+    $tyClick = (string) ($_GET['subid'] ?? '');
+    if (preg_match('/^[A-Za-z0-9_.-]{6,80}$/', $tyClick) !== 1) {
+        $tyClick = (string) ($_COOKIE['orbitra_click'] ?? $_COOKIE['orbitra_subid'] ?? '');
+    }
+    orbitraBrowserPixelThankYouStart($pdo, basename($rest), $tyClick);
+    unset($cookieClick, $timeout, $isHandler, $tyClick);
     require $target;
     exit;
 }

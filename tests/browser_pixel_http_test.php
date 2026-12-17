@@ -30,6 +30,28 @@ $s = orbitraBrowserPixelScript($tt, 'clk2');
 $check('tiktok: load + page, no lead when not listed', str_contains($s, 'ttq.load("CABCDEF123")') && str_contains($s, 'ttq.page()') && !str_contains($s, 'SubmitForm'));
 $check('pasted pixel skipped', orbitraBrowserPixelScript($fbOnly, 'c', '<script>fbq("init","1234567890")</script>') === '');
 
+$check('link pixel: ?pixel= → Meta, ?tt_pixel= → TikTok, junk ignored',
+    orbitraBrowserPixelsFromParams(['pixel' => '123456789012', 'tt_pixel' => 'CABC123DEF456', 'fbpixel' => '<x>'])
+    === [['type' => 'facebook', 'pixel_id' => '123456789012', 'events' => ['PageView', 'Lead']],
+         ['type' => 'tiktok', 'pixel_id' => 'CABC123DEF456', 'events' => ['PageView', 'Lead']]]);
+
+// Thank-you page: Lead fires on load.
+$tyPdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$tyPdo->exec("CREATE TABLE clicks (id TEXT PRIMARY KEY, campaign_id INTEGER, parameters_json TEXT)");
+$tyPdo->exec("CREATE TABLE campaign_pixels (id INTEGER PRIMARY KEY, campaign_id INTEGER, type TEXT, pixel_id TEXT, events TEXT, is_active INTEGER, browser_pixel INTEGER)");
+$tyPdo->exec("INSERT INTO clicks VALUES ('ty-click-1', 7, '{\"pixel\":\"555555555555\"}')");
+ob_start();
+orbitraBrowserPixelThankYouStart($tyPdo, 'thank_you.php', 'ty-click-1');
+echo '<!DOCTYPE html><html><head><title>Thanks</title></head><body>ok</body></html>';
+ob_end_flush();
+$ty = (string) ob_get_clean();
+$check('thank-you page: link pixel + Lead on load', str_contains($ty, 'fbq("init","555555555555")') && str_contains($ty, 'window.OrbitraPixelLead();'), $ty);
+ob_start();
+orbitraBrowserPixelThankYouStart($tyPdo, 'index.php', 'ty-click-1');
+echo '<html><head></head><body>landing</body></html>';
+$notTy = (string) ob_get_clean();
+$check('other bundle pages are not wrapped', !str_contains($notTy, 'data-orbitra-pixel'));
+
 // --- HTTP ---------------------------------------------------------------------
 $harness = new OrbitraTestHarness(dirname(__DIR__));
 $harness->useProductionRouter();
@@ -110,6 +132,20 @@ try {
     $check('campaign A page has no pixel B', !str_contains($a, 'CTIKTOK0001'));
     $b = $page("/pxb");
     $check('campaign B (same page) carries its TikTok pixel', str_contains($b, 'ttq.load("CTIKTOK0001")') && !str_contains($b, '2222222222'));
+
+    $l = $page("/pxb?pixel=987654321012");
+    $check('link pixel joins the campaign pixel', str_contains($l, 'fbq("init","987654321012")') && str_contains($l, 'ttq.load("CTIKTOK0001")'), substr($l, 0, 300));
+
+    // tracking.js path: Click API hands the pixels over.
+    $ch = curl_init($base . '/click_api/v3?token=pxa-tok&info=1&pixel=123123123123');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*', CURLOPT_TIMEOUT => 20,
+        CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36',
+        CURLOPT_HTTPHEADER => ['X-Forwarded-For: 8.8.8.77']]);
+    $api = json_decode((string) curl_exec($ch), true) ?: [];
+    $pxInfo = $api['info']['pixels'] ?? null;
+    $check('Click API: pixels for tracking.js (campaign + link)', is_array($pxInfo)
+        && in_array('2222222222', $pxInfo['ids'] ?? [], true) && in_array('123123123123', $pxInfo['ids'] ?? [], true)
+        && str_contains((string) ($pxInfo['js'] ?? ''), 'OrbitraPixelLead'), json_encode($api['info'] ?? $api));
 
     // Switch off on the profile → synced to the campaign → no pixel.
     [, $j] = $call('save_pixel_profile', ['id' => $profileA, 'traffic_source' => 'facebook', 'name' => 'Browser A', 'pixel_id' => '2222222222', 'browser_pixel' => 0]);

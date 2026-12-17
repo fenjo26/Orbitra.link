@@ -446,7 +446,13 @@ Attach the profile to a campaign (campaign editor → pixel). From then on every
 
 The lead's `eventID` is `<click id>_lead`, the same id the Conversions API event of a `lead` postback carries, so a profile with both a token and the browser pixel counts the lead once. Purchases stay server-side: the browser never sees the sale.
 
-A pixel id already pasted into the page is not injected a second time. External landings (on other domains) are not served by Orbitra and do not get the pixel.
+**Pixel from the link (Keitaro-style).** A pixel id in the campaign link is added too: `?pixel=`, `?pixel_id=`, `?pixelid=`, `?fbpixel=`, `?fb_pixel=` for Meta, `?tt_pixel=`, `?ttpixel=`, `?tiktok_pixel=` for TikTok. One campaign can then serve several ad accounts, each ad carrying its own pixel; events are PageView and Lead. The Keitaro Facebook source template already passes `pixel`.
+
+**Thank-you page.** On a bundle's `thank_you.php` / `success.php` (LeadForge's included) the Lead fires on load — the page is only reached after the form handler accepted the lead. Same `eventID`, so a lead caught on submit and again on the thank-you page counts once.
+
+**External landings (tracking.js).** A landing on another domain with the campaign's tracking script gets the same pixels from the tracker when the click registers. `KTracking.reportConversion(0, 'lead')` also fires the browser Lead; a page can call `window.OrbitraPixelLead()` itself. If the page already has one of the pixel ids pasted in, tracking.js adds nothing.
+
+A pixel id already pasted into a page is not injected a second time.
 
 ## Files
 
