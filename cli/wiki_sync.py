@@ -83,6 +83,7 @@ PAGE_NAMES = {
     "guide-start-here.md": "Beginner-guide",
     "guide-first-campaign.md": "Guide-first-campaign",
     "guide-domains.md": "Guide-connecting-a-domain",
+    "guide-worldwide-geos.md": "Guide-worldwide-GEOs-on-one-server",
     "guide-offers-networks.md": "Guide-offers-and-affiliate-networks",
     "guide-postbacks.md": "Guide-postbacks",
     "guide-streams.md": "Guide-streams-and-traffic-distribution",

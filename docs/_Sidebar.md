@@ -4,6 +4,7 @@
 - [Start here](guide-start-here.md)
 - [First campaign](guide-first-campaign.md)
 - [Domain](guide-domains.md)
+- [Worldwide GEOs on one server](guide-worldwide-geos.md)
 - [Offers & networks](guide-offers-networks.md)
 - [Postbacks](guide-postbacks.md)
 - [Streams](guide-streams.md)

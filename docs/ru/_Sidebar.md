@@ -4,6 +4,7 @@
 - [С чего начать](guide-start-here.md)
 - [Первая кампания](guide-first-campaign.md)
 - [Домен](guide-domains.md)
+- [Весь мир на одном сервере](guide-worldwide-geos.md)
 - [Офферы и партнёрки](guide-offers-networks.md)
 - [Постбеки](guide-postbacks.md)
 - [Потоки](guide-streams.md)
