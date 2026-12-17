@@ -7,71 +7,30 @@ import { copyToClipboard } from '../utils/clipboard';
 const API_URL = '/api.php';
 const DISMISS_KEY = 'orbitra_server_setup_dismissed';
 
-const BACKPORT_KEY = 'orbitra_php_backport_ok';
-
-// The running PHP against the php2shell advisory (server_setup_status →
-// php_security). The panel's update cannot upgrade PHP (no root), so the
-// commands live here with the other manual server steps — on the Update
-// page's card only: version-only verdicts cry wolf at distro backports, so
-// there is no dashboard banner, and "the fix is already in" hides the block
-// for this exact PHP version.
-const PhpSecurityBlock = ({ php, onRecheck, onHide, checking }) => {
+// One manual server step: the SSH command with Copy. The server-setup step
+// and the PHP security step (server_setup_status → php_security) share it,
+// so both read as items of the same "manual actions" card.
+const CopyCommand = ({ command }) => {
     const { t } = useLanguage();
     const [copied, setCopied] = useState(false);
-    const vars = { version: php.php_version, fixed: php.fixed_in || '', cves: (php.cves || []).join(', ') };
-    const commands = (php.commands || []).join('\n');
     const copy = async () => {
-        const ok = await copyToClipboard(commands);
+        const ok = await copyToClipboard(command);
         if (ok !== false) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         }
     };
-    const codeStyle = {
-        display: 'block', padding: '8px 10px', borderRadius: '8px', fontSize: '12px',
-        background: 'var(--color-bg-card)', border: '1px solid var(--color-border)',
-        color: 'var(--color-text-primary)', overflowX: 'auto', whiteSpace: 'pre', userSelect: 'all'
-    };
-
     return (
-        <div style={{ background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning-border)', borderRadius: '16px', padding: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0 }}>
-                <ShieldAlert className="w-6 h-6 flex-shrink-0" style={{ color: 'var(--color-warning)' }} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                        {t(`serverSetup.php.title_${php.level}`, vars)}
-                    </div>
-                    <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', lineHeight: 1.55 }}>
-                        {t(`serverSetup.php.text_${php.level}`, vars)}
-                    </p>
-                    <div style={{ display: 'flex', alignItems: 'stretch', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
-                        <code style={{ ...codeStyle, flex: '1 1 320px', minWidth: 0 }}>{commands}</code>
-                        <button type="button" onClick={copy} className="btn btn-secondary btn-sm">
-                            {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                            <span>{copied ? t('serverSetup.copied') : t('serverSetup.copy')}</span>
-                        </button>
-                    </div>
-                    {php.check_command && (
-                        <>
-                            <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '10px', lineHeight: 1.5 }}>
-                                {t('serverSetup.php.backportHint')}
-                            </p>
-                            <code style={{ ...codeStyle, marginTop: '6px' }}>{php.check_command}</code>
-                        </>
-                    )}
-                    <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                        <button type="button" onClick={onRecheck} disabled={checking} className="btn btn-primary btn-sm">
-                            <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
-                            <span>{t('serverSetup.recheck')}</span>
-                        </button>
-                        {php.check_command && (
-                            <button type="button" onClick={onHide} className="btn btn-ghost btn-sm">
-                                {t('serverSetup.php.backportDone')}
-                            </button>
-                        )}
-                    </div>
-                </div>
-            </div>
+        <div style={{ display: 'flex', alignItems: 'stretch', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+            <code style={{
+                flex: '1 1 320px', minWidth: 0, padding: '8px 10px', borderRadius: '8px', fontSize: '12px',
+                background: 'var(--color-bg-card)', border: '1px solid var(--color-border)',
+                color: 'var(--color-text-primary)', overflowX: 'auto', whiteSpace: 'nowrap', userSelect: 'all'
+            }}>{command}</code>
+            <button type="button" onClick={copy} className="btn btn-secondary btn-sm">
+                {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{copied ? t('serverSetup.copied') : t('serverSetup.copy')}</span>
+            </button>
         </div>
     );
 };
@@ -86,11 +45,7 @@ const ServerSetupBanner = ({ variant = 'banner', onNavigate }) => {
     const { t } = useLanguage();
     const [status, setStatus] = useState(null);
     const [checking, setChecking] = useState(false);
-    const [copied, setCopied] = useState(false);
     const [stillNeeded, setStillNeeded] = useState(false);
-    const [backportOk, setBackportOk] = useState(() => {
-        try { return localStorage.getItem(BACKPORT_KEY); } catch { return null; }
-    });
     const [dismissed, setDismissed] = useState(() => {
         if (variant !== 'banner') return false;
         try { return sessionStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
@@ -102,7 +57,8 @@ const ServerSetupBanner = ({ variant = 'banner', onNavigate }) => {
             const res = await axios.get(`${API_URL}?action=server_setup_status`);
             if (res.data.status === 'success') {
                 setStatus(res.data.data);
-                setStillNeeded(manual && res.data.data?.state === 'needed');
+                const d = res.data.data;
+                setStillNeeded(manual && (d?.state === 'needed' || Boolean(d?.php_security?.command && d.php_security.level !== 'ok')));
             }
         } catch {
             // Not an admin, or the check failed: render nothing.
@@ -115,19 +71,13 @@ const ServerSetupBanner = ({ variant = 'banner', onNavigate }) => {
 
     if (dismissed || !status) return null;
 
-    const php = variant === 'card' && status.php_security && status.php_security.level !== 'ok'
-        && (status.php_security.commands || []).length > 0
-        && backportOk !== status.php_security.php_version ? status.php_security : null;
-    const hidePhp = () => {
-        try { localStorage.setItem(BACKPORT_KEY, php.php_version); } catch { /* private mode */ }
-        setBackportOk(php.php_version);
-    };
-    const phpBlock = php
-        ? <PhpSecurityBlock php={php} onRecheck={() => load(true)} onHide={hidePhp} checking={checking} />
-        : null;
+    // The PHP step: a command the panel cannot run itself (no root). A
+    // distro backport is recognised server-side, so "ok" means patched.
+    const php = status.php_security && status.php_security.level !== 'ok' && status.php_security.command
+        ? status.php_security : null;
+    const setupNeeded = status.state === 'needed';
 
-    if (status.state !== 'needed') {
-        if (phpBlock) return phpBlock;
+    if (!setupNeeded && !php) {
         if (variant === 'card' && status.state === 'ok') {
             return (
                 <div className="page-card" title={`setup v${status.installed}`} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -141,14 +91,6 @@ const ServerSetupBanner = ({ variant = 'banner', onNavigate }) => {
         return null;
     }
 
-    const copy = async () => {
-        const ok = await copyToClipboard(status.command);
-        if (ok !== false) {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        }
-    };
-
     // v2's only new step (nginx limits) is a recommendation: a server that
     // already ran v1 is fully functional, so the wording must inform, not
     // alarm. Everything security-related keeps the original texts.
@@ -161,10 +103,24 @@ const ServerSetupBanner = ({ variant = 'banner', onNavigate }) => {
     const textBackground = t('serverSetup.textBackground');
     const hasBackgroundText = status.reason === 'background' && textBackground !== 'serverSetup.textBackground';
 
+    const phpVars = php ? { version: php.php_version, fixed: php.fixed_in || '', cves: (php.cves || []).join(', ') } : {};
+
     const body = (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0 }}>
             <ShieldAlert className="w-6 h-6 flex-shrink-0" style={{ color: 'var(--color-warning)' }} />
             <div style={{ minWidth: 0, flex: 1 }}>
+                {php && (
+                    <div style={{ marginBottom: setupNeeded ? '14px' : 0 }}>
+                        <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                            {t(`serverSetup.php.title_${php.level}`, phpVars)}
+                        </div>
+                        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', lineHeight: 1.55 }}>
+                            {t(`serverSetup.php.text_${php.level}`, phpVars)}
+                        </p>
+                        <CopyCommand command={php.command} />
+                    </div>
+                )}
+                {setupNeeded && (<>
                 <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
                     {recommended ? t('serverSetup.titleRecommended') : t('serverSetup.title')}
                 </div>
@@ -179,20 +135,11 @@ const ServerSetupBanner = ({ variant = 'banner', onNavigate }) => {
                     <li>{t('serverSetup.step1')}</li>
                     <li>{t('serverSetup.step2')}</li>
                 </ol>
-                <div style={{ display: 'flex', alignItems: 'stretch', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
-                    <code style={{
-                        flex: '1 1 320px', minWidth: 0, padding: '8px 10px', borderRadius: '8px', fontSize: '12px',
-                        background: 'var(--color-bg-card)', border: '1px solid var(--color-border)',
-                        color: 'var(--color-text-primary)', overflowX: 'auto', whiteSpace: 'nowrap', userSelect: 'all'
-                    }}>{status.command}</code>
-                    <button type="button" onClick={copy} className="btn btn-secondary btn-sm">
-                        {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                        <span>{copied ? t('serverSetup.copied') : t('serverSetup.copy')}</span>
-                    </button>
-                </div>
+                <CopyCommand command={status.command} />
                 <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '8px', lineHeight: 1.5 }}>
                     {t('serverSetup.step3')}
                 </p>
+                </>)}
                 <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                     <button type="button" onClick={() => load(true)} disabled={checking} className="btn btn-primary btn-sm">
                         <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
@@ -213,12 +160,9 @@ const ServerSetupBanner = ({ variant = 'banner', onNavigate }) => {
 
     if (variant === 'card') {
         return (
-            <>
-                <div style={{ background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning-border)', borderRadius: '16px', padding: '16px' }}>
-                    {body}
-                </div>
-                {phpBlock}
-            </>
+            <div style={{ background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning-border)', borderRadius: '16px', padding: '16px' }}>
+                {body}
+            </div>
         );
     }
 

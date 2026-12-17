@@ -258,9 +258,7 @@ export default {
             "title_old": "Mise à jour de PHP recommandée",
             "text_vulnerable": "PHP {version} est vulnérable à {cves} (« php2shell ») : exécution de code à distance sans authentification, exploit public. Corrigé dans PHP {fixed} et versions ultérieures. Le bouton Mettre à jour ne peut pas mettre à jour PHP (pas de root) — exécutez en SSH :",
             "text_eol": "PHP {version} est vulnérable à {cves} (« php2shell ») et sa branche n'est plus maintenue. L'installeur installe PHP 8.5 à côté et y bascule nginx et PHP-FPM — exécutez en SSH :",
-            "text_old": "PHP {version} fonctionne mais ne reçoit plus de mises à jour de sécurité. L'installeur installe un PHP récent et y bascule nginx et PHP-FPM — exécutez en SSH quand cela vous convient :",
-            "backportHint": "Le PHP d'une distribution peut contenir le correctif sans changer de version. Vérifiez — si la commande affiche quelque chose, le correctif est déjà installé :",
-            "backportDone": "Correctif déjà présent — masquer"
+            "text_old": "PHP {version} fonctionne mais ne reçoit plus de mises à jour de sécurité. L'installeur installe un PHP récent et y bascule nginx et PHP-FPM — exécutez en SSH quand cela vous convient :"
         }
     },
     "security": {

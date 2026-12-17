@@ -258,9 +258,7 @@ export default {
             "title_old": "PHP 업데이트를 권장해요",
             "text_vulnerable": "PHP {version}은 {cves}(\"php2shell\")에 취약해요: 인증 없이 원격 코드 실행, 공개 익스플로잇 존재. PHP {fixed} 이상에서 수정됐어요. 업데이트 버튼은 root 권한이 없어 PHP를 업데이트할 수 없어요 — SSH로 실행하세요:",
             "text_eol": "PHP {version}은 {cves}(\"php2shell\")에 취약하고 지원이 종료된 브랜치예요. 설치 스크립트가 PHP 8.5를 함께 설치하고 nginx와 PHP-FPM을 전환해요 — SSH로 실행하세요:",
-            "text_old": "PHP {version}은 작동하지만 더 이상 보안 업데이트를 받지 않아요. 설치 스크립트가 최신 PHP를 설치하고 nginx와 PHP-FPM을 전환해요 — 편할 때 SSH로 실행하세요:",
-            "backportHint": "배포판 PHP 패키지는 버전 변경 없이 수정이 포함될 수 있어요. 확인하세요 — 명령이 무언가를 출력하면 이미 수정이 설치된 거예요:",
-            "backportDone": "이미 수정됨 — 숨기기"
+            "text_old": "PHP {version}은 작동하지만 더 이상 보안 업데이트를 받지 않아요. 설치 스크립트가 최신 PHP를 설치하고 nginx와 PHP-FPM을 전환해요 — 편할 때 SSH로 실행하세요:"
         }
     },
     "security": {

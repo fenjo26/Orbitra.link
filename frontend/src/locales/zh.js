@@ -258,9 +258,7 @@ export default {
             "title_old": "建议更新 PHP",
             "text_vulnerable": "PHP {version} 受 {cves}（“php2shell”）影响：无需认证的远程代码执行，漏洞利用已公开。已在 PHP {fixed} 及更高版本修复。“更新”按钮没有 root 权限，无法升级 PHP——请通过 SSH 执行：",
             "text_eol": "PHP {version} 受 {cves}（“php2shell”）影响，且该分支已停止维护。安装脚本会并行安装 PHP 8.5，并把 nginx 和 PHP-FPM 切换过去——请通过 SSH 执行：",
-            "text_old": "PHP {version} 可以运行，但已不再获得安全更新。安装脚本会安装新版 PHP，并把 nginx 和 PHP-FPM 切换过去——方便时通过 SSH 执行：",
-            "backportHint": "发行版的 PHP 软件包可能在不改版本号的情况下已包含修复。检查一下——如果命令有输出，说明修复已安装：",
-            "backportDone": "已有修复——隐藏"
+            "text_old": "PHP {version} 可以运行，但已不再获得安全更新。安装脚本会安装新版 PHP，并把 nginx 和 PHP-FPM 切换过去——方便时通过 SSH 执行："
         }
     },
     "security": {

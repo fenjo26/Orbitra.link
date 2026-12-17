@@ -258,9 +258,7 @@ export default {
             "title_old": "Se recomienda actualizar PHP",
             "text_vulnerable": "PHP {version} es vulnerable a {cves} («php2shell»): ejecución remota de código sin autenticación, exploit público. Corregido en PHP {fixed} y posteriores. El botón Actualizar no puede actualizar PHP (no tiene root): ejecuta por SSH:",
             "text_eol": "PHP {version} es vulnerable a {cves} («php2shell») y su rama ya no tiene soporte. El instalador pone PHP 8.5 en paralelo y cambia nginx y PHP-FPM a él; ejecuta por SSH:",
-            "text_old": "PHP {version} funciona, pero ya no recibe actualizaciones de seguridad. El instalador pone un PHP actual y cambia nginx y PHP-FPM a él; ejecuta por SSH cuando te venga bien:",
-            "backportHint": "El PHP de la distribución puede traer el parche sin cambiar la versión. Comprueba: si el comando imprime algo, el parche ya está instalado:",
-            "backportDone": "El parche ya está — ocultar"
+            "text_old": "PHP {version} funciona, pero ya no recibe actualizaciones de seguridad. El instalador pone un PHP actual y cambia nginx y PHP-FPM a él; ejecuta por SSH cuando te venga bien:"
         }
     },
     "security": {

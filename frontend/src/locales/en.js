@@ -256,11 +256,9 @@ export default {
             "title_vulnerable": "Update PHP on the server: version {version} is vulnerable",
             "title_eol": "PHP {version} is vulnerable and will not be fixed",
             "title_old": "Updating PHP is recommended",
-            "text_vulnerable": "PHP {version} is vulnerable to {cves} (\"php2shell\"): unauthenticated remote code execution, public exploit. Fixed in PHP {fixed} and later. The Update button cannot upgrade PHP (it has no root) — run these over SSH:",
+            "text_vulnerable": "PHP {version} is vulnerable to {cves} (\"php2shell\"): unauthenticated remote code execution, public exploit. Fixed in PHP {fixed} and later. The Update button cannot upgrade PHP (it has no root) — run this over SSH:",
             "text_eol": "PHP {version} is vulnerable to {cves} (\"php2shell\") and its branch is end-of-life. The installer puts PHP 8.5 alongside and switches nginx and PHP-FPM to it — run over SSH:",
-            "text_old": "PHP {version} works but no longer gets security updates. The installer puts a current PHP alongside and switches nginx and PHP-FPM to it — run over SSH when convenient:",
-            "backportHint": "A distribution's PHP package can carry the fix without a version change. Check — if the command prints anything, the fix is already installed:",
-            "backportDone": "The fix is already in — hide"
+            "text_old": "PHP {version} works but no longer gets security updates. The installer puts a current PHP alongside and switches nginx and PHP-FPM to it — run over SSH when convenient:"
         }
     },
     "security": {

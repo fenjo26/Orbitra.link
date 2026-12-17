@@ -258,9 +258,7 @@ export default {
             "title_old": "PHP-Update empfohlen",
             "text_vulnerable": "PHP {version} ist von {cves} („php2shell“) betroffen: Remote-Code-Ausführung ohne Anmeldung, Exploit öffentlich. Behoben in PHP {fixed} und neuer. Der Update-Button kann PHP nicht aktualisieren (keine Root-Rechte) — per SSH ausführen:",
             "text_eol": "PHP {version} ist von {cves} („php2shell“) betroffen, und dieser Zweig wird nicht mehr unterstützt. Der Installer installiert PHP 8.5 parallel und stellt nginx und PHP-FPM darauf um — per SSH ausführen:",
-            "text_old": "PHP {version} läuft, erhält aber keine Sicherheitsupdates mehr. Der Installer installiert ein aktuelles PHP und stellt nginx und PHP-FPM darauf um — bei Gelegenheit per SSH ausführen:",
-            "backportHint": "Ein PHP-Paket der Distribution kann den Fix ohne Versionsänderung enthalten. Prüfen — gibt der Befehl etwas aus, ist der Fix bereits installiert:",
-            "backportDone": "Fix ist schon drin — ausblenden"
+            "text_old": "PHP {version} läuft, erhält aber keine Sicherheitsupdates mehr. Der Installer installiert ein aktuelles PHP und stellt nginx und PHP-FPM darauf um — bei Gelegenheit per SSH ausführen:"
         }
     },
     "security": {

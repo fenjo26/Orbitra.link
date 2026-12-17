@@ -71,7 +71,7 @@ function orbitraPhpSecurityStatus(?int $versionId = null): array
  * Minimal images that strip /usr/share/doc fall back to the version check
  * and the card's "the fix is already in" button.
  *
- * @return array{level:string, php_version:string, fixed_in:?string, cves:string[], commands:string[], check_command:?string, backported:bool}
+ * @return array{level:string, php_version:string, fixed_in:?string, cves:string[], commands:string[], command:string, check_command:?string, backported:bool}
  */
 function orbitraPhpSecurityAction(?int $versionId = null, ?string $docRoot = null): array
 {
@@ -114,6 +114,8 @@ function orbitraPhpSecurityAction(?int $versionId = null, ?string $docRoot = nul
         'fixed_in' => $status['fixed_in'],
         'cves' => $status['cves'],
         'commands' => $commands,
+        // The one line the card shows with a Copy button.
+        'command' => implode(' && ', $commands),
         'check_command' => $check,
         'backported' => $backported,
     ];
