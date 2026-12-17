@@ -1,4 +1,4 @@
-# Orbitra v2.5.0 Tracker
+# Orbitra v2.5.1 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.0
+## 🆕 What's New in v2.5.1
 
-- 🎯 **Browser pixel** — a Meta / TikTok profile works without a CAPI token; the tracker puts the pixel on its pages (PageView, Lead on form submit and thank-you pages, deduplicated with CAPI), plus a pixel id from the ad link
-- 🧩 **Orbitra Pixel** — one snippet for landings outside Orbitra: counts the click, adds the campaign's pixels, counts the lead on the thank-you page
-- 🔀 **Streams: "Unseen first" rotation and Double Meta Refresh redirect**
-- 🛠 **Fixes** — the offer conversion cap now applies, analytics with period comparison no longer times out on big databases, the date picker is no longer cut off, the traffic log always says where a click went, Settings → Statistics cleanup actually deletes
+- 🧲 **Dashboard settings: drag to order** — data blocks, top 10 columns and Recent clicks columns are ticked and dragged by the ⋮⋮ grip (mouse or finger); no more unticking everything to swap two columns
+- 🧱 **No gap next to an odd table** — the top 10 blocks sit two to a row in your order; an odd last one takes the whole row
+- 🛠 **Fixes** — the link-monitoring strip says when the monitoring is off; the Update page shows warnings, notes and a folded technical log instead of one paragraph
 
-Previous release — v2.4.7: no more endless postback retries for an unknown click.
+Previous release — v2.5.0: browser pixel, Orbitra Pixel, "Unseen first" rotation and Double Meta Refresh.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

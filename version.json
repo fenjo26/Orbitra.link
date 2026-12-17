@@ -1,6 +1,6 @@
 {
-    "version": "2.5.0",
-    "release_notes": "Orbitra 2.5.0. Browser pixel in the Pixel Vault: a Meta / TikTok profile works without a CAPI token, the tracker puts the pixel on its pages (PageView, Lead on form submit and thank-you pages, deduplicated with CAPI); Orbitra Pixel — one snippet for landings outside Orbitra that counts the click and the lead. Streams get \"Unseen first\" rotation and a Double Meta Refresh redirect. Fixed: the offer conversion cap and alternative offer now apply; analytics with period comparison no longer times out on big databases; the date-range panel is no longer cut off; the traffic log and Recent clicks always say where a click went instead of \"-\"; Settings → Statistics cleanup actually deletes clicks and conversions; the panel reloads onto the new build after an update. Migration 99 runs on update; the nginx config is re-synced automatically.",
+    "version": "2.5.1",
+    "release_notes": "Orbitra 2.5.1. Dashboard settings: data blocks, the top 10 table columns and the Recent clicks columns are ticked and put in order by dragging the ⋮⋮ grip (mouse or finger) — no more unticking everything to swap two columns. The top 10 blocks follow that order two to a row, and an odd last one takes the whole row instead of leaving a gap. The link-monitoring strip says when the monitoring is off. The Update page shows warnings, notes and a folded technical log instead of one paragraph; the PHP security advisory goes to the system log only. No migrations.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-17"
 }
