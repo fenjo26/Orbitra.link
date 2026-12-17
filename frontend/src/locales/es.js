@@ -251,15 +251,7 @@ export default {
         "recheck": "Ya lo ejecuté: comprobar de nuevo",
         "stillNeeded": "El servidor todavía no ha informado de la nueva configuración. Revisa la salida del comando por si hay errores.",
         "moreOnUpdatePage": "Abrir la página de actualización",
-        "ok": "No hace falta ningún paso manual en el servidor: los permisos y asistentes del tracker están configurados.",
-        "php": {
-            "title_vulnerable": "Actualiza PHP en el servidor: la versión {version} es vulnerable",
-            "title_eol": "PHP {version} es vulnerable y no recibirá parche",
-            "title_old": "Se recomienda actualizar PHP",
-            "text_vulnerable": "PHP {version} es vulnerable a {cves} («php2shell»): ejecución remota de código sin autenticación, exploit público. Corregido en PHP {fixed} y posteriores. El botón Actualizar no puede actualizar PHP (no tiene root): ejecuta por SSH:",
-            "text_eol": "PHP {version} es vulnerable a {cves} («php2shell») y su rama ya no tiene soporte. El instalador pone PHP 8.5 en paralelo y cambia nginx y PHP-FPM a él; ejecuta por SSH:",
-            "text_old": "PHP {version} funciona, pero ya no recibe actualizaciones de seguridad. El instalador pone un PHP actual y cambia nginx y PHP-FPM a él; ejecuta por SSH cuando te venga bien:"
-        }
+        "ok": "No hace falta ningún paso manual en el servidor: los permisos y asistentes del tracker están configurados."
     },
     "security": {
         "totpTitle": "Autenticación en dos pasos",

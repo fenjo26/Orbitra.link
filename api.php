@@ -20594,10 +20594,6 @@ try {
                     // A convenience only: the Integrations card shows the crontab line to add by hand.
                 }
             }
-            // PHP advisory for the Update page's server card: the updater
-            // runs as the web user and cannot upgrade PHP, so the commands
-            // are shown there with the other manual server steps.
-            $setupStatus['php_security'] = orbitraPhpSecurityAction();
             echo json_encode(['status' => 'success', 'data' => $setupStatus]);
             break;
 
@@ -20872,9 +20868,11 @@ try {
                         }
                     }
 
-                    // PHP version advisory: shown on the Update page's server
-                    // card (server_setup_status → php_security), not in this
-                    // report; the system log still records an exposed build.
+                    // PHP version advisory: recorded in the system log only. The
+                    // panel cannot upgrade PHP (no root), and a version-only
+                    // verdict cried wolf at distro builds, so it is not shown
+                    // to the operator; a backport found in the package
+                    // changelog is not logged at all.
                     // Same verdict as the card: a distro backport found in
                     // the package changelog is not logged as exposed.
                     $phpSecurity = orbitraPhpSecurityAction();

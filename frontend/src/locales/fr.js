@@ -251,15 +251,7 @@ export default {
         "recheck": "C’est fait — vérifier à nouveau",
         "stillNeeded": "Le serveur n’a pas encore signalé la nouvelle configuration. Vérifiez la sortie de la commande pour d’éventuelles erreurs.",
         "moreOnUpdatePage": "Ouvrir la page de mise à jour",
-        "ok": "Aucune action manuelle n'est nécessaire sur le serveur : les droits et les assistants du tracker sont en place.",
-        "php": {
-            "title_vulnerable": "Mettez à jour PHP sur le serveur : la version {version} est vulnérable",
-            "title_eol": "PHP {version} est vulnérable et ne sera pas corrigé",
-            "title_old": "Mise à jour de PHP recommandée",
-            "text_vulnerable": "PHP {version} est vulnérable à {cves} (« php2shell ») : exécution de code à distance sans authentification, exploit public. Corrigé dans PHP {fixed} et versions ultérieures. Le bouton Mettre à jour ne peut pas mettre à jour PHP (pas de root) — exécutez en SSH :",
-            "text_eol": "PHP {version} est vulnérable à {cves} (« php2shell ») et sa branche n'est plus maintenue. L'installeur installe PHP 8.5 à côté et y bascule nginx et PHP-FPM — exécutez en SSH :",
-            "text_old": "PHP {version} fonctionne mais ne reçoit plus de mises à jour de sécurité. L'installeur installe un PHP récent et y bascule nginx et PHP-FPM — exécutez en SSH quand cela vous convient :"
-        }
+        "ok": "Aucune action manuelle n'est nécessaire sur le serveur : les droits et les assistants du tracker sont en place."
     },
     "security": {
         "totpTitle": "Authentification à deux facteurs",

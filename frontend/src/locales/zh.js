@@ -251,15 +251,7 @@ export default {
         "recheck": "已运行——重新检查",
         "stillNeeded": "服务器尚未报告新的配置。请检查命令输出中是否有错误。",
         "moreOnUpdatePage": "打开更新页面",
-        "ok": "服务器无需手动操作：追踪器的权限和辅助程序均已配置好。",
-        "php": {
-            "title_vulnerable": "请更新服务器上的 PHP：版本 {version} 存在漏洞",
-            "title_eol": "PHP {version} 存在漏洞且不会再修复",
-            "title_old": "建议更新 PHP",
-            "text_vulnerable": "PHP {version} 受 {cves}（“php2shell”）影响：无需认证的远程代码执行，漏洞利用已公开。已在 PHP {fixed} 及更高版本修复。“更新”按钮没有 root 权限，无法升级 PHP——请通过 SSH 执行：",
-            "text_eol": "PHP {version} 受 {cves}（“php2shell”）影响，且该分支已停止维护。安装脚本会并行安装 PHP 8.5，并把 nginx 和 PHP-FPM 切换过去——请通过 SSH 执行：",
-            "text_old": "PHP {version} 可以运行，但已不再获得安全更新。安装脚本会安装新版 PHP，并把 nginx 和 PHP-FPM 切换过去——方便时通过 SSH 执行："
-        }
+        "ok": "服务器无需手动操作：追踪器的权限和辅助程序均已配置好。"
     },
     "security": {
         "totpTitle": "两步验证",
