@@ -9,8 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Dashboard settings: drag to order.** Data blocks, the top 10 table columns and the Recent clicks columns are now set by ticking and dragging by the ⋮⋮ grip (mouse or finger; the arrow keys on a focused grip move it too). Ticked items come first, numbered in order. Before, the order of the Recent clicks columns was the order the boxes had been ticked in, so swapping two meant unticking and re-ticking everything; the top 10 columns and the blocks could not be reordered at all.
+- **No hole next to an odd table.** The dashboard's top 10 blocks follow the order set in the settings, two to a row; with an odd number, the last one takes the whole row (one block fills the width, three are two plus one). Saved settings keep the order the dashboard showed until now.
+
 ### Fixed
 
+- **"Link monitoring" in the dashboard settings seemed to do nothing.** It is a strip under the metric cards, not a table, and it rendered nothing while the monitoring was off or nothing had been checked yet. It now has its own box below the blocks ("Link monitoring summary") and, when off or empty, says so; a click opens Notifications → Checks.
 - **The Update page dumped the updater's whole answer as one paragraph.** The PHP advisory, git's file list and composer's chatter ran together into a wall of text. The report now reads as: each warning in its own yellow block with the commands as code on separate lines, the updater's own notes as a list (database backup, nginx, queue worker, geo database), and the raw git / composer output folded under "Technical log". The server joins the output with newlines and words the PHP advisory as a short paragraph with the commands on lines of their own; reports from older servers are read too.
 - **The PHP security advisory no longer lands in the update report.** It was a paragraph of commands inside the "Update finished" box. It now only goes to the system log, and not at all when the distribution's PHP package already carries the fix as a backport (Ubuntu and Debian keep the old version number, 8.5.4 stays 8.5.4; the panel finds the CVE in the package changelog under `/usr/share/doc`).
 

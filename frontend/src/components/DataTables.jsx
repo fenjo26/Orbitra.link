@@ -5,11 +5,12 @@ import { localizedCountryName } from '../utils/countryNames';
 import { financeHiddenMetric, financeVisibility } from '../utils/permissions';
 import { currencySymbol } from '../utils/currency';
 import { DEFAULT_BLOCK_COLUMNS } from './dashboardBlockColumns';
+import { orderedTableBlocks, spansFullRow } from '../utils/dashboardLayout';
 
 const DataTables = ({ campaigns, offers, landings, sources, countries, preferences, onOpenEntity, user }) => {
     const { t, language } = useLanguage();
-    // defaults to true if preferences is undefined for a smoother transition
-    const isVisible = (block) => !preferences || !preferences.visible_blocks || preferences.visible_blocks.includes(block);
+    // The user's tables in the user's order; no saved choice shows them all.
+    const blocks = orderedTableBlocks(preferences?.visible_blocks);
 
     // The countries block has no entity behind its rows: its "name" is the
     // country rendered in the UI language (the API sends the ISO code). A
@@ -20,17 +21,24 @@ const DataTables = ({ campaigns, offers, landings, sources, countries, preferenc
         name: row.country_code ? localizedCountryName(row.country_code, language) : '',
     })), [countries, language]);
 
+    const openAs = (type) => (entityId) => onOpenEntity?.({ type, id: entityId });
+    const widgets = {
+        campaigns: <TableWidget id="campaigns" title={t('dashboard.topCampaigns')} data={campaigns} t={t} preferences={preferences} user={user} onOpen={openAs('campaign')} />,
+        offers: <TableWidget id="offers" title={t('dashboard.topOffers')} data={offers} t={t} preferences={preferences} user={user} onOpen={openAs('offer')} />,
+        landings: <TableWidget id="landings" title={t('dashboard.topLandings')} data={landings} t={t} preferences={preferences} user={user} onOpen={openAs('landing')} />,
+        sources: <TableWidget id="sources" title={t('dashboard.topSources')} data={sources} t={t} preferences={preferences} user={user} onOpen={openAs('source')} />,
+        countries: <TableWidget id="countries" title={t('dashboard.topCountries')} data={countryRows} t={t} preferences={preferences} user={user} />,
+    };
+
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            {isVisible('campaigns') && <TableWidget id="campaigns" title={t('dashboard.topCampaigns')} data={campaigns} t={t} preferences={preferences} user={user} onOpen={(entityId) => onOpenEntity?.({ type: 'campaign', id: entityId })} />}
-            {isVisible('offers') && <TableWidget id="offers" title={t('dashboard.topOffers')} data={offers} t={t} preferences={preferences} user={user} onOpen={(entityId) => onOpenEntity?.({ type: 'offer', id: entityId })} />}
-            {isVisible('landings') && <TableWidget id="landings" title={t('dashboard.topLandings')} data={landings} t={t} preferences={preferences} user={user} onOpen={(entityId) => onOpenEntity?.({ type: 'landing', id: entityId })} />}
-            {isVisible('sources') && <TableWidget id="sources" title={t('dashboard.topSources')} data={sources} t={t} preferences={preferences} user={user} onOpen={(entityId) => onOpenEntity?.({ type: 'source', id: entityId })} />}
-            {isVisible('countries') && (
-                <div className="md:col-span-2">
-                    <TableWidget id="countries" title={t('dashboard.topCountries')} data={countryRows} t={t} preferences={preferences} user={user} />
+            {blocks.map((id, index) => (
+                // Two tables to a row; an odd one out fills the last row
+                // rather than leaving a hole beside it.
+                <div key={id} className={`min-w-0 ${spansFullRow(blocks.length, index) ? 'md:col-span-2' : ''}`}>
+                    {widgets[id]}
                 </div>
-            )}
+            ))}
         </div>
     );
 };
@@ -39,7 +47,7 @@ const TOP_N = 10;
 const SORT_STORAGE_KEY = 'orbitra_dashboard_block_sort';
 const DEFAULT_SORT = { key: 'clicks', dir: 'desc' };
 
-// Every column the user may pick, in the order they are shown. width: what the
+// Every column the user may pick (shown in the order they set). width: what the
 // column needs for its header and a formatted value; the table is never
 // narrower than their sum, so on a narrow screen it scrolls inside its card
 // instead of squeezing the columns into each other.
@@ -116,7 +124,11 @@ const TableWidget = ({ id, title, data, t, preferences, user, onOpen }) => {
     // their finance rights hide; with nothing picked (yet), the default three.
     const allowed = COLUMNS.filter(col => !financeHiddenMetric(col.key, financeVis));
     const wanted = Array.isArray(preferences?.block_columns) ? preferences.block_columns : [];
-    const picked = allowed.filter(col => wanted.includes(col.key));
+    // In the order the user set in the settings.
+    const picked = wanted
+        .filter((key, i) => wanted.indexOf(key) === i)
+        .map(key => allowed.find(col => col.key === key && col.key !== 'name'))
+        .filter(Boolean);
     const shown = picked.length ? picked : allowed.filter(col => DEFAULT_BLOCK_COLUMNS.includes(col.key));
     const columns = [NAME_COLUMN, ...shown];
     // "Hide rows without data" is on unless the user switched it off.

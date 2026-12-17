@@ -12,6 +12,7 @@ import DataTables from './components/DataTables';
 import LinkChecksBlock from './components/linkchecks/LinkChecksBlock';
 import { useLinkChecksSummary } from './components/linkchecks/useLinkChecks';
 import { DEFAULT_BLOCK_COLUMNS } from './components/dashboardBlockColumns';
+import { DEFAULT_VISIBLE_BLOCKS, canonicalBlockOrder } from './utils/dashboardLayout';
 import RecentClicks from './components/RecentClicks';
 import DashboardHeader from './components/DashboardHeader';
 import GeoDbBanner from './components/GeoDbBanner';
@@ -534,7 +535,7 @@ function App() {
       // One-time: the Countries block arrived after these choices were saved.
       // It joins the visible blocks once — hiding it afterwards sticks.
       if (!Array.isArray(parsed.visible_blocks)) {
-        parsed.visible_blocks = ['campaigns', 'offers', 'landings', 'sources', 'countries', 'link_checks'];
+        parsed.visible_blocks = [...DEFAULT_VISIBLE_BLOCKS];
       } else if (!parsed.blocks_v2 && !parsed.visible_blocks.includes('countries')) {
         parsed.visible_blocks = [...parsed.visible_blocks, 'countries'];
       }
@@ -543,6 +544,13 @@ function App() {
         parsed.visible_blocks = [...parsed.visible_blocks, 'link_checks'];
       }
       parsed.blocks_v3 = true;
+      // The tables now follow the order of visible_blocks. Until now it held
+      // the order the boxes were ticked in, which nobody saw: start from the
+      // order the dashboard showed.
+      if (!parsed.blocks_order_v1) {
+        parsed.visible_blocks = canonicalBlockOrder(parsed.visible_blocks);
+        parsed.blocks_order_v1 = true;
+      }
       // The columns of the top 10 tables: what was saved, else the default three.
       if (!Array.isArray(parsed.block_columns) || parsed.block_columns.length === 0) {
         parsed.block_columns = [...DEFAULT_BLOCK_COLUMNS];
@@ -551,9 +559,10 @@ function App() {
     }
     return {
       visible_metrics: [...DEFAULT_METRICS],
-      visible_blocks: ['campaigns', 'offers', 'landings', 'sources', 'countries', 'link_checks'],
+      visible_blocks: [...DEFAULT_VISIBLE_BLOCKS],
       blocks_v2: true,
       blocks_v3: true,
+      blocks_order_v1: true,
       block_columns: [...DEFAULT_BLOCK_COLUMNS],
       click_columns: [...DEFAULT_CLICK_COLUMNS]
     };

@@ -6,14 +6,17 @@ import { CHART_STYLES, COLOR_BLIND_PRESET, COLOR_SWATCHES, EMPTY_CHART_PREFS, is
 import { DEFAULT_METRICS } from './dashboardMetrics';
 import { DEFAULT_BLOCK_COLUMNS } from './dashboardBlockColumns';
 import { financeHiddenMetric, financeVisibility } from '../utils/permissions';
+import { DEFAULT_VISIBLE_BLOCKS, LINK_CHECKS_BLOCK, orderedTableBlocks } from '../utils/dashboardLayout';
+import SortableChecklist from './common/SortableChecklist';
 
-// The columns of the top 10 tables, in the order the tables show them.
-const BLOCK_COLUMN_ORDER = ['clicks', 'unique_clicks', 'conversions', 'cost', 'revenue', 'profit'];
-// What the user picked, without the columns their finance rights hide; with
-// nothing left (or nothing picked yet) the default three, minus the hidden ones.
+// Every column the top 10 tables can show.
+const BLOCK_COLUMN_IDS = ['clicks', 'unique_clicks', 'conversions', 'cost', 'revenue', 'profit'];
+// What the user picked, in their order, without the columns their finance
+// rights hide; with nothing left (or nothing picked yet) the default three,
+// minus the hidden ones.
 const pickBlockColumns = (picked, financeVis) => {
-    const allowed = BLOCK_COLUMN_ORDER.filter(id => !financeHiddenMetric(id, financeVis));
-    const chosen = allowed.filter(id => Array.isArray(picked) && picked.includes(id));
+    const allowed = BLOCK_COLUMN_IDS.filter(id => !financeHiddenMetric(id, financeVis));
+    const chosen = (Array.isArray(picked) ? picked : []).filter((id, i, list) => allowed.includes(id) && list.indexOf(id) === i);
     return chosen.length ? chosen : DEFAULT_BLOCK_COLUMNS.filter(id => allowed.includes(id));
 };
 
@@ -68,7 +71,7 @@ const DashboardSettingsModal = ({ preferences, setPreferences, chartPrefs = null
     const financeVis = useMemo(() => financeVisibility(user), [user]);
     const [localPrefs, setLocalPrefs] = useState(() => ({
         visible_metrics: preferences?.visible_metrics || DEFAULT_METRICS,
-        visible_blocks: preferences?.visible_blocks || ['campaigns', 'offers', 'landings', 'sources', 'countries', 'link_checks'],
+        visible_blocks: preferences?.visible_blocks || [...DEFAULT_VISIBLE_BLOCKS],
         // On unless the user switched it off (a profile saved earlier has no such key).
         hide_empty_rows: preferences?.hide_empty_rows !== false,
         block_columns: pickBlockColumns(preferences?.block_columns, financeVis),
@@ -147,8 +150,15 @@ const DashboardSettingsModal = ({ preferences, setPreferences, chartPrefs = null
         { id: 'landings', label: t('nav.landings') },
         { id: 'sources', label: t('nav.sources') },
         { id: 'countries', label: t('nav.countries', 'Countries') },
-        { id: 'link_checks', label: t('linkChecks.title') },
     ];
+    // The link-checks strip is not a table: it has an on/off box of its own
+    // below, and no place in the tables' order.
+    const linkChecksOn = localPrefs.visible_blocks?.includes(LINK_CHECKS_BLOCK);
+    const setTableBlocks = (tables) => setLocalPrefs(prev => ({
+        ...prev,
+        visible_blocks: [...tables, ...(prev.visible_blocks?.includes(LINK_CHECKS_BLOCK) ? [LINK_CHECKS_BLOCK] : [])],
+    }));
+    const moveLabel = (label) => t('dashboard.moveItem', { name: label });
 
     const columnsList = RECENT_CLICK_COLUMNS.map((col) => ({ id: col.id, label: t(col.labelKey) }));
 
@@ -174,16 +184,6 @@ const DashboardSettingsModal = ({ preferences, setPreferences, chartPrefs = null
         { id: 'profit', label: t('metrics.profit') },
     ].filter(col => !financeHiddenMetric(col.id, financeVis));
 
-    // One column stays ticked: a table of names alone is no table.
-    const toggleBlockColumn = (id) => {
-        setLocalPrefs(prev => {
-            const current = pickBlockColumns(prev.block_columns, financeVis);
-            const next = current.includes(id)
-                ? (current.length > 1 ? current.filter(c => c !== id) : current)
-                : [...current, id];
-            return { ...prev, block_columns: BLOCK_COLUMN_ORDER.filter(c => next.includes(c)) };
-        });
-    };
 
     const applyPreset = (presetKey) => {
         setLocalPrefs(prev => ({
@@ -499,20 +499,25 @@ const DashboardSettingsModal = ({ preferences, setPreferences, chartPrefs = null
                         >
                             {t('dashboard.dataBlocks')}
                         </h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            {blocksList.map(block => (
-                                <CheckboxItem
-                                    key={block.id}
-                                    label={block.label}
-                                    checked={localPrefs.visible_blocks?.includes(block.id)}
-                                    onChange={() => updatePreferenceList('visible_blocks', block.id)}
-                                />
-                            ))}
-                        </div>
+                        <SortableChecklist
+                            items={blocksList}
+                            selected={orderedTableBlocks(localPrefs.visible_blocks)}
+                            onChange={setTableBlocks}
+                            moveLabel={moveLabel}
+                        />
+                        <p className="mt-2 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                            {t('dashboard.blocksOrderHint')}
+                        </p>
                         {/* One switch for every block above: in a "top" table a
                             row with no clicks, conversions and money in the
                             period is noise. */}
-                        <div className="mt-2">
+                        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <CheckboxItem
+                                label={t('dashboard.linkChecksStrip')}
+                                hint={t('dashboard.linkChecksStripHint')}
+                                checked={linkChecksOn}
+                                onChange={() => updatePreferenceList('visible_blocks', LINK_CHECKS_BLOCK)}
+                            />
                             <CheckboxItem
                                 label={t('dashboard.hideEmptyRows')}
                                 checked={localPrefs.hide_empty_rows !== false}
@@ -531,16 +536,14 @@ const DashboardSettingsModal = ({ preferences, setPreferences, chartPrefs = null
                         >
                             {t('dashboard.blockColumns')}
                         </h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            {blockColumnChoices.map(col => (
-                                <CheckboxItem
-                                    key={col.id}
-                                    label={col.label}
-                                    checked={localPrefs.block_columns.includes(col.id)}
-                                    onChange={() => toggleBlockColumn(col.id)}
-                                />
-                            ))}
-                        </div>
+                        {/* One column stays ticked: a table of names alone is no table. */}
+                        <SortableChecklist
+                            items={blockColumnChoices}
+                            selected={pickBlockColumns(localPrefs.block_columns, financeVis)}
+                            onChange={(next) => setLocalPrefs(prev => ({ ...prev, block_columns: next }))}
+                            minSelected={1}
+                            moveLabel={moveLabel}
+                        />
                         <p className="mt-2 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
                             {t('dashboard.blockColumnsHint')}
                         </p>
@@ -553,16 +556,15 @@ const DashboardSettingsModal = ({ preferences, setPreferences, chartPrefs = null
                         >
                             <Eye size={14} /> {t('dashboard.recentClicksColumns')}
                         </h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            {columnsList.map(column => (
-                                <CheckboxItem
-                                    key={column.id}
-                                    label={column.label}
-                                    checked={localPrefs.click_columns?.includes(column.id)}
-                                    onChange={() => updatePreferenceList('click_columns', column.id)}
-                                />
-                            ))}
-                        </div>
+                        <SortableChecklist
+                            items={columnsList}
+                            selected={localPrefs.click_columns || []}
+                            onChange={(next) => setLocalPrefs(prev => ({ ...prev, click_columns: next }))}
+                            moveLabel={moveLabel}
+                        />
+                        <p className="mt-2 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                            {t('dashboard.columnsOrderHint')}
+                        </p>
                     </section>
                 </div>
 

@@ -14,28 +14,38 @@ const Parts = ({ label, counts, t }) => (
 );
 
 // The dashboard strip: offers and domains by status, one click away from the
-// list. Shows nothing until the feature is on and there is something checked.
+// list. Nothing until the first answer; with the feature off, or nothing
+// checked yet, it says so — a strip ticked in the dashboard settings that
+// showed nothing looked like a broken switch.
 export default function LinkChecksBlock({ summary }) {
     const { t } = useLanguage();
-    if (!summary?.enabled) return null;
+    if (!summary) return null;
     const total = (summary.offers?.total || 0) + (summary.domains?.total || 0);
-    if (total === 0) return null;
     const problem = (summary.offers?.failed || 0) + (summary.offers?.warning || 0) + (summary.domains?.failed || 0) + (summary.domains?.warning || 0);
+    // Off or empty: a quiet line. The Checks tab it opens explains how to turn
+    // the monitoring on (and who may).
+    const idleText = !summary.enabled ? t('linkChecks.cardOff') : (total === 0 ? t('linkChecks.noChecks') : null);
 
     return (
         <button
             type="button"
             onClick={() => openLinkChecks()}
-            className="w-full flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 rounded-lg border text-left transition hover:bg-[var(--color-bg-hover)]"
+            className="w-full mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 rounded-lg border text-left transition hover:bg-[var(--color-bg-hover)]"
             style={{ borderColor: problem > 0 ? 'var(--color-danger, #dc2626)' : 'var(--color-border)' }}
             aria-label={t('linkChecks.title')}
         >
-            <span className="flex items-center gap-2 text-sm font-semibold" style={{ color: problem > 0 ? 'var(--color-danger, #dc2626)' : 'var(--color-text-primary)' }}>
+            <span className="flex items-center gap-2 text-sm font-semibold" style={{ color: problem > 0 ? 'var(--color-danger, #dc2626)' : (idleText ? 'var(--color-text-secondary)' : 'var(--color-text-primary)') }}>
                 <Activity size={16} />
                 {t('linkChecks.title')}
             </span>
-            <Parts t={t} label={t('linkChecks.typeOffer')} counts={summary.offers} />
-            <Parts t={t} label={t('linkChecks.typeDomain')} counts={summary.domains} />
+            {idleText ? (
+                <span className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{idleText}</span>
+            ) : (
+                <>
+                    <Parts t={t} label={t('linkChecks.typeOffer')} counts={summary.offers} />
+                    <Parts t={t} label={t('linkChecks.typeDomain')} counts={summary.domains} />
+                </>
+            )}
         </button>
     );
 }
