@@ -2304,13 +2304,10 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
                             $custom['redirect_mode'] = 'direct_url';
                             $custom['direct_url'] = $kActionPayload;
                             $custom['offers'] = $schemaOffers;
-                            if ($kActionType === 'meta' || $kActionType === 'double_meta') {
-                                // Orbitra has no double-meta redirect; meta
-                                // refresh is the closest built-in.
+                            if ($kActionType === 'meta') {
                                 $custom['redirect_type'] = 'meta_refresh';
-                                if ($kActionType === 'double_meta') {
-                                    $streamActionNotes['double_meta redirect imported as meta_refresh'] = ($streamActionNotes['double_meta redirect imported as meta_refresh'] ?? 0) + 1;
-                                }
+                            } else if ($kActionType === 'double_meta') {
+                                $custom['redirect_type'] = 'double_meta';
                             }
                         } else if ($kActionPayload !== '') {
                             $result['warnings'][] = "Stream {$kStreamId}: schema=redirect but action_payload is not a URL";

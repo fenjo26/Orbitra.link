@@ -8,6 +8,17 @@ require_once __DIR__ . '/core/click_logger.php';
 // ORB-016: the alias-free X-Accel location resolves through this symlink;
 // serveLandingAsset() ensures it before handing a file off to nginx.
 require_once __DIR__ . '/core/accel_symlink.php';
+require_once __DIR__ . '/core/double_meta.php';
+require_once __DIR__ . '/core/unseen_rotation.php';
+
+// Second hop of a "Double meta refresh" redirect (core/double_meta.php). Runs
+// before every path, domain-root and campaign handler: the hop is a signed
+// one-shot page on whatever tracking domain served the first hop, and a site
+// or PWA owning that domain's root must not swallow it.
+if (isset($_GET['_dm']) && in_array(parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH), ['/', '/index.php'], true)) {
+    orbitraDoubleMetaHop($pdo ?? null, (string) $_GET['_dm']);
+    exit;
+}
 
 // /favicon.ico. Claude's connector list (and browsers) take a site's icon from
 // here, and Orbitra used to answer 404, so a connector on the tracker showed a
@@ -534,6 +545,11 @@ function renderRedirectResponse($type, $url)
             . '<meta name="robots" content="noindex,nofollow">'
             . '<meta http-equiv="refresh" content="0;url=' . $escUrl . '">'
             . '<title></title></head><body></body></html>';
+        return;
+    }
+
+    if ($type === 'double_meta') {
+        orbitraDoubleMetaSend($GLOBALS['pdo'] ?? null, $url);
         return;
     }
 
@@ -1912,7 +1928,8 @@ function orbitraPickDeferredOffer(PDO $pdo, int $streamId, bool $requireAfter): 
         return 0;
     }
     $schema = json_decode($stream['schema_custom_json'] ?? '{}', true);
-    $picked = selectWeightedItem(is_array($schema) ? ($schema['offers'] ?? []) : []);
+    $schema = is_array($schema) ? $schema : [];
+    $picked = orbitraRotatePick(is_array($schema['offers'] ?? null) ? $schema['offers'] : [], $schema, 'o', 'selectWeightedItem');
     return ($picked && !empty($picked['id'])) ? (int) $picked['id'] : 0;
 }
 
@@ -5148,7 +5165,7 @@ if ($selectedStream) {
     if ($schemaType === 'action') {
         $actionToPerfrom = $selectedStream['action_payload'] ?? 'do_nothing';
     } else if ($schemaType === 'landing_offer') {
-        $selectedLanding = selectWeightedItem($customSchema['landings'] ?? []);
+        $selectedLanding = orbitraRotatePick($customSchema['landings'] ?? [], $customSchema, 'l', 'selectWeightedItem');
 
         // "After the click" defers the choice to the moment the visitor leaves the
         // landing, so a slot that ran out of cap while they were reading is not
@@ -5160,7 +5177,7 @@ if ($selectedStream) {
         // way; picking the offer now at least still sends the visitor somewhere.
         $deferOffer = ($selectedStream['offer_selection'] ?? 'before') === 'after'
             && $selectedLanding !== null;
-        $selectedOffer = $deferOffer ? null : selectWeightedItem($customSchema['offers'] ?? []);
+        $selectedOffer = $deferOffer ? null : orbitraRotatePick($customSchema['offers'] ?? [], $customSchema, 'o', 'selectWeightedItem');
 
         if ($selectedOffer)
             $offerIdToLog = $selectedOffer['id'] ?? 0;
@@ -5357,7 +5374,7 @@ if ($selectedStream) {
         } else {
             // --- Money page --- behaves like the landing_offer schema: a weighted landing
             // and/or offer selection. Falls back to a plain redirect if only an offer is set.
-            $selectedLanding = selectWeightedItem($customSchema['landings'] ?? []);
+            $selectedLanding = orbitraRotatePick($customSchema['landings'] ?? [], $customSchema, 'l', 'selectWeightedItem');
             // "behaves like the landing_offer schema" was true of everything here
             // except this: the money page used to pick the offer eagerly and
             // ignore offer_selection outright, so the setting did nothing on a
@@ -5367,7 +5384,7 @@ if ($selectedStream) {
             // needs to change for the hop to complete.
             $deferOffer = ($selectedStream['offer_selection'] ?? 'before') === 'after'
                 && $selectedLanding !== null;
-            $selectedOffer = $deferOffer ? null : selectWeightedItem($customSchema['offers'] ?? []);
+            $selectedOffer = $deferOffer ? null : orbitraRotatePick($customSchema['offers'] ?? [], $customSchema, 'o', 'selectWeightedItem');
             if ($selectedOffer) {
                 $offerIdToLog = $selectedOffer['id'] ?? 0;
             }
@@ -5415,7 +5432,7 @@ if ($selectedStream) {
         }
 
         if (empty($finalUrl)) {
-            $selectedOffer = selectWeightedItem($customSchema['offers'] ?? []);
+            $selectedOffer = orbitraRotatePick($customSchema['offers'] ?? [], $customSchema, 'o', 'selectWeightedItem');
 
             // Support direct URL inside offers array or lookup from offers table
             if ($selectedOffer) {
@@ -5877,7 +5894,7 @@ if ($actionToPerfrom) {
     if (!$finalUrl && !empty($landingIdToLog) && !empty($landingUrl)) {
         $finalUrl = $landingUrl;
         // The destination is the landing rather than the offer, so the landing's
-        // own redirect method (http/js/meta_refresh) applies on the final hop.
+        // own redirect method (http/js/meta_refresh/double_meta) applies on the final hop.
         $offerRedirectType = $landingRedirectType;
     }
 

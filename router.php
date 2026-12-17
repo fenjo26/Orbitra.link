@@ -114,6 +114,13 @@ if ($domain) {
     }
 }
 
+// Second hop of a double meta refresh redirect: a tracker page on any host,
+// never the admin panel (index.php answers it before anything else).
+if (($uri === '/' || $uri === '') && isset($_GET['_dm'])) {
+    include 'index.php';
+    exit;
+}
+
 // Serve admin panel for root
 if ($uri === '/' || $uri === '') {
     if (!$adminAllowed) {

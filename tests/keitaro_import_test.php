@@ -224,7 +224,7 @@ if (!class_exists(PDO::class) || !in_array('sqlite', PDO::getAvailableDrivers(),
         json_encode($byName['direct'] ?? null));
     check('http action_type stays a plain redirect', ($customOf('direct')['redirect_type'] ?? 'redirect') === 'redirect');
     check('meta action_type → meta_refresh', ($customOf('metaredir')['redirect_type'] ?? '') === 'meta_refresh', json_encode($byName['metaredir'] ?? null));
-    check('double_meta → meta_refresh (no double meta in Orbitra)', ($customOf('doublemeta')['redirect_type'] ?? '') === 'meta_refresh', json_encode($byName['doublemeta'] ?? null));
+    check('double_meta stays double_meta', ($customOf('doublemeta')['redirect_type'] ?? '') === 'double_meta', json_encode($byName['doublemeta'] ?? null));
     check('show_html keeps its content as type:payload',
         ($byName['html']['schema_type'] ?? '') === 'action' && ($byName['html']['action_payload'] ?? '') === 'show_html:<h1>Hi; stay awhile</h1>',
         json_encode($byName['html'] ?? null));
@@ -245,8 +245,8 @@ if (!class_exists(PDO::class) || !in_array('sqlite', PDO::getAvailableDrivers(),
     check('status404 under schema=landings does NOT become a 404 action',
         ($byName['landing404']['schema_type'] ?? '') === 'redirect' && ($byName['landing404']['action_payload'] ?? null) === null,
         json_encode($byName['landing404'] ?? null));
-    check('double_meta simplification surfaces in the report warnings',
-        count(array_filter($res['warnings'], static fn($w) => str_contains($w, 'double_meta redirect imported as meta_refresh'))) === 1,
+    check('double_meta is no longer reported as simplified',
+        count(array_filter($res['warnings'], static fn($w) => str_contains($w, 'double_meta'))) === 0,
         implode(' | ', $res['warnings']));
 
     // Keitaro "Отношение: ИЛИ" (keitaro_streams.filter_or) must arrive as

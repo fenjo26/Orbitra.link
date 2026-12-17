@@ -1079,6 +1079,7 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                                         <option value="redirect">{t('offerEditor.httpRedirect', 'HTTP 302 Redirect')}</option>
                                         <option value="js">{t('redirectTypes.jsName', 'JS Redirect')}</option>
                                         <option value="meta_refresh">{t('redirectTypes.metaName', 'Meta Refresh')}</option>
+                                        <option value="double_meta">{t('redirectTypes.doubleMetaName', 'Double Meta Refresh')}</option>
                                         <option value="frame">{t('redirectTypes.iframeName', 'Iframe / Frame')}</option>
                                         <option value="form_submit">{t('redirectTypes.formName', 'Form Submit / POST')}</option>
                                         <option value="preload">{t('offerEditor.preloadCurl', 'Preload (cURL)')}</option>
@@ -1089,6 +1090,7 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                                             redirect: 'redirectTypes.redirectDesc',
                                             js: 'redirectTypes.jsDesc',
                                             meta_refresh: 'redirectTypes.metaDesc',
+                                            double_meta: 'redirectTypes.doubleMetaDesc',
                                             frame: 'redirectTypes.iframeDesc',
                                             form_submit: 'redirectTypes.formDesc',
                                             preload: 'redirectTypes.preloadDesc',

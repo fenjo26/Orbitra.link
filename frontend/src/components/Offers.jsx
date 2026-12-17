@@ -1105,6 +1105,7 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
                                                     offer.redirect_type === 'local' ? t('offers.local') :
                                                         offer.redirect_type === 'js' ? t('redirectTypes.jsName') :
                                                             offer.redirect_type === 'meta_refresh' ? t('redirectTypes.metaName') :
+                                                            offer.redirect_type === 'double_meta' ? t('redirectTypes.doubleMetaName') :
                                                                 offer.redirect_type === 'form_submit' ? t('redirectTypes.formName') :
                                                                     offer.redirect_type === 'preload' ? t('offerEditor.preloadCurl') :
                                                                         offer.redirect_type === 'curl_proxy' ? t('redirectTypes.curlProxyName') :
@@ -1233,6 +1234,7 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
                                             o.redirect_type === 'local' ? t('offers.local') :
                                                 o.redirect_type === 'js' ? t('redirectTypes.jsName') :
                                                     o.redirect_type === 'meta_refresh' ? t('redirectTypes.metaName') :
+                                                    o.redirect_type === 'double_meta' ? t('redirectTypes.doubleMetaName') :
                                                         o.redirect_type === 'form_submit' ? t('redirectTypes.formName') :
                                                             o.redirect_type === 'preload' ? t('offerEditor.preloadCurl') :
                                                                 o.redirect_type === 'curl_proxy' ? t('redirectTypes.curlProxyName') :

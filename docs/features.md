@@ -5,8 +5,9 @@ A short overview with links to detailed pages. The per-version change history is
 ## Traffic
 
 - **Campaigns and streams** — intercepting, regular, and default streams; rotation by position or weight; 14 filter types (country, device, OS, browser, language with regions, bot, IP, ISP, connection type, referer, keyword, URL parameter, day of week, time); AND / OR logic. → [Campaigns and streams](campaigns.md)
-- **Schemas** — direct redirect to offer, landing + offer, action (404, text, HTML, another campaign), cloaking.
+- **Schemas** — direct redirect to offer, landing + offer, action (404, text, HTML, another campaign), cloaking. Redirect types: HTTP, JS, Meta Refresh, Double Meta Refresh (no referrer), iframe, POST form, curl proxy.
 - **Rotation auto-optimization** — offer and landing weights recalculated by sales, CR, EPV, EPC, or ROI.
+- **Unseen first** — a returning visitor gets a landing / offer of the stream they have not seen yet, then the one seen longest ago; for push, pop and in-page traffic. → [Campaigns and streams](campaigns.md)
 - **Test links** — real routing without recording a click, country override with `_geo`, tracing with `_dbg`.
 - **Browser check** — catches bots, moderators' VMs, emulators and anti-detect browsers by contradictions the browser reports (software GPU, phone UA on a desktop platform, phone without touch); Off / Observe / Soft / Strict in Settings → Bots, never used for uniqueness. → [Browser check](browser-check.md)
 - **Cloaking** — data centers, VPNs and proxies, bot lists, User-Agent heuristics, JavaScript verification, a "clean visitors to the next stream" mode. → [Cloaking](cloaking.md)

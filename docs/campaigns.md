@@ -91,6 +91,8 @@ A new stream starts as *Direct redirect to offer*, so it shows offers only. To a
 - **After the click** (the default for new streams) — the offer is chosen when the visitor actually leaves the landing. LP clicks, LP CTR, and time to offer are honest. Works on the campaign test link and on a stream with "Collect clicks" off too (since v2.4.5).
 - **Before the click** — every landing view counts as a click to the offer (legacy behavior, LP CTR around 100%).
 
+**Unseen first** (a checkbox under the offers in *Direct redirect to offer*, *Landing + Offer* and the cloaking money page): a returning visitor gets a landing and an offer of this stream they have not been shown yet, instead of the weights being rolled again. The weights still decide among the unseen ones. Once the visitor has seen every item, they get the one seen longest ago, so the stream cycles instead of repeating the favourite. Made for push, pop and in-page traffic, where the same people come back many times. Memory is the `orbitra_seen` cookie on the tracking domain (30 days, the last 30 items): no extra database work per click; a visitor who clears cookies starts over. Applies to clicks through the campaign link (`index.php`), including the deferred offer at `/?_lp=1`; the Click API and `click.php` keep the plain weighted pick.
+
 How to build the offer link on the landing itself (`{offer}`, `/?_lp=1`, passing `sub_id_N` to the offer) is covered in [Landing pages](landing-pages.md).
 
 ### Offer redirect types
@@ -102,9 +104,12 @@ Set on the offer. Macros and the SSRF check are the same for all types.
 | HTTP redirect | 302, the default |
 | JS redirect | An HTML page that navigates via JavaScript |
 | Meta Refresh | A `<meta http-equiv="refresh">` tag |
+| Double Meta Refresh | Two meta refresh pages with no referrer, the second one on the tracker (`/?_dm=…`): the offer and the network see neither the ad source nor your landing |
 | Iframe | The offer in a full-page iframe on your domain |
 | Form Submit | An auto-submitted POST form: tracking data in the request body |
 | curl proxy | The offer page served through your server with a `<base>` tag |
+
+**Double Meta Refresh** is also available on redirect landings, and a Keitaro stream with "Double meta" arrives as it is on import (it used to be simplified to Meta Refresh). The `/?_dm=` page is signed with the tracker's postback key and lives 5 minutes, so it cannot be used as an open redirect: a forged or expired link answers 404.
 
 **curl proxy** is the one type where the server itself fetches the offer page, so it follows the same rule as [preload landings](landing-pages.md#preload-landings): the URL and every redirect must point to a public address, otherwise the visitor gets a plain redirect.
 

@@ -3122,6 +3122,33 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         </div>
     );
 
+    // "Unseen first" (schema_custom.rotate_unseen, core/unseen_rotation.php):
+    // a returning visitor gets a landing / offer of this stream they have not
+    // been shown yet; once they have seen them all, the one seen longest ago.
+    const renderUnseenToggle = (idx, stream) => {
+        const sc = stream.schema_custom || {};
+        const on = !!sc.rotate_unseen;
+        return (
+            <label className="mt-3 flex items-start gap-2.5 text-xs cursor-pointer">
+                <input
+                    type="checkbox"
+                    className="mt-0.5 w-4 h-4 shrink-0 rounded"
+                    style={{ accentColor: 'var(--color-primary)' }}
+                    checked={on}
+                    onChange={e => {
+                        const next = { ...sc };
+                        if (e.target.checked) next.rotate_unseen = true; else delete next.rotate_unseen;
+                        updateStream(idx, 'schema_custom', next);
+                    }}
+                />
+                <span className="min-w-0">
+                    <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>{t('editor.rotateUnseen')}</span>
+                    <span className="block mt-0.5" style={{ fontSize: '11px', color: 'var(--color-text-muted)', lineHeight: 1.45 }}>{t('editor.rotateUnseenHint')}</span>
+                </span>
+            </label>
+        );
+    };
+
     const renderOfferRow = (idx, o, oIdx, list) => {
         const info = allOffers.find(ao => ao.id === parseInt(o.id, 10));
         // Same legacy-no-id handling as landing rows: clickable placeholder that
@@ -5853,6 +5880,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                             )}
 
                                                             {renderOfferSelection(idx, stream)}
+                                                            {renderUnseenToggle(idx, stream)}
                                                         </div>
                                                     </div>
                                                 )}
@@ -6695,6 +6723,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                         </div>
                                                                     )}
                                                                     {renderOfferSelection(idx, stream)}
+                                                                    {renderUnseenToggle(idx, stream)}
                                                                 </div>
                                                             </div>
                                                             </>)}
@@ -6852,6 +6881,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                             </>
                                                                         );
                                                                     })()}
+                                                                    {renderUnseenToggle(idx, stream)}
                                                                     <p className="text-[11px] flex items-center gap-1 flex-wrap mb-0" style={{ color: 'var(--color-text-muted)' }}>
                                                                         <span>{t('editor.needLandingHint')}</span>
                                                                         <button

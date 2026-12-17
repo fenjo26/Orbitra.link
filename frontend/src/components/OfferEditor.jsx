@@ -1034,6 +1034,7 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
                                                     <option value="redirect">{t('offerEditor.httpRedirect')}</option>
                                                     <option value="js">{t('redirectTypes.jsName')}</option>
                                                     <option value="meta_refresh">{t('redirectTypes.metaName')}</option>
+                                                    <option value="double_meta">{t('redirectTypes.doubleMetaName')}</option>
                                                     <option value="frame">{t('redirectTypes.iframeName')}</option>
                                                     <option value="form_submit">{t('redirectTypes.formName')}</option>
                                                     <option value="preload">{t('offerEditor.preloadCurl')}</option>
@@ -1044,6 +1045,7 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
                                                         redirect: 'redirectTypes.redirectDesc',
                                                         js: 'redirectTypes.jsDesc',
                                                         meta_refresh: 'redirectTypes.metaDesc',
+                                                        double_meta: 'redirectTypes.doubleMetaDesc',
                                                         frame: 'redirectTypes.iframeDesc',
                                                         form_submit: 'redirectTypes.formDesc',
                                                         preload: 'redirectTypes.preloadDesc',

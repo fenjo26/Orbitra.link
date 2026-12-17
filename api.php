@@ -8955,7 +8955,7 @@ try {
                     // Redirect method only matters for a redirect landing; a stray
                     // value on another type is dropped so it cannot reach the runtime.
                     $redirectType = (string) ($data['redirect_type'] ?? 'redirect');
-                    if (!in_array($redirectType, ['redirect', 'js', 'meta_refresh'], true)) {
+                    if (!in_array($redirectType, ['redirect', 'js', 'meta_refresh', 'double_meta'], true)) {
                         $redirectType = 'redirect';
                     }
                     if ($type !== 'redirect') {
