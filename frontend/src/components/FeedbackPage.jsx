@@ -196,6 +196,13 @@ const partners = [
         descKey: 'feedback.partnerLyraproxyDesc',
         logoChip: '#FFFFFF',
     },
+    {
+        name: 'Gooproxy',
+        url: 'https://www.gooproxy.com/?utm_source=orbitra',
+        logo: '/partners/gooproxy-logo.png',
+        descKey: 'feedback.partnerGooproxyDesc',
+        logoChip: '#FFFFFF',
+    },
 ];
 
 const FeedbackPage = () => {

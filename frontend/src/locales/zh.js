@@ -638,6 +638,7 @@ export default {
         "partnerPortproofDesc": "Portproof 出售按 GB 计费的 4G/5G 移动与住宅代理。一个余额、一个登录即可覆盖两个池，支持 HTTP 或 SOCKS5——无需管理多个账号。",
         "partnerCliproxyDesc": "CliProxy 提供 195+ 国家和地区的新鲜 IP 池：免费试用、专属私有线路、永久套餐，以及干净优质的资源，性价比出色。",
         "partnerLyraproxyDesc": "LyraProxy 提供用于广告投放、多账号运营和网页采集的住宅、移动与 ISP 代理：国家与城市定向，轮换或粘性会话，HTTP 与 SOCKS5，兼容指纹浏览器。只为流量付费，加密货币充值，Telegram 登录。首次购买流量使用代码 ORBITRA10 立减 10%。",
+        "partnerGooproxyDesc": "Gooproxy 提供优质代理，低至 $0.35/GB，新用户可免费领取测试流量。",
     },
     "profile": {
         "title": "配置文件设置",

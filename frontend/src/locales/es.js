@@ -638,6 +638,7 @@ export default {
         "partnerPortproofDesc": "Portproof vende proxies móviles 4G/5G y residenciales facturados por GB. Un solo saldo y un solo inicio de sesión cubren ambos grupos, por HTTP o SOCKS5 — sin cuentas separadas.",
         "partnerCliproxyDesc": "CliProxy ofrece un pool de IP frescas de 195+ países y regiones: prueba gratis, líneas privadas dedicadas, planes permanentes y recursos limpios y de calidad a buen precio.",
         "partnerLyraproxyDesc": "LyraProxy ofrece proxies residenciales, móviles e ISP para media buying, multicuenta y scraping: segmentación por país y ciudad, sesiones rotativas o sticky, HTTP y SOCKS5, funciona con navegadores antidetect. Paga solo por tráfico, recarga con cripto, acceso por Telegram. 10 % de descuento en la primera compra de tráfico con el código ORBITRA10.",
+        "partnerGooproxyDesc": "Gooproxy ofrece proxies premium desde 0,35 $/GB, con tráfico de prueba gratis para nuevos usuarios.",
     },
     "profile": {
         "title": "Configuración de perfil",
