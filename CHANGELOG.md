@@ -7,6 +7,13 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Statistics cleanup: one campaign.** Settings → Statistics cleanup can now wipe a single campaign: its clicks of the last hour, 24 hours, 7 days or all time together with their conversions and that campaign's hourly report totals — for a test run sent through a live campaign straight from the ad cabinet. A conversion belongs to the window by its click's time, so a late conversion (rebill) of an older, real click stays. Other campaigns and the freeze watermark are not touched. Admin only, with a confirmation; new action `cleanup_campaign_stats`.
+- **Statistics cleanup: individual conversions.** The same screen lists conversions newest first (filter by campaign, search by Click ID / TID / IP); tick any of them and delete. The delete trigger takes each one out of its frozen report bucket, the click stays and its `is_conversion` / revenue are recalculated from the conversions left. Admin only; every deleted row (id, click, campaign, status, payout) is written to the audit log. New action `cleanup_delete_conversions`.
+
 ## [2.5.1] — 2026-12-17
 
 Dashboard settings: blocks and columns are put in order by dragging, an odd top 10 table no longer leaves a gap beside it, and the link-monitoring strip says when it is off. The Update page reads as a report, and the PHP security advisory moved to the system log.

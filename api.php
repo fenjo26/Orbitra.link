@@ -23290,6 +23290,72 @@ try {
             echo json_encode(['status' => 'success', 'data' => $result]);
             break;
 
+        case 'cleanup_campaign_stats':
+            // Settings → Statistics cleanup → one campaign. Admin only, POST
+            // only; clicks + conversions + that campaign's rollup rows of the
+            // last N hours (see orbitraStatsCleanupCampaign).
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'Invalid method']);
+                break;
+            }
+            if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+                echo json_encode(['status' => 'error', 'message' => 'Forbidden']);
+                break;
+            }
+            $data = json_decode(orbitraRequestBody(), true);
+            if (!is_array($data)) {
+                $data = [];
+            }
+            $campaignId = (int) ($data['campaign_id'] ?? 0);
+            $hours = (int) ($data['hours'] ?? -1);
+            if ($campaignId <= 0 || !in_array($hours, [0, 1, 24, 168], true)) {
+                echo json_encode(['status' => 'error', 'message' => 'Invalid campaign or period']);
+                break;
+            }
+            $campaignName = $pdo->prepare('SELECT name FROM campaigns WHERE id = ?');
+            $campaignName->execute([$campaignId]);
+            $campaignName = $campaignName->fetchColumn();
+            if ($campaignName === false) {
+                echo json_encode(['status' => 'error', 'message' => 'Campaign not found']);
+                break;
+            }
+            require_once __DIR__ . '/core/stats_cleanup.php';
+            @set_time_limit(0);
+            ignore_user_abort(true);
+            try {
+                $result = orbitraStatsCleanupCampaign($pdo, $campaignId, $hours);
+            } catch (RuntimeException $e) {
+                echo json_encode(['status' => 'error', 'code' => $e->getMessage(), 'message' => 'Conversions table rebuild is still running; try again later.']);
+                break;
+            }
+            logAudit($pdo, 'CLEAR_STATS', 'Campaign', $campaignId, ['campaign' => (string) $campaignName, 'hours' => $hours] + $result);
+            echo json_encode(['status' => 'success', 'data' => $result]);
+            break;
+
+        case 'cleanup_delete_conversions':
+            // Settings → Statistics cleanup → hand-picked conversions. Admin
+            // only, POST only; every deleted row goes into the audit log.
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'Invalid method']);
+                break;
+            }
+            if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+                echo json_encode(['status' => 'error', 'message' => 'Forbidden']);
+                break;
+            }
+            $data = json_decode(orbitraRequestBody(), true);
+            $ids = is_array($data) && is_array($data['ids'] ?? null) ? $data['ids'] : [];
+            require_once __DIR__ . '/core/stats_cleanup.php';
+            try {
+                $result = orbitraDeleteConversions($pdo, $ids);
+            } catch (InvalidArgumentException $e) {
+                echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+                break;
+            }
+            logAudit($pdo, 'DELETE_CONVERSIONS', 'Conversion', null, ['count' => $result['conversions'], 'conversions' => $result['rows']]);
+            echo json_encode(['status' => 'success', 'data' => ['conversions' => $result['conversions']]]);
+            break;
+
         case 'purge_metadata':
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 echo json_encode(['status' => 'error', 'message' => 'Invalid method']);

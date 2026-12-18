@@ -16,6 +16,10 @@
  *    hours out of the conversions that outlive their clicks.
  *  - all: both of the above.
  *
+ * Two narrower tools sit next to it: one campaign's clicks + conversions for
+ * the last N hours (orbitraStatsCleanupCampaign) and hand-picked conversions
+ * (orbitraDeleteConversions).
+ *
  * The cutoff is aligned to a whole UTC hour so the raw and rollup sides agree
  * exactly; days = 0 means everything.
  */
@@ -45,16 +49,7 @@ if (!function_exists('orbitraStatsCleanup')) {
         $withConversions = $scope !== 'clicks';
 
         if ($withClicks) {
-            // Until the migration-86 rebuild drops the FK, a click delete could
-            // cascade into conversions — the same guard cleanup_cron.php keeps.
-            $rebuild = '';
-            try {
-                $rebuild = (string) $pdo->query("SELECT value FROM settings WHERE key = 'conversions_rebuild_state'")->fetchColumn();
-            } catch (\Throwable $e) {
-            }
-            if (in_array($rebuild, ['pending', 'copying'], true)) {
-                throw new RuntimeException('conversions_rebuild_pending');
-            }
+            orbitraStatsCleanupAssertNoRebuild($pdo);
         }
 
         $result = ['clicks' => 0, 'conversions' => 0, 'rollup_rows' => 0, 'cutoff' => $days > 0 ? $cutoff : null];
@@ -91,6 +86,129 @@ if (!function_exists('orbitraStatsCleanup')) {
         }
 
         return $result;
+    }
+
+    /**
+     * One campaign's statistics — for a test run through a live campaign
+     * ("click from the ad cabinet, whole chain, then wipe it"). Always clicks
+     * and conversions together: conversions without their clicks would hang
+     * in the reports with nothing to attach to.
+     *
+     * The window is "the last N hours", aligned DOWN to a whole UTC hour so
+     * the raw rows and the campaign's rollup rows of the same hours go
+     * together. A conversion belongs to the window by its CLICK's time, so a
+     * late conversion (rebill) of an older, real click survives. The global
+     * freeze watermark is not touched: frozen hours lose this campaign's
+     * rollup rows, unfrozen ones simply have nothing left to fold.
+     *
+     * @param int $hours 0 = the campaign's whole history
+     * @return array{clicks: int, conversions: int, rollup_rows: int, since: ?string}
+     */
+    function orbitraStatsCleanupCampaign(PDO $pdo, int $campaignId, int $hours, ?int $now = null): array
+    {
+        if ($campaignId <= 0) {
+            throw new InvalidArgumentException('Invalid campaign');
+        }
+        if ($hours < 0 || $hours > 87600) {
+            throw new InvalidArgumentException('Invalid hours');
+        }
+        $now = $now ?? time();
+        $sinceHour = $hours > 0 ? intdiv($now - $hours * 3600, 3600) : null;
+        $since = $sinceHour !== null ? gmdate('Y-m-d H:i:s', $sinceHour * 3600) : null;
+
+        orbitraStatsCleanupAssertNoRebuild($pdo);
+
+        $result = ['clicks' => 0, 'conversions' => 0, 'rollup_rows' => 0, 'since' => $since];
+
+        // Rollups first, as in the global cleanup: the conversion deletes
+        // below then find no frozen bucket of these hours to decrement.
+        foreach (['stats_place_country', 'stats_device'] as $table) {
+            try {
+                $sql = "DELETE FROM {$table} WHERE campaign_id = ?" . ($sinceHour !== null ? ' AND hour_utc >= ?' : '');
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute($sinceHour !== null ? [$campaignId, $sinceHour] : [$campaignId]);
+                $result['rollup_rows'] += $stmt->rowCount();
+            } catch (\Throwable $e) {
+                // Pre-2.1 install without rollup tables: nothing to clear.
+            }
+        }
+
+        if ($since !== null) {
+            // Conversions are kept apart from the window of their click; the
+            // click_id branch catches rows whose denorm snapshot is missing.
+            $convWhere = '(campaign_id = ? AND COALESCE(click_created_at, created_at) >= ?)
+                OR click_id IN (SELECT id FROM clicks WHERE campaign_id = ? AND created_at >= ?)';
+            $convParams = [$campaignId, $since, $campaignId, $since];
+            $clickWhere = 'campaign_id = ? AND created_at >= ?';
+            $clickParams = [$campaignId, $since];
+        } else {
+            $convWhere = 'campaign_id = ? OR click_id IN (SELECT id FROM clicks WHERE campaign_id = ?)';
+            $convParams = [$campaignId, $campaignId];
+            $clickWhere = 'campaign_id = ?';
+            $clickParams = [$campaignId];
+        }
+
+        $result['conversions'] = orbitraStatsCleanupChunked($pdo, 'conversions', $convWhere, $convParams);
+        $result['clicks'] = orbitraStatsCleanupChunked($pdo, 'clicks', $clickWhere, $clickParams);
+
+        return $result;
+    }
+
+    /**
+     * Hand-picked conversions (a test lead, a duplicate). The delete trigger
+     * takes each one out of its frozen rollup bucket; the clicks they hung on
+     * get is_conversion / revenue recomputed from what remains.
+     *
+     * @param int[] $ids
+     * @return array{conversions: int, rows: array<int, array<string, mixed>>}
+     */
+    function orbitraDeleteConversions(PDO $pdo, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
+        if (!$ids) {
+            throw new InvalidArgumentException('No conversions selected');
+        }
+        if (count($ids) > 500) {
+            throw new InvalidArgumentException('Too many conversions at once');
+        }
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $select = $pdo->prepare("SELECT id, click_id, campaign_id, status, payout, created_at FROM conversions WHERE id IN ($in)");
+        $select->execute($ids);
+        $rows = $select->fetchAll(PDO::FETCH_ASSOC);
+        if (!$rows) {
+            return ['conversions' => 0, 'rows' => []];
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $delete = $pdo->prepare("DELETE FROM conversions WHERE id IN ($in)");
+            $delete->execute($ids);
+            $deleted = $delete->rowCount();
+            require_once __DIR__ . '/ClickRevenue.php';
+            orbitraRecomputeClickTotals($pdo, array_column($rows, 'click_id'));
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+
+        return ['conversions' => $deleted, 'rows' => $rows];
+    }
+
+    /**
+     * Until the migration-86 rebuild drops the FK, a click delete could
+     * cascade into conversions — the same guard cleanup_cron.php keeps.
+     */
+    function orbitraStatsCleanupAssertNoRebuild(PDO $pdo): void
+    {
+        $rebuild = '';
+        try {
+            $rebuild = (string) $pdo->query("SELECT value FROM settings WHERE key = 'conversions_rebuild_state'")->fetchColumn();
+        } catch (\Throwable $e) {
+        }
+        if (in_array($rebuild, ['pending', 'copying'], true)) {
+            throw new RuntimeException('conversions_rebuild_pending');
+        }
     }
 
     /**

@@ -445,7 +445,7 @@ const ImportContent = () => {
     );
 };
 
-const CleanupContent = () => {
+const CleanupAllSection = () => {
     const { t } = useLanguage();
     const [days, setDays] = React.useState('30');
     const [busy, setBusy] = React.useState(null);
@@ -498,20 +498,10 @@ const CleanupContent = () => {
     const buttonLabel = (scope, key) => (busy === scope ? t('admin.cleanupRunning') : t(key));
 
     return (
-        <div className="page-card">
-            <div className="page-header" style={{ borderBottom: 'none', paddingBottom: 0, marginBottom: 0 }}>
-                <h3 className="page-title m-0">{t('admin.cleanupTitle')}</h3>
-            </div>
-
-            <div className="alert alert-danger mt-6 flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                <div>
-                    <h4 className="font-medium">{t('admin.warningTitle')}</h4>
-                    <p className="text-sm">{t('admin.cleanupWarning')}</p>
-                </div>
-            </div>
-
-            <div className="mt-6 form-section">
+        <section className="mt-6">
+            <h4 className="text-sm font-semibold mb-1">{t('admin.cleanupAllTitle')}</h4>
+            <p className="text-sm mb-3" style={{ color: 'var(--color-text-secondary)' }}>{t('admin.cleanupAllHint')}</p>
+            <div className="form-section">
                 <div>
                     <label className="form-label">{t('admin.deleteData')}</label>
                     <select className="form-select" value={days} onChange={(e) => setDays(e.target.value)} disabled={!!busy}>
@@ -530,6 +520,283 @@ const CleanupContent = () => {
 
             {message && <div className="alert alert-success mt-4">{message}</div>}
             {errorMsg && <div className="alert alert-danger mt-4 text-sm">{errorMsg}</div>}
+        </section>
+    );
+};
+
+
+const postJson = async (action, body) => {
+    const res = await fetch(`${API_URL}?action=${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    return res.json();
+};
+
+// One campaign's clicks + conversions for the last N hours — wiping a test
+// run that went through a live campaign (see orbitraStatsCleanupCampaign).
+const CleanupCampaignSection = ({ campaigns }) => {
+    const { t } = useLanguage();
+    const [campaignId, setCampaignId] = React.useState('');
+    const [hours, setHours] = React.useState('24');
+    const [busy, setBusy] = React.useState(false);
+    const [message, setMessage] = React.useState('');
+    const [errorMsg, setErrorMsg] = React.useState('');
+
+    const periodLabels = {
+        '1': t('admin.cleanupLastHour'),
+        '24': t('admin.cleanupLast24h'),
+        '168': t('admin.cleanupLast7d'),
+        '0': t('admin.cleanupAllTime'),
+    };
+
+    const run = async () => {
+        if (busy || !campaignId) return;
+        const campaign = campaigns.find(c => String(c.id) === String(campaignId));
+        const question = t('admin.cleanupCampaignConfirm')
+            .replace('{campaign}', campaign ? campaign.name : `#${campaignId}`)
+            .replace('{period}', periodLabels[hours]);
+        if (!window.confirm(question)) return;
+        setBusy(true);
+        setMessage('');
+        setErrorMsg('');
+        try {
+            const data = await postJson('cleanup_campaign_stats', { campaign_id: Number(campaignId), hours: Number(hours) });
+            if (data.status !== 'success') {
+                setErrorMsg(data.code === 'conversions_rebuild_pending'
+                    ? t('admin.cleanupRebuildPending')
+                    : (data.message || t('common.error')));
+                return;
+            }
+            const r = data.data || {};
+            setMessage(t('admin.cleanupDone')
+                .replace('{clicks}', String(r.clicks ?? 0))
+                .replace('{conversions}', String(r.conversions ?? 0)));
+        } catch (e) {
+            setErrorMsg(e?.message ? String(e.message) : t('admin.networkError'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <section className="mt-8 pt-6" style={{ borderTop: '1px solid var(--color-border)' }}>
+            <h4 className="text-sm font-semibold mb-1">{t('admin.cleanupCampaignTitle')}</h4>
+            <p className="text-sm mb-3" style={{ color: 'var(--color-text-secondary)' }}>{t('admin.cleanupCampaignHint')}</p>
+            <div className="form-section">
+                <div className="flex gap-3 flex-wrap">
+                    <div style={{ minWidth: 260, flex: '1 1 260px' }}>
+                        <label className="form-label">{t('admin.cleanupCampaign')}</label>
+                        <select className="form-select" value={campaignId} onChange={(e) => setCampaignId(e.target.value)} disabled={busy}>
+                            <option value="">{t('admin.cleanupPickCampaign')}</option>
+                            {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
+                    </div>
+                    <div style={{ minWidth: 200, flex: '0 1 220px' }}>
+                        <label className="form-label">{t('admin.cleanupPeriod')}</label>
+                        <select className="form-select" value={hours} onChange={(e) => setHours(e.target.value)} disabled={busy}>
+                            {Object.entries(periodLabels).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                        </select>
+                    </div>
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                    <button className="btn btn-danger" disabled={busy || !campaignId} onClick={run}>
+                        {busy ? t('admin.cleanupRunning') : t('admin.cleanupCampaignButton')}
+                    </button>
+                </div>
+            </div>
+            {message && <div className="alert alert-success mt-4">{message}</div>}
+            {errorMsg && <div className="alert alert-danger mt-4 text-sm">{errorMsg}</div>}
+        </section>
+    );
+};
+
+// Hand-picked conversions: newest first, ticked and deleted.
+const CleanupConversionsSection = ({ campaigns }) => {
+    const { t } = useLanguage();
+    const PER_PAGE = 50;
+    const [campaignId, setCampaignId] = React.useState('');
+    const [search, setSearch] = React.useState('');
+    const [appliedSearch, setAppliedSearch] = React.useState('');
+    const [page, setPage] = React.useState(1);
+    const [rows, setRows] = React.useState([]);
+    const [totalPages, setTotalPages] = React.useState(1);
+    const [loading, setLoading] = React.useState(false);
+    const [selected, setSelected] = React.useState(() => new Set());
+    const [busy, setBusy] = React.useState(false);
+    const [message, setMessage] = React.useState('');
+    const [errorMsg, setErrorMsg] = React.useState('');
+
+    const load = React.useCallback(async () => {
+        setLoading(true);
+        try {
+            const params = new URLSearchParams({ action: 'conversions', page: String(page), per_page: String(PER_PAGE), sort_by: 'date', sort_dir: 'desc' });
+            if (campaignId) params.set('campaign_id', campaignId);
+            if (appliedSearch) params.set('search', appliedSearch);
+            const res = await fetch(`${API_URL}?${params.toString()}`);
+            const data = await res.json();
+            if (data.status === 'success') {
+                setRows(data.data || []);
+                setTotalPages(Math.max(1, Number(data.pagination?.total_pages) || 1));
+            } else {
+                setRows([]);
+                setErrorMsg(data.message || t('common.error'));
+            }
+        } catch (e) {
+            setRows([]);
+            setErrorMsg(e?.message ? String(e.message) : t('admin.networkError'));
+        } finally {
+            setLoading(false);
+        }
+    }, [campaignId, appliedSearch, page, t]);
+
+    React.useEffect(() => { load(); }, [load]);
+    // A new filter or page shows other rows: never carry ticks over to them.
+    React.useEffect(() => { setSelected(new Set()); }, [campaignId, appliedSearch, page]);
+
+    const toggle = (id) => setSelected(prev => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    });
+    const allTicked = rows.length > 0 && rows.every(r => selected.has(r.id));
+    const toggleAll = () => setSelected(allTicked ? new Set() : new Set(rows.map(r => r.id)));
+
+    const remove = async () => {
+        if (busy || selected.size === 0) return;
+        if (!window.confirm(t('admin.cleanupConversionsConfirm').replace('{count}', String(selected.size)))) return;
+        setBusy(true);
+        setMessage('');
+        setErrorMsg('');
+        try {
+            const data = await postJson('cleanup_delete_conversions', { ids: [...selected] });
+            if (data.status !== 'success') {
+                setErrorMsg(data.message || t('common.error'));
+                return;
+            }
+            setMessage(t('admin.cleanupConversionsDone').replace('{count}', String(data.data?.conversions ?? 0)));
+            setSelected(new Set());
+            await load();
+        } catch (e) {
+            setErrorMsg(e?.message ? String(e.message) : t('admin.networkError'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const cell = { padding: '6px 8px', textAlign: 'left', whiteSpace: 'nowrap' };
+
+    return (
+        <section className="mt-8 pt-6" style={{ borderTop: '1px solid var(--color-border)' }}>
+            <h4 className="text-sm font-semibold mb-1">{t('admin.cleanupConversionsTitle')}</h4>
+            <p className="text-sm mb-3" style={{ color: 'var(--color-text-secondary)' }}>{t('admin.cleanupConversionsHint')}</p>
+            <div className="flex gap-3 flex-wrap items-end">
+                <div style={{ minWidth: 260, flex: '1 1 260px' }}>
+                    <label className="form-label">{t('admin.cleanupCampaign')}</label>
+                    <select className="form-select" value={campaignId} onChange={(e) => { setCampaignId(e.target.value); setPage(1); }}>
+                        <option value="">{t('admin.cleanupAllCampaigns')}</option>
+                        {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                </div>
+                <form
+                    style={{ minWidth: 220, flex: '1 1 220px' }}
+                    onSubmit={(e) => { e.preventDefault(); setAppliedSearch(search.trim()); setPage(1); }}
+                >
+                    <label className="form-label">{t('admin.cleanupSearch')}</label>
+                    <input className="form-input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Click ID / TID / IP" />
+                </form>
+                <button className="btn btn-danger" disabled={busy || selected.size === 0} onClick={remove}>
+                    {busy ? t('admin.cleanupRunning') : t('admin.cleanupConversionsButton').replace('{count}', String(selected.size))}
+                </button>
+            </div>
+
+            <div className="mt-4 overflow-x-auto" style={{ maxHeight: 480, overflowY: 'auto', border: '1px solid var(--color-border)', borderRadius: 8 }}>
+                <table className="page-table" style={{ width: '100%', fontVariantNumeric: 'tabular-nums', fontSize: 13 }}>
+                    <thead>
+                        <tr>
+                            <th style={{ ...cell, width: 32 }}>
+                                <input type="checkbox" checked={allTicked} onChange={toggleAll} disabled={rows.length === 0} aria-label={t('admin.cleanupSelectAll')} />
+                            </th>
+                            <th style={cell}>{t('conversions.date')}</th>
+                            <th style={cell}>{t('conversions.campaign')}</th>
+                            <th style={cell}>{t('conversions.offer')}</th>
+                            <th style={cell}>{t('conversions.status')}</th>
+                            <th style={{ ...cell, textAlign: 'right' }}>{t('conversions.payout')}</th>
+                            <th style={cell}>Click ID</th>
+                            <th style={cell}>TID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {loading && rows.length === 0 ? (
+                            <tr><td colSpan={8} style={{ ...cell, textAlign: 'center', padding: 24 }}>{t('common.loading')}</td></tr>
+                        ) : rows.length === 0 ? (
+                            <tr><td colSpan={8} style={{ ...cell, textAlign: 'center', padding: 24, color: 'var(--color-text-secondary)' }}>{t('conversions.noConversions')}</td></tr>
+                        ) : rows.map(r => (
+                            <tr key={r.id} onClick={() => toggle(r.id)} style={{ cursor: 'pointer', background: selected.has(r.id) ? 'var(--color-bg-soft)' : undefined }}>
+                                <td style={cell} onClick={(e) => e.stopPropagation()}>
+                                    <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+                                </td>
+                                <td style={cell}>{r.created_at}</td>
+                                <td style={cell}>{r.campaign_name || '—'}</td>
+                                <td style={cell}>{r.offer_name || '—'}</td>
+                                <td style={cell}>{r.status}</td>
+                                <td style={{ ...cell, textAlign: 'right' }}>{r.payout === null || r.payout === undefined ? '—' : `${Number(r.payout).toFixed(2)} ${r.currency || ''}`}</td>
+                                <td style={{ ...cell, fontFamily: 'monospace', fontSize: 11, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.click_id}>{r.click_id}</td>
+                                <td style={{ ...cell, color: 'var(--color-text-secondary)' }}>{r.tid || '—'}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            {totalPages > 1 && (
+                <div className="flex gap-2 items-center mt-3 text-sm">
+                    <button className="btn btn-secondary" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)}>←</button>
+                    <span>{page} / {totalPages}</span>
+                    <button className="btn btn-secondary" disabled={page >= totalPages || loading} onClick={() => setPage(p => p + 1)}>→</button>
+                </div>
+            )}
+
+            {message && <div className="alert alert-success mt-4">{message}</div>}
+            {errorMsg && <div className="alert alert-danger mt-4 text-sm">{errorMsg}</div>}
+        </section>
+    );
+};
+
+const CleanupContent = () => {
+    const { t } = useLanguage();
+    const [campaigns, setCampaigns] = React.useState([]);
+
+    React.useEffect(() => {
+        fetch(`${API_URL}?action=campaigns_simple`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const list = [...(data.data || [])].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+                    setCampaigns(list);
+                }
+            })
+            .catch(() => {});
+    }, []);
+
+    return (
+        <div className="page-card">
+            <div className="page-header" style={{ borderBottom: 'none', paddingBottom: 0, marginBottom: 0 }}>
+                <h3 className="page-title m-0">{t('admin.cleanupTitle')}</h3>
+            </div>
+
+            <div className="alert alert-danger mt-6 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                <div>
+                    <h4 className="font-medium">{t('admin.warningTitle')}</h4>
+                    <p className="text-sm">{t('admin.cleanupWarning')}</p>
+                </div>
+            </div>
+
+            <CleanupAllSection />
+            <CleanupCampaignSection campaigns={campaigns} />
+            <CleanupConversionsSection campaigns={campaigns} />
         </div>
     );
 };
