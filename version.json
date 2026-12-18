@@ -1,6 +1,6 @@
 {
-    "version": "2.5.1",
-    "release_notes": "Orbitra 2.5.1. Dashboard settings: data blocks, the top 10 table columns and the Recent clicks columns are ticked and put in order by dragging the ⋮⋮ grip (mouse or finger) — no more unticking everything to swap two columns. The top 10 blocks follow that order two to a row, and an odd last one takes the whole row instead of leaving a gap. The link-monitoring strip says when the monitoring is off. The Update page shows warnings, notes and a folded technical log instead of one paragraph; the PHP security advisory goes to the system log only. No migrations.",
+    "version": "2.5.2",
+    "release_notes": "Orbitra 2.5.2. Settings → Statistics cleanup gets two narrower tools: wipe one campaign's clicks and conversions for the last hour, 24 hours, 7 days or all time (for a test run through a live campaign; late conversions of older clicks stay), and tick individual conversions — a test lead, a duplicate — and delete them; the click stays, its revenue is recalculated and every deletion goes to the audit log. Both are admin only. New partner: Gooproxy proxies. No migrations.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-17"
+    "released_at": "2026-12-18"
 }

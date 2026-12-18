@@ -7,12 +7,17 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.5.2] — 2026-12-18
+
+Statistics cleanup gets two narrower tools: one campaign's statistics for a chosen recent period, and hand-picked conversions. A new partner, Gooproxy, joins the partners block.
+
+No migrations.
 
 ### Added
 
 - **Statistics cleanup: one campaign.** Settings → Statistics cleanup can now wipe a single campaign: its clicks of the last hour, 24 hours, 7 days or all time together with their conversions and that campaign's hourly report totals — for a test run sent through a live campaign straight from the ad cabinet. A conversion belongs to the window by its click's time, so a late conversion (rebill) of an older, real click stays. Other campaigns and the freeze watermark are not touched. Admin only, with a confirmation; new action `cleanup_campaign_stats`.
 - **Statistics cleanup: individual conversions.** The same screen lists conversions newest first (filter by campaign, search by Click ID / TID / IP); tick any of them and delete. The delete trigger takes each one out of its frozen report bucket, the click stays and its `is_conversion` / revenue are recalculated from the conversions left. Admin only; every deleted row (id, click, campaign, status, payout) is written to the audit log. New action `cleanup_delete_conversions`.
+- **Partners: Gooproxy.** Premium proxies from $0.35/GB with free test traffic for new users, in Support → partners (all 9 languages).
 
 ## [2.5.1] — 2026-12-17
 

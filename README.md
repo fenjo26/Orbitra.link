@@ -1,4 +1,4 @@
-# Orbitra v2.5.1 Tracker
+# Orbitra v2.5.2 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.1
+## 🆕 What's New in v2.5.2
 
-- 🧲 **Dashboard settings: drag to order** — data blocks, top 10 columns and Recent clicks columns are ticked and dragged by the ⋮⋮ grip (mouse or finger); no more unticking everything to swap two columns
-- 🧱 **No gap next to an odd table** — the top 10 blocks sit two to a row in your order; an odd last one takes the whole row
-- 🛠 **Fixes** — the link-monitoring strip says when the monitoring is off; the Update page shows warnings, notes and a folded technical log instead of one paragraph
+- 🧹 **Statistics cleanup: one campaign** — wipe a single campaign's clicks and conversions for the last hour, 24 hours, 7 days or all time, e.g. after a test run through a live campaign; late conversions of older clicks stay
+- ✂️ **Statistics cleanup: individual conversions** — tick specific conversions (a test lead, a duplicate) and delete them; the click stays, its revenue is recalculated, every deletion goes to the audit log
+- 🤝 **New partner** — Gooproxy proxies in the partners block
 
-Previous release — v2.5.0: browser pixel, Orbitra Pixel, "Unseen first" rotation and Double Meta Refresh.
+Previous release — v2.5.1: dashboard blocks and columns ordered by dragging.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
