@@ -1,0 +1,17 @@
+# Orbitra background workers — the same schedule install.sh writes for
+# www-data on a bare server (markers included, so the panel's crontab
+# self-heal recognises every line). Installed with `crontab -u www-data`.
+*/5 * * * * php /var/www/orbitra/cli/ssl_installer.php >> /var/www/orbitra/var/logs/ssl_installer.log 2>&1 # orbitra-ssl-renew
+23 4 * * * php /var/www/orbitra/ipranges_cron.php >> /var/www/orbitra/var/logs/ipranges.log 2>&1 # orbitra-ipranges
+17 4 1 * * php /var/www/orbitra/cli/geo_update.php >> /var/www/orbitra/var/logs/geo_update.log 2>&1 # orbitra-geo
+* * * * * php /var/www/orbitra/rotation_optimiser_cron.php >> /var/www/orbitra/var/logs/rotation_optimiser.log 2>&1 # orbitra-rotation
+* * * * * php /var/www/orbitra/cli/click_spool_cron.php --quiet >> /var/www/orbitra/var/logs/click_spool.log 2>&1 # orbitra-click-spool
+41 3 * * * php /var/www/orbitra/cli/cleanup_cron.php >> /var/www/orbitra/var/logs/cleanup.log 2>&1 # orbitra-cleanup
+* * * * * php /var/www/orbitra/postback_queue_cron.php >> /var/www/orbitra/var/logs/postback_queue.log 2>&1 # orbitra-postback-queue
+* * * * * php /var/www/orbitra/link_checks_cron.php >> /var/www/orbitra/var/logs/link_checks.log 2>&1 # orbitra-link-checks
+* * * * * php /var/www/orbitra/cli/push_cron.php --quiet >> /var/www/orbitra/var/logs/push.log 2>&1 # orbitra-push
+*/10 * * * * php /var/www/orbitra/cli/comment_cleaner_cron.php --quiet >> /var/www/orbitra/var/logs/comments.log 2>&1 # orbitra-comments
+*/5 * * * * php /var/www/orbitra/cli/creative_fetch_cron.php --quiet >> /var/www/orbitra/var/logs/creative_fetch.log 2>&1 # orbitra-creative-fetch
+*/15 * * * * php /var/www/orbitra/aggregator_cron.php >> /var/www/orbitra/var/logs/aggregator.log 2>&1 # orbitra-aggregator
+* * * * * php /var/www/orbitra/telegram_poll_cron.php --quiet >> /var/www/orbitra/var/logs/telegram_poll.log 2>&1 # orbitra-telegram-poll
+* * * * * php /var/www/orbitra/cli/tg_funnel_poll_cron.php --quiet >> /var/www/orbitra/var/logs/tg_funnel_poll.log 2>&1 # orbitra-tg-funnel

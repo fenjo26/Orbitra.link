@@ -20612,6 +20612,22 @@ try {
                     break;
                 }
 
+                // The Docker image carries the code and no .git: it is updated
+                // by replacing the image, never by pulling into the container
+                // (the next start would throw the pulled code away anyway).
+                // The marker file is baked in by the Dockerfile.
+                if (is_file('/etc/orbitra/docker')) {
+                    echo json_encode([
+                        'status' => 'error',
+                        'message' => 'Orbitra работает в Docker — обновление панелью здесь не применяется. '
+                            . 'Обновите образ на сервере: docker compose pull && docker compose up -d '
+                            . '(в каталоге с docker-compose.yml). Данные в томе /data сохранятся. / '
+                            . 'Orbitra runs in Docker: update the image on the server with '
+                            . 'docker compose pull && docker compose up -d; the /data volume is kept.',
+                    ]);
+                    break;
+                }
+
                 // One update at a time. A slow update (the proxy may cut the
                 // answer with 524 while PHP keeps working) invites a second
                 // button press; two concurrent pulls then race on git, on the

@@ -79,6 +79,27 @@ Re-running the installer on a live server is safe: it updates PHP, configs and c
 
 Panel security settings after installation — a custom panel path, access by IP, two-factor sign-in — are covered in [Administration](administration.md).
 
+## Docker (all in one container)
+
+The image `ghcr.io/fenjo26/orbitra` carries the same stack the installer puts on a server — nginx, PHP-FPM 8.4, cron with every background worker, Certbot — supervised inside one container. Needs a Linux server with Docker and the Compose plugin, ports 80 and 443 free.
+
+```bash
+mkdir orbitra && cd orbitra
+curl -fsSLO https://raw.githubusercontent.com/fenjo26/Orbitra.link/main/docker-compose.yml
+docker compose up -d
+docker compose logs orbitra | grep "postback key"   # your private postback key
+```
+
+Then open `http://<server-ip>/admin.php` and create the first administrator, as after the installer.
+
+- **Data** — database, landings, offers, uploads, geo databases, logs and Let's Encrypt certificates — lives in the `orbitra-data` volume (`/data` in the container). The image holds only code: removing and recreating the container loses nothing.
+- **Updating**: `docker compose pull && docker compose up -d`. The *Update* button in the panel does not apply in Docker and says so. Database migrations run on start.
+- **Domains and SSL** work as on a bare server: park a domain in the panel, the container rewrites its nginx config and issues the certificate itself.
+- **Visitor IPs**: the compose file uses host networking (`network_mode: host`), so the tracker sees the real visitor IP. Published ports instead of host networking can make every click look like it comes from the Docker gateway (`172.17.0.1`) — then geo, cloaking and uniqueness stop working. On Docker Desktop (macOS / Windows), for a look around only, swap `network_mode` for the commented `ports:` block.
+- **Backup**: stop the container and copy the volume, e.g. `docker run --rm -v orbitra_orbitra-data:/data -v "$PWD":/b debian tar czf /b/orbitra-data.tgz -C /data .`
+- **Tags**: `latest` and the version (`2.5.4`, `2.5`) follow releases; `main` follows every push to the main branch.
+- Build it yourself from the repository: `docker build -t orbitra .`
+
 ## Updating PHP
 
 ### Security advisory: CVE-2026-109618 / CVE-2026-109619 (October 2026)

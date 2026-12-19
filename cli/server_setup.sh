@@ -326,7 +326,13 @@ ORBITRA_HOOK
     # skips when swap is already active, RAM > 8 GiB, disk space is tight, or
     # the container/FS refuses swapon (cleaning up the file on rollback).
     local swap_src="$tmp/orbitra-server-setup-swap"
-    if [ -n "$script_dir" ] && [ -f "$script_dir/server_setup_swap.sh" ]; then
+    # A container image build (docker/Dockerfile) sets ORBITRA_SKIP_SWAP=1:
+    # swap belongs to the host, and a /swapfile baked into an image layer
+    # would only bloat it.
+    if [ "${ORBITRA_SKIP_SWAP:-0}" = "1" ]; then
+        swap_src=""
+        echo "  > swap step skipped (ORBITRA_SKIP_SWAP=1 — managed by the host)"
+    elif [ -n "$script_dir" ] && [ -f "$script_dir/server_setup_swap.sh" ]; then
         cp "$script_dir/server_setup_swap.sh" "$swap_src"
     elif [ -n "$ref" ]; then
         curl -fsSL "https://raw.githubusercontent.com/fenjo26/Orbitra.link/${ref}/cli/server_setup_swap.sh" \
@@ -338,7 +344,7 @@ ORBITRA_HOOK
         echo "  > swap safety net (when no swap is active on low-RAM VPS)"
         ORBITRA_SETUP_TMP="$tmp" bash "$swap_src" \
             || echo "  ! WARNING: the swap step failed — the install continues (it is a safety net)"
-    else
+    elif [ "${ORBITRA_SKIP_SWAP:-0}" != "1" ]; then
         echo "  > NOTE: server_setup_swap.sh not found (set ORBITRA_REF to fetch it) — step skipped"
     fi
 

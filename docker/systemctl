@@ -1,0 +1,19 @@
+#!/bin/sh
+# systemctl stand-in for the Orbitra container (no systemd inside).
+# The panel and its sudo rules call `systemctl reload nginx` after a domain
+# change; here nginx runs under supervisord, so a reload is a signal to it.
+# Everything else is a no-op that succeeds: enable/restart of cron, php-fpm
+# and nginx are supervisord's job in this image.
+case "$1 $2" in
+    "reload nginx"|"restart nginx")
+        if [ -s /run/nginx.pid ] && kill -0 "$(cat /run/nginx.pid)" 2>/dev/null; then
+            exec /usr/sbin/nginx -s reload
+        fi
+        exit 0
+        ;;
+    "is-active nginx")
+        [ -s /run/nginx.pid ] && kill -0 "$(cat /run/nginx.pid)" 2>/dev/null && { echo active; exit 0; }
+        echo inactive; exit 3
+        ;;
+esac
+exit 0

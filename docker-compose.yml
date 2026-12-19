@@ -1,0 +1,26 @@
+# Orbitra in Docker — one container with nginx, PHP-FPM, cron and certbot.
+#
+#   docker compose up -d
+#
+# Then open http://<server-ip>/admin.php and create the first administrator.
+# Update: docker compose pull && docker compose up -d
+#
+# Host networking: the tracker must see the visitor's real IP (geo, cloaking,
+# uniqueness). With published ports some Docker setups show every click as
+# coming from the Docker gateway (172.17.0.1). Linux servers only.
+services:
+  orbitra:
+    image: ghcr.io/fenjo26/orbitra:latest
+    container_name: orbitra
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - orbitra-data:/data
+    # Without host networking (Docker Desktop on macOS / Windows for a local
+    # look around) remove network_mode above and publish the ports instead:
+    # ports:
+    #   - "80:80"
+    #   - "443:443"
+
+volumes:
+  orbitra-data:
