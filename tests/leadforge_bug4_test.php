@@ -33,7 +33,7 @@ $nets = LeadForge::networks();
 check('adcombo has an adapter', !empty($nets['adcombo']['adapter']));
 check('drcash has an adapter', !empty($nets['drcash']['adapter']));
 check('custom has an adapter (URL passthrough)', !empty($nets['custom']['adapter']));
-check('m1 is marked adapter-less (cabinet-only API, not fabricated)', empty($nets['m1']['adapter']));
+check('m1 has an adapter (contract from M1\'s own landing export)', !empty($nets['m1']['adapter']));
 check('monsterleads is marked adapter-less', empty($nets['monsterleads']['adapter']));
 check('offercify removed (never had a case)', !array_key_exists('offercify', $nets));
 check('trafficlight absent (frontend-only entry never had a case)', !array_key_exists('trafficlight', $nets));
@@ -47,7 +47,7 @@ foreach ($nets as $id => $net) {
 }
 
 // --- Generated order.php: honest failure, no fabricated success ---------
-$src = LeadForge::orderPhp(['network' => 'm1', 'offer_id' => '642', 'geo' => 'IT']);
+$src = LeadForge::orderPhp(['network' => 'monsterleads', 'offer_id' => '642', 'geo' => 'IT']);
 check('no fabricated 200 {"status":"ok"} anywhere in order.php',
     strpos($src, "['http_code' => 200, 'body' => '{\"status\":\"ok\"}']") === false);
 check('adapter-less network logs an error event',
@@ -82,8 +82,8 @@ function buildFor(array $opts): array
     return LeadForge::buildBundle($pdo, $tmp, null, $opts);
 }
 
-$r = buildFor(['network' => 'm1', 'offer_id' => '642', 'mode' => 'auto', 'generate_order_php' => true]);
-check('build refused: no adapter for m1', ($r['message'] ?? '') === 'no_adapter_for_network');
+$r = buildFor(['network' => 'monsterleads', 'offer_id' => '642', 'mode' => 'auto', 'generate_order_php' => true]);
+check('build refused: no adapter for monsterleads', ($r['message'] ?? '') === 'no_adapter_for_network');
 
 $r = buildFor(['network' => 'custom', 'offer_id' => 'not-a-url', 'mode' => 'auto', 'generate_order_php' => true]);
 check('build refused: custom needs endpoint URL', ($r['message'] ?? '') === 'custom_endpoint_required');

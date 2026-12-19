@@ -210,6 +210,8 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
     const [mode, setMode] = useState(() => localStorage.getItem('orbitra_lf_mode') || 'auto');
     const [selectedNetwork, setSelectedNetwork] = useState(() => localStorage.getItem('orbitra_lf_network') || 'drcash');
     const [apiKey, setApiKey] = useState(() => localStorage.getItem(`orbitra_lf_key_${localStorage.getItem('orbitra_lf_network') || 'drcash'}`) || '');
+    // Second credential some networks need besides the key (M1: webmaster ID / ref).
+    const [accountId, setAccountId] = useState(() => localStorage.getItem(`orbitra_lf_account_${localStorage.getItem('orbitra_lf_network') || 'drcash'}`) || '');
     const [offerId, setOfferId] = useState('');
     const [selectedGeo, setSelectedGeo] = useState('IT');
     const [currency, setCurrency] = useState('USD');
@@ -317,6 +319,7 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
         setSelectedNetwork(netId);
         localStorage.setItem('orbitra_lf_network', netId);
         setApiKey(localStorage.getItem(`orbitra_lf_key_${netId}`) || '');
+        setAccountId(localStorage.getItem(`orbitra_lf_account_${netId}`) || '');
         setMyNetSuggestion(null);
         const netObj = networks.find(n => n.id === netId);
         if (netObj) {
@@ -349,6 +352,12 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
         setApiKey(val);
         localStorage.setItem(`orbitra_lf_key_${selectedNetwork}`, val);
     };
+
+    const handleAccountIdChange = (val) => {
+        setAccountId(val);
+        localStorage.setItem(`orbitra_lf_account_${selectedNetwork}`, val);
+    };
+    const selectedNetObj = networks.find(n => n.id === selectedNetwork);
 
     const handleModeChange = (m) => {
         setMode(m);
@@ -513,6 +522,7 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
         fd.append('mode', mode);
         fd.append('network', selectedNetwork);
         fd.append('api_key', apiKey);
+        if (selectedNetObj?.account) fd.append('account_id', accountId);
         fd.append('offer_id', offerId);
         fd.append('geo', selectedGeo);
         fd.append('payout', useCustomPayout && payout !== '' ? String(parseFloat(payout) || 0) : '0');
@@ -554,7 +564,9 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                 if (!r.ok) {
                     const errorText = r.message === 'php_landings_disabled'
                         ? t('leadforge.phpDisabledHint', 'PHP landings are disabled — enable "Allow PHP landings" (banner above or Settings → General) and rebuild.')
-                        : (r.message || 'Build failed');
+                        : r.message === 'm1_params_missing'
+                            ? t('leadforge.m1ParamsMissing', { fields: (r.detail?.missing || []).join(', ') })
+                            : (r.message || 'Build failed');
                     addLog(`❌ ${names[r.token] || `Bundle ${r.token?.slice(0, 8)}…`}: ${errorText}`, 'error');
                 }
                 setBundles(prev => prev.map(b => (b.token === r.token
@@ -1046,6 +1058,23 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                                         </div>
                                     )}
                                 </div>
+
+                                {selectedNetObj?.account && (
+                                    <div className="space-y-2">
+                                        <label className="block text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
+                                            {t('leadforge.accountId')}
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={accountId}
+                                            onChange={(e) => handleAccountIdChange(e.target.value)}
+                                            placeholder={t('leadforge.fromExport')}
+                                            className="w-full px-3.5 py-2.5 rounded-xl border bg-[var(--color-bg-main)] text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                                            style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
+                                        />
+                                        <p className="text-[11px] text-[var(--color-text-muted)]">{t('leadforge.m1FromExportHint')}</p>
+                                    </div>
+                                )}
 
                                 <div className="space-y-2">
                                     <label className="block text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>

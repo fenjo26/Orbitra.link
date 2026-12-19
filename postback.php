@@ -283,6 +283,10 @@ if ($orbitraPostbackCurrency !== $orbitraTrackerCurrency) {
         $payout = round($orbitraConvertedPayout, 2);
         $currency = $orbitraTrackerCurrency;
     }
+} else {
+    // Same currency in another case (M1 sends "usd" / "rub"): store the code
+    // the reports group by, not a lowercase twin of it.
+    $currency = $orbitraPostbackCurrency;
 }
 $orbitraTidRaw = PostbackAliases::param($_GET, $orbitraPbAliases, 'tid');
 $tid = $orbitraTidRaw !== null && (string) $orbitraTidRaw !== '' ? (string) $orbitraTidRaw : null;

@@ -4818,6 +4818,10 @@ export default {
         "crm": "CRM"
     },
     "leadforge": {
+        "accountId": "Webmaster-ID (ref)",
+        "fromExport": "leer = aus dem M1-Export",
+        "m1FromExportHint": "Webmaster-ID, API-Key und Produkt-ID dürfen leer bleiben: Sie werden aus dem Original-Export von M1 (index.html) gelesen. Der Key bleibt nur serverseitig in order.php.",
+        "m1ParamsMissing": "Für M1 fehlt: {fields}. Lade den Original-Landing-Export aus dem M1-Konto hoch oder fülle Webmaster-ID, API-Key und Produkt-ID aus.",
         "title": "LeadForge",
         "subtitle": "Batch-Vorbereitungsmodul für Landingpages & Angebote",
         "dropzoneTitle": "Landingpage-ZIP-Archive hierher ziehen",

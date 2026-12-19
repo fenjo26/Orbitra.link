@@ -4818,6 +4818,10 @@ export default {
         "crm": "CRM"
     },
     "leadforge": {
+        "accountId": "ID de webmaster (ref)",
+        "fromExport": "vacío = de la exportación de M1",
+        "m1FromExportHint": "El ID de webmaster, la API key y el ID de producto pueden quedar vacíos: se leen de la exportación original de M1 (index.html). La key queda solo en order.php en el servidor.",
+        "m1ParamsMissing": "Falta para M1: {fields}. Sube la exportación original del landing desde la cuenta de M1 o rellena el ID de webmaster, la API key y el ID de producto.",
         "title": "LeadForge",
         "subtitle": "Motor de preparación masiva de ofertas y landings",
         "dropzoneTitle": "Arrastre archivos ZIP de landings aquí",

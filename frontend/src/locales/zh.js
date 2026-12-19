@@ -4818,6 +4818,10 @@ export default {
         "crm": "CRM"
     },
     "leadforge": {
+        "accountId": "站长 ID (ref)",
+        "fromExport": "留空 = 取自 M1 导出",
+        "m1FromExportHint": "站长 ID、API 密钥和产品 ID 可以留空:会从 M1 原始导出(index.html)中读取。密钥只保存在服务器端的 order.php 中。",
+        "m1ParamsMissing": "M1 缺少:{fields}。请上传从 M1 后台导出的原始落地页,或填写站长 ID、API 密钥和产品 ID。",
         "title": "LeadForge",
         "subtitle": "着陆页与优惠批量自动准备引擎",
         "dropzoneTitle": "拖放着陆页 ZIP 压缩包至此处",

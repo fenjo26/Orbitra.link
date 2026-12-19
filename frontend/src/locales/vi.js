@@ -4818,6 +4818,10 @@ export default {
         "crm": "CRM"
     },
     "leadforge": {
+        "accountId": "ID webmaster (ref)",
+        "fromExport": "để trống = lấy từ bản xuất M1",
+        "m1FromExportHint": "ID webmaster, API key và ID sản phẩm có thể để trống: lấy từ bản xuất M1 gốc (index.html). Key chỉ nằm trong order.php trên máy chủ.",
+        "m1ParamsMissing": "M1 còn thiếu: {fields}. Tải lên bản xuất landing gốc từ tài khoản M1 hoặc điền ID webmaster, API key và ID sản phẩm.",
         "title": "LeadForge",
         "subtitle": "Công cụ tự động chuẩn bị landing & offer hàng loạt",
         "dropzoneTitle": "Kéo & thả các file ZIP landing vào đây",

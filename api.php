@@ -9415,6 +9415,7 @@ try {
                     'name' => $lfName,
                     'network' => strtolower(trim($_POST['network'] ?? 'drcash')),
                     'api_key' => trim($_POST['api_key'] ?? ''),
+                    'account_id' => trim((string) ($_POST['account_id'] ?? '')),
                     'offer_id' => trim($_POST['offer_id'] ?? ''),
                     'geo' => strtoupper(trim($_POST['geo'] ?? 'IT')),
                     'payout' => floatval($_POST['payout'] ?? 0),
@@ -9464,6 +9465,8 @@ try {
                         'default_currency' => $net['currency'] ?? 'USD',
                         'default_payout' => (float) ($net['payout'] ?? 0),
                         'has_adapter' => !empty($net['adapter']),
+                        // A second credential besides the API key (M1's webmaster ID).
+                        'account' => $net['account'] ?? null,
                     ];
                 }
                 $sigs = [];
@@ -9609,6 +9612,7 @@ try {
                     'mode' => strtolower(trim($_POST['mode'] ?? 'auto')),
                     'network' => strtolower(trim($_POST['network'] ?? 'drcash')),
                     'api_key' => trim($_POST['api_key'] ?? ''),
+                    'account_id' => trim((string) ($_POST['account_id'] ?? '')),
                     'offer_id' => trim($_POST['offer_id'] ?? ''),
                     'geo' => strtoupper(trim($_POST['geo'] ?? 'IT')),
                     'payout' => floatval($_POST['payout'] ?? 0),
@@ -12449,10 +12453,13 @@ try {
                     'postback_url_template' => 'http://{domain}/{postback_key}/postback?subid={sub1}&payout={cost}&status={status}&currency=usd&tid={id}&offer_landing={landing}&flow={flow}&lead_status=new&sale_status=confirm&rejected_status=reject,decline,invalid,trash&from=leadbit.com'
                 ],
                 [
+                    // M1.top (formerly M1-shop.ru). Click id rides the S mark;
+                    // statuses new / approved / declined / trash; {currency}
+                    // is the payout's own (rub or usd), not a fixed RUB.
                     'name' => 'm1shop',
-                    'display_name' => 'M1-shop.ru',
+                    'display_name' => 'M1.top (M1-shop)',
                     'offer_params_template' => '&s={subid}',
-                    'postback_url_template' => 'http://{domain}/{postback_key}/postback?sub_id={s}&sub_id_1={w}&sub_id_2={t}&status={status}&lead_status=new&sale_status=approved&rejected_status=rejected,declined&payout={web_total}&currency=rub&from=M1-shop.ru'
+                    'postback_url_template' => 'http://{domain}/{postback_key}/postback?subid={s}&status={status}&payout={web_total}&currency={currency}&lead_status=new&sale_status=approved&rejected_status=declined&trash_status=trash&from=m1.top'
                 ],
                 [
                     'name' => 'm4leads',

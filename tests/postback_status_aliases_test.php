@@ -189,6 +189,27 @@ try {
     aliasEquals(0, $count, "'custom' chip does not adopt a param-mapped word");
     $count = (int) $pdo->query("SELECT COUNT(*) FROM s2s_postbacks_log WHERE url LIKE '%/f-sale?%' AND url LIKE '%{$param}%'")->fetchColumn();
     aliasEquals(1, $count, "'sale' chip still receives the param-mapped word via internal match");
+
+    // 7. The M1.top preset's postback: new / approved / declined / trash with
+    //    lead_status=new and rejected_status=declined, currency in lowercase.
+    $m1Click = 'alias-m1-' . bin2hex(random_bytes(6));
+    $pdo->exec("INSERT INTO clicks (id, campaign_id, offer_id, ip, user_agent, country_code)
+        VALUES ('{$m1Click}', {$campaignId}, {$offerId}, '127.0.0.1', 'Test-Agent/1.0', 'US')");
+    $m1Url = static fn(string $status, string $payout) => "/{$postbackKey}/postback?subid={$m1Click}&status={$status}&payout={$payout}&currency=usd&lead_status=new&sale_status=approved&rejected_status=declined&trash_status=trash&from=m1.top";
+    $m1Expect = ['new' => 'lead', 'approved' => 'sale', 'declined' => 'rejected', 'trash' => 'trash'];
+    // The harness seed maps 'approved' to lead (a configured type beats the
+    // URL rule); a stock install has no such mapping — mirror that here.
+    $pdo->exec("UPDATE conversion_types SET status_values = 'lead' WHERE name = 'lead'");
+    foreach ($m1Expect as $m1Status => $m1Internal) {
+        $resp = $harness->get($m1Url($m1Status, '12.5'));
+        aliasEquals(200, $resp['code'], "M1 postback status={$m1Status} returns 200");
+        $row = $convStatus($m1Click);
+        aliasEquals($m1Internal, $row['status'] ?? null, "M1 status {$m1Status} records as {$m1Internal}");
+    }
+    foreach ($pdo->query("SELECT currency FROM conversions WHERE click_id = '{$m1Click}' ORDER BY id DESC LIMIT 1", PDO::FETCH_ASSOC) as $row) {
+        aliasEquals('USD', $row['currency'], 'lowercase usd from M1 is stored as USD');
+    }
+    $pdo->exec("UPDATE conversion_types SET status_values = 'lead,approved' WHERE name = 'lead'");
 } finally {
     $harness->stop();
 }

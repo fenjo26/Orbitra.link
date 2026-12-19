@@ -35,10 +35,14 @@ class LeadForge
      * from here via api.php?action=leadforge_networks, and a network with
      * 'adapter' => false cannot be built at all.
      *
-     * m1/monsterleads carry no adapter: their lead APIs are cabinet-only, and
-     * an adapter written blind ships fabricated fields — the CRM vault keeps
+     * monsterleads carries no adapter: its lead API is cabinet-only, and an
+     * adapter written blind ships fabricated fields — the CRM vault keeps
      * every lead until a verified spec lands. 'offercify' was removed for the
-     * same reason (it never had a case).
+     * same reason (it never had a case). m1 got its adapter from M1's own
+     * landing export (sendData() → POST m1.top/send_order/), see m1Params().
+     *
+     * 'account' (optional): a second credential the network needs besides
+     * the API key — M1's webmaster ID. The panel shows a field for it.
      */
     public static function networks(): array
     {
@@ -53,7 +57,8 @@ class LeadForge
             'luckyonline' => ['label' => 'Lucky.online',  'sigs' => ['lucky.online', 'lucky'], 'placeholder' => 'Offer ID', 'currency' => 'USD', 'payout' => 0, 'adapter' => true],
             'ezaff'       => ['label' => 'Ezaff',         'sigs' => ['ezaff'], 'placeholder' => 'Offer ID', 'currency' => 'USD', 'payout' => 0, 'adapter' => true],
             'adcombo'     => ['label' => 'AdCombo',       'sigs' => ['adcombo'], 'placeholder' => 'Offer ID (e.g. 29314)', 'currency' => 'USD', 'payout' => 20, 'adapter' => true],
-            'm1'          => ['label' => 'M1-Shop',       'sigs' => ['m1-shop', 'm1shop'], 'placeholder' => 'Product ID (e.g. 642)', 'currency' => 'RUB', 'payout' => 950, 'adapter' => false],
+            'm1'          => ['label' => 'M1.top (M1-Shop)', 'sigs' => ['m1.top/send_order', 'm1-shop', 'm1shop', 'webmaster_api'], 'placeholder' => 'Product ID (empty = from the M1 export)', 'currency' => 'USD', 'payout' => 0, 'adapter' => true,
+                              'account' => ['label' => 'Webmaster ID (ref)', 'placeholder' => 'empty = from the M1 export']],
             'monsterleads'=> ['label' => 'MonsterLeads',  'sigs' => ['monsterleads'], 'placeholder' => 'Offer ID (e.g. 1102)', 'currency' => 'USD', 'payout' => 21, 'adapter' => false],
             'custom'      => ['label' => 'Custom API / Webhook', 'sigs' => [], 'placeholder' => 'https://api.domain.com/lead/create', 'currency' => 'USD', 'payout' => 20, 'adapter' => true],
         ];
@@ -469,6 +474,38 @@ class LeadForge
             copy($zipPath, $tempDir . '/index.html');
         }
 
+        // M1: the order parameters come from the export itself; the panel's
+        // fields (webmaster ID, API key, product ID) override them.
+        $netExtra = [];
+        if ($network === 'm1' && $generateOrder) {
+            $m1 = self::m1Params($tempDir);
+            foreach (['account_id' => 'ref', 'api_key' => 'api_key', 'offer_id' => 'product_id'] as $optKey => $m1Key) {
+                $v = trim((string) ($opts[$optKey] ?? ''));
+                if ($v !== '') {
+                    $m1[$m1Key] = $v;
+                }
+            }
+            $missing = array_values(array_filter(['ref', 'api_key', 'product_id'], fn($k) => trim((string) ($m1[$k] ?? '')) === ''));
+            // The sanitized sample export ships an all-zero key — not a key.
+            if (!in_array('api_key', $missing, true) && preg_match('/^0+$/', (string) $m1['api_key'])) {
+                $missing[] = 'api_key';
+            }
+            if ($missing) {
+                self::rrmdir($tempDir);
+                return ['ok' => false, 'message' => 'm1_params_missing', 'logs' => $logs,
+                        'detail' => ['missing' => $missing,
+                                     'hint' => 'M1 needs the webmaster ID (ref), API key and product ID: upload the original M1 export or fill the fields.']];
+            }
+            $opts['api_key'] = (string) $m1['api_key'];
+            $opts['offer_id'] = (string) $m1['product_id'];
+            unset($m1['api_key'], $m1['product_id']);
+            $netExtra = $m1;
+            $log('M1: order parameters — ref ' . $m1['ref']
+                . (isset($m1['landing_id']) ? ', landing_id ' . $m1['landing_id'] : '')
+                . (isset($m1['ldlId']) ? ', ldlId ' . $m1['ldlId'] : '')
+                . (isset($m1['langCode']) ? ', langCode ' . $m1['langCode'] : '') . ' (API key kept server-side)');
+        }
+
         if ($mode === 'cross') {
             $removed = self::removeLegacyHandlers($tempDir);
             foreach ($removed as $r) {
@@ -523,6 +560,13 @@ class LeadForge
                 $strippedCount += count($removedHere);
             }
 
+            if ($network === 'm1' && $generateOrder) {
+                [$content, $m1Removed] = self::m1StripClientOrder($content);
+                if ($m1Removed > 0) {
+                    $log("M1: removed {$m1Removed} client-side order script(s) from {$file->getFilename()}");
+                }
+            }
+
             if ($injectAdapter && strpos($content, 'orbitra_adapter.js') === false) {
                 if (stripos($content, '</head>') !== false) {
                     $content = str_ireplace('</head>', "    <script src=\"orbitra_adapter.js\"></script>\n</head>", $content);
@@ -567,6 +611,7 @@ class LeadForge
                 'crm_enabled' => $crmEnabled,
                 'base_url' => (string) ($opts['base_url'] ?? ''),
                 'landing_name' => (string) ($opts['name'] ?? 'Landing'),
+                'net_extra' => $netExtra,
             ]);
             $scan = PhpLanding::scan($orderSrc);
             if ($scan) {
@@ -1055,6 +1100,7 @@ $LF = array(
     'dial_code'    => @@DIAL_CODE@@,
     'phone_min'    => @@PHONE_MIN@@,
     'phone_max'    => @@PHONE_MAX@@,
+    'net_extra'    => @@NET_EXTRA@@,
 );
 
 // Endpoints
@@ -1068,6 +1114,7 @@ const LEADBIT_API_DOMAIN = 'http://wapi.leadbit.com';
 const LEMONAD_ENDPOINT = 'https://lemonad.com/api/v2/lead/create';
 const EZAFF_ENDPOINT = 'https://api.ezaff.com/send';
 const ADCOMBO_ENDPOINT = 'https://api.adcombo.com/lead/create';
+const M1_ENDPOINT = 'https://m1.top/send_order/';
 
 function lf_request_value(array $keys): string {
     foreach ($keys as $k) {
@@ -1601,6 +1648,58 @@ if ($isQa) {
                 $res = lf_http_call(ADCOMBO_ENDPOINT, $payload, ['Content-Type: application/x-www-form-urlencoded'], false);
                 break;
 
+            case 'm1':
+                // Field names and values as M1's own export sends them
+                // (sendData() in its index.html): urlencoded POST, auth in
+                // the body (ref + api_key), the click id in the S mark.
+                $m1x = $LF['net_extra'];
+                $payload = [
+                    'ref' => $m1x['ref'] ?? '',
+                    'api_key' => $LF['api_key'],
+                    'product_id' => $LF['offer_id'],
+                    'landing_id' => $m1x['landing_id'] ?? '',
+                    'prokl_id' => $m1x['prokl_id'] ?? '0',
+                    'ldlId' => $m1x['ldlId'] ?? '',
+                    'name' => $name,
+                    'phone' => $cleanPhone ?: $rawPhone,
+                    'comment' => substr(trim((string) ($_POST['comment'] ?? '')), 0, 1000),
+                    'address' => substr(trim((string) ($_POST['address'] ?? $_POST['adress'] ?? '')), 0, 1000),
+                    'ip' => filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '',
+                    's' => $subid,
+                    'referer' => substr((string) ($_SERVER['HTTP_REFERER'] ?? ''), 0, 1000),
+                    'detects' => '',
+                    'langCode' => $m1x['langCode'] ?? '',
+                ];
+                foreach (['data1', 'data2', 'data3', 'data4', 'data5'] as $f) {
+                    $payload[$f] = substr(trim((string) ($_POST[$f] ?? '')), 0, 255);
+                }
+                // W/T/P/M: M1's extra marks, only when the visit carried them.
+                foreach (['w', 't', 'p', 'm'] as $f) {
+                    $mv = lf_request_value([$f]);
+                    $payload[$f] = ($mv !== '' && !lf_is_macro($mv)) ? substr($mv, 0, 255) : '';
+                }
+                if (($m1x['landType'] ?? '') !== '') {
+                    $payload['landType'] = $m1x['landType'];
+                }
+                $netRequest['endpoint'] = M1_ENDPOINT;
+                // Never keep the API key in the CRM snapshot.
+                $netRequest['payload'] = array_merge($payload, ['api_key' => '***']);
+                $res = lf_http_call(M1_ENDPOINT, $payload, ['Content-Type: application/x-www-form-urlencoded', 'Accept: application/json'], false);
+                // Accepted only on {"result":"ok"}. HTTP 200 alone proves
+                // nothing; a refusal names its reason in error_type. No retry
+                // on a timeout: the first request may already have landed.
+                $m1Json = json_decode((string) ($res['body'] ?? ''), true);
+                if (!is_array($m1Json) || ($m1Json['result'] ?? '') !== 'ok') {
+                    $sendFailed = true;
+                    lf_log_event('error', 'LeadForge: M1 did not accept the order', [
+                        'error_type' => is_array($m1Json) ? substr((string) ($m1Json['error_type'] ?? 'unknown'), 0, 64) : 'no_json_response',
+                        'http_code' => (int) ($res['http_code'] ?? 0),
+                        'product_id' => $LF['offer_id'],
+                        'subid' => $subid,
+                    ]);
+                }
+                break;
+
             default:
                 if (!empty($LF['offer_id']) && filter_var($LF['offer_id'], FILTER_VALIDATE_URL)) {
                     $netRequest['endpoint'] = $LF['offer_id'];
@@ -1754,7 +1853,14 @@ header('Location: thank_you.php?name=' . urlencode($name) . '&phone=' . urlencod
 exit;
 PHP;
 
+        $netExtra = [];
+        foreach ((array) ($o['net_extra'] ?? []) as $k => $v) {
+            if (is_string($k) && preg_match('/^[A-Za-z0-9_]{1,32}$/', $k) === 1) {
+                $netExtra[$k] = (string) $v;
+            }
+        }
         $replacements = [
+            '@@NET_EXTRA@@'    => var_export($netExtra, true),
             '@@NETWORK@@'      => var_export((string) ($o['network'] ?? 'custom'), true),
             '@@API_KEY@@'      => var_export((string) ($o['api_key'] ?? ''), true),
             '@@OFFER_ID@@'     => var_export((string) ($o['offer_id'] ?? ''), true),
@@ -1877,6 +1983,75 @@ PHP;
     // ==================================================================
     // Helpers
     // ==================================================================
+
+    // ==================================================================
+    // M1.top
+    // ==================================================================
+
+    /** The order fields M1's export declares in its sendData() config. */
+    public const M1_PARAM_KEYS = ['ref', 'api_key', 'product_id', 'landing_id', 'prokl_id', 'ldlId', 'langCode', 'landType'];
+
+    /**
+     * Read the order parameters out of an M1 landing export. M1 bakes them
+     * into index.html as JS variables (webmaster_id, webmaster_api,
+     * product_id, landing_id, prokl_id, ldlId, langCode, landType); there is
+     * no published API spec, so the export is the contract. Missing values
+     * stay absent — the caller decides what is required.
+     *
+     * @return array<string, string>
+     */
+    public static function m1Params(string $dir): array
+    {
+        $map = [
+            'ref' => 'webmaster_id', 'api_key' => 'webmaster_api', 'product_id' => 'product_id',
+            'landing_id' => 'landing_id', 'prokl_id' => 'prokl_id', 'ldlId' => 'ldlId',
+            'langCode' => 'langCode', 'landType' => 'landType',
+        ];
+        $found = [];
+        foreach (['index.html', 'index.htm', 'index.php'] as $name) {
+            $content = is_file($dir . '/' . $name) ? (string) @file_get_contents($dir . '/' . $name) : '';
+            if ($content === '' || stripos($content, 'webmaster_id') === false) {
+                continue;
+            }
+            foreach ($map as $key => $var) {
+                // var x = 1, / x = '2', / let x = 'cr'; — the first declaration wins.
+                if (!isset($found[$key])
+                    && preg_match('/(?:^|[\s,;{(])' . preg_quote($var, '/') . '\s*=\s*(?:([\'"])([^\'"\r\n]{0,128})\1|(-?\d{1,20}))/', $content, $m) === 1) {
+                    $val = ($m[2] ?? '') !== '' ? $m[2] : ($m[3] ?? '');
+                    if ($val !== '' && preg_match('/^[A-Za-z0-9_.\-]{1,128}$/', $val) === 1) {
+                        $found[$key] = $val;
+                    }
+                }
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * Cut M1's own client-side order code out of a page: the inline scripts
+     * that post the form straight to m1.top (sendData, which also carries the
+     * webmaster API key in plain text), the half-typed-phone tracker
+     * (send_stat_order) and the out=1 visit pixel, plus onsubmit="return
+     * false" that would keep the form from reaching order.php. A second,
+     * parallel send path would double every lead and leak the key.
+     *
+     * @return array{0: string, 1: int} [html, blocks removed]
+     */
+    public static function m1StripClientOrder(string $html): array
+    {
+        $removed = 0;
+        $html = (string) preg_replace_callback('/<script\b(?![^>]*\bsrc=)[^>]*>.*?<\/script>/is', function ($m) use (&$removed) {
+            $lower = strtolower($m[0]);
+            if (strpos($lower, 'm1.top/send_order') !== false || strpos($lower, 'send_stat_order') !== false
+                || strpos($lower, 'webmaster_api') !== false) {
+                $removed++;
+                return '<!-- Orbitra LeadForge: M1 client-side order code removed, the form posts to order.php -->';
+            }
+            return $m[0];
+        }, $html);
+        $html = (string) preg_replace('/(<form\b[^>]*?)\s+onsubmit=(["\'])\s*return\s+false;?\s*\2/i', '$1', $html);
+        return [$html, $removed];
+    }
 
     public static function stripForeignScripts(string $html): array
     {

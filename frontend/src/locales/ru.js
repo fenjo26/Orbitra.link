@@ -4818,6 +4818,10 @@ export default {
         "crm": "CRM"
     },
     "leadforge": {
+        "accountId": "ID вебмастера (ref)",
+        "fromExport": "пусто — из выгрузки M1",
+        "m1FromExportHint": "Webmaster ID, API-ключ и ID продукта можно оставить пустыми: возьмём их из оригинальной выгрузки M1 (index.html). Ключ остаётся только в order.php на сервере.",
+        "m1ParamsMissing": "Для M1 не хватает: {fields}. Загрузите оригинальную выгрузку ленда из кабинета M1 или заполните поля ID вебмастера, API-ключ и ID продукта.",
         "title": "LeadForge",
         "subtitle": "Модуль пакетной подготовки офферов и лендингов",
         "dropzoneTitle": "Перетащите ZIP-архивы лендингов сюда",

@@ -4818,6 +4818,10 @@ export default {
         "crm": "CRM"
     },
     "leadforge": {
+        "accountId": "웹마스터 ID (ref)",
+        "fromExport": "비워 두면 M1 내보내기에서",
+        "m1FromExportHint": "웹마스터 ID, API 키, 상품 ID는 비워 둬도 돼요. 원본 M1 내보내기(index.html)에서 읽어요. 키는 서버의 order.php에만 남아요.",
+        "m1ParamsMissing": "M1에 필요한 값이 없어요: {fields}. M1 계정에서 받은 원본 랜딩 내보내기를 올리거나 웹마스터 ID, API 키, 상품 ID를 입력하세요.",
         "title": "LeadForge",
         "subtitle": "배치 Landing 및 Offer 자동 준비 엔진",
         "dropzoneTitle": "ZIP Landing 아카이브를 여기로 끌어다 놓으세요",
