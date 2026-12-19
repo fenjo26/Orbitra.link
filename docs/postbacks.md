@@ -59,7 +59,7 @@ In order:
 1. **Conversion types** from **Settings → Conversion Types** — if the status is in a type's value list.
 2. A built-in type with the same name.
 3. The `<type>_status=…` rule from the postback itself.
-4. **Built-in aliases**: `approved`, `confirmed`, `accepted`, `converted` → `sale`; `declined`, `refused`, `cancelled`, `canceled` → `rejected`.
+4. **Built-in aliases**: `approved`, `approve`, `confirmed`, `accepted`, `converted` → `sale`; `declined`, `decline`, `reject`, `refused`, `cancelled`, `canceled`, `cancel` → `rejected`.
 5. Otherwise — `custom`.
 
 Statuses that did not match any type are listed under **Settings → Conversion Types → Unmapped statuses**: you can map them to a type there, and already recorded conversions get reclassified.

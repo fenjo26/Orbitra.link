@@ -40,7 +40,7 @@ For every archive LeadForge shows what it found: the source network (detected fr
 
 **Network settings**
 
-- **CPA Affiliate Network** — the network that receives the leads. Built-in adapters: Dr.Cash, LemonAD, Webvork, Leadbit, Everad, KMA.biz, TerraLeads, Lucky.online, Ezaff, AdCombo, plus **Custom API / Webhook** for any network with a POST API. Your own networks from the tracker are listed too and use the custom adapter.
+- **CPA Affiliate Network** — the network that receives the leads. Built-in adapters: Dr.Cash, LemonAD, Webvork, Leadbit, Everad, KMA.biz, TerraLeads, Lucky.online, Ezaff, AdCombo, M1.top, plus **Custom API / Webhook** for any network with a POST API. Your own networks from the tracker are listed too and use the custom adapter.
 - **API Key / Client Token** — from the network's API settings. Remembered per network in your browser.
 - **Offer ID / Flow Token** — what the network calls the offer or stream (Dr.Cash: stream code; Leadbit: flow hash…). The placeholder tells you which.
 - **Target GEO** — the country: it sets the phone mask, validation rules, the thank-you page language and the number format sent to the network.
@@ -87,6 +87,17 @@ The visitor's path: ad → campaign link → your landing with the order form �
 ## Step 5. Get the statuses back
 
 The network decides later whether the lead is approved, rejected or trash. To see that in Orbitra, the network must send **postbacks** as with any other offer — see [Postbacks](guide-postbacks.md). The postback updates both the tracker conversion and the CRM lead.
+
+## M1.top
+
+M1 has no published lead API; its contract is the landing export from the M1 cabinet. Upload that export as is — the original, not one somebody already edited:
+
+- LeadForge detects it as **M1.top** and reads the order fields from its `index.html`: webmaster ID (`ref`), API key, product ID, `landing_id`, `prokl_id`, `ldlId`, `langCode`, `landType`. The fields can stay empty in the panel; filled in, *Webmaster ID (ref)*, *API Key* and *Offer ID* (the product) override the export.
+- M1's own order scripts are cut out of the pages — they post the form straight to m1.top and carry the API key in plain text. The forms post to `order.php`, and the key stays server-side in it; it never reaches the page or the CRM snapshot.
+- `order.php` sends the order to `https://m1.top/send_order/` with the click ID in the **S** mark. Only `{"result":"ok"}` counts as accepted; a refusal (`duplicate_order`, `blocked_by_cap`, `blacklist_filter`…) or an unreadable reply shows the visitor an error, is written to the system log, and is not retried — the first request may already have reached M1.
+- A sample export with an all-zero key is refused with a hint: fill in the key, or upload the real export.
+
+Postback: in **Affiliate networks** pick the **M1.top** template — `subid={s}`, `status={status}` (`new` → lead, `approved` → sale, `declined` → rejected, `trash` → trash), `payout={web_total}`, `currency={currency}`. In M1 enable the global postback for order creation, approval and cancellation (GET) and the separate trash status. M1 sends `{web_total}` with every status, so a new lead carries the potential payout and approval the confirmed one.
 
 ## Checking a bundle by hand
 

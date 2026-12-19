@@ -59,7 +59,7 @@ https://ваш-домен/<postback_key>/postback
 1. **Типы конверсий** из **Настройки → Типы конверсий** — если статус есть в списке значений типа.
 2. Встроенный тип с тем же именем.
 3. Правило `<тип>_status=…` из самого постбека.
-4. **Встроенные алиасы**: `approved`, `confirmed`, `accepted`, `converted` → `sale`; `declined`, `refused`, `cancelled`, `canceled` → `rejected`.
+4. **Встроенные алиасы**: `approved`, `approve`, `confirmed`, `accepted`, `converted` → `sale`; `declined`, `decline`, `reject`, `refused`, `cancelled`, `canceled`, `cancel` → `rejected`.
 5. Иначе — `custom`.
 
 Статусы, не попавшие ни в один тип, видны в **Настройки → Типы конверсий → Несмапленные статусы**: оттуда их можно смапить в тип, и уже записанные конверсии переклассифицируются.

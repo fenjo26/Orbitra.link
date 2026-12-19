@@ -39,7 +39,7 @@ sudo -u www-data php /var/www/orbitra/telegram_poll_cron.php --once
 | `/campaign ID` | Campaign details |
 | `/top` | Top 5 campaigns by revenue today |
 | `/conversions` | Last 10 conversions |
-| `/notify on\|off` | Conversion notifications; without an argument — current state and a button |
+| `/notify on\|off` | Conversion notifications; without an argument — current state, a button and the status filter buttons |
 | `/daily on\|off` | Daily digest |
 | `/lang en\|ru\|uk\|es\|zh\|fr\|de` | Bot language; without an argument — choose with buttons |
 | `/sources` | Traffic sources and the status of their URL check |
@@ -53,7 +53,8 @@ Commands without an argument change nothing: `/notify` shows the current state i
 
 ## Notifications
 
-- **On a conversion** — campaign, status, amount and currency, country with a flag, time in the panel's time zone (the first admin's profile zone, like the digests — not the server's).
+- **On a conversion** — campaign, status, amount and currency, country with a flag, time in the panel's time zone (the first admin's profile zone, like the digests — not the server's). A message goes out for a new conversion and for each status change (lead → sale), not for a repeat of the same status.
+- **Statuses per chat** — each chat can be limited to some statuses: *Sale / approve*, *Deposit*, *Registration*, *Lead / hold*, *Rejected*, *Trash*. Set it on the Notifications page (the chips under the chat) or in the bot: `/notify` shows a button per status (✅ = selected) and *All statuses*. Nothing selected means every status. *Lead / hold* alone means new leads only, without the later status changes. The statuses are groups: *Sale / approve* covers `sale`, `approved`, `approve`, `confirmed`…, *Lead / hold* covers `lead`, `hold`, `pending`, `new`…
 - **Daily digest** — clicks, conversions, revenue, cost, profit and the top 3 campaigns. Send time is `telegram_daily_time` in the integration settings. The digest is sent by the poller (for webhook mode too), at most once a day.
 - **On a lost postback** — a postback that came through the keyed route but carries no click id, or one this tracker never issued: the reason, the subid it brought, the status and amount. It shows a broken subid macro in a network the same day, not at reconciliation. On by default (Integrations → Telegram, *Unmatched postback alerts*), at most one message per reason a minute, to the chats subscribed to conversion notifications. Requests to `/postback.php` and browser pixels never alert: neither proves the sender holds the key.
 
@@ -63,5 +64,5 @@ The admin bot is never the destination of a *Telegram channel* offer. Ad visitor
 
 ## Conversion alerts to channels
 
-**Notifications → Telegram → Conversion alerts to channels** (the bot connection stays in Integrations → Telegram) sends chosen conversions to a channel or group through the admin bot: pick the chat (the bot must be an admin of the channel or a member of the group, press *Check*), the statuses (deposit, registration, sale, `tg_join`…), the campaigns, and an HTML template with macros — `{campaign}`, `{offer}`, `{status}`, `{payout}`, `{currency}`, `{country}`, `{flag}`, `{source}`, `{ad_campaign_name}`, `{adset_name}`, `{ad_name}` (ad-platform names from the cost sync), `{sub1}`–`{sub3}`, `{click_id}`, `{time}`, `{date}` (the panel's time zone). *Send test* posts sample values; the log keeps the last 200 sends per alert. The per-chat `/notify` switch keeps working as before.
+**Notifications → Telegram → Conversion alerts to channels** (the bot connection stays in Integrations → Telegram) sends chosen conversions to a channel or group through the admin bot: pick the chat (the bot must be an admin of the channel or a member of the group, press *Check*), the statuses (deposit, registration, sale / approve, `tg_join`…), the campaigns, and an HTML template with macros — `{campaign}`, `{offer}`, `{status}`, `{payout}`, `{currency}`, `{country}`, `{flag}`, `{source}`, `{ad_campaign_name}`, `{adset_name}`, `{ad_name}` (ad-platform names from the cost sync), `{sub1}`–`{sub3}`, `{click_id}`, `{time}`, `{date}` (the panel's time zone). *Send test* posts sample values; the log keeps the last 200 sends per alert. The per-chat `/notify` switch and its status filter keep working alongside.
 
