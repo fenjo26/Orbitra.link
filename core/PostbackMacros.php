@@ -59,8 +59,13 @@ if (!function_exists('orbitraBuiltinStatusAliases')) {
     function orbitraBuiltinStatusAliases(): array
     {
         return [
-            'sale'     => ['approved', 'confirmed', 'accepted', 'converted'],
-            'rejected' => ['declined', 'refused', 'cancelled', 'canceled'],
+            // The bare verbs (approve / reject / decline / cancel) are what
+            // several networks send; reports already count them in the sale /
+            // rejected groups (orbitraConversionStatusGroups), but without the
+            // alias the postback recorded them as 'custom' — invisible in
+            // revenue and dropped by Telegram rules filtered by status.
+            'sale'     => ['approved', 'approve', 'confirmed', 'accepted', 'converted'],
+            'rejected' => ['declined', 'decline', 'reject', 'refused', 'cancelled', 'canceled', 'cancel'],
         ];
     }
 }

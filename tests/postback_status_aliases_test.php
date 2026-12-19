@@ -63,6 +63,15 @@ aliasEquals(null, orbitraStatusFilterMatch('sale', 'confirmed', 'custom', false)
 aliasEquals('alias_custom', orbitraStatusFilterMatch('sale', 'confirmed', 'custom', true), 'the same word passes when mapStatus says the builtin alias did it');
 aliasEquals('alias_custom', orbitraStatusFilterMatch('sale', 'confirmed', 'custom'), 'unknown provenance falls back to the aliased-word inference');
 
+// The bare verbs some networks send (approve / reject / decline / cancel):
+// they used to record as 'custom' while reports counted them as sale/rejected.
+aliasEquals('sale', orbitraMapBuiltinAliasWord('approve'), 'approve aliases to sale');
+aliasEquals('sale', orbitraMapBuiltinAliasWord(' Approve '), 'approve alias is case/space tolerant');
+foreach (['reject', 'decline', 'cancel'] as $verb) {
+    aliasEquals('rejected', orbitraMapBuiltinAliasWord($verb), "{$verb} aliases to rejected");
+}
+aliasEquals(null, orbitraMapBuiltinAliasWord('hold'), 'hold is not a built-in alias (operator decides)');
+
 // --- Unit: template-placeholder detection on outbound queue URLs -------------
 aliasEquals(['xxx'], orbitraDetectUrlPlaceholders('https://api.bytegle.site/bigoad/trackingevent/v2?bbg=xxx&pixel_id=real'), 'xxx value flagged');
 aliasEquals(['[YOUR_AD_GROUP_CONVERSION_EVENT_ID]'], orbitraDetectUrlPlaceholders('https://api.bytegle.site/bigoad/trackingevent/v2?bbg=real&event_id=' . urlencode('[YOUR_AD_GROUP_CONVERSION_EVENT_ID]')), 'bracketed template hint flagged');
