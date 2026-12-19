@@ -1,4 +1,4 @@
-# Orbitra v2.5.5 Tracker
+# Orbitra v2.5.6 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.5
+## 🆕 What's New in v2.5.6
 
-- 🌗 **Auto light/dark theme** — by default the theme's light or dark half follows your system (macOS, Windows, iOS, Android) and switches live; Light / Dark in Settings → Branding pin it
-- 🔗 **Incoming URL on every click** — click details show the full address the visitor opened on the tracker, path included; also the `{request_url}` macro
-- 🛠 **Fixes** — the panel showed version 0.9.2.9 after updating to 2.5.4; the server setup command no longer 404s (#30)
+- 🎨 **Page templates v2** — 8 photo-backed templates (4 single-page landings, 4 multi-page offers; 21 pages total) with preview screenshots and a live Desktop/Mobile iframe picker in the Landing and Offer editors
+- ⏱ **Time limit & ad parameter for "keep for visitor"** — optional *Keep for (hours)* TTL and *Ad parameter* on sticky stream bindings so visitors stay bound within the window and per ad, rotating to unseen items afterwards
+- ↔️ **Ultrawide navbar spacing** — top navigation links spread evenly across the bar on wide screens
 
-Previous release — v2.5.4: Docker image.
+Previous release — v2.5.5: auto light/dark theme, incoming URL on clicks, 2.5.4 version fix.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

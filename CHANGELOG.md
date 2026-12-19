@@ -9,10 +9,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.5.6] — 2026-12-20
+
+Eight ready-made landing and offer page templates with an interactive preview picker, time-limited and ad-scoped "keep for visitor" stream binding, and wider top navbar link spacing.
+
+No migrations.
+
 ### Added
 
+- **Page templates v2: 8 photo-backed templates (21 pages) and preview picker.** Four single-page landings (`dating-quiz`, `ecom-best-sellers`, `giveaway-game`, `insurance-quiz`) and four multi-page offers (`dating-signup`, `ecom-storefront`, `giveaway-claim`, `insurance-quotes`) replace the old placeholder set (`_legacy` removed). The Landing and Offer editors feature a new template picker with 21 preview screenshots, a live Desktop/Mobile iframe preview with page switching, and tooltips on `{offer}` CTAs (`api.php` `page_template_list`, `page_template_preview`, `page_template_apply`; `core/PageTemplates.php`).
 - **Streams: a time limit on "keep for visitor".** The stream's repeat-visit choice "Keep for the visitor" has a new field, "Keep for (hours)". Left empty, nothing changes: the visitor gets the same landing and offer as long as the cookie lives. With a limit — 24 in the common case — a visitor who comes back within that many hours of their latest visit sees the same landing and offer as last time; after it they get one of the stream they have not been shown yet (once they have seen them all, the one seen longest ago), and that becomes the new binding with the time starting again. A visitor who returns right after the first click keeps seeing the same landing; one who comes back from another ad a day later gets a different one. The limit also applies to the stream binding of a weight split: past it the split rolls again. Bindings made before the limit was set are not held once the stream gets one.
 - **Streams: the ad in "keep for visitor".** The same block has an "Ad parameter" field: the name of the click parameter that tells one ad from another (`creative`, `sub_id_2`, `utm_content`…). A visitor who arrives with another value of it is not held by the binding made for the previous ad and gets a landing and offer they have not been shown yet — also within the time limit above. Back to the first ad, they are not given its old landing either. A click without the parameter (a landing's offer link, a reload) keeps the binding. Empty: the ad does not matter. No migrations.
+
+### Changed
+
+- **Top navigation spacing on ultrawide displays.** Raised the full-mode link gap cap in `Navbar` from `28px` to `160px` so extra horizontal space distributes between the navigation links instead of leaving wide empty margins on the sides.
 
 ## [2.5.5] — 2026-12-19
 
