@@ -1937,6 +1937,7 @@ export default {
             "uniqGlobal": "唯一（全局）",
             "proxy": "代理",
             "domain": "域名",
+            "requestUrl": "访问 URL",
             "direction": "去向",
             "landing": "登陆",
             "offer": "优惠",

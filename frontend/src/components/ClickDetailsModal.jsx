@@ -257,6 +257,12 @@ const ClickDetailsModal = ({ clickId, onClose }) => {
                             <DetailRow label={t('clickDetails.fields.uniqGlobal')} value={yesNo(data.uniq_global)} />
                             <DetailRow label={t('clickDetails.fields.referer')} value={data.referer} />
                             <DetailRow label={t('clickDetails.fields.domain')} value={data.domain} />
+                            {/* The full address the visitor opened on the tracker (host + path +
+                                query). The domain row holds only the host, and a catch-all domain
+                                sends every unique path to one campaign. Older clicks have none. */}
+                            {data.parameters?.request_url ? (
+                                <DetailRow label={t('clickDetails.fields.requestUrl')} value={data.parameters.request_url} />
+                            ) : null}
                             <DetailRow
                                 label={t('clickDetails.fields.direction')}
                                 value={<ClickDirection destination={data.destination} wrap />}
@@ -400,7 +406,7 @@ const ClickDetailsModal = ({ clickId, onClose }) => {
                                 matches on these, so users must be able to see them per click. */}
                             {(() => {
                                 const params = data.parameters && typeof data.parameters === 'object' ? data.parameters : {};
-                                const shown = new Set(['keyword', 'cost', 'currency', 'external_id', 'creative_id', 'ad_campaign_id', 'source', 'subid']);
+                                const shown = new Set(['keyword', 'cost', 'currency', 'external_id', 'creative_id', 'ad_campaign_id', 'source', 'subid', 'request_url']);
                                 const priority = ['campaign_id', 'campaignid', 'adset_id', 'adgroup_id', 'adgroupid', 'ad_group_id', 'adgroup', 'ad_id', 'creative', 'ttclid', 'fbclid', 'gclid'];
                                 const rank = (k) => { const i = priority.indexOf(k); return i === -1 ? priority.length : i; };
                                 return Object.keys(params)

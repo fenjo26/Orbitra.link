@@ -1937,6 +1937,7 @@ export default {
             "uniqGlobal": "고유 (전체)",
             "proxy": "프록시",
             "domain": "도메인",
+            "requestUrl": "유입 URL",
             "direction": "방향",
             "landing": "랜딩",
             "offer": "오퍼",

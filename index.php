@@ -4785,6 +4785,18 @@ $incomingParams = array_merge($_GET, $_POST);
 // keepUndeclared: a visitor's own link — every parameter it carries is kept,
 // so one added to the traffic source later still has its history.
 $clickParams = orbitraCollectClickParams($pdo, $incomingParams, $_COOKIE, $campaign['source_id'] ?? null, true, (int) $campaignId, true);
+// The address the visitor actually opened on the tracker: host, path and
+// query. A domain whose campaign takes every path (catch_404) routes
+// /any-unique-path to one campaign, and nothing else on the click kept that
+// path — the domain column holds only the host. Capped so a junk URI cannot
+// bloat the row.
+if (!empty($_SERVER['HTTP_HOST'])) {
+    $clickParams['request_url'] = substr(
+        (orbitraIsHttps() ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . ($_SERVER['REQUEST_URI'] ?? '/'),
+        0,
+        2048
+    );
+}
 // {tracker_campaign_name}, {referrer}, {exit_url}, {entry_url} — see core/OfferUrl.php.
 $trackerMacroContext = [
     'campaign_id' => (int) $campaignId,

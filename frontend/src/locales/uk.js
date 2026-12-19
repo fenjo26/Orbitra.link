@@ -1937,6 +1937,7 @@ export default {
             "uniqGlobal": "Унік. (глобально)",
             "proxy": "Проксі",
             "domain": "Домен",
+            "requestUrl": "Вхідний URL",
             "direction": "Напрямок",
             "landing": "Посадка",
             "offer": "Пропозиція",

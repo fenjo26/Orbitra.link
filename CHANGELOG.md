@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Incoming URL on every click.** A click now keeps the full address the visitor opened on the tracker: host, path and query (`request_url` in the click's parameters). Click details show it as "Incoming URL". The Domain field holds only the host, and a domain whose campaign catches every path (catch_404) sends each unique path to one campaign, so that path used to be lost. `{request_url}` also works as a macro in offer URLs. A visitor's own `?request_url=` never overrides it. Clicks recorded before this change have no value.
+
 ### Fixed
 
 - **Current version showed 0.9.2.9 after updating to 2.5.4.** The 2.5.4 release shipped `version.php` empty, so `ORBITRA_VERSION` was undefined and the panel, `ping`, the Telegram bot and the server-setup command all fell back to the hardcoded `0.9.2.9` (the setup command then pointed at a tag `v0.9.2.9`). `version.php` is back at 2.5.4, and `tests/version_sync_test.php` now fails with a clear message when the file defines no version.

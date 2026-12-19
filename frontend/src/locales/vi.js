@@ -1937,6 +1937,7 @@ export default {
             "uniqGlobal": "Duy nhất (toàn cục)",
             "proxy": "Proxy",
             "domain": "Tên miền",
+            "requestUrl": "URL truy cập",
             "direction": "Hướng",
             "landing": "Landing",
             "offer": "Offer",

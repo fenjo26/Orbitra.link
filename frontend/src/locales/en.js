@@ -1937,6 +1937,7 @@ export default {
             "uniqGlobal": "Unique (global)",
             "proxy": "Proxy",
             "domain": "Domain",
+            "requestUrl": "Incoming URL",
             "direction": "Direction",
             "landing": "Landing",
             "offer": "Offer",
