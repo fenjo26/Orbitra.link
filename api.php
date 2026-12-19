@@ -23988,8 +23988,13 @@ try {
                 $settings[$row['key']] = $row['value'];
             }
             // Get connected chats
-            $chatsStmt = $pdo->query("SELECT chat_id, username, first_name, language, notify_conversions, notify_daily, notify_weekly, notify_monthly, notify_link_checks, created_at FROM telegram_bot_chats WHERE is_active = 1");
+            $chatsStmt = $pdo->query("SELECT chat_id, username, first_name, language, notify_conversions, notify_daily, notify_weekly, notify_monthly, notify_link_checks, notify_statuses, created_at FROM telegram_bot_chats WHERE is_active = 1");
             $chats = $chatsStmt ? $chatsStmt->fetchAll() : [];
+            require_once __DIR__ . '/core/TelegramNotifyRules.php';
+            foreach ($chats as &$tgChatRow) {
+                $tgChatRow['notify_statuses'] = TelegramNotifyRules::normalizeBotStatuses((string) ($tgChatRow['notify_statuses'] ?? ''));
+            }
+            unset($tgChatRow);
 
             // Mask token for display
             $token = $settings['telegram_bot_token'] ?? '';
@@ -24055,6 +24060,7 @@ try {
                     'monthly_time' => $settings['telegram_monthly_time'] ?? '21:00',
                     'bot_username' => (string) $pdo->query("SELECT value FROM settings WHERE key = 'telegram_bot_username'")->fetchColumn(),
                     'chats' => $chats,
+                    'notify_status_keys' => TelegramNotifyRules::botStatusKeys(),
                     'diagnostics' => $diag
                 ]
             ]);
@@ -24146,6 +24152,20 @@ try {
             $tgFlag = json_decode(orbitraRequestBody(), true);
             $tgChatId = trim((string) ($tgFlag['chat_id'] ?? ''));
             $tgFlagKey = (string) ($tgFlag['flag'] ?? '');
+            // The chat's conversion-status filter rides the same endpoint:
+            // {chat_id, flag: 'statuses', value: ['hold', ...]} ([] = all).
+            if ($tgFlagKey === 'statuses') {
+                if (!preg_match('/^-?\d{1,20}$/', $tgChatId)) {
+                    echo json_encode(['status' => 'error', 'message' => 'Invalid chat_id']);
+                    break;
+                }
+                require_once __DIR__ . '/core/TelegramNotifyRules.php';
+                $tgStatuses = TelegramNotifyRules::normalizeBotStatuses(is_array($tgFlag['value'] ?? null) ? $tgFlag['value'] : []);
+                $pdo->prepare("UPDATE telegram_bot_chats SET notify_statuses = ? WHERE chat_id = ?")
+                    ->execute([implode(',', $tgStatuses), $tgChatId]);
+                echo json_encode(['status' => 'success', 'data' => ['notify_statuses' => $tgStatuses]]);
+                break;
+            }
             $tgFlagValue = !empty($tgFlag['value']) ? 1 : 0;
             $tgFlagColumns = [
                 'conversions' => 'notify_conversions',

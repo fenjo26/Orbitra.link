@@ -117,6 +117,7 @@ $pdo->exec("
         notify_daily INTEGER DEFAULT 1,
         notify_weekly INTEGER DEFAULT 0,
         notify_monthly INTEGER DEFAULT 0,
+        notify_statuses TEXT NOT NULL DEFAULT '',
         is_active INTEGER DEFAULT 1,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
@@ -440,6 +441,60 @@ notifyConversion($pdo, 501, 'lead', 7.5, 11, 'USD');
 $convMsg = outboxLast('sendMessage');
 assertTrue($convMsg !== null, 'subscribed chat receives the conversion push');
 assertContains('🇧🇷', $convMsg['text'], 'conversion push carries the country flag');
+
+// 7a. Per-chat status filter (notify_statuses): set from /notify's buttons,
+// grouped like the channel rules ('hold' covers 'lead').
+setChatFlag($pdo, '100', 'language', 'ru');
+outboxReset();
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', msg('/notify'));
+$notifyView = outboxLast('sendMessage');
+assertContains('Статусы: *все*', $notifyView['text'], 'bare /notify shows the status filter (all by default)');
+$cbData = array_merge(...array_map(fn($row) => array_column($row, 'callback_data'), $notifyView['reply_markup']['inline_keyboard']));
+assertTrue(in_array('nst:hold', $cbData, true) && in_array('nst:all', $cbData, true), '/notify offers status buttons and "all"');
+
+outboxReset();
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
+    'id' => 'cbst', 'data' => 'nst:hold', 'from' => ['username' => 'op'],
+    'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
+]]);
+assertEquals('hold', chatFlag($pdo, '100', 'notify_statuses'), 'nst:hold stores the filter');
+$edited = outboxLast('editMessageText');
+assertTrue($edited !== null && (int) $edited['message_id'] === 77, 'the status tap redraws the same message');
+assertContains('✅ Лид / холд', json_encode($edited['reply_markup'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'the tapped status is marked');
+
+outboxReset();
+notifyConversion($pdo, 501, 'lead', 7.5, 11, 'USD');
+assertTrue(outboxLast('sendMessage') !== null, 'hold-only chat still gets a new lead');
+outboxReset();
+notifyConversion($pdo, 501, 'sale', 7.5, 11, 'USD');
+assertEquals([], outboxMethods(), 'hold-only chat gets no status change to sale');
+outboxReset();
+notifyConversion($pdo, 501, 'trash', 0, 11, 'USD');
+assertEquals([], outboxMethods(), 'hold-only chat gets no trash');
+
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
+    'id' => 'cbst2', 'data' => 'nst:hold', 'from' => ['username' => 'op'],
+    'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
+]]);
+assertEquals('', chatFlag($pdo, '100', 'notify_statuses'), 'a second tap removes the status again');
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
+    'id' => 'cbst3', 'data' => 'nst:sale', 'from' => ['username' => 'op'],
+    'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
+]]);
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
+    'id' => 'cbst4', 'data' => 'nst:all', 'from' => ['username' => 'op'],
+    'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
+]]);
+assertEquals('', chatFlag($pdo, '100', 'notify_statuses'), 'nst:all clears the filter');
+orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
+    'id' => 'cbst5', 'data' => 'nst:bogus', 'from' => ['username' => 'op'],
+    'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
+]]);
+assertEquals('', chatFlag($pdo, '100', 'notify_statuses'), 'an unknown status key is ignored');
+outboxReset();
+notifyConversion($pdo, 501, 'sale', 7.5, 11, 'USD');
+assertTrue(outboxLast('sendMessage') !== null, 'no filter → a sale arrives again');
+setChatFlag($pdo, '100', 'language', 'de');
 
 // 7b. The clock the bot prints is the panel's (#24). postback.php, the crons
 // and the bot never set PHP's timezone, so a bare date() on those paths is the

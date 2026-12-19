@@ -182,6 +182,16 @@ CapturingNotifier::reset();
 $sent = CapturingNotifier::dispatch($pdo, 'cid1', 'sale', 80.0, 'USD', 5);
 $check('sale reaches both the unfiltered and sale-only users', 2, $sent);
 
+// Filter keys are status groups: 'hold' takes a 'lead', 'sale' an 'approved'.
+CapturingNotifier::saveSettings($pdo, $ub, ['conv_statuses' => ['hold']]);
+CapturingNotifier::reset();
+$sent = CapturingNotifier::dispatch($pdo, 'cid1', 'lead', 0.0, 'USD', 5);
+$check('a hold-only user receives a new lead', 2, $sent);
+CapturingNotifier::saveSettings($pdo, $ub, ['conv_statuses' => ['sale']]);
+CapturingNotifier::reset();
+$sent = CapturingNotifier::dispatch($pdo, 'cid1', 'approved', 80.0, 'USD', 5);
+$check('a sale-only user receives an approved', 2, $sent);
+
 CapturingNotifier::reset();
 $sent = CapturingNotifier::dispatch($pdo, 'cid1', 'sale', 80.0, 'USD', 9);
 $check('sale on campaign 9 matches all three filter users', 3, $sent);

@@ -62,10 +62,20 @@ function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $curren
     $time = AdminPushNotify::panelClock($pdo)->format('H:i:s');
 
     // Get all chats with notifications enabled
-    $stmt = $pdo->query("SELECT chat_id, language FROM telegram_bot_chats WHERE notify_conversions = 1 AND is_active = 1");
+    // notify_statuses: the chat's own status filter (panel or /notify in the
+    // bot), '' = every status. Pre-migration databases lack the column.
+    require_once __DIR__ . '/core/TelegramNotifyRules.php';
+    try {
+        $stmt = $pdo->query("SELECT chat_id, language, notify_statuses FROM telegram_bot_chats WHERE notify_conversions = 1 AND is_active = 1");
+    } catch (\Throwable $e) {
+        $stmt = $pdo->query("SELECT chat_id, language, '' AS notify_statuses FROM telegram_bot_chats WHERE notify_conversions = 1 AND is_active = 1");
+    }
     $chats = $stmt->fetchAll();
 
     foreach ($chats as $chat) {
+        if (!TelegramNotifyRules::botChatAllows((string) ($chat['notify_statuses'] ?? ''), (string) $status)) {
+            continue;
+        }
         $lang = $chat['language'] ?: 'ru';
         $msg = botText($lang, 'new_conversion', [
             'campaign' => $campaignName,

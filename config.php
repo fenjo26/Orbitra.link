@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 100;
+    $LATEST_SCHEMA_VERSION = 101;
 
     $schemaVersion = 0;
     try {
@@ -4786,6 +4786,17 @@ try {
                     } catch (\Throwable $e) {
                         // Column already present on a half-migrated DB.
                     }
+                }
+            }
+
+            if ($schemaVersion < 101) {
+                // Migration 101: per-chat status filter for the bot's own
+                // conversion alerts (CSV of TelegramNotifyRules status keys,
+                // '' = every status). Set from the panel or the bot's /notify.
+                try {
+                    $pdo->exec("ALTER TABLE telegram_bot_chats ADD COLUMN notify_statuses TEXT NOT NULL DEFAULT ''");
+                } catch (\Throwable $e) {
+                    // Column already present on a half-migrated DB.
                 }
             }
 

@@ -244,10 +244,17 @@ class AdminPushNotify
             return 0;
         }
 
+        // The filter keys are status GROUPS ('hold' covers lead / pending /
+        // new ...), the same vocabulary as the Telegram rules. Comparing the
+        // raw status to them meant a "hold only" filter never fired for a
+        // 'lead' — the one status a new lead arrives with.
+        require_once __DIR__ . '/TelegramNotifyRules.php';
+        $statusKey = TelegramNotifyRules::statusKeyOf($status);
+
         $notified = 0;
         foreach ($rows as $row) {
             $statuses = array_filter(explode(',', (string) $row['conv_statuses']));
-            if ($statuses && !in_array($status, $statuses, true)) {
+            if ($statuses && !in_array($statusKey, $statuses, true) && !in_array($status, $statuses, true)) {
                 continue;
             }
             $campaigns = array_filter(explode(',', (string) $row['conv_campaigns']));

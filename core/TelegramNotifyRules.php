@@ -26,6 +26,36 @@ class TelegramNotifyRules
         return ['sale', 'deposit', 'registration', 'hold', 'rejected', 'trash', 'tg_join'];
     }
 
+    /**
+     * Status keys the admin bot's own per-chat conversion alerts can be
+     * limited to (telegram_bot_chats.notify_statuses). tg_join is a funnel
+     * event only the channel rules deliver.
+     */
+    public static function botStatusKeys(): array
+    {
+        return array_values(array_diff(self::statusKeys(), ['tg_join']));
+    }
+
+    /**
+     * A chat's stored filter (CSV) or a submitted list → known bot keys, in
+     * canonical order. [] means "every status".
+     *
+     * @param string|array $raw
+     */
+    public static function normalizeBotStatuses($raw): array
+    {
+        $list = is_array($raw) ? $raw : explode(',', (string) $raw);
+        $list = array_map(static fn($v) => strtolower(trim((string) $v)), $list);
+        return array_values(array_intersect(self::botStatusKeys(), $list));
+    }
+
+    /** Does a chat with this stored filter get an alert for $status? */
+    public static function botChatAllows(string $storedCsv, string $status): bool
+    {
+        $filter = self::normalizeBotStatuses($storedCsv);
+        return !$filter || in_array(self::statusKeyOf($status), $filter, true);
+    }
+
     /** Macro list for the template editor (key → sample value). */
     public static function macros(): array
     {

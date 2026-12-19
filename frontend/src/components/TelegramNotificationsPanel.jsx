@@ -68,6 +68,33 @@ export default function TelegramNotificationsPanel() {
         }
     };
 
+    // Per-chat conversion-status filter (telegram_bot_chats.notify_statuses):
+    // the same groups as the channel rules; none selected = every status.
+    const STATUS_LABELS = {
+        sale: t('tgAlerts.statusSale'),
+        deposit: t('tgAlerts.statusDeposit'),
+        registration: t('tgAlerts.statusRegistration'),
+        hold: t('tgAlerts.statusHold'),
+        rejected: t('tgAlerts.statusRejected'),
+        trash: t('tgAlerts.statusTrash'),
+    };
+    const toggleChatStatus = async (chat, key) => {
+        const current = Array.isArray(chat.notify_statuses) ? chat.notify_statuses : [];
+        const next = current.includes(key) ? current.filter((s) => s !== key) : [...current, key];
+        // Optimistic: the chip flips at once, the reload below confirms it.
+        setSettings((prev) => prev ? {
+            ...prev,
+            chats: (prev.chats || []).map((c) => c.chat_id === chat.chat_id ? { ...c, notify_statuses: next } : c),
+        } : prev);
+        try {
+            await axios.post(API_URL, { chat_id: String(chat.chat_id), flag: 'statuses', value: next }, { params: { action: 'telegram_chat_flags' } });
+            const res = await axios.get(`${API_URL}?action=telegram_settings`);
+            if (res.data.status === 'success') setSettings(res.data.data);
+        } catch {
+            setMessage({ type: 'error', text: t('common.error') });
+        }
+    };
+
     const removeChat = async (chat) => {
         const name = chat.username ? `@${chat.username}` : (chat.first_name || chat.chat_id);
         if (!window.confirm(t('telegram.removeChatConfirm').replace('{name}', name))) return;
@@ -261,6 +288,31 @@ export default function TelegramNotificationsPanel() {
                                     );
                                 })}
                             </div>
+                            {Number(chat.notify_conversions) === 1 && (settings.notify_status_keys || []).length > 0 && (
+                                <div style={{ marginTop: 8 }}>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginRight: 2 }}>{t('telegram.chatStatuses')}</span>
+                                        {settings.notify_status_keys.map((key) => {
+                                            const on = (chat.notify_statuses || []).includes(key);
+                                            return (
+                                                <button key={key} type="button" onClick={() => toggleChatStatus(chat, key)}
+                                                    className="px-2 py-0.5 rounded-lg text-xs font-semibold"
+                                                    aria-pressed={on}
+                                                    style={{
+                                                        border: '1px solid ' + (on ? 'transparent' : 'var(--color-border)'),
+                                                        background: on ? 'color-mix(in srgb, var(--color-primary) 15%, transparent)' : 'transparent',
+                                                        color: on ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                                                    }}>
+                                                    {STATUS_LABELS[key] || key}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 4 }}>
+                                        {(chat.notify_statuses || []).length ? t('telegram.chatStatusesHint') : t('telegram.chatStatusesAll')}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>

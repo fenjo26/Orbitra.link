@@ -93,6 +93,16 @@ function botText($lang, $key, $params = [])
             'monthly_summary' => "📊 *Итоги месяца — {date}*",
             'btn_enable' => "✅ Включить",
             'btn_disable' => "🔕 Отключить",
+            'notify_statuses_line' => "📌 Статусы: *{list}*",
+            'notify_statuses_all' => "все",
+            'notify_statuses_hint' => "Нажмите статусы ниже, чтобы получать только их. «Лид / холд» без остальных — только новые лиды.",
+            'btn_all_statuses' => "Все статусы",
+            'st_sale' => "Продажа",
+            'st_deposit' => "Депозит",
+            'st_registration' => "Регистрация",
+            'st_hold' => "Лид / холд",
+            'st_rejected' => "Отклонено",
+            'st_trash' => "Треш",
             'daily_top' => "🏆 Топ кампаний:",
             'daily_top_creatives' => "🎬 Топ креативов:",
             'daily_worst_creatives' => "🧊 Антитоп креативов:",
@@ -182,6 +192,16 @@ Available: ru, en, uk, es, zh, fr, de, ko, vi",
             'monthly_summary' => "📊 *Monthly summary — {date}*",
             'btn_enable' => "✅ Enable",
             'btn_disable' => "🔕 Disable",
+            'notify_statuses_line' => "📌 Statuses: *{list}*",
+            'notify_statuses_all' => "all",
+            'notify_statuses_hint' => "Tap statuses below to get only those. “Lead / hold” alone means new leads only.",
+            'btn_all_statuses' => "All statuses",
+            'st_sale' => "Sale",
+            'st_deposit' => "Deposit",
+            'st_registration' => "Registration",
+            'st_hold' => "Lead / hold",
+            'st_rejected' => "Rejected",
+            'st_trash' => "Trash",
             'daily_top' => "🏆 Top campaigns:",
             'daily_top_creatives' => "🎬 Top creatives:",
             'daily_worst_creatives' => "🧊 Worst creatives:",
@@ -268,6 +288,16 @@ Available: ru, en, uk, es, zh, fr, de, ko, vi",
             'monthly_summary' => "📊 *Підсумки місяця — {date}*",
             'btn_enable' => "✅ Увімкнути",
             'btn_disable' => "🔕 Вимкнути",
+            'notify_statuses_line' => "📌 Статуси: *{list}*",
+            'notify_statuses_all' => "усі",
+            'notify_statuses_hint' => "Натисніть статуси нижче, щоб отримувати лише їх. «Лід / холд» без решти — лише нові ліди.",
+            'btn_all_statuses' => "Усі статуси",
+            'st_sale' => "Продаж",
+            'st_deposit' => "Депозит",
+            'st_registration' => "Реєстрація",
+            'st_hold' => "Лід / холд",
+            'st_rejected' => "Відхилено",
+            'st_trash' => "Треш",
             'daily_top' => "🏆 Топ кампаній:",
             'daily_top_creatives' => "🎬 Топ креативів:",
             'daily_worst_creatives' => "🧊 Антитоп креативів:",
@@ -357,6 +387,16 @@ Disponibles: ru, en, uk, es, zh, fr, de, ko, vi",
             'monthly_summary' => "📊 *Resumen mensual — {date}*",
             'btn_enable' => "✅ Activar",
             'btn_disable' => "🔕 Desactivar",
+            'notify_statuses_line' => "📌 Estados: *{list}*",
+            'notify_statuses_all' => "todos",
+            'notify_statuses_hint' => "Toca los estados de abajo para recibir solo esos. Solo «Lead / hold» = solo leads nuevos.",
+            'btn_all_statuses' => "Todos los estados",
+            'st_sale' => "Venta",
+            'st_deposit' => "Depósito",
+            'st_registration' => "Registro",
+            'st_hold' => "Lead / hold",
+            'st_rejected' => "Rechazado",
+            'st_trash' => "Basura",
             'daily_top' => "🏆 Mejores campañas:",
             'daily_top_creatives' => "🎬 Mejores creativos:",
             'daily_worst_creatives' => "🧊 Peores creativos:",
@@ -445,6 +485,16 @@ Disponibles: ru, en, uk, es, zh, fr, de, ko, vi",
             'monthly_summary' => "📊 *每月汇总 — {date}*",
             'btn_enable' => "✅ 开启",
             'btn_disable' => "🔕 关闭",
+            'notify_statuses_line' => "📌 状态：*{list}*",
+            'notify_statuses_all' => "全部",
+            'notify_statuses_hint' => "点击下方状态，只接收这些状态。只选“线索 / 待定”= 只收新线索。",
+            'btn_all_statuses' => "全部状态",
+            'st_sale' => "成交",
+            'st_deposit' => "充值",
+            'st_registration' => "注册",
+            'st_hold' => "线索 / 待定",
+            'st_rejected' => "已拒绝",
+            'st_trash' => "垃圾",
             'daily_top' => "🏆 最佳广告系列：",
             'daily_top_creatives' => "🎬 最佳创意：",
             'daily_worst_creatives' => "🧊 最差创意：",
@@ -533,6 +583,16 @@ Choisissez une langue :",
             'monthly_summary' => "📊 *Résumé mensuel — {date}*",
             'btn_enable' => "✅ Activer",
             'btn_disable' => "🔕 Désactiver",
+            'notify_statuses_line' => "📌 Statuts : *{list}*",
+            'notify_statuses_all' => "tous",
+            'notify_statuses_hint' => "Touchez les statuts ci-dessous pour ne recevoir qu'eux. « Lead / en attente » seul = uniquement les nouveaux leads.",
+            'btn_all_statuses' => "Tous les statuts",
+            'st_sale' => "Vente",
+            'st_deposit' => "Dépôt",
+            'st_registration' => "Inscription",
+            'st_hold' => "Lead / en attente",
+            'st_rejected' => "Rejeté",
+            'st_trash' => "Poubelle",
             'daily_top' => "🏆 Meilleures campagnes :",
             'daily_top_creatives' => "🎬 Meilleurs créatifs :",
             'daily_worst_creatives' => "🧊 Pires créatifs :",
@@ -621,6 +681,16 @@ Sprache wählen:",
             'monthly_summary' => "📊 *Monatszusammenfassung — {date}*",
             'btn_enable' => "✅ Aktivieren",
             'btn_disable' => "🔕 Deaktivieren",
+            'notify_statuses_line' => "📌 Status: *{list}*",
+            'notify_statuses_all' => "alle",
+            'notify_statuses_hint' => "Tippe unten auf Status, um nur diese zu bekommen. Nur „Lead / Hold“ = nur neue Leads.",
+            'btn_all_statuses' => "Alle Status",
+            'st_sale' => "Verkauf",
+            'st_deposit' => "Einzahlung",
+            'st_registration' => "Registrierung",
+            'st_hold' => "Lead / Hold",
+            'st_rejected' => "Abgelehnt",
+            'st_trash' => "Trash",
             'daily_top' => "🏆 Top-Kampagnen:",
             'daily_top_creatives' => "🎬 Top-Kreatives:",
             'daily_worst_creatives' => "🧊 Schlechteste Kreatives:",
@@ -711,6 +781,16 @@ Sprache wählen:",
             'monthly_summary' => "📊 *월간 요약 — {date}*",
             'btn_enable' => "✅ 켜기",
             'btn_disable' => "🔕 끄기",
+            'notify_statuses_line' => "📌 상태: *{list}*",
+            'notify_statuses_all' => "전체",
+            'notify_statuses_hint' => "아래 상태를 눌러 그 상태만 받아요. '리드 / 보류'만 고르면 새 리드만 받아요.",
+            'btn_all_statuses' => "모든 상태",
+            'st_sale' => "판매",
+            'st_deposit' => "입금",
+            'st_registration' => "가입",
+            'st_hold' => "리드 / 보류",
+            'st_rejected' => "거절됨",
+            'st_trash' => "휴지통",
             'daily_top' => "🏆 상위 캠페인:",
             'daily_top_creatives' => "🎬 상위 크리에이티브:",
             'daily_worst_creatives' => "🧊 하위 크리에이티브:",
@@ -798,6 +878,16 @@ Sprache wählen:",
             'monthly_summary' => "📊 *Báo cáo tháng — {date}*",
             'btn_enable' => "✅ Bật",
             'btn_disable' => "🔕 Tắt",
+            'notify_statuses_line' => "📌 Trạng thái: *{list}*",
+            'notify_statuses_all' => "tất cả",
+            'notify_statuses_hint' => "Chạm vào trạng thái bên dưới để chỉ nhận những trạng thái đó. Chỉ chọn “Lead / chờ duyệt” = chỉ lead mới.",
+            'btn_all_statuses' => "Mọi trạng thái",
+            'st_sale' => "Bán hàng",
+            'st_deposit' => "Nạp tiền",
+            'st_registration' => "Đăng ký",
+            'st_hold' => "Lead / chờ duyệt",
+            'st_rejected' => "Bị từ chối",
+            'st_trash' => "Rác",
             'daily_top' => "🏆 Chiến dịch tốt nhất:",
             'daily_top_creatives' => "🎬 Creative tốt nhất:",
             'daily_worst_creatives' => "🧊 Creative kém nhất:",
@@ -1194,6 +1284,52 @@ function orbitraTelegramProcessCallback(PDO $pdo, string $botToken, array $cb): 
         return true;
     }
 
+    // /notify's status buttons: flip one status (or clear the filter) and
+    // redraw the same message, so the ✅ marks follow the tap.
+    if (str_starts_with($data, 'nst:')) {
+        require_once __DIR__ . '/core/TelegramNotifyRules.php';
+        $stKey = substr($data, 4);
+        $current = orbitraChatNotifyStatuses($pdo, $chatId);
+        if ($stKey === 'all') {
+            $next = [];
+        } elseif (in_array($stKey, TelegramNotifyRules::botStatusKeys(), true)) {
+            $next = in_array($stKey, $current, true)
+                ? array_values(array_diff($current, [$stKey]))
+                : array_merge($current, [$stKey]);
+        } else {
+            return true;
+        }
+        $next = TelegramNotifyRules::normalizeBotStatuses($next);
+        try {
+            $pdo->prepare("UPDATE telegram_bot_chats SET notify_statuses = ? WHERE chat_id = ?")
+                ->execute([implode(',', $next), $chatId]);
+        } catch (\Throwable $e) {
+            return true; // pre-migration database
+        }
+        $stmt = $pdo->prepare("SELECT notify_conversions FROM telegram_bot_chats WHERE chat_id = ?");
+        $stmt->execute([$chatId]);
+        $enabled = (int) (bool) $stmt->fetchColumn();
+        [$msg, $keyboard] = orbitraNotifyStatusView(
+            $pdo, $chatId, $lang,
+            botText($lang, $enabled ? 'notify_status_on' : 'notify_status_off'),
+            [[['text' => botText($lang, $enabled ? 'btn_disable' : 'btn_enable'), 'callback_data' => 'notify']]]
+        );
+        $messageId = (int) ($cb['message']['message_id'] ?? 0);
+        if ($messageId > 0) {
+            orbitraTelegramApi($botToken, 'editMessageText', [
+                'chat_id' => $chatId,
+                'message_id' => $messageId,
+                'text' => $msg,
+                'parse_mode' => 'Markdown',
+                'disable_web_page_preview' => true,
+                'reply_markup' => ['inline_keyboard' => $keyboard],
+            ]);
+        } else {
+            sendTelegram($botToken, $chatId, $msg, 'Markdown', ['inline_keyboard' => $keyboard]);
+        }
+        return true;
+    }
+
     if (in_array($data, ['notify', 'daily', 'weekly', 'monthly'], true)) {
         $column = $data === 'notify' ? 'notify_conversions' : 'notify_' . $data;
         $key = $data === 'notify' ? 'notify_on' : $data . '_on';
@@ -1397,6 +1533,53 @@ function handleMonthly($pdo, $token, $chatId, $lang, $arg)
     orbitraHandleToggle($pdo, $token, $chatId, $lang, $arg, 'notify_monthly', 'monthly');
 }
 
+/** The chat's conversion-status filter ([] = every status). */
+function orbitraChatNotifyStatuses($pdo, string $chatId): array
+{
+    require_once __DIR__ . '/core/TelegramNotifyRules.php';
+    try {
+        $stmt = $pdo->prepare("SELECT notify_statuses FROM telegram_bot_chats WHERE chat_id = ?");
+        $stmt->execute([$chatId]);
+        return TelegramNotifyRules::normalizeBotStatuses((string) $stmt->fetchColumn());
+    } catch (\Throwable $e) {
+        return []; // pre-migration database
+    }
+}
+
+/**
+ * /notify's status part: a "Statuses: ..." line under $msg and one button per
+ * status (✅ when selected) plus "All statuses", appended to $keyboard. A tap
+ * sends nst:<key> / nst:all, handled in orbitraTelegramProcessCallback.
+ *
+ * @return array{0: string, 1: array}
+ */
+function orbitraNotifyStatusView($pdo, string $chatId, string $lang, string $msg, array $keyboard): array
+{
+    require_once __DIR__ . '/core/TelegramNotifyRules.php';
+    $selected = orbitraChatNotifyStatuses($pdo, $chatId);
+    $labels = array_map(static fn($k) => botText($lang, 'st_' . $k), $selected);
+    $msg .= "\n\n" . botText($lang, 'notify_statuses_line', [
+        'list' => $labels ? implode(', ', $labels) : botText($lang, 'notify_statuses_all'),
+    ]) . "\n" . botText($lang, 'notify_statuses_hint');
+
+    $row = [];
+    foreach (TelegramNotifyRules::botStatusKeys() as $key) {
+        $row[] = [
+            'text' => (in_array($key, $selected, true) ? '✅ ' : '▫️ ') . botText($lang, 'st_' . $key),
+            'callback_data' => 'nst:' . $key,
+        ];
+        if (count($row) === 2) {
+            $keyboard[] = $row;
+            $row = [];
+        }
+    }
+    if ($row) {
+        $keyboard[] = $row;
+    }
+    $keyboard[] = [['text' => ($selected ? '▫️ ' : '✅ ') . botText($lang, 'btn_all_statuses'), 'callback_data' => 'nst:all']];
+    return [$msg, $keyboard];
+}
+
 function orbitraHandleToggle($pdo, $token, $chatId, $lang, $arg, string $column, string $name)
 {
     // 'notify' predates the pattern; daily/weekly/monthly keys are just the
@@ -1420,9 +1603,12 @@ function orbitraHandleToggle($pdo, $token, $chatId, $lang, $arg, string $column,
         // No or unknown argument: report the state, offer the toggle.
         $msg = botText($lang, $current ? $statusKey . '_on' : $statusKey . '_off');
         $btn = $current ? 'btn_disable' : 'btn_enable';
-        sendTelegram($token, $chatId, $msg, 'Markdown', [
-            'inline_keyboard' => [[['text' => botText($lang, $btn), 'callback_data' => $name]]],
-        ]);
+        $keyboard = [[['text' => botText($lang, $btn), 'callback_data' => $name]]];
+        if ($name === 'notify') {
+            // Conversion alerts also carry the chat's status filter.
+            [$msg, $keyboard] = orbitraNotifyStatusView($pdo, $chatId, $lang, $msg, $keyboard);
+        }
+        sendTelegram($token, $chatId, $msg, 'Markdown', ['inline_keyboard' => $keyboard]);
         return;
     }
 
