@@ -94,7 +94,8 @@ for ($i = 0; $i < 20; $i++) {
 }
 $check('sticky on → the same landing on every revisit', $first > 0 && $same, (string) $first);
 $offer = orbitraRotatePick([['id' => 5], ['id' => 6]], $ss, 'o', $pick, 50)['id'] ?? 0;
-$check('sticky offer bound apart from the landing', $offer === 5 && str_contains($_COOKIE[ORBITRA_STICK_COOKIE], '50l:' . $first) && str_contains($_COOKIE[ORBITRA_STICK_COOKIE], '50o:5'));
+$check('sticky offer bound apart from the landing', $offer === 5 && str_contains($_COOKIE[ORBITRA_STICK_COOKIE], '50l:' . $first) && str_contains($_COOKIE[ORBITRA_STICK_COOKIE], '50o:5'),
+    (string) $offer . ' ' . $_COOKIE[ORBITRA_STICK_COOKIE]);
 $check('another stream rotates on its own', isset(orbitraStickParse($_COOKIE[ORBITRA_STICK_COOKIE])['50l'])
     && !isset(orbitraStickParse($_COOKIE[ORBITRA_STICK_COOKIE])['51l']));
 $paused = array_map(static fn($it) => $it['id'] === $first ? $it + ['state' => 'paused'] : $it, $flat);
@@ -128,6 +129,145 @@ $check('a stream without the switch does not hold the visitor', (int) (orbitraSt
 $_COOKIE[ORBITRA_STICK_COOKIE] = '';
 orbitraStickyStreamPick($plain, 7, $pick);
 $check('landing in a plain stream stores no binding', !isset(orbitraStickParse($_COOKIE[ORBITRA_STICK_COOKIE] ?? '')['7s']));
+
+// --- Binding with a limit (schema_custom.rotate_sticky_ttl, hours) ---------
+// Within the limit: the same item; after it: one not shown yet; all shown:
+// the one shown longest ago.
+$now = 1700000000;
+$GLOBALS['orbitra_now'] = $now;
+$st = ['rotate_sticky' => true, 'rotate_sticky_ttl' => 24];
+$check('limit read from the schema; none without it', orbitraStickyTtl($st) === 24 && orbitraStickyTtl(['rotate_sticky' => true]) === 0
+    && orbitraStickyTtl(['rotate_sticky_ttl' => 'abc']) === 0 && orbitraStickyTtl(['rotate_sticky_ttl' => '-5']) === 0 && orbitraStickyTtl('x') === 0);
+$check('no limit → always held', orbitraStickyHeld(0, null) && orbitraStickyHeld(0, 1));
+$check('limit: held within, not after', orbitraStickyHeld(24, $now - 23 * 3600 + 60) && !orbitraStickyHeld(24, $now - 24 * 3600));
+$check('limit: a binding without a time is not held', !orbitraStickyHeld(24, null));
+
+$_COOKIE[ORBITRA_STICK_COOKIE] = '';
+$_COOKIE[ORBITRA_SEEN_COOKIE] = '';
+$first = orbitraRotatePick($flat, $st, 'l', $rand, 60)['id'] ?? 0;
+$stamp = orbitraStickParseFull($_COOKIE[ORBITRA_STICK_COOKIE])['60l'];
+$check('the binding is stamped with the time', ($stamp['k'] ?? '') === (string) $first && ($stamp['t'] ?? 0) === $now, $_COOKIE[ORBITRA_STICK_COOKIE]);
+$check('what the binding shows is remembered as seen', orbitraSeenParse($_COOKIE[ORBITRA_SEEN_COOKIE])['l'] === [(string) $first], $_COOKIE[ORBITRA_SEEN_COOKIE]);
+$GLOBALS['orbitra_now'] = $now + 3600;
+$check('an hour later → the same landing', (orbitraRotatePick($flat, $st, 'l', $rand, 60)['id'] ?? 0) === $first);
+$check('every visit restarts the limit', (orbitraStickParseFull($_COOKIE[ORBITRA_STICK_COOKIE])['60l']['t'] ?? 0) === $now + 3600);
+$GLOBALS['orbitra_now'] = $now + 3600 + 24 * 3600;
+$second = orbitraRotatePick($flat, $st, 'l', $rand, 60)['id'] ?? 0;
+$check('24 hours after the last visit → a landing not shown yet', $second > 0 && $second !== $first, "$first → $second");
+$check('the new landing is the binding now', (orbitraStickParseFull($_COOKIE[ORBITRA_STICK_COOKIE])['60l']['k'] ?? '') === (string) $second);
+$check('right after → holds the new landing', (orbitraRotatePick($flat, $st, 'l', $rand, 60)['id'] ?? 0) === $second);
+$shown = [$first, $second];
+for ($i = 0; $i < 2; $i++) {
+    $GLOBALS['orbitra_now'] += 24 * 3600;
+    $shown[] = orbitraRotatePick($flat, $st, 'l', $rand, 60)['id'] ?? 0;
+}
+$rest = array_slice($shown, 2, 2);
+sort($rest);
+$expected = array_values(array_diff([1, 2, 3, 4], array_slice($shown, 0, 2)));
+sort($expected);
+$check('every visit past the limit shows a landing not shown yet', $rest === $expected, json_encode($shown));
+$check('what is shown now is remembered as seen', orbitraSeenParse($_COOKIE[ORBITRA_SEEN_COOKIE])['l'] === array_map('strval', $shown), $_COOKIE[ORBITRA_SEEN_COOKIE]);
+$GLOBALS['orbitra_now'] += 24 * 3600;
+$check('all shown → the one shown longest ago', (orbitraRotatePick($flat, $st, 'l', $rand, 60)['id'] ?? 0) === $first);
+$_COOKIE[ORBITRA_STICK_COOKIE] = '60l:9@' . ($GLOBALS['orbitra_now'] - 2 * 86400);
+$_COOKIE[ORBITRA_SEEN_COOKIE] = 'l:9';
+$check('expired binding to a removed landing → the weights', (orbitraRotatePick($flat, $st, 'l', $pick, 60)['id'] ?? 0) === 1);
+
+$_COOKIE[ORBITRA_STICK_COOKIE] = '';
+$_COOKIE[ORBITRA_SEEN_COOKIE] = '';
+$off = orbitraRotatePick([['id' => 5], ['id' => 6]], $st, 'o', $pick, 60)['id'] ?? 0;
+$check('offers are limited apart from the landings', $off === 5 && orbitraStickyHeld(24, orbitraStickParseFull($_COOKIE[ORBITRA_STICK_COOKIE])['60o']['t']));
+
+// A binding written before the limit existed (no time in the cookie) is not
+// held once the stream gets a limit, but still is for a stream without one.
+$_COOKIE[ORBITRA_STICK_COOKIE] = '60l:' . $first . '|61l:' . $first;
+$_COOKIE[ORBITRA_SEEN_COOKIE] = 'l:' . $first;
+$expected = $first === 1 ? 2 : 1; // the heaviest of the other three
+$check('old binding + limit → not held, an unseen one', (orbitraRotatePick($flat, $st, 'l', $pick, 60)['id'] ?? 0) === $expected);
+$check('an unlimited binding writes nothing to the seen cookie', (orbitraRotatePick($flat, $ss, 'l', $rand, 61)['id'] ?? 0) === $first
+    && ($_COOKIE[ORBITRA_SEEN_COOKIE] ?? '') === 'l:' . $first . ',' . $expected);
+$check('limit without the switch does nothing', !isset(orbitraStickParseFull($_COOKIE[ORBITRA_STICK_COOKIE])['62l'])
+    && (orbitraRotatePick($items, ['rotate_sticky_ttl' => 24], 'l', $pick, 62)['id'] ?? 0) === 1);
+
+// --- Stream split: the limit applies to the stream binding too -------------
+$streams = [
+    ['id' => 21, 'weight' => 50, 'schema_custom_json' => json_encode(['rotate_sticky' => true, 'rotate_sticky_ttl' => 24])],
+    ['id' => 22, 'weight' => 50, 'schema_custom_json' => json_encode(['rotate_sticky' => true, 'rotate_sticky_ttl' => 24])],
+];
+$_COOKIE[ORBITRA_STICK_COOKIE] = '';
+$firstStream = (int) (orbitraStickyStreamPick($streams, 7, $rand)['id'] ?? 0);
+$GLOBALS['orbitra_now'] = $now + 2 * 3600;
+$check('stream binding held within the limit', (int) (orbitraStickyStreamPick($streams, 7, $rand)['id'] ?? 0) === $firstStream);
+$GLOBALS['orbitra_now'] = $now + 30 * 3600;
+$sameOrNot = [];
+for ($i = 0; $i < 20; $i++) {
+    // Bound again by each pick, so reset the clock each time to stay expired.
+    $GLOBALS['orbitra_now'] += 30 * 3600;
+    $sameOrNot[] = (int) (orbitraStickyStreamPick($streams, 7, $rand)['id'] ?? 0);
+}
+$check('stream binding past the limit → the split rolls again', count(array_unique($sameOrNot)) === 2, json_encode($sameOrNot));
+
+// --- Ad parameter (schema_custom.rotate_sticky_param) ----------------------
+// Another ad = another value of the parameter: not held, an unseen landing —
+// within the time limit too. No value in the click keeps the binding.
+$GLOBALS['orbitra_now'] = $now;
+$ad = ['rotate_sticky' => true, 'rotate_sticky_ttl' => 24, 'rotate_sticky_param' => 'creative'];
+$check('ad tag: 4 hex of the value; none without the parameter or a value',
+    orbitraStickyTag($ad, ['creative' => 'red']) === sprintf('%04x', crc32('red') & 0xFFFF)
+    && orbitraStickyTag($ad, ['creative' => 'blue']) !== orbitraStickyTag($ad, ['creative' => 'red'])
+    && orbitraStickyTag($ad, []) === '' && orbitraStickyTag($ad, ['creative' => ['x']]) === ''
+    && orbitraStickyTag(['rotate_sticky' => true], ['creative' => 'red']) === ''
+    && orbitraStickyTag(['rotate_sticky_param' => 'bad name!'], ['bad name!' => 'x']) === ''
+    && orbitraStickyParam($ad) === 'creative');
+$check('cookie with a tag round trips', orbitraStickParseFull('60l:3@1700000000#a1b2|60o:5#a1b2|60s:7')
+    === ['60l' => ['k' => '3', 't' => 1700000000, 'g' => 'a1b2'], '60o' => ['k' => '5', 't' => null, 'g' => 'a1b2'], '60s' => ['k' => '7', 't' => null, 'g' => '']]);
+
+$_COOKIE[ORBITRA_STICK_COOKIE] = '';
+$_COOKIE[ORBITRA_SEEN_COOKIE] = '';
+$fromRed = orbitraRotatePick($flat, $ad, 'l', $rand, 60, ['creative' => 'red'])['id'] ?? 0;
+$check('the binding remembers the ad', (orbitraStickParseFull($_COOKIE[ORBITRA_STICK_COOKIE])['60l']['g'] ?? '') === orbitraStickyTag($ad, ['creative' => 'red']));
+$check('same ad an hour later → the same landing', (orbitraRotatePick($flat, $ad, 'l', $rand, 60, ['creative' => 'red'])['id'] ?? 0) === $fromRed);
+$check('no parameter in the click → the same landing', (orbitraRotatePick($flat, $ad, 'l', $rand, 60)['id'] ?? 0) === $fromRed);
+$check('another parameter in the click → the same landing', (orbitraRotatePick($flat, $ad, 'l', $rand, 60, ['utm_campaign' => 'x'])['id'] ?? 0) === $fromRed);
+$fromBlue = orbitraRotatePick($flat, $ad, 'l', $rand, 60, ['creative' => 'blue'])['id'] ?? 0;
+$check('another ad within the limit → a landing not shown', $fromBlue > 0 && $fromBlue !== $fromRed, "$fromRed → $fromBlue");
+$check('the new ad is the binding now', (orbitraStickParseFull($_COOKIE[ORBITRA_STICK_COOKIE])['60l']['g'] ?? '') === orbitraStickyTag($ad, ['creative' => 'blue']));
+$check('the same new ad again → held', (orbitraRotatePick($flat, $ad, 'l', $rand, 60, ['creative' => 'blue'])['id'] ?? 0) === $fromBlue);
+$check('a click without the ad parameter does not wipe the tag', (orbitraRotatePick($flat, $ad, 'l', $rand, 60)['id'] ?? 0) === $fromBlue
+    && (orbitraRotatePick($flat, $ad, 'l', $rand, 60, ['creative' => 'red'])['id'] ?? 0) !== $fromBlue);
+$back = orbitraRotatePick($flat, $ad, 'l', $rand, 60, ['creative' => 'red'])['id'] ?? 0;
+$check('back to the first ad → not its old landing, an unseen one', $back !== $fromBlue && !in_array($back, [$fromRed, $fromBlue], true));
+$check('what each ad showed is remembered as seen', count(orbitraSeenParse($_COOKIE[ORBITRA_SEEN_COOKIE])['l']) === 3, $_COOKIE[ORBITRA_SEEN_COOKIE]);
+$noLimitAd = ['rotate_sticky' => true, 'rotate_sticky_param' => 'creative'];
+$_COOKIE[ORBITRA_STICK_COOKIE] = '';
+$_COOKIE[ORBITRA_SEEN_COOKIE] = '';
+$a = orbitraRotatePick($flat, $noLimitAd, 'l', $rand, 61, ['creative' => 'red'])['id'] ?? 0;
+$b = orbitraRotatePick($flat, $noLimitAd, 'l', $rand, 61, ['creative' => 'blue'])['id'] ?? 0;
+$check('ad parameter without a time limit works the same way', $a > 0 && $b !== $a
+    && (orbitraRotatePick($flat, $noLimitAd, 'l', $rand, 61, ['creative' => 'blue'])['id'] ?? 0) === $b
+    && count(orbitraSeenParse($_COOKIE[ORBITRA_SEEN_COOKIE])['l']) === 2);
+$legacy = ['rotate_sticky' => true, 'rotate_sticky_param' => 'creative'];
+$_COOKIE[ORBITRA_STICK_COOKIE] = '62l:3';
+$_COOKIE[ORBITRA_SEEN_COOKIE] = '';
+$check('a binding from before the parameter was set still holds', (orbitraRotatePick($flat, $legacy, 'l', $rand, 62, ['creative' => 'red'])['id'] ?? 0) === 3);
+
+// Stream split: a visitor from another ad is not kept in the bound stream.
+$streams = [
+    ['id' => 21, 'weight' => 50, 'schema_custom_json' => json_encode(['rotate_sticky' => true, 'rotate_sticky_param' => 'creative'])],
+    ['id' => 22, 'weight' => 50, 'schema_custom_json' => json_encode(['rotate_sticky' => true, 'rotate_sticky_param' => 'creative'])],
+];
+$_COOKIE[ORBITRA_STICK_COOKIE] = '';
+$firstStream = (int) (orbitraStickyStreamPick($streams, 7, $rand, ['creative' => 'red'])['id'] ?? 0);
+$check('stream binding: same ad → the same stream', (int) (orbitraStickyStreamPick($streams, 7, $rand, ['creative' => 'red'])['id'] ?? 0) === $firstStream);
+$moved = [];
+for ($i = 0; $i < 20; $i++) {
+    // Bound again by each pick, so switch the ad every time to stay unheld.
+    $moved[] = (int) (orbitraStickyStreamPick($streams, 7, $rand, ['creative' => $i % 2 ? 'red' : 'blue'])['id'] ?? 0);
+}
+$check('stream binding: another ad → the split rolls again', count(array_unique($moved)) === 2, json_encode($moved));
+$boundStream = (int) (orbitraStickyStreamPick($streams, 7, $rand, ['creative' => 'red'])['id'] ?? 0);
+$check('stream binding: without the ad parameter → held', (int) (orbitraStickyStreamPick($streams, 7, $rand)['id'] ?? 0) === $boundStream);
+unset($GLOBALS['orbitra_now']);
 
 echo $failed === 0 ? "\nALL PASSED\n" : "\n$failed FAILED\n";
 exit($failed === 0 ? 0 : 1);

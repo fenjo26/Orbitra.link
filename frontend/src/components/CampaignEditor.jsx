@@ -3143,6 +3143,29 @@ const CampaignEditor = ({ campaignId, onClose }) => {
             delete next.rotate_sticky;
             if (mode === 'unseen') next.rotate_unseen = true;
             if (mode === 'sticky') next.rotate_sticky = true;
+            else {
+                delete next.rotate_sticky_ttl;
+                delete next.rotate_sticky_param;
+            }
+            updateStream(idx, 'schema_custom', next);
+        };
+        // Hours the binding lasts (schema_custom.rotate_sticky_ttl); empty = no end.
+        const ttl = String(sc.rotate_sticky_ttl ?? '');
+        const setTtl = (value) => {
+            const hours = parseInt(value, 10);
+            const next = { ...sc };
+            if (hours > 0) next.rotate_sticky_ttl = hours;
+            else delete next.rotate_sticky_ttl;
+            updateStream(idx, 'schema_custom', next);
+        };
+        // Click parameter that names the ad (schema_custom.rotate_sticky_param):
+        // another value = another ad = not held.
+        const adParam = String(sc.rotate_sticky_param ?? '');
+        const setAdParam = (value) => {
+            const next = { ...sc };
+            const name = /^[A-Za-z0-9_]{1,64}$/.test(value) ? value : '';
+            if (name) next.rotate_sticky_param = name;
+            else delete next.rotate_sticky_param;
             updateStream(idx, 'schema_custom', next);
         };
         return (
@@ -3176,6 +3199,41 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                         );
                     })}
                 </div>
+                {current === 'sticky' && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <label className="flex items-center gap-2" style={{ color: 'var(--color-text-secondary)' }}>
+                            <span>{t('editor.rotateStickyTtl')}</span>
+                            <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={ttl}
+                                onChange={e => setTtl(e.target.value)}
+                                placeholder="∞"
+                                className="w-20 px-2 py-1 rounded-lg border"
+                                style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-bg-soft)', color: 'var(--color-text-primary)' }}
+                            />
+                        </label>
+                        <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', lineHeight: 1.45 }}>{t('editor.rotateStickyTtlHint')}</span>
+                    </div>
+                )}
+                {current === 'sticky' && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <label className="flex items-center gap-2" style={{ color: 'var(--color-text-secondary)' }}>
+                            <span>{t('editor.rotateStickyParam')}</span>
+                            <input
+                                type="text"
+                                maxLength="64"
+                                value={adParam}
+                                onChange={e => setAdParam(e.target.value.trim())}
+                                placeholder="creative"
+                                className="w-36 px-2 py-1 rounded-lg border"
+                                style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-bg-soft)', color: 'var(--color-text-primary)' }}
+                            />
+                        </label>
+                        <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', lineHeight: 1.45 }}>{t('editor.rotateStickyParamHint')}</span>
+                    </div>
+                )}
             </div>
         );
     };
