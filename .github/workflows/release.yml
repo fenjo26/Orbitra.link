@@ -1,0 +1,67 @@
+# Release guard. Runs on every push to main:
+#   1. version.php and version.json must define the same, non-empty version
+#      (2.5.4 shipped version.php empty — every panel showed 0.9.2.9);
+#   2. the server-setup tests must pass;
+#   3. when version.json names a version that has no vX.Y.Z tag yet, the
+#      pushed commit is tagged here and the Docker image is built for the tag.
+#      Releases 2.3.0–2.5.2 went out without tags, and the panel's
+#      server_setup.sh command 404'd (issue #30). Nobody has to remember it now.
+#
+# A tag pushed with GITHUB_TOKEN does not trigger other workflows, so the
+# Docker build for it is started explicitly through workflow_dispatch (the one
+# event GITHUB_TOKEN is allowed to fire).
+name: Release guard
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: release-guard
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, sqlite3, mbstring, json
+          coverage: none
+
+      - name: version.php and version.json agree
+        run: php tests/version_sync_test.php
+
+      - name: server setup tests
+        run: |
+          php tests/server_setup_cron_test.php
+          php tests/server_setup_nginx_limits_test.php
+          php tests/server_setup_swap_test.php
+          bash -n cli/server_setup.sh
+
+      - name: tag the release when it has no tag yet
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(php -r 'echo json_decode(file_get_contents("version.json"), true)["version"];')
+          tag="v${version}"
+          git fetch --tags --quiet
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "${tag} already exists — nothing to tag."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${tag}" "${GITHUB_SHA}" -m "Orbitra ${version}"
+          git push origin "${tag}"
+          echo "Tagged ${GITHUB_SHA} as ${tag}."
+          gh workflow run docker.yml --ref "${tag}"
