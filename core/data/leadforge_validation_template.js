@@ -2130,12 +2130,37 @@ window.onerror = function(msg, src, line, col, err) {
         return false;
       }
       clearErr();
+      // One order per tap: a second submit while the first is on its way
+      // (double click, impatient re-tap) would send the network a duplicate
+      // lead. Unlocked again after a while, and on a back-navigation, so a
+      // request that never came back does not freeze the form for good.
+      if (form.__lfSubmitting) {
+        e.preventDefault();
+        return false;
+      }
+      form.__lfSubmitting = true;
+      setTimeout(function() {
+        Array.prototype.forEach.call(form.querySelectorAll('button, input[type="submit"]'), function(b) {
+          if (!b.disabled) { b.disabled = true; b.setAttribute('data-lf-locked', '1'); }
+        });
+      }, 0);
+      setTimeout(function() { lfUnlockForm(form); }, 10000);
     };
     form.__lfSubmitHandler = leadForgeSubmitHandler;
     form.__lfBoundNameInput = nameInput || null;
     form.__lfBoundPhoneInput = phoneInput || null;
     form.addEventListener('submit', leadForgeSubmitHandler, true);
   }
+
+  function lfUnlockForm(form) {
+    form.__lfSubmitting = false;
+    Array.prototype.forEach.call(form.querySelectorAll('[data-lf-locked]'), function(b) {
+      b.disabled = false; b.removeAttribute('data-lf-locked');
+    });
+  }
+  window.addEventListener('pageshow', function() {
+    Array.prototype.forEach.call(document.querySelectorAll('form'), lfUnlockForm);
+  });
 
   function initKnownForms(root) {
     if (!root) return;
