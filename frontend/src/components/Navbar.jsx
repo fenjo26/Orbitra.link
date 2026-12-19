@@ -13,10 +13,11 @@ import { toggleNightMode, isDarkMode } from '../utils/themeMode';
 //     (full -> icons -> burger);
 //   - as the viewport widens, inner gaps and outer margins grow together
 //     evenly across the bar until inner gaps reach the mode's comfortable
-//     maximum, after which extra width splits evenly on both sides so the
-//     links stay centered and cohesive on ultrawide monitors.
+//     maximum. In full mode the maximum is high enough to be out of reach
+//     on all but 4K+ displays, so there the links spread evenly across the
+//     whole middle slot instead of bunching in the center.
 const NAV_GAP_FULL_MIN = 2;
-const NAV_GAP_FULL_MAX = 28;
+const NAV_GAP_FULL_MAX = 160;
 const NAV_GAP_ICONS_MIN = 4;
 const NAV_GAP_ICONS_MAX = 44;
 // Smallest breathing room kept on each side of the links (brand <-> links <-> right controls).
