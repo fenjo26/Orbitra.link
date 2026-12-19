@@ -152,8 +152,12 @@ sudoers. Servers installed before 1.6.0 need a single run of
 `cli/server_setup.sh` as root after updating — the panel will show a banner with the command:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/fenjo26/Orbitra.link/v1.6.0/cli/server_setup.sh | sudo ORBITRA_REF=v1.6.0 bash
+curl -fsSL https://raw.githubusercontent.com/fenjo26/Orbitra.link/main/cli/server_setup.sh -o /tmp/orbitra-server-setup.sh \
+  && sudo ORBITRA_REF=main bash /tmp/orbitra-server-setup.sh
 ```
+
+The banner's own command pins your version's release tag and falls back to `main`
+when that tag is not on GitHub; the command above is the same thing straight from `main`.
 
 The script is downloaded from the release tag, not from `/var/www/orbitra` (that directory
 belongs to the web user, and root must not execute files the web user

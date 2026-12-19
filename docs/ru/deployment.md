@@ -152,8 +152,12 @@ sudoers. Серверам, установленным до 1.6.0, после о�
 `cli/server_setup.sh` от root — панель сама покажет баннер с командой:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/fenjo26/Orbitra.link/v1.6.0/cli/server_setup.sh | sudo ORBITRA_REF=v1.6.0 bash
+curl -fsSL https://raw.githubusercontent.com/fenjo26/Orbitra.link/main/cli/server_setup.sh -o /tmp/orbitra-server-setup.sh \
+  && sudo ORBITRA_REF=main bash /tmp/orbitra-server-setup.sh
 ```
+
+Команда в баннере берёт тег вашей версии и, если такого тега на GitHub нет, переключается
+на `main`; команда выше — то же самое сразу из `main`.
 
 Скрипт скачивается из тега релиза, а не из `/var/www/orbitra` (эта папка
 принадлежит веб-пользователю, и root не должен исполнять файлы, которые тот

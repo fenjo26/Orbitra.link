@@ -162,7 +162,18 @@ function orbitraServerSetupCommand(?string $version = null): string
     // EMPTY script into bash — exit 0, zero output, nothing applied. With the
     // separate step curl fails loudly (exit 22, its own error line) and the
     // && never runs sudo. Acceptance part 1 hit exactly this on the stand.
-    return 'curl -fsSL ' . $url . ' -o /tmp/orbitra-server-setup.sh && sudo ORBITRA_REF=' . $ref . ' bash /tmp/orbitra-server-setup.sh';
+    //
+    // When the tag itself is missing on GitHub (issue #30: v2.5.2 shipped
+    // without its tag, the command 404'd) the download retries main, and
+    // ORBITRA_REF follows whichever ref actually answered, so the companion
+    // files come from the same place as the script.
+    if ($ref === 'main') {
+        return 'curl -fsSL ' . $url . ' -o /tmp/orbitra-server-setup.sh && sudo ORBITRA_REF=main bash /tmp/orbitra-server-setup.sh';
+    }
+    $mainUrl = 'https://raw.githubusercontent.com/fenjo26/Orbitra.link/main/cli/server_setup.sh';
+    return 'r=' . $ref . '; { curl -fsSL ' . $url . ' -o /tmp/orbitra-server-setup.sh 2>/dev/null'
+        . ' || { r=main; curl -fsSL ' . $mainUrl . ' -o /tmp/orbitra-server-setup.sh; }; }'
+        . ' && sudo ORBITRA_REF=$r bash /tmp/orbitra-server-setup.sh';
 }
 
 /**

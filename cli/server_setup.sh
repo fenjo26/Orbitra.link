@@ -8,7 +8,7 @@
 # server reports the current SERVER_SETUP_VERSION.
 #
 #   curl -fsSL https://raw.githubusercontent.com/fenjo26/Orbitra.link/vX.Y.Z/cli/server_setup.sh \
-#     | sudo ORBITRA_REF=vX.Y.Z bash
+#     -o /tmp/orbitra-server-setup.sh && sudo ORBITRA_REF=vX.Y.Z bash /tmp/orbitra-server-setup.sh
 #
 # Fetching from a release tag (not running the copy inside /var/www/orbitra) is
 # deliberate: that directory belongs to the web user, and a root command must
@@ -42,11 +42,30 @@
 #
 # Environment: ORBITRA_DIR (default /var/www/orbitra), ORBITRA_WEB_USER
 # (default www-data), ORBITRA_REF (release tag to fetch companion files from
-# when the script runs without a checkout next to it).
+# when the script runs without a checkout next to it; a tag that does not
+# exist on GitHub, or no ORBITRA_REF at all, falls back to main).
 
 set -euo pipefail
 
 SERVER_SETUP_VERSION=3
+
+ORBITRA_RAW_BASE="https://raw.githubusercontent.com/fenjo26/Orbitra.link"
+
+# Fetch cli/<file> from the requested ref, falling back to main. Some releases
+# went out without their git tag (issue #30: v2.5.2 → 404), and a script
+# downloaded by hand runs with no ORBITRA_REF at all; both used to abort here
+# with "cannot find cli/orbitra-install-nginx-conf". main is the same repo,
+# so the fallback widens nothing in what root ends up trusting.
+orbitra_fetch_companion() {
+    local file="$1" dest="$2" ref="${3:-}"
+    if [ -n "$ref" ] && [ "$ref" != "main" ]; then
+        if curl -fsSL "${ORBITRA_RAW_BASE}/${ref}/cli/${file}" -o "$dest" 2>/dev/null; then
+            return 0
+        fi
+        echo "  > NOTE: cli/${file} is not on GitHub at ${ref}; fetching it from main"
+    fi
+    curl -fsSL "${ORBITRA_RAW_BASE}/main/cli/${file}" -o "$dest"
+}
 
 main() {
     if [ "$(id -u)" -ne 0 ]; then
@@ -113,11 +132,8 @@ main() {
     local nginx_helper_src="$tmp/orbitra-install-nginx-conf"
     if [ -n "$script_dir" ] && [ -f "$script_dir/orbitra-install-nginx-conf" ]; then
         cp "$script_dir/orbitra-install-nginx-conf" "$nginx_helper_src"
-    elif [ -n "$ref" ]; then
-        curl -fsSL "https://raw.githubusercontent.com/fenjo26/Orbitra.link/${ref}/cli/orbitra-install-nginx-conf" \
-            -o "$nginx_helper_src"
-    else
-        echo "ERROR: cannot find cli/orbitra-install-nginx-conf next to this script; set ORBITRA_REF=<release tag>." >&2
+    elif ! orbitra_fetch_companion orbitra-install-nginx-conf "$nginx_helper_src" "$ref"; then
+        echo "ERROR: could not download cli/orbitra-install-nginx-conf from GitHub (${ref:-main}, then main)." >&2
         exit 1
     fi
     if ! head -c 64 "$nginx_helper_src" | grep -q '^#!/usr/bin/env php' \
@@ -306,10 +322,7 @@ ORBITRA_HOOK
     local nginx_limits_src="$tmp/orbitra-server-setup-nginx-limits"
     if [ -n "$script_dir" ] && [ -f "$script_dir/server_setup_nginx_limits.sh" ]; then
         cp "$script_dir/server_setup_nginx_limits.sh" "$nginx_limits_src"
-    elif [ -n "$ref" ]; then
-        curl -fsSL "https://raw.githubusercontent.com/fenjo26/Orbitra.link/${ref}/cli/server_setup_nginx_limits.sh" \
-            -o "$nginx_limits_src" || true
-    else
+    elif ! orbitra_fetch_companion server_setup_nginx_limits.sh "$nginx_limits_src" "$ref"; then
         nginx_limits_src=""
     fi
     if [ -n "$nginx_limits_src" ] && [ -s "$nginx_limits_src" ]; then
@@ -317,7 +330,7 @@ ORBITRA_HOOK
         ORBITRA_SETUP_TMP="$tmp" bash "$nginx_limits_src" \
             || echo "  ! WARNING: the nginx limits step failed — the install continues (it is a recommendation)"
     else
-        echo "  > NOTE: server_setup_nginx_limits.sh not found (set ORBITRA_REF to fetch it) — step skipped"
+        echo "  > NOTE: server_setup_nginx_limits.sh could not be downloaded — step skipped"
     fi
 
     # --- 7. swap safety net (recommended) -----------------------------------------
@@ -334,10 +347,7 @@ ORBITRA_HOOK
         echo "  > swap step skipped (ORBITRA_SKIP_SWAP=1 — managed by the host)"
     elif [ -n "$script_dir" ] && [ -f "$script_dir/server_setup_swap.sh" ]; then
         cp "$script_dir/server_setup_swap.sh" "$swap_src"
-    elif [ -n "$ref" ]; then
-        curl -fsSL "https://raw.githubusercontent.com/fenjo26/Orbitra.link/${ref}/cli/server_setup_swap.sh" \
-            -o "$swap_src" || true
-    else
+    elif ! orbitra_fetch_companion server_setup_swap.sh "$swap_src" "$ref"; then
         swap_src=""
     fi
     if [ -n "$swap_src" ] && [ -s "$swap_src" ]; then
@@ -345,7 +355,7 @@ ORBITRA_HOOK
         ORBITRA_SETUP_TMP="$tmp" bash "$swap_src" \
             || echo "  ! WARNING: the swap step failed — the install continues (it is a safety net)"
     elif [ "${ORBITRA_SKIP_SWAP:-0}" != "1" ]; then
-        echo "  > NOTE: server_setup_swap.sh not found (set ORBITRA_REF to fetch it) — step skipped"
+        echo "  > NOTE: server_setup_swap.sh could not be downloaded — step skipped"
     fi
 
     # --- 8. marker ----------------------------------------------------------------

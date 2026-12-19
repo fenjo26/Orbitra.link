@@ -103,8 +103,11 @@ check($status['required'] === 3 && isset($status['state'], $status['severity'], 
 $command = orbitraServerSetupCommand('9.9.9');
 check(strpos($command, 'https://raw.githubusercontent.com/fenjo26/Orbitra.link/v9.9.9/cli/server_setup.sh') !== false,
     'the command fetches server_setup.sh from the release tag');
-check(strpos($command, 'curl -fsSL') === 0 && strpos($command, ' && sudo ORBITRA_REF=v9.9.9 bash ') !== false,
+check(strpos($command, 'r=v9.9.9; ') === 0 && strpos($command, ' && sudo ORBITRA_REF=$r bash ') !== false,
     'the command downloads first and runs second (no empty curl|bash)');
+check(strpos($command, 'https://raw.githubusercontent.com/fenjo26/Orbitra.link/main/cli/server_setup.sh') !== false
+    && strpos($command, '|| { r=main; ') !== false,
+    'a release tag missing on GitHub falls back to main (issue #30)');
 check(orbitraServerSetupCommand('v9.9.9') === $command,
     'a v-prefixed version maps to the same ref');
 check(strpos(orbitraServerSetupCommand(null) !== '' ? orbitraServerSetupCommand() : '', 'cli/server_setup.sh') !== false,

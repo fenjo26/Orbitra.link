@@ -7,6 +7,12 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Server setup command 404** (#30): the panel's one-time `server_setup.sh` command pointed at the release tag, and some releases (2.5.2 among them) were published without one, so the download failed. The command now falls back to `main` when the tag is missing, and `cli/server_setup.sh` fetches its companion files (`orbitra-install-nginx-conf`, nginx limits, swap) from `main` when `ORBITRA_REF` is a missing tag or not set — a script downloaded by hand no longer stops with "cannot find cli/orbitra-install-nginx-conf".
+
 ## [2.5.4] — 2026-12-19
 
 Orbitra installs with Docker: one container with everything the installer puts on a server, published to GitHub Container Registry.
