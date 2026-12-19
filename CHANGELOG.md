@@ -7,6 +7,17 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.5.4] — 2026-12-19
+
+Orbitra installs with Docker: one container with everything the installer puts on a server, published to GitHub Container Registry.
+
+No migrations. Nothing changes for servers installed with `install.sh`.
+
+### Added
+
+- **Docker image** `ghcr.io/fenjo26/orbitra` (linux/amd64 and linux/arm64): nginx, PHP-FPM 8.4, cron with the same background workers as `install.sh`, Certbot and the SSL / nginx helpers from `cli/server_setup.sh`, under supervisord. `docker-compose.yml` runs it with host networking (real visitor IPs) and a `/data` volume for the database, landings, offers, uploads, geo databases, logs and Let's Encrypt certificates. On start the container wires the volume in, runs the schema migrations, generates a private postback key on the first start, fetches the Sypex Geo database in the background and writes the nginx config for the parked domains; parking a domain in the panel reloads nginx and issues the certificate as on a bare server. Update with `docker compose pull && docker compose up -d`; the panel's Update button explains this instead of pulling into the container. Tags: `latest` and the version on releases, `main` on every push. See [Deployment → Docker](docs/deployment.md#docker-all-in-one-container).
+- `cli/server_setup.sh`: `ORBITRA_SKIP_SWAP=1` skips the swap step (used by the image build: swap is the host's).
+
 ## [2.5.3] — 2026-12-19
 
 A returning visitor can be kept on the landing and offer they already saw, LeadForge speaks M1.top, and the Telegram bot's conversion alerts can be limited to some statuses per chat.

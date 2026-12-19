@@ -1,6 +1,6 @@
 {
-    "version": "2.5.3",
-    "release_notes": "Orbitra 2.5.3. Streams can keep a returning visitor — or one who just reloads the page — on the landing and offer they already saw, also across a weighted split between streams. LeadForge speaks M1.top: upload M1's own landing export, the credentials and order fields are read from it, the API key stays server-side and only a real \"ok\" from M1 counts; the M1.top postback preset uses the payout's own currency. The Telegram bot's conversion alerts can be limited to some statuses per chat (Notifications page or /notify), and the sale group is called \"Sale / approve\" everywhere. Fixes: approve / reject / decline / cancel are no longer recorded as custom, the panel push status filter matches leads and approved, LeadForge forms send one order per tap. Migration 101.",
+    "version": "2.5.4",
+    "release_notes": "Orbitra 2.5.4. Orbitra installs with Docker: docker compose up -d runs one container with nginx, PHP-FPM, cron and Certbot — the same stack install.sh puts on a server — and keeps the database, landings, offers, certificates and logs in a volume. Image ghcr.io/fenjo26/orbitra; update with docker compose pull && docker compose up -d. No migrations; nothing changes for servers installed with install.sh.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-19"
 }

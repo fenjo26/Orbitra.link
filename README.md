@@ -1,4 +1,4 @@
-# Orbitra v2.5.3 Tracker
+# Orbitra v2.5.4 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,11 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.3
+## 🆕 What's New in v2.5.4
 
-- 📌 **Keep for visitor** — a returning visitor, or one who just reloads the page, gets the same landing and offer of the stream instead of a new roll of the weights
-- 🧩 **LeadForge: M1.top** — upload M1's own landing export: credentials and order fields are read from it, the key stays server-side, only a real "ok" from M1 counts
-- 🔔 **Telegram: statuses per chat** — choose which statuses each chat gets, on the Notifications page or with /notify in the bot; "Sale / approve" is now named so everywhere
-- 🛠 **Fixes** — approve / reject / decline / cancel no longer land in "custom"; the panel push status filter matches leads and approved; no double lead on a double tap
+- 🐳 **Docker** — `docker compose up -d` runs Orbitra in one container (nginx, PHP-FPM, cron, Certbot) with all data in a volume; image `ghcr.io/fenjo26/orbitra`, update with `docker compose pull`
 
-Previous release — v2.5.2: statistics cleanup by campaign and by conversion.
+Previous release — v2.5.3: keep a visitor on their landing, LeadForge M1.top, Telegram status filter per chat.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
@@ -51,6 +48,17 @@ The installer automatically:
 - Installs Nginx, a current PHP (8.5, fallback 8.4) with FPM, SQLite3 and Node.js 20
 - Builds and deploys the React/Vite frontend
 - Configures a Let's Encrypt SSL certificate for your domain
+
+## 🐳 Docker
+
+All in one container (nginx, PHP-FPM, cron, Certbot), data in a volume:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/fenjo26/Orbitra.link/main/docker-compose.yml
+docker compose up -d
+```
+
+Open `http://<server-ip>/admin.php`. Update: `docker compose pull && docker compose up -d`. Details: [Deployment → Docker](docs/deployment.md#docker-all-in-one-container).
 
 ## 🖥 System Requirements
 
