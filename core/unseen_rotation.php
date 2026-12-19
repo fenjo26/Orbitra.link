@@ -51,13 +51,15 @@ function orbitraStickyEnabled($schemaCustom): bool
 
 /**
  * Parse the sticky cookie: "<streamId><kind>:<key>" entries joined by '|',
- * oldest first. @return array<string, string> slot ("12l") => item key
+ * oldest first; kind l = landing, o = offer, s = the stream a campaign
+ * ("<campaignId>s") sent the visitor to. @return array<string, string>
+ * slot ("12l") => item key
  */
 function orbitraStickParse(string $raw): array
 {
     $map = [];
     foreach (explode('|', $raw) as $part) {
-        if (preg_match('/^(\d{1,12}[lo]):([A-Za-z0-9]{1,16})$/', $part, $m) !== 1) {
+        if (preg_match('/^(\d{1,12}[los]):([A-Za-z0-9]{1,16})$/', $part, $m) !== 1) {
             continue;
         }
         unset($map[$m[1]]); // a re-written slot moves to the newest end
@@ -94,6 +96,67 @@ function orbitraStickyPick(array $items, string $rememberedKey, callable $pick):
         }
     }
     return $pick($items);
+}
+
+/** Store slot => key in the sticky cookie (no-op for an empty key). */
+function orbitraStickRemember(string $slot, string $key): void
+{
+    if ($key === '') {
+        return;
+    }
+    $stick = orbitraStickParse((string) ($_COOKIE[ORBITRA_STICK_COOKIE] ?? ''));
+    unset($stick[$slot]);
+    $stick[$slot] = $key;
+    $value = orbitraStickSerialize($stick);
+    if (!headers_sent()) {
+        // Re-sent on every pick, also when unchanged: that refreshes the 30
+        // days from the visitor's latest visit.
+        setcookie(ORBITRA_STICK_COOKIE, $value, [
+            'expires' => time() + ORBITRA_SEEN_TTL,
+            'path' => '/',
+            'secure' => function_exists('orbitraIsHttps') ? orbitraIsHttps() : false,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+    $_COOKIE[ORBITRA_STICK_COOKIE] = $value;
+}
+
+/** Is "keep for visitor" on for this stream row (schema_custom_json)? */
+function orbitraStreamIsSticky(array $stream): bool
+{
+    $schema = json_decode((string) ($stream['schema_custom_json'] ?? ''), true);
+    return orbitraStickyEnabled($schema);
+}
+
+/**
+ * The campaign's split between its regular streams by weight. A visitor the
+ * campaign already sent to a sticky stream goes back to that stream while it
+ * still matches them; otherwise $pick rolls the weights, and landing in a
+ * sticky stream binds the visitor to it. Without this, "keep for visitor"
+ * only held inside one stream: a reload could roll a different stream — and
+ * with it a different landing — whenever the split is between streams.
+ */
+function orbitraStickyStreamPick(array $streams, int $campaignId, callable $pick): ?array
+{
+    if ($campaignId <= 0 || !$streams) {
+        return $pick($streams);
+    }
+    $slot = $campaignId . 's';
+    $remembered = orbitraStickParse((string) ($_COOKIE[ORBITRA_STICK_COOKIE] ?? ''))[$slot] ?? '';
+    if ($remembered !== '') {
+        foreach ($streams as $st) {
+            if ((string) (int) ($st['id'] ?? 0) === $remembered && orbitraStreamIsSticky($st)) {
+                orbitraStickRemember($slot, $remembered);
+                return $st;
+            }
+        }
+    }
+    $picked = $pick($streams);
+    if (is_array($picked) && (int) ($picked['id'] ?? 0) > 0 && orbitraStreamIsSticky($picked)) {
+        orbitraStickRemember($slot, (string) (int) $picked['id']);
+    }
+    return $picked;
 }
 
 /** @return array{l: string[], o: string[]} oldest first */
@@ -194,24 +257,7 @@ function orbitraRotatePick(array $items, $schemaCustom, string $kind, callable $
         $stick = orbitraStickParse((string) ($_COOKIE[ORBITRA_STICK_COOKIE] ?? ''));
         $slot = $streamId . $kind;
         $picked = orbitraStickyPick($items, (string) ($stick[$slot] ?? ''), $pick);
-        $key = $picked !== null ? orbitraSeenKey($picked) : '';
-        if ($key !== '') {
-            unset($stick[$slot]);
-            $stick[$slot] = $key;
-            $value = orbitraStickSerialize($stick);
-            if (!headers_sent()) {
-                // Re-sent on every pick, also when unchanged: that refreshes
-                // the 30 days from the visitor's latest visit.
-                setcookie(ORBITRA_STICK_COOKIE, $value, [
-                    'expires' => time() + ORBITRA_SEEN_TTL,
-                    'path' => '/',
-                    'secure' => function_exists('orbitraIsHttps') ? orbitraIsHttps() : false,
-                    'httponly' => true,
-                    'samesite' => 'Lax',
-                ]);
-            }
-            $_COOKIE[ORBITRA_STICK_COOKIE] = $value;
-        }
+        orbitraStickRemember($slot, $picked !== null ? orbitraSeenKey($picked) : '');
         return $picked;
     }
     if (!orbitraUnseenEnabled($schemaCustom)) {

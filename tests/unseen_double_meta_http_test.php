@@ -106,6 +106,34 @@ try {
     $check('sticky cookie names the stream and the offer',
         str_contains(urldecode($stickCookie), $stickStream . 'o:'), $stickCookie);
 
+    // The split between two sticky streams by weight: a reload must not
+    // roll the other stream (and with it the other offer).
+    $pdo->prepare("INSERT INTO campaigns (name, alias, token, state, is_archived, rotation_type) VALUES ('Sticky split', 'stickysplit', 'sticky-split', 'active', 0, 'weight')")->execute();
+    $splitCampaign = (int) $pdo->lastInsertId();
+    foreach ([0, 1] as $n) {
+        $pdo->prepare("INSERT INTO streams (campaign_id, name, type, position, weight, schema_type, schema_custom_json, is_active, collect_clicks)
+            VALUES (?, ?, 'regular', ?, 50, 'redirect', ?, 1, 1)")
+            ->execute([$splitCampaign, "split$n", $n + 1, json_encode(['offers' => [$stickIds[$n] + ['weight' => 100]], 'rotate_sticky' => true])]);
+    }
+    $splitCookie = '';
+    $splitGot = [];
+    for ($i = 0; $i < 8; $i++) {
+        $headers = [$ua, 'X-Forwarded-For: 8.8.6.' . (10 + $i)];
+        if ($splitCookie !== '') {
+            $headers[] = 'Cookie: orbitra_stick=' . $splitCookie;
+        }
+        $resp = $get($harness, "/?campaign_id=$splitCampaign", $headers);
+        $splitGot[] = basename((string) ($rawHeader($resp, 'Location:') ?? ''));
+        $set = $rawHeader($resp, 'Set-Cookie: orbitra_stick=');
+        if ($set !== null) {
+            $splitCookie = explode(';', $set, 2)[0];
+        }
+    }
+    $check('sticky split: eight visits → the same stream and offer',
+        $splitGot[0] !== '' && count(array_unique($splitGot)) === 1, json_encode($splitGot));
+    $check('sticky split: the cookie binds the campaign to the stream',
+        str_contains(urldecode($splitCookie), $splitCampaign . 's:'), $splitCookie);
+
     // Double meta: a campaign whose offer uses it.    // Double meta: a campaign whose offer uses it.
     $pdo->prepare("INSERT INTO offers (name, url, is_local, state, is_archived, redirect_type) VALUES ('DM', 'https://dm.example/x?a=1&b=2', 0, 'active', 0, 'double_meta')")->execute();
     $dmOffer = (int) $pdo->lastInsertId();

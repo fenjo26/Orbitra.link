@@ -5143,7 +5143,9 @@ if (!$selectedStream) {
 
     if (!empty($regular)) {
         if (($campaign['rotation_type'] ?? 'position') === 'weight') {
-            $selectedStream = selectWeightedItem($regular);
+            // A visitor bound to a "keep for visitor" stream returns to it
+            // (core/unseen_rotation.php); everyone else rolls the weights.
+            $selectedStream = orbitraStickyStreamPick($regular, (int) $campaignId, 'selectWeightedItem');
         } else {
             $selectedStream = reset($regular);
         }

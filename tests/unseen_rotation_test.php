@@ -106,5 +106,28 @@ $check('sticky wins over unseen when both set', (orbitraRotatePick($flat, ['rota
     && ($_COOKIE[ORBITRA_SEEN_COOKIE] ?? '') === '');
 $check('no stream id → sticky ignored (ordinary pick)', (orbitraRotatePick($items, $ss, 'l', $pick)['id'] ?? 0) === 1);
 
+// --- Stream split by weight: a sticky stream keeps its visitor -------------
+$sj = static fn(bool $sticky) => json_encode($sticky ? ['rotate_sticky' => true] : []);
+$streams = [
+    ['id' => 21, 'weight' => 50, 'schema_custom_json' => $sj(true)],
+    ['id' => 22, 'weight' => 50, 'schema_custom_json' => $sj(true)],
+];
+$_COOKIE[ORBITRA_STICK_COOKIE] = '';
+$firstStream = (int) (orbitraStickyStreamPick($streams, 7, $rand)['id'] ?? 0);
+$sameStream = true;
+for ($i = 0; $i < 20; $i++) {
+    $sameStream = $sameStream && (int) (orbitraStickyStreamPick($streams, 7, $rand)['id'] ?? 0) === $firstStream;
+}
+$check('sticky streams: the visitor stays in the stream the split gave them', $firstStream > 0 && $sameStream, (string) $firstStream);
+$check('the binding is stored per campaign', (orbitraStickParse($_COOKIE[ORBITRA_STICK_COOKIE])['7s'] ?? '') === (string) $firstStream);
+$other = array_values(array_filter($streams, static fn($st) => $st['id'] !== $firstStream));
+$check('bound stream no longer matches → another one', (int) (orbitraStickyStreamPick($other, 7, $rand)['id'] ?? 0) === $other[0]['id']);
+$_COOKIE[ORBITRA_STICK_COOKIE] = '7s:31';
+$plain = [['id' => 31, 'weight' => 1, 'schema_custom_json' => $sj(false)], ['id' => 32, 'weight' => 9, 'schema_custom_json' => $sj(false)]];
+$check('a stream without the switch does not hold the visitor', (int) (orbitraStickyStreamPick($plain, 7, $pick)['id'] ?? 0) === 32);
+$_COOKIE[ORBITRA_STICK_COOKIE] = '';
+orbitraStickyStreamPick($plain, 7, $pick);
+$check('landing in a plain stream stores no binding', !isset(orbitraStickParse($_COOKIE[ORBITRA_STICK_COOKIE] ?? '')['7s']));
+
 echo $failed === 0 ? "\nALL PASSED\n" : "\n$failed FAILED\n";
 exit($failed === 0 ? 0 : 1);
