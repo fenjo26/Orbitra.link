@@ -1,6 +1,6 @@
 {
-    "version": "2.5.2",
-    "release_notes": "Orbitra 2.5.2. Settings → Statistics cleanup gets two narrower tools: wipe one campaign's clicks and conversions for the last hour, 24 hours, 7 days or all time (for a test run through a live campaign; late conversions of older clicks stay), and tick individual conversions — a test lead, a duplicate — and delete them; the click stays, its revenue is recalculated and every deletion goes to the audit log. Both are admin only. New partner: Gooproxy proxies. No migrations.",
+    "version": "2.5.3",
+    "release_notes": "Orbitra 2.5.3. Streams can keep a returning visitor — or one who just reloads the page — on the landing and offer they already saw, also across a weighted split between streams. LeadForge speaks M1.top: upload M1's own landing export, the credentials and order fields are read from it, the API key stays server-side and only a real \"ok\" from M1 counts; the M1.top postback preset uses the payout's own currency. The Telegram bot's conversion alerts can be limited to some statuses per chat (Notifications page or /notify), and the sale group is called \"Sale / approve\" everywhere. Fixes: approve / reject / decline / cancel are no longer recorded as custom, the panel push status filter matches leads and approved, LeadForge forms send one order per tap. Migration 101.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-18"
+    "released_at": "2026-12-19"
 }

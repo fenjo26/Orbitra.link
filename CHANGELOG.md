@@ -7,6 +7,30 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.5.3] — 2026-12-19
+
+A returning visitor can be kept on the landing and offer they already saw, LeadForge speaks M1.top, and the Telegram bot's conversion alerts can be limited to some statuses per chat.
+
+Migration 101: `telegram_bot_chats.notify_statuses` (empty = every status, as before).
+
+### Added
+
+- **Streams: keep for visitor.** The stream's repeat-visit choice is now one of three: pick anew every time, unseen first (2.5.0), or keep for the visitor. Kept, a visitor who comes back — or just reloads the page — gets the same landing and offer of that stream as long as they are still enabled and under their cap; otherwise the weights pick a new one and that becomes the binding. When the campaign splits traffic between streams by weight, the visitor also stays in their stream. Cookie `orbitra_stick` on the tracking domain, per stream, 30 days. Not applied to the Click API (`kclient.php`) path.
+- **LeadForge: M1.top adapter.** An M1 landing export is detected; webmaster ID, API key, product, landing_id, prokl_id, ldlId, langCode and landType are read from its `index.html` (the panel's fields, including the new optional Webmaster ID, override them). M1's client-side order scripts — the API key in plain text and a second send path — are removed, forms post to `order.php`, and an order counts as accepted only on `{"result":"ok"}`; a refusal (`error_type`) or an unreadable reply fails honestly without retry. The key never reaches the page or the CRM snapshot.
+- **Telegram bot: status filter per chat.** Sale / approve, deposit, registration, lead / hold, rejected, trash — set on the Notifications page next to each chat or with the buttons `/notify` now shows in the bot. "Lead / hold" alone means new leads only, no status changes.
+
+### Changed
+
+- **Affiliate network preset M1.top** (was M1-shop.ru): `subid={s}`, the payout's own `{currency}` instead of a fixed RUB, `declined` → rejected, `trash` → trash.
+- **"Sale / approve".** The sale group is labelled so in the Telegram rules, the per-chat filter, the bot and the panel push filter, which now shows names instead of bare keys.
+- **LeadForge forms: one order per tap.** A second submit while the first is on its way no longer sends the network a duplicate lead.
+
+### Fixed
+
+- **Postback: `approve`, `reject`, `decline`, `cancel`** were recorded as `custom` — no revenue, and dropped by status-filtered Telegram rules — though reports already counted them as sale / rejected. They now map to sale and rejected.
+- **Panel push: status filter.** It compared the raw status with the group keys, so "hold" never matched a `lead` and "sale" never an `approved`.
+- **Postback currency in lowercase** (`usd` on a USD tracker) is stored as `USD`.
+
 ## [2.5.2] — 2026-12-18
 
 Statistics cleanup gets two narrower tools: one campaign's statistics for a chosen recent period, and hand-picked conversions. A new partner, Gooproxy, joins the partners block.
