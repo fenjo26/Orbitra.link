@@ -1,4 +1,4 @@
-# Orbitra v2.5.4 Tracker
+# Orbitra v2.5.5 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,11 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.4
+## 🆕 What's New in v2.5.5
 
-- 🐳 **Docker** — `docker compose up -d` runs Orbitra in one container (nginx, PHP-FPM, cron, Certbot) with all data in a volume; image `ghcr.io/fenjo26/orbitra`, update with `docker compose pull`
+- 🌗 **Auto light/dark theme** — by default the theme's light or dark half follows your system (macOS, Windows, iOS, Android) and switches live; Light / Dark in Settings → Branding pin it
+- 🔗 **Incoming URL on every click** — click details show the full address the visitor opened on the tracker, path included; also the `{request_url}` macro
+- 🛠 **Fixes** — the panel showed version 0.9.2.9 after updating to 2.5.4; the server setup command no longer 404s (#30)
 
-Previous release — v2.5.3: keep a visitor on their landing, LeadForge M1.top, Telegram status filter per chat.
+Previous release — v2.5.4: Docker image.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

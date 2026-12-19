@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.5.5] — 2026-12-19
+
+The theme follows the system's light or dark setting, every click keeps the full incoming URL, and the fixes for the 2.5.4 version display and the server setup 404.
+
+No migrations.
+
 ### Added
 
 - **Auto light/dark theme.** Settings → Branding has a new Auto / Light / Dark switch, set to Auto by default. In Auto, the chosen theme's light or dark half follows the system setting (macOS, Windows, iOS, Android), and it switches live when the system does. Light and Dark pin a half. The navbar sun/moon button is a manual pick and turns Auto off. Picking a theme card of the half that the system doesn't use also switches to manual. A custom theme has no halves and is never changed. The page loads in the right half from the first frame.

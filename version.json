@@ -1,6 +1,6 @@
 {
-    "version": "2.5.4",
-    "release_notes": "Orbitra 2.5.4. Orbitra installs with Docker: docker compose up -d runs one container with nginx, PHP-FPM, cron and Certbot — the same stack install.sh puts on a server — and keeps the database, landings, offers, certificates and logs in a volume. Image ghcr.io/fenjo26/orbitra; update with docker compose pull && docker compose up -d. No migrations; nothing changes for servers installed with install.sh.",
+    "version": "2.5.5",
+    "release_notes": "Orbitra 2.5.5. Auto light/dark theme: by default the chosen theme's light or dark half follows the system setting and switches live; Light / Dark in Settings → Branding pin it, and the navbar sun/moon is a manual pick. Every click now keeps the full incoming URL (host, path and query), shown in click details as Incoming URL and available as the {request_url} macro. Fixed: the panel showed version 0.9.2.9 after updating to 2.5.4; the server setup command no longer 404s when a release tag is missing (#30). No migrations.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-19"
 }
