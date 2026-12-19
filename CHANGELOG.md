@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.5.6] — 2026-12-20
+
+Maintenance release syncing version metadata, documentation, wiki mirror, prebuilt frontend assets, and Docker image tags (`2.5.6`, `latest`).
+
+No migrations.
+
 ## [2.5.5] — 2026-12-19
 
 The theme follows the system's light or dark setting, every click keeps the full incoming URL, and the fixes for the 2.5.4 version display and the server setup 404.
