@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Prize Is Reserved | PrizeSpring Claim</title>
+  <meta name="description" content="Complete your PrizeSpring claim in three short steps: contact details, shipping address and a phone number for the courier. Your reserved prize ships free within 48 hours.">
+  <meta property="og:title" content="Your Prize Is Reserved | PrizeSpring Claim">
+  <meta property="og:description" content="Three short steps stand between you and your winter draw prize: contact, address, phone. Free shipping, no payment, ever.">
+  <meta property="og:image" content="assets/img/og-cover.webp">
+  <meta name="theme-color" content="#0b0e2a">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "PrizeSpring",
+    "url": "https://prizespring.win/",
+    "slogan": "Pick a gift box. Win the prize inside.",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "email": "support@prizespring.win",
+      "contactType": "customer support"
+    }
+  }
+  </script>
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="claim">
+
+  <!-- Inline SVG sprite: single source for every icon on the page -->
+  <svg class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 11h15v8.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/>
+      <path d="M3 7.5h18v3.5H3z"/>
+      <path d="M12 7.5V20.5"/>
+      <path d="M12 7.5C10.2 4.3 4.9 3.3 4.9 6.3S9.5 9.1 12 7.5c2.5 1.6 7.1 1.8 7.1-1.2S13.8 4.3 12 7.5z"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="m8.5 12.4 2.4 2.4 4.6-5.2"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7v5l3.2 2"/>
+    </symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2"/>
+      <path d="m3.5 7 8.5 6 8.5-6"/>
+    </symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 6.5h11v9.5h-11z"/>
+      <path d="M13.5 9.5h3.8l3.2 3.7v2.8h-7"/>
+      <circle cx="6.5" cy="17.6" r="1.8"/>
+      <circle cx="16.6" cy="17.6" r="1.8"/>
+      <path d="M2.5 16h2.2M8.4 17.6h6.2"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3 5 5.8v5.3c0 4.4 3 7.8 7 9.9 4-2.1 7-5.5 7-9.9V5.8z"/>
+      <path d="m9.2 11.8 2 2 3.6-4.2"/>
+    </symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.5 13.8 9l5.5 1.8-5.5 1.8L12 18.1l-1.8-5.5L4.7 10.8 10.2 9z"/>
+      <path d="M18.5 15.5v4M16.5 17.5h4"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header__row">
+      <a class="brand" href="#top">
+        <span class="brand__icon"><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg></span>
+        <span class="brand__name">Prize<em>Spring</em></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a class="nav-link" href="#claim" data-scroll="#claim">My claim</a>
+        <a class="nav-link" href="#rules" data-scroll="#rules">Rules</a>
+      </nav>
+      <a class="btn btn--gold header__cta" href="#claim" data-scroll="#claim">Finish my claim</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Reservation banner -->
+    <section class="reservation" aria-labelledby="reserve-title">
+      <div class="container reservation__grid">
+        <div class="reservation__copy">
+          <p class="badge badge--gold"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-spark"></use></svg> Winter draw · prize matched</p>
+          <h1 id="reserve-title">Your prize is reserved</h1>
+          <p class="lede">A prize from the winter pool is set aside in your name. Finish the three short steps below and it ships free from our depot within 48 hours — no payment, no card details, nothing to buy.</p>
+          <div class="countdown" role="timer">
+            <p class="countdown__clock" id="countdown-clock">--:--:--</p>
+            <p class="countdown__label">until midnight, your local time</p>
+          </div>
+          <p class="reservation__meta">
+            <span class="badge"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-clock"></use></svg> Held until the end of today</span>
+            <span class="badge">After midnight, unclaimed prizes return to the pool</span>
+          </p>
+        </div>
+        <figure class="reservation__media">
+          <img src="assets/img/claim-hero.webp" alt="Hands holding out a wrapped winter prize tied with red baker's twine" width="1200" height="630" loading="eager">
+          <figcaption><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg> Reserved for you</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Claim form -->
+    <section class="section claim" id="claim" aria-labelledby="claim-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">About one minute</p>
+          <h2 id="claim-title">Claim your prize in three steps</h2>
+        </div>
+        <div class="claim__grid">
+          <!-- Validated here, submitted to no server: on success the claim goes to thanks.html, the page the tracker recognises. -->
+          <form id="claim-form" class="claim-card" novalidate>
+            <div class="progress" data-step="1">
+              <ol class="progress__steps">
+                <li class="is-active">Contact</li>
+                <li>Address</li>
+                <li>Phone</li>
+              </ol>
+              <div class="progress__bar"><span class="progress__fill"></span></div>
+            </div>
+            <p class="sr-only" role="status" id="step-status">Step 1 of 3: contact details</p>
+
+            <!-- Step 1: contact -->
+            <div class="form-step is-active" data-name="contact details">
+              <h3>Contact details</h3>
+              <p class="form-step__hint">We use these only to confirm your claim and email the tracking link.</p>
+              <div class="field" id="field-name">
+                <label for="name">Full name</label>
+                <input type="text" id="name" name="name" autocomplete="name" placeholder="Dana Whitfield">
+                <p class="field__error">Enter your full name, at least 2 characters.</p>
+              </div>
+              <div class="field" id="field-email">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" autocomplete="email" placeholder="you@yourmail.com">
+                <p class="field__error">Enter a valid email address, like dana@yourmail.com.</p>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn--gold" type="button" data-next>Continue to address</button>
+              </div>
+            </div>
+
+            <!-- Step 2: address -->
+            <div class="form-step" data-name="shipping address">
+              <h3>Shipping address</h3>
+              <p class="form-step__hint">The courier delivers here. Double-check the postal code: typos delay parcels the most.</p>
+              <div class="field" id="field-country">
+                <label for="country">Country</label>
+                <select id="country" name="country" autocomplete="country-name">
+                  <option value="" selected>Choose a country</option>
+                  <option>United States</option>
+                  <option>United Kingdom</option>
+                  <option>Canada</option>
+                  <option>Australia</option>
+                  <option>Ireland</option>
+                  <option>Germany</option>
+                  <option>France</option>
+                  <option>Spain</option>
+                  <option>Italy</option>
+                  <option>Netherlands</option>
+                  <option>Poland</option>
+                  <option>Sweden</option>
+                </select>
+                <p class="field__error">Choose your country from the list.</p>
+              </div>
+              <div class="field-row">
+                <div class="field" id="field-city">
+                  <label for="city">City or town</label>
+                  <input type="text" id="city" name="city" autocomplete="address-level2" placeholder="Springfield">
+                  <p class="field__error">Enter your city or town.</p>
+                </div>
+                <div class="field" id="field-postal">
+                  <label for="postal">Postal code</label>
+                  <input type="text" id="postal" name="postal" autocomplete="postal-code" placeholder="62704">
+                  <p class="field__error">Enter a postal code, 3 to 10 characters.</p>
+                </div>
+              </div>
+              <div class="field" id="field-street">
+                <label for="street">Street address</label>
+                <input type="text" id="street" name="street" autocomplete="address-line1" placeholder="742 Evergreen Terrace, apt. 2">
+                <p class="field__error">Enter the street, house number and any apartment.</p>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn--ghost" type="button" data-back>Back</button>
+                <button class="btn btn--gold" type="button" data-next>Continue to phone</button>
+              </div>
+            </div>
+
+            <!-- Step 3: phone and consent -->
+            <div class="form-step" data-name="phone number">
+              <h3>Phone for the courier</h3>
+              <p class="form-step__hint">The courier calls this number only on the delivery day. No marketing calls, ever.</p>
+              <div class="field-row">
+                <div class="field" id="field-dial">
+                  <label for="dial-code">Country code</label>
+                  <select id="dial-code" name="dial" autocomplete="tel-country-code">
+                    <option value="+1" selected>+1</option>
+                    <option value="+7">+7</option>
+                    <option value="+31">+31</option>
+                    <option value="+33">+33</option>
+                    <option value="+34">+34</option>
+                    <option value="+39">+39</option>
+                    <option value="+44">+44</option>
+                    <option value="+48">+48</option>
+                    <option value="+49">+49</option>
+                    <option value="+61">+61</option>
+                    <option value="+380">+380</option>
+                  </select>
+                </div>
+                <div class="field" id="field-phone">
+                  <label for="phone">Phone number</label>
+                  <input type="tel" id="phone" name="phone" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="555 123 4567">
+                  <p class="field__error">Enter a phone number with 7 to 14 digits.</p>
+                </div>
+              </div>
+              <div class="field consent" id="field-consent">
+                <input type="checkbox" id="consent" name="consent">
+                <label for="consent">I confirm I am 18 or older, accept the <a href="policies.html#terms">terms of use</a> and the <a href="policies.html#rules">official rules</a>, and agree to my details being used to deliver this prize as described in the <a href="policies.html#privacy">privacy policy</a>.</label>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn--ghost" type="button" data-back>Back</button>
+                <button class="btn btn--gold btn--xl" type="submit" id="submit-btn">Complete my claim</button>
+              </div>
+              <p class="form-status" id="form-status" role="status"></p>
+            </div>
+
+            <!-- Tracker passthrough + chosen prize -->
+            <input type="hidden" name="subid" value="{subid}">
+            <input type="hidden" name="token" value="{token}">
+            <input type="hidden" name="prize" id="prize-input" value="Aurora X12 console bundle">
+          </form>
+
+          <aside class="claim-aside">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Before you start</h3>
+            <ul>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Nothing to pay: the form never asks for card details or bank information.</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Takes about a minute; you can review everything before the last step.</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> One claim per household; duplicates are merged automatically.</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Your data is used only to deliver the prize and never sold.</li>
+            </ul>
+            <p class="claim-aside__foot">Questions first? The <a href="#faq" data-scroll="#faq">FAQ below</a> covers delivery, data and deadlines, and the full paperwork lives on the <a href="policies.html#rules">official rules</a> page.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Selectable prize gallery -->
+    <section class="section" id="prizes" aria-labelledby="prizes-title">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <p class="kicker">Winter pool</p>
+          <h2 id="prizes-title">Swap your prize if you like</h2>
+          <p class="muted">Your reservation currently holds the grand prize. Prefer something else from the pool? Pick a card below and the claim form follows your choice automatically.</p>
+        </div>
+        <ul class="gallery__grid">
+          <li>
+            <button type="button" class="gallery-card is-selected" data-prize="Aurora X12 console bundle" aria-pressed="true">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-console.webp" alt="Wireless controller from the Aurora X12 console bundle glowing on a dark desk" width="600" height="400" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">Aurora X12 console bundle</span>
+                <span class="gallery-card__desc">Console, wireless controller, two launch games, 24-month warranty.</span>
+                <span class="value-tag">$749 value</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="gallery-card" data-prize="Hallow Home lighting kit" aria-pressed="false">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-smarthome.webp" alt="Colour-changing smart bulb glowing pink and blue" width="600" height="493" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">Hallow Home lighting kit</span>
+                <span class="gallery-card__desc">Four colour bulbs, dimmer dial and app scenes for every evening.</span>
+                <span class="value-tag">$119 value</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="gallery-card" data-prize="Cadence Buds Pro earbuds" aria-pressed="false">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-buds.webp" alt="Black true-wireless earbuds resting in front of their charging case" width="600" height="400" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">Cadence Buds Pro earbuds</span>
+                <span class="gallery-card__desc">Active noise cancelling, 28 hours with the case, IPX5 rating.</span>
+                <span class="value-tag">$89 value</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="gallery-card" data-prize="SkyCut Mini camera drone" aria-pressed="false">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-drone.webp" alt="White camera drone hovering above a green forest" width="600" height="400" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">SkyCut Mini camera drone</span>
+                <span class="gallery-card__desc">2.7K camera, 22-minute flights, one-tap takeoff and landing.</span>
+                <span class="value-tag">$149 value</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="gallery-card" data-prize="Nimbus Studio headphones" aria-pressed="false">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-headphones.webp" alt="Black over-ear studio headphones on a bright yellow background" width="600" height="400" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">Nimbus Studio headphones</span>
+                <span class="gallery-card__desc">Over-ear cans, 40-hour battery, USB-C fast charge and hard case.</span>
+                <span class="value-tag">$129 value</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="gallery-card" data-prize="PrizeSpring mystery box" aria-pressed="false">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-mysterybox.webp" alt="Magenta gift box tied with a gold ribbon under falling confetti" width="600" height="415" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">PrizeSpring mystery box</span>
+                <span class="gallery-card__desc">Sealed box hiding at least $59 of prizes from the winter pool.</span>
+                <span class="value-tag">$59+ value</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="gallery-card" data-prize="Game-night starter kit" aria-pressed="false">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-gamenight.webp" alt="Playing on a big screen at home with a wireless controller" width="600" height="399" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">Game-night starter kit</span>
+                <span class="gallery-card__desc">Two party games, snack voucher and a streaming-month code.</span>
+                <span class="value-tag">$79 value</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="gallery-card" data-prize="Work-from-home upgrade set" aria-pressed="false">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-homeoffice.webp" alt="Black cordless headphones beside a closed laptop and a phone on a desk" width="600" height="400" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">Work-from-home upgrade set</span>
+                <span class="gallery-card__desc">Cordless headset, desk mat and a twelve-month focus app plan.</span>
+                <span class="value-tag">$99 value</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="gallery-card" data-prize="Celebration party pack" aria-pressed="false">
+              <span class="gallery-card__check" aria-hidden="true"><svg class="icon" width="18" height="18"><use href="#i-check"></use></svg></span>
+              <img src="assets/img/g-party.webp" alt="Colourful balloons hanging from the ceiling at a party" width="600" height="400" loading="lazy">
+              <span class="gallery-card__body">
+                <span class="gallery-card__title">Celebration party pack</span>
+                <span class="gallery-card__desc">Balloons, garlands and confetti cannons for twelve guests.</span>
+                <span class="value-tag">$69 value</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+        <p class="gallery-note"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-gift"></use></svg> Selected prize: <strong id="prize-note-name">Aurora X12 console bundle</strong></p>
+      </div>
+    </section>
+
+    <!-- What happens next -->
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">After you press the button</p>
+          <h2 id="next-title">What happens next</h2>
+        </div>
+        <div class="next__grid">
+          <div class="next-card">
+            <div class="next-card__body">
+              <svg class="icon icon-big" aria-hidden="true"><use href="#i-mail"></use></svg>
+              <h3>Confirmation within the hour</h3>
+              <p>An email lands with your entrant number and a summary of your claim. Reply within 24 hours if anything needs fixing.</p>
+            </div>
+          </div>
+          <div class="next-card">
+            <img src="assets/img/next-packing.webp" alt="Packed parcels waiting on warehouse shelving at the PrizeSpring depot" width="560" height="373" loading="lazy">
+            <div class="next-card__body">
+              <h3>Packed within 48 hours</h3>
+              <p>Your prize leaves the depot in a sealed, padded box with the warranty sheet tucked inside.</p>
+            </div>
+          </div>
+          <div class="next-card">
+            <div class="next-card__body">
+              <svg class="icon icon-big" aria-hidden="true"><use href="#i-truck"></use></svg>
+              <h3>Free courier delivery</h3>
+              <p>Insured shipping in 5-9 business days, with a tracking link and a call on the delivery day.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Short rules -->
+    <section class="section" id="rules" aria-labelledby="rules-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">The essentials</p>
+          <h2 id="rules-title">Rules of the winter draw</h2>
+        </div>
+        <ol class="rules-list">
+          <li>No purchase necessary. Completing this claim form costs nothing and nothing is ever charged.</li>
+          <li>Open to residents aged 18 and over, one entry per person and per household per draw.</li>
+          <li>Your reservation is held until the end of the local day. Unclaimed prizes return to the pool at midnight.</li>
+          <li>You may swap the reserved prize for any card in the gallery above before you submit.</li>
+          <li>Prizes ship free within 48 hours of a confirmed claim; delivery takes 5-9 business days.</li>
+          <li>Prize values are suggested retail prices; prizes cannot be exchanged for cash.</li>
+          <li>Where local rules prohibit promotional draws, the offer is void.</li>
+          <li>Promoter: PrizeSpring Promotions, 41 Orchard Lane, Lewes BN7 1AA.</li>
+        </ol>
+        <p class="muted">The complete paperwork, including the draw calendar and the complaints procedure, is on the <a href="policies.html#rules">official rules page</a>.</p>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">Data, plainly</p>
+          <h2 id="privacy-title">Your data, your call</h2>
+        </div>
+        <div class="privacy-card">
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> We collect only what the courier needs: name, email, address, phone.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> No card fields exist anywhere in this funnel, because nothing is for sale.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Your details are never sold, rented or shared with advertisers.</li>
+          </ul>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Claim records are deleted 12 months after the draw closes.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> One confirmation email, one dispatch email, then silence unless you reply.</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Ask for a copy or a deletion any time at support@prizespring.win.</li>
+          </ul>
+        </div>
+        <p class="muted">The full privacy policy, including your access and erasure rights, is on the <a href="policies.html#privacy">privacy page</a>.</p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <p class="kicker">Good to know</p>
+          <h2 id="faq-title">Questions, answered</h2>
+        </div>
+        <div class="faq-list">
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p1">
+              Is this claim really free?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p1" aria-hidden="true">
+              <p>Yes. There is no payment step anywhere in this funnel and the form has no card fields at all. PrizeSpring funds the prizes through its promotional partners.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p2">
+              Why do you need my phone number?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p2" aria-hidden="true">
+              <p>Only so the courier can reach you on the delivery day. It is never used for marketing calls, and you can ask us to remove it from your record any time after delivery.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p3">
+              When does my reservation expire?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p3" aria-hidden="true">
+              <p>At midnight, your local time, tonight. The countdown at the top of the page shows the exact time left. After midnight, unclaimed reservations are released back to the winter pool for the next visitor.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p4">
+              Can I change my address after submitting?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p4" aria-hidden="true">
+              <p>Yes, as long as the parcel has not shipped. Reply to your confirmation email with the corrected address within 24 hours of claiming and we will update the label before packing.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p5">
+              What happens to my data afterwards?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p5" aria-hidden="true">
+              <p>Claim records are kept for 12 months for warranty purposes, then deleted. We never sell or rent your details, and the privacy page explains how to request a copy or immediate erasure.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="section cta" id="finish" aria-labelledby="finish-title">
+      <div class="container">
+        <p class="kicker">Sixty seconds to go</p>
+        <h2 id="finish-title">Your box is packed and waiting for a label</h2>
+        <p>Finish the three steps before midnight and the courier picks it up within 48 hours. Free, insured, and with the warranty sheet inside.</p>
+        <a class="btn btn--gold btn--xl" href="#claim">Finish my claim</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__grid">
+      <div>
+        <p class="footer__brand">
+          <span class="brand__icon"><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg></span>
+          <span class="brand__name">Prize<em>Spring</em></span>
+        </p>
+        <p class="footer__note">
+          <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+          No purchase necessary to enter or win. Open to residents aged 18 and over, one claim per household per draw.
+        </p>
+      </div>
+      <div>
+        <ul class="footer__links">
+          <li><a href="#claim" data-scroll="#claim">My claim</a></li>
+          <li><a href="#prizes" data-scroll="#prizes">Prize gallery</a></li>
+          <li><a href="#faq" data-scroll="#faq">FAQ</a></li>
+          <li><a href="policies.html#privacy">Privacy policy</a></li>
+          <li><a href="policies.html#terms">Terms of use</a></li>
+          <li><a href="policies.html#rules">Official rules</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container">
+      <p class="footer__legal">© 2026 PrizeSpring Promotions, 41 Orchard Lane, Lewes BN7 1AA. Prize values are suggested retail prices. Void where prohibited by local rules. Support: <a href="mailto:support@prizespring.win">support@prizespring.win</a></p>
+    </div>
+  </footer>
+
+  <noscript>
+    <p class="container">This claim form needs JavaScript to validate your details and submit the claim. Please enable JavaScript in your browser, or email support@prizespring.win and our team will complete the claim for you.</p>
+  </noscript>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

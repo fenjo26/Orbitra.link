@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heartlane - What's Your Dating Style? Take the 2-Minute Quiz</title>
+  <meta name="description" content="Answer 5 quick questions and Heartlane finds your dating style - plus real, photo-verified people nearby who fit it. Free to join, 18+ only.">
+  <meta property="og:title" content="Heartlane - What's Your Dating Style?">
+  <meta property="og:description" content="Take the 2-minute dating-style quiz and meet photo-verified people nearby who actually fit it.">
+  <meta property="og:image" content="assets/img/og-cover.webp">
+  <meta name="theme-color" content="#120b22">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Heartlane",
+    "description": "A dating community for adults aged 18 and over: a short style quiz, photo-verified profiles and honest matching.",
+    "logo": "assets/img/favicon.svg"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Who is Heartlane for?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Adults aged 18 and over who are tired of endless swiping. Members join to meet people nearby for relationships, easy-going dates or genuine friendship - the quiz helps us show you the ones who fit." }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Heartlane free to join?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Creating a profile, taking the quiz, liking people and sending first messages are free. Optional premium extras are clearly labelled and never required to talk to a match." }
+      },
+      {
+        "@type": "Question",
+        "name": "How do you keep fake profiles out?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Every profile goes through a photo check, and members with a blue tick passed a live selfie verification. You can report anyone in two taps and our moderation team reviews reports around the clock." }
+      },
+      {
+        "@type": "Question",
+        "name": "What does the dating-style quiz actually do?",
+        "acceptedAnswer": { "@type": "Answer", "text": "It maps your answers to one of several dating styles - how you like to meet, talk and spend time - and ranks nearby members whose answers complement yours." }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I join without uploading a photo?",
+        "acceptedAnswer": { "@type": "Answer", "text": "You can browse before adding a photo, but verified photos are what make matches work, so we ask for one before your profile is shown to other people." }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I delete my account?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Open Settings, choose Delete account and confirm. Your profile, messages and quiz answers are removed from our systems within 30 days." }
+      }
+    ]
+  }
+  </script>
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="quiz">
+
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5C7 16.6 3.5 13.4 3.5 9.9 3.5 7.2 5.6 5 8.2 5c1.5 0 3 .7 3.8 1.9C12.8 5.7 14.3 5 15.8 5c2.6 0 4.7 2.2 4.7 4.9 0 3.5-3.5 6.7-8.5 10.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 20.5C7 16.6 3.5 13.4 3.5 9.9 3.5 7.2 5.6 5 8.2 5c1.5 0 3 .7 3.8 1.9C12.8 5.7 14.3 5 15.8 5c2.6 0 4.7 2.2 4.7 4.9 0 3.5-3.5 6.7-8.5 10.6z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11.5l2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5C4 5.1 5.1 4 6.5 4h11C18.9 4 20 5.1 20 6.5v8c0 1.4-1.1 2.5-2.5 2.5H9l-4 3.5V6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15.5 5.6a3.2 3.2 0 010 5.8M17.5 14.6c2 .6 3.3 2.1 3.8 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.3-6.5-10.2A6.4 6.4 0 0112 4.5a6.4 6.4 0 016.5 6.3C18.5 15.7 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10.7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.4L19 10l-5.2 1.7L12 17l-1.8-5.3L5 10l5.2-1.6L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 10-2.3 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 12V7m0 5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5C4 7.1 5.1 6 6.5 6h1.6l1.2-2h5.4l1.2 2h1.6C18.9 6 20 7.1 20 8.5v9c0 1.4-1.1 2.5-2.5 2.5h-11A2.5 2.5 0 014 17.5v-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12.7" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header-row">
+      <a class="brand" href="#top" data-scroll>
+        <svg class="brand-mark" aria-hidden="true"><use href="#i-heart-fill"></use></svg>
+        <span class="brand-name">Heartlane</span>
+      </a>
+      <span class="badge-adult" aria-label="18 plus, adults only">18+</span>
+      <nav class="header-nav" aria-label="Primary">
+        <button class="navlink" type="button" data-scroll-to="how-it-works">How it works</button>
+        <button class="navlink" type="button" data-scroll-to="stories">Stories</button>
+        <button class="navlink" type="button" data-scroll-to="faq">FAQ</button>
+      </nav>
+      <div class="header-actions">
+        <a class="link-login" href="{offer}">Log in</a>
+        <a class="btn btn-primary btn-sm" href="{offer}">Join free</a>
+      </div>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
+        <svg aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
+      <button class="navlink" type="button" data-scroll-to="how-it-works">How it works</button>
+      <button class="navlink" type="button" data-scroll-to="stories">Stories</button>
+      <button class="navlink" type="button" data-scroll-to="faq">FAQ</button>
+      <a href="{offer}">Log in</a>
+      <a class="btn btn-primary" href="{offer}">Join free</a>
+    </nav>
+  </header>
+
+  <a class="skip-link" href="#top">Skip to content</a>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="kicker"><svg class="ic" aria-hidden="true"><use href="#i-spark"></use></svg> The 2-minute dating-style quiz</p>
+          <h1>Find your people, not just another swipe.</h1>
+          <p class="lead">Answer five quick questions and Heartlane works out your dating style - then shows you photo-verified people nearby who actually fit it. No endless swiping, no guesswork.</p>
+          <div class="hero-cta">
+            <button class="btn btn-primary btn-lg" type="button" data-scroll-to="quiz">Take the quiz</button>
+            <a class="btn btn-ghost btn-lg" href="{offer}">Join free</a>
+          </div>
+          <p class="hero-note"><span class="dot-live" aria-hidden="true"></span> <strong>People near you are online now</strong>. Free to join, always 18+.</p>
+        </div>
+        <div class="hero-cards" aria-label="Members online now">
+          <figure class="hero-card hero-card-a">
+            <img src="assets/img/hero-1.webp" alt="Young woman with dark hair smiling in warm evening light" width="480" height="600" loading="eager">
+            <figcaption><strong>Amara, 26</strong><span>2 km away</span></figcaption>
+            <span class="dot-online" aria-hidden="true"></span>
+          </figure>
+          <figure class="hero-card hero-card-b">
+            <img src="assets/img/hero-2.webp" alt="Man in a blue t-shirt smiling with crossed arms" width="480" height="600" loading="eager">
+            <figcaption><strong>Jordan, 29</strong><span>5 km away</span></figcaption>
+            <span class="dot-online" aria-hidden="true"></span>
+          </figure>
+          <figure class="hero-card hero-card-c">
+            <img src="assets/img/hero-3.webp" alt="Young woman with round glasses smiling outside" width="480" height="600" loading="lazy">
+            <figcaption><strong>Noor, 31</strong><span>8 km away</span></figcaption>
+            <span class="dot-online" aria-hidden="true"></span>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="quiz-section" id="quiz">
+      <div class="container container-narrow">
+        <div class="quiz-shell" id="quiz-shell" data-step="1" data-state="questions">
+          <div class="quiz-head">
+            <div class="quiz-heading">
+              <h2>What's your dating style?</h2>
+              <p id="quiz-progress-label">Question 1 of 5</p>
+            </div>
+            <div class="quiz-bar" role="progressbar" aria-labelledby="quiz-progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" id="quiz-bar">
+              <span class="quiz-bar-fill"></span>
+            </div>
+          </div>
+
+          <div class="quiz-screen is-active" id="quiz-q1" data-kind="photo">
+            <h3>Q1. Pick a first date that sounds like you</h3>
+            <div class="photo-grid">
+              <button class="quiz-photo" type="button" data-value="coffee">
+                <img src="assets/img/date-coffee.webp" alt="Couple sharing coffee at a bakery counter" width="600" height="400" loading="lazy">
+                <span class="quiz-photo-label">Coffee walk</span>
+                <span class="quiz-photo-sub">Easy conversation, somewhere cosy</span>
+              </button>
+              <button class="quiz-photo" type="button" data-value="roadtrip">
+                <img src="assets/img/date-roadtrip.webp" alt="Couple driving together on a road trip at sunset" width="600" height="400" loading="lazy">
+                <span class="quiz-photo-label">Road trip</span>
+                <span class="quiz-photo-sub">Music up, windows down</span>
+              </button>
+              <button class="quiz-photo" type="button" data-value="cooking">
+                <img src="assets/img/date-cooking.webp" alt="Couple cooking a meal together in a kitchen" width="600" height="400" loading="lazy">
+                <span class="quiz-photo-label">Cooking night</span>
+                <span class="quiz-photo-sub">One kitchen, two aprons</span>
+              </button>
+              <button class="quiz-photo" type="button" data-value="hiking">
+                <img src="assets/img/date-hiking.webp" alt="Couple hiking on a mountain trail" width="600" height="400" loading="lazy">
+                <span class="quiz-photo-label">Sunrise hike</span>
+                <span class="quiz-photo-sub">Views earned the hard way</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="quiz-screen" id="quiz-q2" data-kind="chip">
+            <h3>Q2. How do you usually break the ice?</h3>
+            <div class="chip-grid">
+              <button class="quiz-chip" type="button" data-value="bold">A bold, honest compliment</button>
+              <button class="quiz-chip" type="button" data-value="weird">A slightly weird question</button>
+              <button class="quiz-chip" type="button" data-value="shared">Something from their profile</button>
+              <button class="quiz-chip" type="button" data-value="humour">A terrible joke, on purpose</button>
+            </div>
+          </div>
+
+          <div class="quiz-screen" id="quiz-q3" data-kind="slider">
+            <h3>Q3. What age are you hoping to meet?</h3>
+            <p class="quiz-slider-value">Around <output id="quiz-age-out" for="quiz-age">27</output> years old</p>
+            <div class="quiz-slider">
+              <span class="quiz-slider-min" aria-hidden="true">18</span>
+              <label class="visually-hidden" for="quiz-age">Preferred age of matches</label>
+              <input type="range" id="quiz-age" min="18" max="60" step="1" value="27" aria-label="Preferred age of matches">
+              <span class="quiz-slider-max" aria-hidden="true">60</span>
+            </div>
+            <button class="btn btn-primary quiz-next" type="button" id="quiz-age-next">That's my range</button>
+          </div>
+
+          <div class="quiz-screen" id="quiz-q4" data-kind="chip">
+            <h3>Q4. What matters most in a match?</h3>
+            <div class="chip-grid">
+              <button class="quiz-chip" type="button" data-value="talks">Deep conversations</button>
+              <button class="quiz-chip" type="button" data-value="hobbies">Shared hobbies</button>
+              <button class="quiz-chip" type="button" data-value="drive">Ambition and drive</button>
+              <button class="quiz-chip" type="button" data-value="fun">Makes me laugh</button>
+            </div>
+          </div>
+
+          <div class="quiz-screen" id="quiz-q5" data-kind="chip">
+            <h3>Q5. How often would you want to see someone you like?</h3>
+            <div class="chip-grid">
+              <button class="quiz-chip" type="button" data-value="daily">Every day, if we click</button>
+              <button class="quiz-chip" type="button" data-value="few">A couple of times a week</button>
+              <button class="quiz-chip" type="button" data-value="slow">Slow and steady</button>
+              <button class="quiz-chip" type="button" data-value="open">However it feels right</button>
+            </div>
+          </div>
+
+          <div class="quiz-screen" id="quiz-analysing">
+            <h3>Analysing your answers</h3>
+            <ul class="analyse-list">
+              <li id="an-1"><span class="analyse-dot" aria-hidden="true"></span> Reading your vibe and pace</li>
+              <li id="an-2"><span class="analyse-dot" aria-hidden="true"></span> Comparing 4,812 local profiles</li>
+              <li id="an-3"><span class="analyse-dot" aria-hidden="true"></span> Picking three people you'd genuinely like</li>
+            </ul>
+          </div>
+
+          <div class="quiz-screen" id="quiz-result">
+            <p class="result-kicker"><svg class="ic" aria-hidden="true"><use href="#i-spark"></use></svg> Your dating style</p>
+            <h3 class="result-name" id="quiz-style-name">The Warm Traditionalist</h3>
+            <p class="result-desc" id="quiz-style-desc">You take dating seriously: real conversations, cosy places and someone worth slowing down for.</p>
+            <div class="match-grid" id="quiz-matches">
+              <article class="match-card">
+                <img id="quiz-match-img-1" src="assets/img/match-a1.webp" alt="Woman in a beige trench coat wearing sunglasses" width="480" height="600" loading="lazy">
+                <div class="match-meta"><strong id="quiz-match-name-1">Amaya, 31</strong><span id="quiz-match-sub-1">3 km away - online now</span></div>
+              </article>
+              <article class="match-card">
+                <img id="quiz-match-img-2" src="assets/img/match-a2.webp" alt="Man in sunglasses smiling at sunset" width="480" height="600" loading="lazy">
+                <div class="match-meta"><strong id="quiz-match-name-2">Dev, 34</strong><span id="quiz-match-sub-2">6 km away - online today</span></div>
+              </article>
+              <article class="match-card">
+                <img id="quiz-match-img-3" src="assets/img/match-a3.webp" alt="Woman laughing in warm side light" width="480" height="600" loading="lazy">
+                <div class="match-meta"><strong id="quiz-match-name-3">Lena, 29</strong><span id="quiz-match-sub-3">4 km away - online now</span></div>
+              </article>
+            </div>
+            <p class="result-note">These three fit your style and your age range. Create a free profile to see their full photos and say hello.</p>
+            <div class="result-actions">
+              <a class="btn btn-primary btn-lg" href="{offer}">See my matches</a>
+              <button class="btn btn-ghost" type="button" id="quiz-retake"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Retake the quiz</button>
+            </div>
+          </div>
+
+          <div class="quiz-foot">
+            <button class="btn btn-ghost btn-sm" type="button" id="quiz-back" hidden><svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg> Back</button>
+            <p class="quiz-safe"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> Your answers stay private and are never shown on your profile.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" id="how-it-works">
+      <div class="container">
+        <h2>How Heartlane works</h2>
+        <p class="section-sub">Three steps between you and a first date that actually goes well.</p>
+        <ol class="how-grid">
+          <li class="how-card">
+            <span class="how-num">1</span>
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-chat"></use></svg>
+            <h3>Take the two-minute quiz</h3>
+            <p>Five honest questions about how you like to meet, talk and spend time. No forms, no essay - your answers shape everything that comes next.</p>
+          </li>
+          <li class="how-card">
+            <span class="how-num">2</span>
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-users"></use></svg>
+            <h3>Meet your style matches</h3>
+            <p>We map your style to people nearby whose answers complement it, and introduce three of them straight away - photo, age and distance included.</p>
+          </li>
+          <li class="how-card">
+            <span class="how-num">3</span>
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-heart"></use></svg>
+            <h3>Say hello for free</h3>
+            <p>Create a free profile, verify your photo and send the first message. Most members reply within a day, and every chat starts on Heartlane, not in a group chat you have to escape.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="stories" id="stories">
+      <div class="container">
+        <h2>Started on Heartlane</h2>
+        <p class="section-sub">Real couples, real first messages. Names shared with permission, everything else is theirs.</p>
+        <div class="story-grid">
+          <article class="story-card">
+            <img src="assets/img/story-1.webp" alt="Two people laughing together on a cold city day" width="600" height="400" loading="lazy">
+            <div class="story-body">
+              <p class="story-quote">"Her first message was a question about my ridiculous hat. We talked for six hours. The hat is gone; she stayed."</p>
+              <p class="story-meta"><strong>Maya and Tessa</strong> - matched in March, met the same weekend</p>
+            </div>
+          </article>
+          <article class="story-card">
+            <img src="assets/img/story-2.webp" alt="Couple laughing over dinner at home" width="600" height="400" loading="lazy">
+            <div class="story-body">
+              <p class="story-quote">"I'm a terrible texter. Heartlane matched us on cooking night energy, and our first date was making dumplings. Twelve months later we still argue about the folding."</p>
+              <p class="story-meta"><strong>Priya and Daniel</strong> - together for a year this spring</p>
+            </div>
+          </article>
+          <article class="story-card">
+            <img src="assets/img/story-3.webp" alt="Couple sitting on the floor laughing together at home" width="600" height="400" loading="lazy">
+            <div class="story-body">
+              <p class="story-quote">"After two years of apps I tried the quiz for fun. It said 'slow and steady'. Ivan messaged me a playlist instead of a pickup line. That was that."</p>
+              <p class="story-meta"><strong>Elena and Ivan</strong> - moved in together in autumn</p>
+            </div>
+          </article>
+        </div>
+        <div class="cta-band">
+          <div class="cta-copy">
+            <h2>Ready to meet your people?</h2>
+            <p>Join free, keep your style result and see everyone nearby who fits it.</p>
+          </div>
+          <a class="btn btn-primary btn-lg" href="{offer}">Join Heartlane free</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="safety" id="safety">
+      <div class="container">
+        <h2>Dating, but safer</h2>
+        <p class="section-sub">Meeting new people should feel exciting, not risky. Here is what stands between you and the bad stuff.</p>
+        <div class="safety-grid">
+          <article class="safety-card">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-camera"></use></svg>
+            <h3>Photo-verified profiles</h3>
+            <p>Members with the blue tick took a live selfie that our team checked against their profile photos. No borrowed pictures, no surprise catfish moments on date night.</p>
+          </article>
+          <article class="safety-card">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-shield"></use></svg>
+            <h3>Report and block in two taps</h3>
+            <p>Every profile and message has a report button. Moderators work around the clock, and anyone who crosses the line is removed - permanently, not just hidden.</p>
+          </article>
+          <article class="safety-card">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-lock"></use></svg>
+            <h3>Your data stays yours</h3>
+            <p>Your quiz answers are private, your exact location is never shown - only a distance - and we never sell personal data to advertisers or data brokers.</p>
+          </article>
+        </div>
+        <p class="safety-more">
+          <button class="btn btn-ghost" type="button" id="safety-open" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg> Read our safety guidelines</button>
+        </p>
+      </div>
+    </section>
+
+    <section class="stats" id="stats" aria-label="Heartlane in numbers">
+      <div class="container stats-row">
+        <div class="stat"><strong>2.1M</strong><span>members across Europe and North America</span></div>
+        <div class="stat"><strong>18M</strong><span>messages sent between members every month</span></div>
+        <div class="stat"><strong>340k</strong><span>matches made every week</span></div>
+        <div class="stat"><strong>4.6 / 5</strong><span>average member rating of their matches</span></div>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <div class="container container-narrow">
+        <h2>Questions, answered</h2>
+        <p class="section-sub">Everything people usually ask before joining.</p>
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a1" id="faq-q1">Who is Heartlane for?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a1" role="region" aria-labelledby="faq-q1" hidden>
+              <p>Adults aged 18 and over who are tired of endless swiping. Members join to meet people nearby for relationships, easy-going dates or genuine friendship - the quiz helps us show you the ones who fit.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a2" id="faq-q2">Is Heartlane free to join?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-q2" hidden>
+              <p>Yes. Creating a profile, taking the quiz, liking people and sending first messages are free. Optional premium extras are clearly labelled and never required to talk to a match.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a3" id="faq-q3">How do you keep fake profiles out?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a3" role="region" aria-labelledby="faq-q3" hidden>
+              <p>Every profile goes through a photo check, and members with a blue tick passed a live selfie verification. You can report anyone in two taps and our moderation team reviews reports around the clock.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a4" id="faq-q4">What does the dating-style quiz actually do?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a4" role="region" aria-labelledby="faq-q4" hidden>
+              <p>It maps your answers to one of several dating styles - how you like to meet, talk and spend time - and ranks nearby members whose answers complement yours.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-q5">Can I join without uploading a photo?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-q5" hidden>
+              <p>You can browse before adding a photo, but verified photos are what make matches work, so we ask for one before your profile is shown to other people.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a6" id="faq-q6">How do I delete my account?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a6" role="region" aria-labelledby="faq-q6" hidden>
+              <p>Open Settings, choose Delete account and confirm. Your profile, messages and quiz answers are removed from our systems within 30 days.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div class="footer-brand">
+        <a class="brand" href="#top" data-scroll>
+          <svg class="brand-mark" aria-hidden="true"><use href="#i-heart-fill"></use></svg>
+          <span class="brand-name">Heartlane</span>
+        </a>
+        <span class="badge-adult" aria-label="18 plus, adults only">18+</span>
+        <p class="footer-about">A dating community for adults who would rather be asked three good questions than shown a thousand faces.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="#quiz" data-scroll>Take the quiz</a>
+        <a href="#how-it-works" data-scroll>How it works</a>
+        <a href="#safety" data-scroll>Safety</a>
+        <a href="#faq" data-scroll>FAQ</a>
+        <a href="{offer}">Join free</a>
+      </nav>
+      <p class="footer-legal">Heartlane is for adults aged 18 and over. Member counts, stories and photographs on this page illustrate a typical community. <span id="footer-year">2026</span> Heartlane.</p>
+    </div>
+  </footer>
+
+  <div class="modal" id="safety-modal" role="dialog" aria-modal="true" aria-labelledby="safety-modal-title" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="safety-modal-title">Safety guidelines</h2>
+        <button class="modal-close" type="button" data-modal-close aria-label="Close dialog"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="modal-body">
+        <h3>Meeting up</h3>
+        <p>Pick a public place for a first date, tell a friend where you are going, and get home safely before you keep chatting. Most first Heartlane dates are coffee walks for a reason.</p>
+        <h3>Money and personal details</h3>
+        <p>Never send money, card details or documents to someone you have only met here, however good the reason sounds. Report anyone who asks; our team always follows up.</p>
+        <h3>Your photo rules</h3>
+        <p>Only photos of yourself, fully clothed, taken recently. Explicit images are removed and accounts that send them are banned without warning.</p>
+        <h3>Reporting</h3>
+        <p>Two taps on any profile or message. Reports are confidential, reviewed by a human moderator, and the person you report never finds out who did it.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript><p class="noscript-note">This quiz needs JavaScript. Please enable it in your browser to see your dating style and matches.</p></noscript>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

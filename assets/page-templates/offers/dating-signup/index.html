@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heartlane - Meet People Near You. Free Sign-Up, 18+.</title>
+  <meta name="description" content="Heartlane is a photo-verified dating community for adults. Browse people near you, like profiles for free and start real conversations in minutes. 18+ only.">
+  <meta property="og:title" content="Heartlane - Meet People Near You">
+  <meta property="og:description" content="A photo-verified dating community for adults. Join free, browse people nearby and start real conversations. 18+ only.">
+  <meta property="og:image" content="assets/img/og-cover.webp">
+  <meta name="theme-color" content="#120b22">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Heartlane",
+    "description": "A photo-verified dating community for adults aged 18 and over.",
+    "logo": "assets/img/favicon.svg"
+  }
+  </script>
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="home">
+
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5C7 16.6 3.5 13.4 3.5 9.9 3.5 7.2 5.6 5 8.2 5c1.5 0 3 .7 3.8 1.9C12.8 5.7 14.3 5 15.8 5c2.6 0 4.7 2.2 4.7 4.9 0 3.5-3.5 6.7-8.5 10.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 20.5C7 16.6 3.5 13.4 3.5 9.9 3.5 7.2 5.6 5 8.2 5c1.5 0 3 .7 3.8 1.9C12.8 5.7 14.3 5 15.8 5c2.6 0 4.7 2.2 4.7 4.9 0 3.5-3.5 6.7-8.5 10.6z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11.5l2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5C4 5.1 5.1 4 6.5 4h11C18.9 4 20 5.1 20 6.5v8c0 1.4-1.1 2.5-2.5 2.5H9l-4 3.5V6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15.5 5.6a3.2 3.2 0 010 5.8M17.5 14.6c2 .6 3.3 2.1 3.8 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.3-6.5-10.2A6.4 6.4 0 0112 4.5a6.4 6.4 0 016.5 6.3C18.5 15.7 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10.7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.4L19 10l-5.2 1.7L12 17l-1.8-5.3L5 10l5.2-1.6L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 13v6.5c0 .8.7 1.5 1.5 1.5h9c.8 0 1.5-.7 1.5-1.5V13M12 9v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9c-2.2 0-4-1-4-2.6C8 5.2 9 4.5 10 4.5c1.3 0 2 1.5 2 4.5 0-3 .7-4.5 2-4.5 1 0 2 .7 2 1.9C16 8 14.2 9 12 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5C4 7.1 5.1 6 6.5 6h1.6l1.2-2h5.4l1.2 2h1.6C18.9 6 20 7.1 20 8.5v9c0 1.4-1.1 2.5-2.5 2.5h-11A2.5 2.5 0 014 17.5v-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12.7" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.4 5.9.7-4.4 4 1.2 5.8L12 16.5l-5.2 2.9 1.2-5.8-4.4-4 5.9-.7L12 3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header-row">
+      <a class="brand" href="index.html">
+        <svg class="brand-mark" aria-hidden="true"><use href="#i-heart-fill"></use></svg>
+        <span class="brand-name">Heartlane</span>
+      </a>
+      <span class="badge-adult" aria-label="18 plus, adults only">18+</span>
+      <label class="city-label" for="city-select">
+        <svg class="ic" aria-hidden="true"><use href="#i-pin"></use></svg>
+        <span class="visually-hidden">Your city</span>
+        <select id="city-select" aria-label="Your city">
+          <option>Riverton</option>
+          <option>Maple Heights</option>
+          <option>Old Town</option>
+          <option>Harbor East</option>
+          <option>Northgate</option>
+          <option>Westbrook</option>
+          <option>Fairview</option>
+          <option>Lakeview</option>
+        </select>
+      </label>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="#online-now">Online now</a>
+        <a href="browse.html">Browse</a>
+        <a href="#faq" data-scroll>FAQ</a>
+      </nav>
+      <div class="header-actions">
+        <a class="link-login" href="signup.html">Log in</a>
+        <a class="btn btn-primary btn-sm" href="signup.html">Join</a>
+      </div>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
+        <svg aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
+      <a href="#online-now" data-scroll>Online now</a>
+      <a href="browse.html">Browse everyone</a>
+      <a href="#why-join" data-scroll>Why join</a>
+      <a href="#faq" data-scroll>FAQ</a>
+      <a href="signup.html">Log in or join</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="kicker"><svg class="ic" aria-hidden="true"><use href="#i-spark"></use></svg> Free to join - always 18+</p>
+          <h1>Meet someone who actually gets you.</h1>
+          <p class="lead">Heartlane matches people by pace, not just pretty pictures. Tell us who you are, set your range, and see who is online near you right now.</p>
+          <ul class="hero-points">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Photo-verified profiles, no catfish surprises</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Likes and first messages are free, forever</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Real people nearby - your street is never shown</li>
+          </ul>
+        </div>
+
+        <div class="quick-card">
+          <h2>Create your free profile</h2>
+          <p class="quick-sub">Takes about a minute. No payment details, ever.</p>
+          <!-- The quick widget continues on signup.html; the full sign-up flow ends on thanks.html. -->
+          <form class="quick-form" id="quick-form" action="signup.html" method="get" novalidate>
+            <input type="hidden" name="subid" value="{subid}">
+            <input type="hidden" name="token" value="{token}">
+            <div class="field-row">
+              <div class="field">
+                <label for="q-me">I am a</label>
+                <select id="q-me" name="me">
+                  <option value="woman">Woman</option>
+                  <option value="man">Man</option>
+                  <option value="nonbinary">Non-binary person</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="q-seek">Looking for</label>
+                <select id="q-seek" name="seek">
+                  <option value="men">Men</option>
+                  <option value="women">Women</option>
+                  <option value="everyone">Everyone</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="q-age">My age: <output id="q-age-out" for="q-age">27</output></label>
+              <input type="range" id="q-age" name="age" min="18" max="60" step="1" value="27">
+            </div>
+            <div class="field">
+              <label for="q-email">My email</label>
+              <input type="email" id="q-email" name="email" placeholder="name@email.com" autocomplete="email">
+              <p class="field-error" id="q-email-error" role="alert" hidden>Enter a valid email address - we send one confirmation link, nothing else.</p>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block" type="submit">Show my people</button>
+            <p class="fine-print"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> By continuing you confirm you are 18 or older and accept our <a href="policies.html">Terms</a> and <a href="policies.html">Privacy Policy</a>.</p>
+          </form>
+          <noscript><p class="noscript-note">JavaScript is off: the form still takes you to sign-up, but inline checks are disabled.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="online" id="online-now">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Online now near you</h2>
+            <p class="section-sub">Green dot means they are browsing at this moment. Likes are free - tap the heart and we will both know.</p>
+          </div>
+          <a class="btn btn-ghost" href="browse.html">Browse everyone<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+        </div>
+        <div class="profile-grid">
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p01">
+              <img src="assets/img/p01.webp" alt="Smiling young woman with earphones and a floral bag" width="480" height="600" loading="eager">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Amara, 27</strong><span>2 km away - Riverton</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p01" aria-pressed="false" aria-label="Like Amara">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">128</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p02">
+              <img src="assets/img/p02.webp" alt="Woman wearing a wide-brimmed sun hat" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Elena, 31</strong><span>5 km away - Maple Heights</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p02" aria-pressed="false" aria-label="Like Elena">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">96</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p03">
+              <img src="assets/img/p03.webp" alt="Smiling older woman in a sari" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Sarala, 54</strong><span>8 km away - Old Town</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p03" aria-pressed="false" aria-label="Like Sarala">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">74</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p04">
+              <img src="assets/img/p04.webp" alt="Woman in a blue dress beside a sunny window" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Mai, 28</strong><span>4 km away - Harbor East</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p04" aria-pressed="false" aria-label="Like Mai">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">151</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p05">
+              <img src="assets/img/p05.webp" alt="Young woman in a black coat on a night street" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Rin, 26</strong><span>11 km away - Northgate</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p05" aria-pressed="false" aria-label="Like Rin">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">88</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p06">
+              <img src="assets/img/p06.webp" alt="Laughing woman in a traditional sari" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Deepa, 45</strong><span>6 km away - Riverton</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p06" aria-pressed="false" aria-label="Like Deepa">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">63</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p07">
+              <img src="assets/img/p07.webp" alt="Woman in a white cardigan on a country path" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Nadia, 42</strong><span>14 km away - Greenfield</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p07" aria-pressed="false" aria-label="Like Nadia">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">59</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p08">
+              <img src="assets/img/p08.webp" alt="Young woman in a denim jacket at a fairground carousel" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Sofia, 24</strong><span>9 km away - Westbrook</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p08" aria-pressed="false" aria-label="Like Sofia">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">172</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p09">
+              <img src="assets/img/p09.webp" alt="Black-and-white portrait of a smiling man in a cap and sweater" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Samuel, 30</strong><span>7 km away - Fairview</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p09" aria-pressed="false" aria-label="Like Samuel">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">81</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p10">
+              <img src="assets/img/p10.webp" alt="Man with a beard and blue eyes outdoors" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Viktor, 34</strong><span>12 km away - Lakeview</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p10" aria-pressed="false" aria-label="Like Viktor">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">118</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p11">
+              <img src="assets/img/p11.webp" alt="Smiling older man with a grey beard" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Rajesh, 52</strong><span>10 km away - Old Town</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p11" aria-pressed="false" aria-label="Like Rajesh">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">47</span>
+            </button>
+          </article>
+          <article class="profile-card">
+            <a class="card-link" href="profile.html?id=p12">
+              <img src="assets/img/p12.webp" alt="Smiling young man in a teal t-shirt" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Arun, 29</strong><span>3 km away - Hillcrest</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p12" aria-pressed="false" aria-label="Like Arun">
+              <svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">134</span>
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="why" id="why-join">
+      <div class="container">
+        <h2>Why people stay on Heartlane</h2>
+        <p class="section-sub">Four reasons our members delete the other apps first.</p>
+        <div class="why-grid">
+          <article class="why-card">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-camera"></use></svg>
+            <h3>Everyone is verified</h3>
+            <p>Every photo is checked before a profile goes live, and members can add a live-selfie tick. You will recognise the person across the table.</p>
+          </article>
+          <article class="why-card">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-chat"></use></svg>
+            <h3>Conversations, not competitions</h3>
+            <p>No daily like budgets and no leaderboards. If someone catches your eye, say so - first messages are unlimited and free.</p>
+          </article>
+          <article class="why-card">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-pin"></use></svg>
+            <h3>Actually nearby</h3>
+            <p>We show a distance, never an exact street, and every profile you see lives within the radius you set. Coffee should not need a motorway.</p>
+          </article>
+          <article class="why-card">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-shield"></use></svg>
+            <h3>Moderated around the clock</h3>
+            <p>Report in two taps and a human moderator takes over - usually within the hour. Repeat offenders are removed for good.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="stories" id="stories">
+      <div class="container">
+        <h2>Members who found their person</h2>
+        <p class="section-sub">Three couples who both said yes to a first coffee.</p>
+        <div class="story-grid">
+          <article class="story-card">
+            <img src="assets/img/story-1.webp" alt="Couple wrapped in blankets laughing on a balcony" width="600" height="400" loading="lazy">
+            <div class="story-body">
+              <p class="story-quote">"We matched on a rainy Tuesday and met the same Saturday with takeaway coffee. A year later we still do the balcony thing."</p>
+              <p class="story-meta"><strong>Jasmine and Tom</strong> - together a year this month</p>
+            </div>
+          </article>
+          <article class="story-card">
+            <img src="assets/img/story-2.webp" alt="Couple laughing face to face in a park" width="600" height="400" loading="lazy">
+            <div class="story-body">
+              <p class="story-quote">"His profile said terrible karaoke, honest intentions. He was right on both counts. We are getting married in spring."</p>
+              <p class="story-meta"><strong>Lucia and Marco</strong> - engaged last month</p>
+            </div>
+          </article>
+          <article class="story-card">
+            <img src="assets/img/story-3.webp" alt="Couple laughing close together at home" width="600" height="400" loading="lazy">
+            <div class="story-body">
+              <p class="story-quote">"I set my radius to five kilometres out of curiosity. She lived four away and had been walking the same park every evening."</p>
+              <p class="story-meta"><strong>Hannah and Ibrahim</strong> - moved in together in June</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="safety" id="safety">
+      <div class="container">
+        <div class="safety-band">
+          <div class="safety-copy">
+            <h2>Safety is not a feature, it is the baseline</h2>
+            <ul>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Photo checks on every profile, plus an optional live-selfie tick</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> In-app reporting with a human on the other end, day and night</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Distances only - your address and workplace stay private</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Adults only: everyone confirms they are 18 or older at sign-up</li>
+            </ul>
+            <a class="btn btn-ghost" href="policies.html">Read the full policies</a>
+          </div>
+          <div class="safety-quote">
+            <svg class="ic ic-lg" aria-hidden="true"><use href="#i-shield"></use></svg>
+            <p>"We remove roughly ninety profiles a day before most members ever see them. The boring work is the point."</p>
+            <p class="quote-meta">Marta, Trust and Safety lead at Heartlane</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" id="stats" aria-label="Heartlane in numbers">
+      <div class="container stats-row">
+        <div class="stat"><strong>2.1M</strong><span>members across Europe and North America</span></div>
+        <div class="stat"><strong>18M</strong><span>messages sent between members every month</span></div>
+        <div class="stat"><strong>340k</strong><span>matches made every week</span></div>
+        <div class="stat"><strong>4.6 / 5</strong><span>average rating members give their dates</span></div>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <div class="container container-narrow">
+        <h2>Before you ask</h2>
+        <p class="section-sub">The five questions our support team hears most.</p>
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a1" id="faq-q1">Is Heartlane really free?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a1" role="region" aria-labelledby="faq-q1" hidden>
+              <p>Yes: profile creation, browsing, likes and first messages cost nothing. Optional extras such as seeing who liked you first are clearly priced subscriptions, and you never need them to talk to someone who liked you back.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a2" id="faq-q2">How do you verify photos?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-q2" hidden>
+              <p>A human reviewer checks every photo before a profile goes live. Members who want the blue tick take a live selfie that is matched to their gallery - borrowed photos fail the check and the profile is paused until it is fixed.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a3" id="faq-q3">Will people see where I live?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a3" role="region" aria-labelledby="faq-q3" hidden>
+              <p>Never. Others see your city and a rounded distance such as "4 km away". You can pause your location sharing entirely from Settings at any time.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a4" id="faq-q4">Can I delete my account later?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a4" role="region" aria-labelledby="faq-q4" hidden>
+              <p>Any time, in two taps from Settings. Your profile, likes and messages are erased from our systems within 30 days, and we do not keep ghost copies of your photos.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-q5">What happens after I press Join?<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></button></h3>
+            <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-q5" hidden>
+              <p>A four-step sign-up: who you are and who you are looking for, your date of birth to confirm you are 18 or older, your email and a password, then an optional photo. After that you land on your ready-to-go profile.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <svg class="brand-mark" aria-hidden="true"><use href="#i-heart-fill"></use></svg>
+          <span class="brand-name">Heartlane</span>
+        </a>
+        <span class="badge-adult" aria-label="18 plus, adults only">18+</span>
+        <p class="footer-about">A dating community for adults who would rather be asked three good questions than shown a thousand faces.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="browse.html">Browse</a>
+        <a href="signup.html">Join free</a>
+        <a href="policies.html">Privacy</a>
+        <a href="policies.html">Terms</a>
+        <a href="#online-now" data-scroll>Online now</a>
+        <a href="#faq" data-scroll>FAQ</a>
+      </nav>
+      <p class="footer-legal">Heartlane is for adults aged 18 and over. Member counts, stories and photographs on this page illustrate a typical community. <span id="footer-year">2026</span> Heartlane.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

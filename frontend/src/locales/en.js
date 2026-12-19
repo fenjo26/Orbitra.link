@@ -2215,6 +2215,42 @@ export default {
         "deleteConfirm": "Delete user?",
         "language": "Language"
     },
+    "pageTemplates": {
+        "title": "Start from a template",
+        "hint": "Ready-made English pages — preview one, then use it as the starting point and edit everything afterwards.",
+        "loading": "Loading templates…",
+        "loadError": "Could not load templates.",
+        "empty": "No templates are available yet.",
+        "preview": "Preview",
+        "use": "Use",
+        "previewError": "Preview is unavailable right now.",
+        "applyError": "Could not create from this template.",
+        "desktop": "Desktop",
+        "mobile": "Mobile",
+        "pageSelector": "Page",
+        "pageHome": "Home",
+        "offerHint": "This button leads to the campaign's offer",
+        "offerNote": "Buttons that lead to the offer are switched off in the preview.",
+        "page": {
+        "product": "Product",
+        "cart": "Cart",
+        "policies": "Policies",
+        "thanks": "Thank you",
+        "browse": "Browse",
+        "profile": "Profile",
+        "signup": "Sign up"
+        },
+        "type": {
+        "listicle": "Listicle",
+        "quiz": "Quiz",
+        "interactive": "Interactive",
+        "calculator": "Calculator",
+        "storefront": "Storefront",
+        "signup": "Sign-up",
+        "prize-claim": "Prize claim",
+        "lead-form": "Lead form"
+        }
+    },
     "landingEditor": {
         "fileNew": "New file",
         "fileUpload": "Upload a file",

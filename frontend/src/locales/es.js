@@ -2215,6 +2215,42 @@ export default {
         "deleteConfirm": "¿Eliminar usuario?",
         "language": "Idioma"
     },
+    "pageTemplates": {
+        "title": "Empezar con una plantilla",
+        "hint": "Páginas en inglés listas para usar: mira la vista previa, úsala como base y edita todo a tu gusto.",
+        "loading": "Cargando plantillas…",
+        "loadError": "No se pudieron cargar las plantillas.",
+        "empty": "Aún no hay plantillas disponibles.",
+        "preview": "Vista previa",
+        "use": "Usar",
+        "previewError": "La vista previa no está disponible ahora.",
+        "applyError": "No se pudo crear a partir de esta plantilla.",
+        "desktop": "Escritorio",
+        "mobile": "Móvil",
+        "pageSelector": "Página",
+        "pageHome": "Inicio",
+        "offerHint": "Este botón lleva a la oferta de la campaña",
+        "offerNote": "Los botones que llevan a la oferta están desactivados en la vista previa.",
+        "page": {
+        "product": "Producto",
+        "cart": "Carrito",
+        "policies": "Normas",
+        "thanks": "Gracias",
+        "browse": "Explorar",
+        "profile": "Perfil",
+        "signup": "Registro"
+        },
+        "type": {
+        "listicle": "Selección",
+        "quiz": "Cuestionario",
+        "interactive": "Interactivo",
+        "calculator": "Calculadora",
+        "storefront": "Tienda",
+        "signup": "Registro",
+        "prize-claim": "Recepción del premio",
+        "lead-form": "Formulario de lead"
+        }
+    },
     "landingEditor": {
         "fileNew": "Nuevo archivo",
         "fileUpload": "Subir un archivo",

@@ -1,0 +1,24 @@
+{
+  "id": "giveaway-game",
+  "kind": "landing",
+  "name": "PrizeSpring — Giveaway Game",
+  "vertical": "Giveaway",
+  "type": "interactive",
+  "tagline": "Pick a gift box, reveal the prize, claim it free",
+  "description": "A festive giveaway landing: pick one of three animated gift boxes, see what you have won under confetti, then claim it. Prize specs, gallery, reviews, short rules and FAQ included.",
+  "accent": "#f5b62e",
+  "pages": ["index.html"],
+  "credits": [
+    { "file": "assets/img/hero-console.webp", "source": "https://images.unsplash.com/photo-1552820728-8b83bb6b773f", "license": "Unsplash License" },
+    { "file": "assets/img/about-gaming.webp", "source": "https://images.unsplash.com/photo-1486572788966-cfd3df1f5b42", "license": "Unsplash License" },
+    { "file": "assets/img/prize-smarthome.webp", "source": "https://images.unsplash.com/photo-1726127780675-724596b84941", "license": "Unsplash License" },
+    { "file": "assets/img/prize-buds.webp", "source": "https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1", "license": "Unsplash License" },
+    { "file": "assets/img/prize-headphones.webp", "source": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e", "license": "Unsplash License" },
+    { "file": "assets/img/prize-drone.webp", "source": "https://images.unsplash.com/photo-1473968512647-3e447244af8f", "license": "Unsplash License" },
+    { "file": "assets/img/prize-mysterybox.webp", "source": "https://images.unsplash.com/photo-1549465220-1a8b9238cd48", "license": "Unsplash License" },
+    { "file": "assets/img/avatar-1.webp", "source": "https://images.unsplash.com/photo-1494790108377-be9c29b29330", "license": "Unsplash License" },
+    { "file": "assets/img/avatar-2.webp", "source": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d", "license": "Unsplash License" },
+    { "file": "assets/img/avatar-3.webp", "source": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80", "license": "Unsplash License" },
+    { "file": "assets/img/og-cover.webp", "source": "https://images.unsplash.com/photo-1549465220-1a8b9238cd48", "license": "Unsplash License" }
+  ]
+}

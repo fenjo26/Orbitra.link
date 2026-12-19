@@ -1,0 +1,33 @@
+{
+  "id": "insurance-quotes",
+  "kind": "offer",
+  "name": "Brightpolicy — Quote Comparison",
+  "vertical": "Insurance",
+  "type": "lead-form",
+  "tagline": "Three quote cards, a comparison table and a three-step lead form",
+  "description": "An insurance lead-gen offer: three quote cards with a comparison table, a three-step form with phone masking and inline validation, a trust block, FAQ and a thank-you page with an agent card.",
+  "accent": "#1d4ed8",
+  "pages": [
+    "index.html",
+    "policies.html",
+    "thanks.html"
+  ],
+  "payout_type": "cpa",
+  "payout_value": 32,
+  "credits": [
+    { "file": "assets/img/banner-keys.webp", "source": "https://images.unsplash.com/photo-1761014586544-53fe5e1f1e25", "license": "Unsplash License" },
+    { "file": "assets/img/trust-support.webp", "source": "https://images.unsplash.com/photo-1766066014237-00645c74e9c6", "license": "Unsplash License" },
+    { "file": "assets/img/trust-team.webp", "source": "https://images.unsplash.com/photo-1626863905121-3b0c0ed7b94c", "license": "Unsplash License" },
+    { "file": "assets/img/trust-secure.webp", "source": "https://images.unsplash.com/photo-1774898989484-0b9becf69efb", "license": "Unsplash License" },
+    { "file": "assets/img/trust-customer.webp", "source": "https://images.unsplash.com/photo-1772466669620-310c35f9deb2", "license": "Unsplash License" },
+    { "file": "assets/img/how-form.webp", "source": "https://images.unsplash.com/photo-1450101499163-c8848c66ca85", "license": "Unsplash License" },
+    { "file": "assets/img/how-review.webp", "source": "https://images.unsplash.com/photo-1775163024488-e88e4a71179f", "license": "Unsplash License" },
+    { "file": "assets/img/how-sign.webp", "source": "https://images.unsplash.com/photo-1763729805496-b5dbf7f00c79", "license": "Unsplash License" },
+    { "file": "assets/img/agent-1.webp", "source": "https://images.unsplash.com/photo-1757620765404-a1ee66df5e27", "license": "Unsplash License" },
+    { "file": "assets/img/agent-2.webp", "source": "https://images.unsplash.com/photo-1581065178047-8ee15951ede6", "license": "Unsplash License" },
+    { "file": "assets/img/agent-3.webp", "source": "https://images.unsplash.com/photo-1592234789031-94bf65f630ed", "license": "Unsplash License" },
+    { "file": "assets/img/thanks-agent.webp", "source": "https://images.unsplash.com/photo-1603714228681-b399854b8f80", "license": "Unsplash License" },
+    { "file": "assets/img/thanks-next.webp", "source": "https://images.unsplash.com/photo-1761047321481-abbdcfb7ff00", "license": "Unsplash License" },
+    { "file": "assets/img/og-cover.webp", "source": "https://images.unsplash.com/photo-1761014586555-947a9555d302", "license": "Unsplash License" }
+  ]
+}

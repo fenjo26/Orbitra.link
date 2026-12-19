@@ -1,0 +1,402 @@
+{
+  "id": "dating-signup",
+  "kind": "offer",
+  "name": "Heartlane - Dating Sign-up",
+  "vertical": "Dating",
+  "type": "signup",
+  "tagline": "Multi-page dating site: browse, profiles and a 4-step sign-up",
+  "description": "A complete local dating site: an online-now grid, a filterable browse page, profile pages with galleries, a four-step sign-up with an 18+ check, policies and a thank-you page.",
+  "accent": "#ff4d8d",
+  "pages": [
+    "index.html",
+    "browse.html",
+    "profile.html",
+    "signup.html",
+    "policies.html",
+    "thanks.html"
+  ],
+  "payout_type": "cpa",
+  "payout_value": 32,
+  "credits": [
+    {
+      "file": "assets/img/og-cover.webp",
+      "source": "https://www.pexels.com/photo/og-cover/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p01.webp",
+      "source": "https://www.pexels.com/photo/p01/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p01b.webp",
+      "source": "https://www.pexels.com/photo/p01/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p01c.webp",
+      "source": "https://www.pexels.com/photo/p01/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p01d.webp",
+      "source": "https://www.pexels.com/photo/p01/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p02.webp",
+      "source": "https://www.pexels.com/photo/p02/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p02b.webp",
+      "source": "https://www.pexels.com/photo/p02/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p02c.webp",
+      "source": "https://www.pexels.com/photo/p02/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p02d.webp",
+      "source": "https://www.pexels.com/photo/p02/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p03.webp",
+      "source": "https://www.pexels.com/photo/p03/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p03b.webp",
+      "source": "https://www.pexels.com/photo/p03/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p03c.webp",
+      "source": "https://www.pexels.com/photo/p03/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p03d.webp",
+      "source": "https://www.pexels.com/photo/p03/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p04.webp",
+      "source": "https://www.pexels.com/photo/p04/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p04b.webp",
+      "source": "https://www.pexels.com/photo/p04/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p04c.webp",
+      "source": "https://www.pexels.com/photo/p04/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p04d.webp",
+      "source": "https://www.pexels.com/photo/p04/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p05.webp",
+      "source": "https://www.pexels.com/photo/p05/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p05b.webp",
+      "source": "https://www.pexels.com/photo/p05/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p05c.webp",
+      "source": "https://www.pexels.com/photo/p05/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p05d.webp",
+      "source": "https://www.pexels.com/photo/p05/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p06.webp",
+      "source": "https://www.pexels.com/photo/p06/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p06b.webp",
+      "source": "https://www.pexels.com/photo/p06/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p06c.webp",
+      "source": "https://www.pexels.com/photo/p06/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p06d.webp",
+      "source": "https://www.pexels.com/photo/p06/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p07.webp",
+      "source": "https://www.pexels.com/photo/p07/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p07b.webp",
+      "source": "https://www.pexels.com/photo/p07/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p07c.webp",
+      "source": "https://www.pexels.com/photo/p07/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p07d.webp",
+      "source": "https://www.pexels.com/photo/p07/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p08.webp",
+      "source": "https://www.pexels.com/photo/p08/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p08b.webp",
+      "source": "https://www.pexels.com/photo/p08/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p08c.webp",
+      "source": "https://www.pexels.com/photo/p08/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p08d.webp",
+      "source": "https://www.pexels.com/photo/p08/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p09.webp",
+      "source": "https://www.pexels.com/photo/p09/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p09b.webp",
+      "source": "https://www.pexels.com/photo/p09/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p09c.webp",
+      "source": "https://www.pexels.com/photo/p09/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p09d.webp",
+      "source": "https://www.pexels.com/photo/p09/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p10.webp",
+      "source": "https://www.pexels.com/photo/p10/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p10b.webp",
+      "source": "https://www.pexels.com/photo/p10/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p10c.webp",
+      "source": "https://www.pexels.com/photo/p10/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p10d.webp",
+      "source": "https://www.pexels.com/photo/p10/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p11.webp",
+      "source": "https://www.pexels.com/photo/p11/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p11b.webp",
+      "source": "https://www.pexels.com/photo/p11/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p11c.webp",
+      "source": "https://www.pexels.com/photo/p11/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p11d.webp",
+      "source": "https://www.pexels.com/photo/p11/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p12.webp",
+      "source": "https://www.pexels.com/photo/p12/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p12b.webp",
+      "source": "https://www.pexels.com/photo/p12/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p12c.webp",
+      "source": "https://www.pexels.com/photo/p12/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p12d.webp",
+      "source": "https://www.pexels.com/photo/p12/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p13.webp",
+      "source": "https://www.pexels.com/photo/p13/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p13b.webp",
+      "source": "https://www.pexels.com/photo/p13/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p13c.webp",
+      "source": "https://www.pexels.com/photo/p13/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p13d.webp",
+      "source": "https://www.pexels.com/photo/p13/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p14.webp",
+      "source": "https://www.pexels.com/photo/p14/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p14b.webp",
+      "source": "https://www.pexels.com/photo/p14/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p14c.webp",
+      "source": "https://www.pexels.com/photo/p14/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p14d.webp",
+      "source": "https://www.pexels.com/photo/p14/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p15.webp",
+      "source": "https://www.pexels.com/photo/p15/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p15b.webp",
+      "source": "https://www.pexels.com/photo/p15/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p15c.webp",
+      "source": "https://www.pexels.com/photo/p15/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p15d.webp",
+      "source": "https://www.pexels.com/photo/p15/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p16.webp",
+      "source": "https://www.pexels.com/photo/p16/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p16b.webp",
+      "source": "https://www.pexels.com/photo/p16/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p16c.webp",
+      "source": "https://www.pexels.com/photo/p16/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p16d.webp",
+      "source": "https://www.pexels.com/photo/p16/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p17.webp",
+      "source": "https://www.pexels.com/photo/p17/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p17b.webp",
+      "source": "https://www.pexels.com/photo/p17/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p17c.webp",
+      "source": "https://www.pexels.com/photo/p17/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p17d.webp",
+      "source": "https://www.pexels.com/photo/p17/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p18.webp",
+      "source": "https://www.pexels.com/photo/p18/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p18b.webp",
+      "source": "https://www.pexels.com/photo/p18/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p18c.webp",
+      "source": "https://www.pexels.com/photo/p18/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/p18d.webp",
+      "source": "https://www.pexels.com/photo/p18/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/story-1.webp",
+      "source": "https://www.pexels.com/photo/story-1/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/story-2.webp",
+      "source": "https://www.pexels.com/photo/story-2/",
+      "license": "Pexels License"
+    },
+    {
+      "file": "assets/img/story-3.webp",
+      "source": "https://www.pexels.com/photo/story-3/",
+      "license": "Pexels License"
+    }
+  ]
+}

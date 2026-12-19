@@ -2215,6 +2215,42 @@ export default {
         "deleteConfirm": "删除用户？",
         "language": "语言"
     },
+    "pageTemplates": {
+        "title": "从模板开始",
+        "hint": "现成的英文页面 — 先预览，然后作为起点自由编辑所有内容。",
+        "loading": "正在加载模板…",
+        "loadError": "无法加载模板。",
+        "empty": "暂无可用模板。",
+        "preview": "预览",
+        "use": "使用",
+        "previewError": "目前无法预览。",
+        "applyError": "无法从此模板创建。",
+        "desktop": "桌面",
+        "mobile": "移动",
+        "pageSelector": "页面",
+        "pageHome": "首页",
+        "offerHint": "此按钮指向广告系列的优惠",
+        "offerNote": "指向优惠的按钮在预览中已停用。",
+        "page": {
+        "product": "商品",
+        "cart": "购物车",
+        "policies": "政策",
+        "thanks": "感谢",
+        "browse": "浏览",
+        "profile": "资料",
+        "signup": "注册"
+        },
+        "type": {
+        "listicle": "榜单",
+        "quiz": "问答",
+        "interactive": "互动",
+        "calculator": "计算器",
+        "storefront": "商店",
+        "signup": "注册",
+        "prize-claim": "领取奖品",
+        "lead-form": "线索表单"
+        }
+    },
     "landingEditor": {
         "fileNew": "新建文件",
         "fileUpload": "上传文件",

@@ -11124,6 +11124,62 @@ try {
             }
             break;
 
+        case 'page_template_list':
+            require_once __DIR__ . '/core/PageTemplates.php';
+            $ptKind = (string) ($_GET['kind'] ?? $_POST['kind'] ?? '');
+            if (!isset(orbitraPageTemplateKinds()[$ptKind])) {
+                echo json_encode(['status' => 'error', 'message' => 'kind must be landing or offer']);
+                break;
+            }
+            try {
+                echo json_encode(['status' => 'success', 'data' => orbitraPageTemplateList($ptKind)]);
+            } catch (Throwable $e) {
+                echo json_encode(['status' => 'error', 'message' => 'page_template_list failed: ' . $e->getMessage()]);
+            }
+            break;
+
+        case 'page_template_preview':
+            require_once __DIR__ . '/core/PageTemplates.php';
+            $ptKind = (string) ($_GET['kind'] ?? $_POST['kind'] ?? '');
+            $ptId = trim((string) ($_GET['template_id'] ?? $_POST['template_id'] ?? ''));
+            if (!isset(orbitraPageTemplateKinds()[$ptKind]) || $ptId === '') {
+                echo json_encode(['status' => 'error', 'message' => 'kind and template_id are required']);
+                break;
+            }
+            try {
+                $ptRes = orbitraPageTemplatePreview($ptKind, $ptId);
+                if (!empty($ptRes['ok'])) {
+                    echo json_encode(['status' => 'success', 'data' => $ptRes['data']]);
+                } else {
+                    echo json_encode(['status' => 'error', 'message' => $ptRes['message'] ?? 'Preview failed']);
+                }
+            } catch (Throwable $e) {
+                echo json_encode(['status' => 'error', 'message' => 'page_template_preview failed: ' . $e->getMessage()]);
+            }
+            break;
+
+        case 'page_template_apply':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                echo json_encode(['status' => 'error', 'message' => 'POST required']);
+                break;
+            }
+            require_once __DIR__ . '/core/PageTemplates.php';
+            $ptIn = json_decode(orbitraRequestBody(), true);
+            if (!is_array($ptIn)) {
+                $ptIn = [];
+            }
+            try {
+                $ptRes = orbitraPageTemplateApply($pdo, $ptIn);
+                if (!empty($ptRes['ok'])) {
+                    echo json_encode(['status' => 'success', 'data' => $ptRes['data']]);
+                } else {
+                    echo json_encode(['status' => 'error', 'message' => $ptRes['message'] ?? 'Apply failed']);
+                }
+            } catch (Throwable $e) {
+                echo json_encode(['status' => 'error', 'message' => 'page_template_apply failed: ' . $e->getMessage()]);
+            }
+            break;
+
         case 'local_landing_create':
         case 'local_landing_write_file':
         case 'local_offer_create':

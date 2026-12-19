@@ -1,0 +1,28 @@
+{
+  "id": "giveaway-claim",
+  "kind": "offer",
+  "name": "PrizeSpring — Prize Claim",
+  "vertical": "Giveaway",
+  "type": "prize-claim",
+  "tagline": "Reserved prize, countdown, three-step claim form",
+  "description": "A prize claim funnel: a reservation banner with a real end-of-day countdown, a three-step claim form with progress and validation, a selectable prize gallery, next steps, rules, privacy notes and FAQ.",
+  "accent": "#f5b62e",
+  "pages": ["index.html", "policies.html", "thanks.html"],
+  "payout_type": "cpa",
+  "payout_value": 28,
+  "credits": [
+    { "file": "assets/img/claim-hero.webp", "source": "https://images.unsplash.com/photo-1512909006721-3d6018887383", "license": "Unsplash License" },
+    { "file": "assets/img/g-console.webp", "source": "https://images.unsplash.com/photo-1552820728-8b83bb6b773f", "license": "Unsplash License" },
+    { "file": "assets/img/g-smarthome.webp", "source": "https://images.unsplash.com/photo-1726127780675-724596b84941", "license": "Unsplash License" },
+    { "file": "assets/img/g-buds.webp", "source": "https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1", "license": "Unsplash License" },
+    { "file": "assets/img/g-drone.webp", "source": "https://images.unsplash.com/photo-1473968512647-3e447244af8f", "license": "Unsplash License" },
+    { "file": "assets/img/g-headphones.webp", "source": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e", "license": "Unsplash License" },
+    { "file": "assets/img/g-mysterybox.webp", "source": "https://images.unsplash.com/photo-1549465220-1a8b9238cd48", "license": "Unsplash License" },
+    { "file": "assets/img/g-gamenight.webp", "source": "https://images.unsplash.com/photo-1486572788966-cfd3df1f5b42", "license": "Unsplash License" },
+    { "file": "assets/img/g-homeoffice.webp", "source": "https://images.unsplash.com/photo-1498049794561-7780e7231661", "license": "Unsplash License" },
+    { "file": "assets/img/g-party.webp", "source": "https://images.unsplash.com/photo-1530103862676-de8c9debad1d", "license": "Unsplash License" },
+    { "file": "assets/img/next-packing.webp", "source": "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d", "license": "Unsplash License" },
+    { "file": "assets/img/thanks-win.webp", "source": "https://images.unsplash.com/photo-1492684223066-81342ee5ff30", "license": "Unsplash License" },
+    { "file": "assets/img/og-cover.webp", "source": "https://images.unsplash.com/photo-1661254454741-94b4f0e6ebbb", "license": "Unsplash License" }
+  ]
+}

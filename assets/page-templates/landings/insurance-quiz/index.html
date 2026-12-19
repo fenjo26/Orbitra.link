@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare Car Insurance Quotes and See Your Yearly Saving | Brightpolicy</title>
+  <meta name="description" content="Answer five quick questions about your car, your age and your coverage, and Brightpolicy estimates how much you could save per year on car insurance. Free, no signup, about three minutes.">
+  <meta property="og:title" content="How much could you save on car insurance?">
+  <meta property="og:description" content="Five questions, one instant estimate of your yearly saving, and rates from carriers that match your profile. Free to use on Brightpolicy.">
+  <meta property="og:image" content="assets/img/og-cover.webp">
+  <meta name="theme-color" content="#1d4ed8">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Brightpolicy",
+    "description": "Independent car-insurance comparison service. Estimates only, not an insurer.",
+    "telephone": "+1-877-555-0137"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is Brightpolicy an insurance company?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. Brightpolicy is an independent comparison service. We show rates from licensed carriers and earn a commission when you buy a policy through us. The carrier you pick issues and services your policy." }
+      },
+      {
+        "@type": "Question",
+        "name": "How accurate is the savings estimate?",
+        "acceptedAnswer": { "@type": "Answer", "text": "It is an estimate based on rates drivers with a similar profile have seen in your state. Most people land within about eighty dollars of it. Your final quote can differ if you have accidents, claims or special vehicle uses." }
+      },
+      {
+        "@type": "Question",
+        "name": "Does comparing rates affect my credit?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Never. Seeing your estimate runs no credit check. A carrier only pulls credit after you decide to apply for a policy with them." }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do you need my ZIP code?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Minimum coverage rules and base rates are set by state and sometimes by city. The ZIP code lets us apply the right state rules without asking for your full address." }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I insure a car that is not paid off?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. If your car is financed or leased, your lender usually requires collision and comprehensive coverage. Pick the Full coverage option in the quiz to price that scenario." }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I switch carriers?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Once you pick a quote, a licensed agent handles the paperwork, sets your new policy start date and helps you cancel the old policy so there is no gap in coverage and no double payment." }
+      }
+    ]
+  }
+  </script>
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="quiz">
+
+  <!-- Icon sprite: one inline set, 24 px grid, 1.75-2 px strokes -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.4 3.1 7.6 7.5 9.8 4.4-2.2 7.5-5.4 7.5-9.8V6L12 3Z"/><path d="m9 12 2.2 2.2L15.5 9.7"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5.5 4h3.2l1.4 3.6-2 1.6a12.6 12.6 0 0 0 6.7 6.7l1.6-2 3.6 1.4v3.2c0 .7-.6 1.3-1.3 1.3C10.4 19.8 4.2 13.6 4.2 5.3c0-.7.6-1.3 1.3-1.3Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9L12 3.6Z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M15 12h5v3h-5a1.5 1.5 0 0 1 0-3Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.4 3.1 7.6 7.5 9.8 4.4-2.2 7.5-5.4 7.5-9.8V6L12 3Z"/><path d="M12 8.5v5M9.5 11h5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-6.5L8 20.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.4-6.5-10.2a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.6" r="2.2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 13 6.6 8.4A2 2 0 0 1 8.5 7h7a2 2 0 0 1 1.9 1.4L19 13"/><path d="M4 13h16a1 1 0 0 1 1 1v3.5h-2.5M3 17.5V14a1 1 0 0 1 1-1"/><path d="M3 17.5h2.5M21 17.5h-2"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.5h7L18.5 8v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M14 3.5V8h4.5M9 12h6M9 15.5h6"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></symbol>
+  </svg>
+
+  <div id="top" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="#top" aria-label="Brightpolicy home">
+        <svg class="brand-mark" width="34" height="34" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span class="brand-name">Bright<span class="brand-accent">policy</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Sections">
+        <button class="navlink" type="button" data-scroll="why">Why compare</button>
+        <button class="navlink" type="button" data-scroll="coverage">Coverage guide</button>
+        <button class="navlink" type="button" data-scroll="how">How it works</button>
+        <button class="navlink" type="button" data-scroll="faq">FAQ</button>
+      </nav>
+      <div class="header-actions">
+        <a class="header-phone" href="tel:+18775550137">
+          <svg width="18" height="18" aria-hidden="true"><use href="#i-phone"/></svg>
+          <span>(877) 555-0137</span>
+        </a>
+        <button class="btn btn-primary btn-sm" type="button" data-scroll="quiz">Get a quote</button>
+        <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+          <svg width="22" height="22" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <nav aria-label="Sections">
+        <button class="navlink" type="button" data-scroll="why">Why compare</button>
+        <button class="navlink" type="button" data-scroll="coverage">Coverage guide</button>
+        <button class="navlink" type="button" data-scroll="how">How it works</button>
+        <button class="navlink" type="button" data-scroll="faq">FAQ</button>
+        <a href="tel:+18775550137">(877) 555-0137</a>
+      </nav>
+      <button class="btn btn-primary" type="button" data-scroll="quiz">Get a quote</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Hero with the five-step quiz -->
+    <section class="hero" id="quiz">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Car insurance comparison</p>
+          <h1>How much could you save on car insurance?</h1>
+          <p class="lead">Answer five quick questions and get an instant estimate of your yearly saving, plus rates from carriers that actually match your profile. Free to use, no signup, about three minutes.</p>
+          <ul class="hero-chips" aria-label="What you get">
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Free to use</li>
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>No email needed</li>
+            <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Licensed agents on call</li>
+          </ul>
+          <figure class="hero-figure">
+            <img src="assets/img/hero-keys-car.webp" alt="Driver holding a car key in front of a white car" width="1200" height="800" loading="eager">
+          </figure>
+        </div>
+
+        <!-- The quiz. Built without a <form>: the tracker fires a Lead on every submit
+             event on landing pages, so every control is a plain button or input. -->
+        <div class="quiz-card" aria-label="Savings quiz">
+          <div class="quiz-head">
+            <p class="eyebrow">Savings estimate</p>
+            <h2>See what you should be paying</h2>
+            <p class="quiz-sub">5 questions, no account needed.</p>
+          </div>
+
+          <div class="quiz-progress">
+            <span class="quiz-step-label" id="quiz-step-label">Step 1 of 5</span>
+            <div class="quiz-bar" aria-hidden="true"><div class="quiz-bar-fill" id="quiz-bar-fill"></div></div>
+          </div>
+
+          <div class="quiz-body" id="quiz-body" aria-live="polite">
+
+            <!-- Step 1: ZIP -->
+            <div class="q-step" data-step="1">
+              <h3>What is your ZIP code?</h3>
+              <p class="q-hint">Minimum coverage rules and base rates are set by state, so we start there.</p>
+              <div class="q-field">
+                <label for="quiz-zip">ZIP code</label>
+                <input type="text" id="quiz-zip" name="quiz-zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="e.g. 43215">
+                <p class="field-error" id="quiz-zip-error" hidden>Enter a 5-digit ZIP code.</p>
+              </div>
+              <button class="btn btn-primary btn-block" type="button" data-quiz-next>Continue</button>
+            </div>
+
+            <!-- Step 2: car type -->
+            <div class="q-step" data-step="2" hidden>
+              <h3>What do you drive?</h3>
+              <p class="q-hint">Vehicle type is one of the biggest rate factors.</p>
+              <div class="q-cards" role="radiogroup" aria-label="Vehicle type">
+                <button class="q-card" type="button" role="radio" aria-checked="false" data-value="sedan">
+                  <img src="assets/img/car-sedan.webp" alt="Red sedan parked on a tree-lined street" width="600" height="400" loading="lazy">
+                  <span class="q-card-label">Sedan or hatchback</span>
+                </button>
+                <button class="q-card" type="button" role="radio" aria-checked="false" data-value="suv">
+                  <img src="assets/img/car-suv.webp" alt="White SUV parked by a concrete wall" width="600" height="400" loading="lazy">
+                  <span class="q-card-label">SUV or crossover</span>
+                </button>
+                <button class="q-card" type="button" role="radio" aria-checked="false" data-value="pickup">
+                  <img src="assets/img/car-pickup.webp" alt="Red pickup truck parked on a coastal road" width="600" height="400" loading="lazy">
+                  <span class="q-card-label">Pickup truck</span>
+                </button>
+                <button class="q-card" type="button" role="radio" aria-checked="false" data-value="ev">
+                  <img src="assets/img/car-electric.webp" alt="Charging cable plugged into an electric car" width="600" height="400" loading="lazy">
+                  <span class="q-card-label">Electric or hybrid</span>
+                </button>
+              </div>
+              <button class="btn btn-primary btn-block" type="button" data-quiz-next disabled>Continue</button>
+            </div>
+
+            <!-- Step 3: driver age -->
+            <div class="q-step" data-step="3" hidden>
+              <h3>How old is the main driver?</h3>
+              <p class="q-hint">Age bands are the same ones carriers use to price a policy.</p>
+              <div class="q-chips" role="radiogroup" aria-label="Driver age">
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="18-24">Under 25</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="25-34">25-34</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="35-44">35-44</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="45-54">45-54</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="55-64">55-64</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="65+">65 or older</button>
+              </div>
+              <button class="btn btn-primary btn-block" type="button" data-quiz-next disabled>Continue</button>
+            </div>
+
+            <!-- Step 4: coverage level -->
+            <div class="q-step" data-step="4" hidden>
+              <h3>How much coverage do you want?</h3>
+              <p class="q-hint">You can change this later without starting over.</p>
+              <div class="q-cards q-cards-tall" role="radiogroup" aria-label="Coverage level">
+                <button class="q-card q-plan" type="button" role="radio" aria-checked="false" data-value="minimum">
+                  <span class="q-plan-name">State minimum</span>
+                  <span class="q-plan-desc">Meets your state's required liability limits. Cheapest option, thinnest protection.</span>
+                </button>
+                <button class="q-card q-plan" type="button" role="radio" aria-checked="false" data-value="standard">
+                  <span class="q-badge">Most popular</span>
+                  <span class="q-plan-name">Standard</span>
+                  <span class="q-plan-desc">Liability plus collision with a $1,000 deductible. The choice of most drivers we help.</span>
+                </button>
+                <button class="q-card q-plan" type="button" role="radio" aria-checked="false" data-value="full">
+                  <span class="q-plan-name">Full coverage</span>
+                  <span class="q-plan-desc">Liability, collision and comprehensive, plus roadside assistance and glass repair.</span>
+                </button>
+              </div>
+              <button class="btn btn-primary btn-block" type="button" data-quiz-next disabled>Continue</button>
+            </div>
+
+            <!-- Step 5: current insurer -->
+            <div class="q-step" data-step="5" hidden>
+              <h3>Who insures you today?</h3>
+              <p class="q-hint">Your current insurer is the baseline we compare against.</p>
+              <div class="q-chips" role="radiogroup" aria-label="Current insurer">
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="Sentryline Insurance">Sentryline Insurance</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="Bluegate Mutual">Bluegate Mutual</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="Harborcrest Insurance">Harborcrest Insurance</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="Cardinal Shield">Cardinal Shield</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="Meridian Assurance">Meridian Assurance</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="TrueRoad Insurance">TrueRoad Insurance</button>
+                <button class="q-chip" type="button" role="radio" aria-checked="false" data-value="Not insured right now">Not insured right now</button>
+              </div>
+              <button class="btn btn-primary btn-block" type="button" data-quiz-result disabled>Show my estimate</button>
+            </div>
+
+            <!-- Result screen -->
+            <div class="q-step q-result" data-step="result" hidden>
+              <h3 class="result-title">Estimated yearly saving</h3>
+              <p class="result-saving"><span id="res-saving">$0</span><span class="result-per">/year</span></p>
+              <p class="result-note" id="res-note">Drivers with your profile are typically overpaying by about this much.</p>
+              <div class="result-details">
+                <div class="result-row"><span>Estimated current premium</span><strong id="res-current">$0 a year</strong></div>
+                <div class="result-row"><span>Best matched rate from our network</span><strong id="res-best">$0 a year</strong></div>
+              </div>
+              <p class="result-profile" id="res-profile">43215 · SUV · 35-44 · Standard · insured by Sentryline Insurance</p>
+
+              <h4 class="quotes-title">Rates that match your profile</h4>
+              <div class="quote-cards">
+                <article class="quote-card">
+                  <div class="quote-top">
+                    <span class="quote-logo" aria-hidden="true">SL</span>
+                    <div>
+                      <p class="quote-name">Sentryline Insurance</p>
+                      <p class="quote-rating"><span class="stars" data-stars="4.8" aria-hidden="true"><span class="stars-fill w96"></span></span><span>4.8</span></p>
+                    </div>
+                  </div>
+                  <p class="quote-price">from <strong id="q1-price">$0/mo</strong><span id="q1-year">$0 a year</span></p>
+                  <p class="quote-cov">Full coverage with a $500 deductible</p>
+                  <p class="quote-extra">Accident forgiveness after three clean years</p>
+                  <a class="btn btn-secondary btn-block" href="{offer}">See details</a>
+                </article>
+                <article class="quote-card">
+                  <div class="quote-top">
+                    <span class="quote-logo" aria-hidden="true">BM</span>
+                    <div>
+                      <p class="quote-name">Bluegate Mutual</p>
+                      <p class="quote-rating"><span class="stars" data-stars="4.6" aria-hidden="true"><span class="stars-fill w92"></span></span><span>4.6</span></p>
+                    </div>
+                  </div>
+                  <p class="quote-price">from <strong id="q2-price">$0/mo</strong><span id="q2-year">$0 a year</span></p>
+                  <p class="quote-cov">Standard plan with a $1,000 deductible</p>
+                  <p class="quote-extra">Free glass repair and a multi-car discount</p>
+                  <a class="btn btn-secondary btn-block" href="{offer}">See details</a>
+                </article>
+                <article class="quote-card">
+                  <div class="quote-top">
+                    <span class="quote-logo" aria-hidden="true">HC</span>
+                    <div>
+                      <p class="quote-name">Harborcrest Insurance</p>
+                      <p class="quote-rating"><span class="stars" data-stars="4.3" aria-hidden="true"><span class="stars-fill w86"></span></span><span>4.3</span></p>
+                    </div>
+                  </div>
+                  <p class="quote-price">from <strong id="q3-price">$0/mo</strong><span id="q3-year">$0 a year</span></p>
+                  <p class="quote-cov">State minimum plus roadside assistance</p>
+                  <p class="quote-extra">Lowest upfront cost, pay-per-month billing</p>
+                  <a class="btn btn-secondary btn-block" href="{offer}">See details</a>
+                </article>
+              </div>
+
+              <a class="btn btn-primary btn-block btn-lg" href="{offer}">Get my free quotes</a>
+              <p class="result-cta-note">Takes you to a short secure form. A licensed agent reviews it before any carrier calls you.</p>
+              <button class="btn btn-ghost btn-block" type="button" data-quiz-restart>Start over</button>
+              <p class="result-fine">Estimates are based on rates drivers with similar profiles have seen. Final quotes depend on your driving record, vehicle and exact address.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why compare -->
+    <section class="section" id="why">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Why compare</p>
+          <h2>Four reasons drivers check their rate here first</h2>
+          <p class="section-sub">Renewal notices quietly raise prices every year. Comparing once a year is the simplest way to keep your premium honest.</p>
+        </div>
+        <div class="benefit-grid">
+          <article class="benefit">
+            <svg class="benefit-icon" width="26" height="26" aria-hidden="true"><use href="#i-list"/></svg>
+            <h3>12 carriers in one pass</h3>
+            <p>We pull rates from a network of regional and national carriers, so you see the market instead of one sales page. Most drivers have never seen their own state's second-cheapest offer.</p>
+          </article>
+          <article class="benefit">
+            <svg class="benefit-icon" width="26" height="26" aria-hidden="true"><use href="#i-wallet"/></svg>
+            <h3>$531 average yearly saving</h3>
+            <p>Drivers who switched after comparing with Brightpolicy saved an average of $531 on their annual premium. Younger drivers and families with two cars saved more.</p>
+          </article>
+          <article class="benefit">
+            <svg class="benefit-icon" width="26" height="26" aria-hidden="true"><use href="#i-shield"/></svg>
+            <h3>No spam, ever</h3>
+            <p>Seeing your estimate does not require a phone number or an email. You share details only when you decide you want a final, binding quote.</p>
+          </article>
+          <article class="benefit">
+            <svg class="benefit-icon" width="26" height="26" aria-hidden="true"><use href="#i-chat"/></svg>
+            <h3>Licensed human support</h3>
+            <p>Unsure which limits fit your situation? Licensed agents in Columbus, Ohio walk you through the options. They are paid the same no matter which carrier you pick.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Coverage explained -->
+    <section class="section section-alt" id="coverage">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Coverage, explained</p>
+          <h2>What you are actually buying</h2>
+          <p class="section-sub">Three building blocks make up almost every car policy. Knowing the difference is what keeps you from paying for coverage you do not need.</p>
+        </div>
+        <div class="coverage-list">
+          <article class="coverage-row">
+            <figure class="coverage-figure"><img src="assets/img/coverage-liability.webp" alt="Line of cars waiting in dense city traffic" width="600" height="400" loading="lazy"></figure>
+            <div class="coverage-copy">
+              <h3>Liability coverage — the legal floor</h3>
+              <p>Liability pays for injuries and property damage you cause to other people. Every state sets minimum limits; a common pattern is $25,000 per person, $50,000 per accident and $25,000 for property damage. If you cause a worse crash than that, anything above the limit comes out of your own pocket, which is why most agents suggest limits well above the state floor.</p>
+            </div>
+          </article>
+          <article class="coverage-row coverage-row-rev">
+            <figure class="coverage-figure"><img src="assets/img/coverage-comprehensive.webp" alt="Green car driving on a rain-soaked road" width="600" height="400" loading="lazy"></figure>
+            <div class="coverage-copy">
+              <h3>Collision and comprehensive — your own car</h3>
+              <p>Collision pays to repair your car after a crash, no matter who was at fault. Comprehensive covers the things that happen while it is parked: theft, hail, fire, falling branches and animal hits. The deductible you choose moves the price a lot — raising it from $500 to $1,000 often cuts the premium by 15 to 20 percent. If your car is financed, your lender will require both.</p>
+            </div>
+          </article>
+          <article class="coverage-row">
+            <figure class="coverage-figure"><img src="assets/img/coverage-roadside.webp" alt="Damaged red car secured on a flatbed tow truck" width="600" height="400" loading="lazy"></figure>
+            <div class="coverage-copy">
+              <h3>Roadside and extras — the small print that saves your day</h3>
+              <p>Towing, jump-starts, lockout service, spare-tire changes and rental reimbursement usually cost a few dollars a month as a bundle. Skip it and a single tow after a dead battery can cost more than a year of the add-on. Rental reimbursement is the one frequent renters regret declining: it keeps you mobile while your car is in the shop.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" id="how">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2>Three steps from estimate to switched policy</h2>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">1</span>
+            <h3>Answer 5 questions</h3>
+            <p>ZIP code, vehicle type, driver age, coverage level and your current insurer. No account, no phone number, nothing to install.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">2</span>
+            <h3>See your estimate instantly</h3>
+            <p>We calculate what drivers with your profile typically overpay and match three carriers whose recent rates fit your answers.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">3</span>
+            <h3>Pick a quote and switch</h3>
+            <p>Choose a carrier and finish a short form. A licensed agent sets your start date and helps you cancel the old policy without a coverage gap.</p>
+          </li>
+        </ol>
+        <div class="cta-band">
+          <div>
+            <h2>Ready to see your number?</h2>
+            <p>Most drivers finish the quiz in under three minutes.</p>
+          </div>
+          <a class="btn btn-light" href="{offer}">Compare free quotes</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reviews -->
+    <section class="section section-alt" id="reviews">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Reviews</p>
+          <h2>Drivers who compared, then switched</h2>
+          <p class="section-sub">Real names, real cities, real renewals. Names are shared with permission.</p>
+        </div>
+        <div class="review-grid">
+          <article class="review">
+            <header class="review-head">
+              <img src="assets/img/review-megan.webp" alt="Smiling woman with curly hair in a green t-shirt" width="320" height="320" loading="lazy">
+              <div>
+                <p class="review-name">Megan R.</p>
+                <p class="review-city">Columbus, OH</p>
+              </div>
+            </header>
+            <p class="review-rating"><span class="stars" data-stars="5" aria-hidden="true"><span class="stars-fill w100"></span></span><span>5.0</span></p>
+            <blockquote>"I was paying $186 a month for an aging SUV. The estimate said I was overpaying by about $500 a year, and the carrier I switched to came in $46 lower every month. The whole switch took one phone call."</blockquote>
+          </article>
+          <article class="review">
+            <header class="review-head">
+              <img src="assets/img/review-derrick.webp" alt="Smiling young man in a dark t-shirt outdoors" width="320" height="320" loading="lazy">
+              <div>
+                <p class="review-name">Derrick T.</p>
+                <p class="review-city">Mesa, AZ</p>
+              </div>
+            </header>
+            <p class="review-rating"><span class="stars" data-stars="5" aria-hidden="true"><span class="stars-fill w100"></span></span><span>5.0</span></p>
+            <blockquote>"What sold me was the coverage explainer. I finally understood what full coverage actually includes. I ended up with better limits than my old policy and still pay $22 less a month."</blockquote>
+          </article>
+          <article class="review">
+            <header class="review-head">
+              <img src="assets/img/review-priya.webp" alt="Smiling woman with glasses and a denim jacket" width="320" height="320" loading="lazy">
+              <div>
+                <p class="review-name">Priya S.</p>
+                <p class="review-city">Raleigh, NC</p>
+              </div>
+            </header>
+            <p class="review-rating"><span class="stars" data-stars="4.5" aria-hidden="true"><span class="stars-fill w90"></span></span><span>4.5</span></p>
+            <blockquote>"I added my teenage driver and expected a nightmare. The quiz showed exactly which carriers are kinder to new drivers, and the agent who called me had the paperwork ready. We saved $610 a year."</blockquote>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container container-narrow">
+        <div class="section-head">
+          <p class="eyebrow">FAQ</p>
+          <h2>Questions drivers ask before comparing</h2>
+        </div>
+        <div class="accordion">
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="faq-a1"><span>Is Brightpolicy an insurance company?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="faq-a1" hidden><p>No. Brightpolicy is an independent comparison service. We show rates from licensed carriers and earn a commission when you buy a policy through us. The carrier you pick issues and services the policy, sets its price and handles claims.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="faq-a2"><span>How accurate is the savings estimate?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="faq-a2" hidden><p>It is an estimate based on rates drivers with a similar profile have seen in your state, and most people land within about eighty dollars of it. Your final quote can differ if you have accidents, claims on record, or use your car for deliveries and rideshare work.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="faq-a3"><span>Does comparing rates affect my credit?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="faq-a3" hidden><p>Never. Seeing your estimate runs no credit check at all. A carrier only pulls credit after you decide to apply for a policy with them, and in most states that inquiry is coded as a quote request rather than a loan application.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="faq-a4"><span>Why do you need my ZIP code?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="faq-a4" hidden><p>Minimum coverage rules and base rates are set by state and sometimes adjusted by city, because of theft and repair costs. The ZIP code lets us apply the right state rules without asking for your full address.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="faq-a5"><span>Can I insure a car that is not paid off?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="faq-a5" hidden><p>Yes, and in most cases you must. If your car is financed or leased, the lender usually requires collision and comprehensive coverage until the loan is settled. Choose the Full coverage option in the quiz to price that scenario correctly.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="faq-a6"><span>How do I switch carriers?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="faq-a6" hidden><p>Once you pick a quote, a licensed agent handles the paperwork, sets your new policy start date, and helps you cancel the old one. The dates are aligned so there is no gap in coverage and no double payment for the same month.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand-light" href="#top" aria-label="Brightpolicy home">
+          <svg class="brand-mark" width="30" height="30" aria-hidden="true"><use href="#i-mark"/></svg>
+          <span class="brand-name">Bright<span class="brand-accent">policy</span></span>
+        </a>
+        <p>Compare car insurance rates from licensed carriers in all 50 states.</p>
+        <p class="footer-disclaimer">Brightpolicy is not an insurer, broker or agent. Estimates only. Rates, savings figures, insurers and reviews shown on this page are fictional and illustrative.</p>
+      </div>
+      <nav class="footer-col" aria-label="Site sections">
+        <h3>Compare</h3>
+        <a href="#quiz">Savings quiz</a>
+        <a href="#why">Why compare</a>
+        <a href="#coverage">Coverage guide</a>
+        <a href="#how">How it works</a>
+        <a href="#reviews">Reviews</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="footer-col">
+        <h3>Talk to us</h3>
+        <a href="tel:+18775550137">(877) 555-0137</a>
+        <a href="mailto:hello@brightpolicy.com">hello@brightpolicy.com</a>
+        <p>Mon-Fri 8:00-19:00 CT<br>Sat 9:00-14:00 CT</p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 Brightpolicy, Inc. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <noscript><p class="noscript-note">Enable JavaScript to use the savings quiz. Without it, call (877) 555-0137 and an agent will price your policy by phone.</p></noscript>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

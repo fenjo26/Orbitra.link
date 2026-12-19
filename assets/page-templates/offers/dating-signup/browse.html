@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browse People Near You - Heartlane</title>
+  <meta name="description" content="Filter Heartlane members by age, distance and what they are looking for. Photo-verified profiles of adults near you, free to like. 18+ only.">
+  <meta property="og:title" content="Browse People Near You - Heartlane">
+  <meta property="og:description" content="Filter members by age, distance and intent. Photo-verified profiles, free to like. 18+ only.">
+  <meta property="og:image" content="assets/img/og-cover.webp">
+  <meta name="theme-color" content="#120b22">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="browse">
+
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5C7 16.6 3.5 13.4 3.5 9.9 3.5 7.2 5.6 5 8.2 5c1.5 0 3 .7 3.8 1.9C12.8 5.7 14.3 5 15.8 5c2.6 0 4.7 2.2 4.7 4.9 0 3.5-3.5 6.7-8.5 10.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 20.5C7 16.6 3.5 13.4 3.5 9.9 3.5 7.2 5.6 5 8.2 5c1.5 0 3 .7 3.8 1.9C12.8 5.7 14.3 5 15.8 5c2.6 0 4.7 2.2 4.7 4.9 0 3.5-3.5 6.7-8.5 10.6z" fill="currentColor"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11.5l2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.4L19 10l-5.2 1.7L12 17l-1.8-5.3L5 10l5.2-1.6L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header-row">
+      <a class="brand" href="index.html">
+        <svg class="brand-mark" aria-hidden="true"><use href="#i-heart-fill"></use></svg>
+        <span class="brand-name">Heartlane</span>
+      </a>
+      <span class="badge-adult" aria-label="18 plus, adults only">18+</span>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="index.html">Home</a>
+        <a href="index.html#online-now" class="is-current">Online now</a>
+        <a href="index.html#faq">FAQ</a>
+      </nav>
+      <div class="header-actions">
+        <a class="link-login" href="signup.html">Log in</a>
+        <a class="btn btn-primary btn-sm" href="signup.html">Join</a>
+      </div>
+      <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
+        <svg aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+    </div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
+      <a href="index.html">Home</a>
+      <a href="index.html#online-now">Online now</a>
+      <a href="signup.html">Join free</a>
+      <a href="policies.html">Privacy and terms</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="browse-head" id="browse">
+      <div class="container">
+        <p class="kicker"><svg class="ic" aria-hidden="true"><use href="#i-spark"></use></svg> Everyone within 30 km</p>
+        <h1>Browse people near you</h1>
+        <p class="section-sub">Photo-verified members only. Tap a profile to see the full gallery, or like someone straight from the grid - it is free.</p>
+
+        <div class="filter-bar" id="filter-bar">
+          <div class="filter">
+            <label for="f-age">Age</label>
+            <select id="f-age" name="age">
+              <option value="any">Any age</option>
+              <option value="18-25">18 - 25</option>
+              <option value="26-35">26 - 35</option>
+              <option value="36-50">36 - 50</option>
+              <option value="51-99">51 and over</option>
+            </select>
+          </div>
+          <div class="filter">
+            <label for="f-km">Distance</label>
+            <select id="f-km" name="km">
+              <option value="any">Any distance</option>
+              <option value="5">Up to 5 km</option>
+              <option value="15">Up to 15 km</option>
+              <option value="30">Up to 30 km</option>
+            </select>
+          </div>
+          <div class="filter">
+            <label for="f-intent">Looking for</label>
+            <select id="f-intent" name="intent">
+              <option value="any">Everything</option>
+              <option value="serious">A serious relationship</option>
+              <option value="casual">Something casual</option>
+              <option value="friends">New friends</option>
+              <option value="open">Seeing where it goes</option>
+            </select>
+          </div>
+          <div class="filter">
+            <label for="f-sort">Sort by</label>
+            <select id="f-sort" name="sort">
+              <option value="recent">Recently active</option>
+              <option value="distance">Closest first</option>
+              <option value="age-asc">Youngest first</option>
+              <option value="age-desc">Oldest first</option>
+              <option value="popular">Most liked</option>
+            </select>
+          </div>
+          <p class="filter-count" id="filter-count" role="status" aria-live="polite">Showing all 18 people</p>
+        </div>
+        <noscript><p class="noscript-note">JavaScript is off, so filters and sorting cannot update the grid. All 18 profiles are shown below.</p></noscript>
+      </div>
+    </section>
+
+    <section class="browse-grid-section" id="results">
+      <div class="container">
+        <div class="profile-grid" id="browse-grid">
+          <article class="profile-card" data-age="27" data-km="2" data-intent="serious" data-likes="128" data-order="1" data-online="1">
+            <a class="card-link" href="profile.html?id=p01">
+              <img src="assets/img/p01.webp" alt="Smiling young woman with earphones and a floral bag" width="480" height="600" loading="eager">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Amara, 27</strong><span>2 km away - Serious relationship</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p01" aria-pressed="false" aria-label="Like Amara"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">128</span></button>
+          </article>
+          <article class="profile-card" data-age="31" data-km="5" data-intent="open" data-likes="96" data-order="2" data-online="1">
+            <a class="card-link" href="profile.html?id=p02">
+              <img src="assets/img/p02.webp" alt="Woman wearing a wide-brimmed sun hat" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Elena, 31</strong><span>5 km away - Seeing where it goes</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p02" aria-pressed="false" aria-label="Like Elena"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">96</span></button>
+          </article>
+          <article class="profile-card" data-age="54" data-km="8" data-intent="friends" data-likes="74" data-order="3" data-online="1">
+            <a class="card-link" href="profile.html?id=p03">
+              <img src="assets/img/p03.webp" alt="Smiling older woman in a sari" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Sarala, 54</strong><span>8 km away - New friends</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p03" aria-pressed="false" aria-label="Like Sarala"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">74</span></button>
+          </article>
+          <article class="profile-card" data-age="28" data-km="4" data-intent="serious" data-likes="151" data-order="4" data-online="1">
+            <a class="card-link" href="profile.html?id=p04">
+              <img src="assets/img/p04.webp" alt="Woman in a blue dress beside a sunny window" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Mai, 28</strong><span>4 km away - Serious relationship</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p04" aria-pressed="false" aria-label="Like Mai"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">151</span></button>
+          </article>
+          <article class="profile-card" data-age="26" data-km="11" data-intent="casual" data-likes="88" data-order="5" data-online="1">
+            <a class="card-link" href="profile.html?id=p05">
+              <img src="assets/img/p05.webp" alt="Young woman in a black coat on a night street" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Rin, 26</strong><span>11 km away - Something casual</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p05" aria-pressed="false" aria-label="Like Rin"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">88</span></button>
+          </article>
+          <article class="profile-card" data-age="45" data-km="6" data-intent="friends" data-likes="63" data-order="6" data-online="1">
+            <a class="card-link" href="profile.html?id=p06">
+              <img src="assets/img/p06.webp" alt="Laughing woman in a traditional sari" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Deepa, 45</strong><span>6 km away - New friends</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p06" aria-pressed="false" aria-label="Like Deepa"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">63</span></button>
+          </article>
+          <article class="profile-card" data-age="42" data-km="14" data-intent="serious" data-likes="59" data-order="7" data-online="1">
+            <a class="card-link" href="profile.html?id=p07">
+              <img src="assets/img/p07.webp" alt="Woman in a white cardigan on a country path" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Nadia, 42</strong><span>14 km away - Serious relationship</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p07" aria-pressed="false" aria-label="Like Nadia"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">59</span></button>
+          </article>
+          <article class="profile-card" data-age="24" data-km="9" data-intent="open" data-likes="172" data-order="8" data-online="1">
+            <a class="card-link" href="profile.html?id=p08">
+              <img src="assets/img/p08.webp" alt="Young woman in a denim jacket at a fairground carousel" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Sofia, 24</strong><span>9 km away - Seeing where it goes</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p08" aria-pressed="false" aria-label="Like Sofia"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">172</span></button>
+          </article>
+          <article class="profile-card" data-age="30" data-km="7" data-intent="serious" data-likes="81" data-order="9" data-online="1">
+            <a class="card-link" href="profile.html?id=p09">
+              <img src="assets/img/p09.webp" alt="Black-and-white portrait of a smiling man in a cap and sweater" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Samuel, 30</strong><span>7 km away - Serious relationship</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p09" aria-pressed="false" aria-label="Like Samuel"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">81</span></button>
+          </article>
+          <article class="profile-card" data-age="34" data-km="12" data-intent="open" data-likes="118" data-order="10" data-online="1">
+            <a class="card-link" href="profile.html?id=p10">
+              <img src="assets/img/p10.webp" alt="Man with a beard and blue eyes outdoors" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Viktor, 34</strong><span>12 km away - Seeing where it goes</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p10" aria-pressed="false" aria-label="Like Viktor"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">118</span></button>
+          </article>
+          <article class="profile-card" data-age="52" data-km="10" data-intent="friends" data-likes="47" data-order="11" data-online="1">
+            <a class="card-link" href="profile.html?id=p11">
+              <img src="assets/img/p11.webp" alt="Smiling older man with a grey beard" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Rajesh, 52</strong><span>10 km away - New friends</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p11" aria-pressed="false" aria-label="Like Rajesh"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">47</span></button>
+          </article>
+          <article class="profile-card" data-age="29" data-km="3" data-intent="casual" data-likes="134" data-order="12" data-online="1">
+            <a class="card-link" href="profile.html?id=p12">
+              <img src="assets/img/p12.webp" alt="Smiling young man in a teal t-shirt" width="480" height="600" loading="lazy">
+              <span class="card-tag">Online now</span>
+              <span class="card-meta"><strong>Arun, 29</strong><span>3 km away - Something casual</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p12" aria-pressed="false" aria-label="Like Arun"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">134</span></button>
+          </article>
+          <article class="profile-card" data-age="23" data-km="6" data-intent="open" data-likes="92" data-order="13" data-online="0">
+            <a class="card-link" href="profile.html?id=p13">
+              <img src="assets/img/p13.webp" alt="Smiling young man in a light blue t-shirt" width="480" height="600" loading="lazy">
+              <span class="card-tag card-tag-soft">Active today</span>
+              <span class="card-meta"><strong>Nico, 23</strong><span>6 km away - Seeing where it goes</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p13" aria-pressed="false" aria-label="Like Nico"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">92</span></button>
+          </article>
+          <article class="profile-card" data-age="26" data-km="13" data-intent="friends" data-likes="105" data-order="14" data-online="0">
+            <a class="card-link" href="profile.html?id=p14">
+              <img src="assets/img/p14.webp" alt="Young man in a cap and striped polo shirt" width="480" height="600" loading="lazy">
+              <span class="card-tag card-tag-soft">Active today</span>
+              <span class="card-meta"><strong>Omar, 26</strong><span>13 km away - New friends</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p14" aria-pressed="false" aria-label="Like Omar"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">105</span></button>
+          </article>
+          <article class="profile-card" data-age="28" data-km="1" data-intent="serious" data-likes="163" data-order="15" data-online="0">
+            <a class="card-link" href="profile.html?id=p15">
+              <img src="assets/img/p15.webp" alt="Close-up of a smiling man in a red shirt" width="480" height="600" loading="lazy">
+              <span class="card-tag card-tag-soft">Active today</span>
+              <span class="card-meta"><strong>Kofi, 28</strong><span>1 km away - Serious relationship</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p15" aria-pressed="false" aria-label="Like Kofi"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">163</span></button>
+          </article>
+          <article class="profile-card" data-age="27" data-km="8" data-intent="casual" data-likes="77" data-order="16" data-online="0">
+            <a class="card-link" href="profile.html?id=p16">
+              <img src="assets/img/p16.webp" alt="Smiling young man in a red t-shirt" width="480" height="600" loading="lazy">
+              <span class="card-tag card-tag-soft">Active today</span>
+              <span class="card-meta"><strong>Dev, 27</strong><span>8 km away - Something casual</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p16" aria-pressed="false" aria-label="Like Dev"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">77</span></button>
+          </article>
+          <article class="profile-card" data-age="31" data-km="16" data-intent="open" data-likes="69" data-order="17" data-online="0">
+            <a class="card-link" href="profile.html?id=p17">
+              <img src="assets/img/p17.webp" alt="Man in a white shirt standing by a fence" width="480" height="600" loading="lazy">
+              <span class="card-tag card-tag-soft">Active today</span>
+              <span class="card-meta"><strong>Andrej, 31</strong><span>16 km away - Seeing where it goes</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p17" aria-pressed="false" aria-label="Like Andrej"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">69</span></button>
+          </article>
+          <article class="profile-card" data-age="38" data-km="15" data-intent="serious" data-likes="84" data-order="18" data-online="0">
+            <a class="card-link" href="profile.html?id=p18">
+              <img src="assets/img/p18.webp" alt="Smiling man wearing a traditional turban" width="480" height="600" loading="lazy">
+              <span class="card-tag card-tag-soft">Active today</span>
+              <span class="card-meta"><strong>Imran, 38</strong><span>15 km away - Serious relationship</span></span>
+            </a>
+            <button class="like-btn" type="button" data-id="p18" aria-pressed="false" aria-label="Like Imran"><svg aria-hidden="true"><use href="#i-heart-fill"></use></svg><span class="like-count">84</span></button>
+          </article>
+        </div>
+        <p class="empty-note" id="empty-note" hidden>No one matches those filters right now. Try widening the age range or the distance - new members join every day.</p>
+        <div class="browse-cta">
+          <div>
+            <h2>Seen someone you like?</h2>
+            <p>Create a free profile to unlock photos, likes and messages.</p>
+          </div>
+          <a class="btn btn-primary btn-lg" href="signup.html">Join Heartlane free</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <svg class="brand-mark" aria-hidden="true"><use href="#i-heart-fill"></use></svg>
+          <span class="brand-name">Heartlane</span>
+        </a>
+        <span class="badge-adult" aria-label="18 plus, adults only">18+</span>
+        <p class="footer-about">A dating community for adults who would rather be asked three good questions than shown a thousand faces.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="index.html">Home</a>
+        <a href="signup.html">Join free</a>
+        <a href="policies.html">Privacy</a>
+        <a href="policies.html">Terms</a>
+        <a href="#top" data-scroll>Back to top</a>
+      </nav>
+      <p class="footer-legal">Heartlane is for adults aged 18 and over. Member counts, stories and photographs on this page illustrate a typical community. <span id="footer-year">2026</span> Heartlane.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

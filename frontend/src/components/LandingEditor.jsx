@@ -16,6 +16,7 @@ import { translateLandingError, translateLandingRequestError, describeSanitized 
 import { copyToClipboard as copyUtil } from '../utils/clipboard';
 import { cachedGet, cachedPost } from '../utils/apiCache';
 import LandingReplayTab from './replay/LandingReplayTab';
+import PageTemplatePicker from './PageTemplatePicker';
 
 const API_URL = '/api.php';
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'ico', 'bmp']);
@@ -355,6 +356,18 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
         } catch (error) {
             console.error(error);
         }
+    };
+
+    // Built-in example: the server creates the landing + copies the files,
+    // so move straight into edit mode and load its files.
+    const applyPageTemplate = async (data) => {
+        if (!data?.id) return;
+        setLanding(prev => ({ ...prev, id: data.id, name: data.name || prev.name, type: 'local', slug: data.slug || prev.slug }));
+        setLandingId(data.id);
+        setSavedSomething(true);
+        setPendingZip(null);
+        if (onSaved) onSaved(data.id);
+        await fetchLandingFiles(data.id);
     };
 
     const handleSave = async () => {
@@ -1186,6 +1199,13 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                                         </div>
                                     )}
                                 </div>
+                            )}
+                            {landing.type === 'local' && !landingId && (
+                                <PageTemplatePicker
+                                    kind="landing"
+                                    extra={{ group_id: landing.group_id || '' }}
+                                    onApplied={applyPageTemplate}
+                                />
                             )}
                             {landing.type === 'local' && (
                                 <div className="p-4 rounded-2xl" style={{ border: '1px solid var(--color-border)', backgroundColor: 'var(--color-bg-soft)' }}>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your cart - Cartwell</title>
+  <meta name="description" content="Review your Cartwell cart, apply the promo code and check out with delivery and payment method choice. No card details are entered on this site.">
+  <meta property="og:title" content="Your cart - Cartwell">
+  <meta property="og:description" content="Review your cart, apply a promo code and check out.">
+  <meta property="og:image" content="assets/img/banner-index.webp">
+  <meta name="theme-color" content="#1d4ed8">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="cart">
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="21" r="1.6" fill="currentColor"/><circle cx="17.5" cy="21" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 6h11v10h-11zM13.5 10h4l3 3.5V16h-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3L20 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4.5V9h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3L4 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 19.5V15h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.6v5.6c0 4.6-3 8.3-7.5 9.8-4.5-1.5-7.5-5.2-7.5-9.8V5.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 12.2l2.2 2.3 4.2-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18" stroke="currentColor" stroke-width="2"/><path d="M7 14.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.2 9.5h.01M17.8 14.5h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3.5 9.5 12 4l8.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5.5 10.5V18M10 10.5V18M14 10.5V18M18.5 10.5V18M3.5 20h17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header-bar">
+      <button class="icon-btn burger" type="button" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <svg class="icon"><use href="#i-menu"></use></svg>
+      </button>
+      <a class="logo" href="index.html">
+        <span class="logo-mark">C</span>
+        <span class="logo-text">Cartwell</span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Store sections">
+        <a href="index.html">Catalog</a>
+        <a href="index.html#benefits">Shipping</a>
+        <a href="policies.html#returns">Returns</a>
+        <a href="policies.html#privacy">Privacy</a>
+      </nav>
+      <a class="header-cart" href="cart.html" aria-label="Open the cart">
+        <svg class="icon" aria-hidden="true"><use href="#i-cart"></use></svg>
+        <span class="cart-label">Cart</span>
+        <span class="cart-count" data-cart-count>0</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="cart-page">
+      <div class="container">
+        <h1>Your cart</h1>
+
+        <div class="cart-empty" id="cart-empty" hidden>
+          <p>The cart is empty. The catalog has eighteen products waiting, most of them on this week's price cut.</p>
+          <a class="btn btn-primary" href="index.html">Back to the catalog
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+          </a>
+        </div>
+
+        <div id="cart-filled">
+          <ul class="cart-list" id="cart-items"></ul>
+
+          <div class="cart-cols">
+            <div class="cart-main">
+              <div class="promo">
+                <h2>Promo code</h2>
+                <label class="sr-only" for="promo-input">Promo code</label>
+                <div class="promo-row">
+                  <input type="text" id="promo-input" placeholder="For instance WELCOME10" autocomplete="off">
+                  <button type="button" class="btn btn-secondary" id="promo-apply">Apply</button>
+                </div>
+                <p class="field-hint" id="promo-state" role="status">First order code WELCOME10 takes 10 percent off the items.</p>
+              </div>
+
+              <form class="checkout" id="checkout-form" novalidate>
+                <h2>Checkout</h2>
+                <p class="checkout-note">Payment happens on delivery, so no bank card details are entered on this site.</p>
+
+                <fieldset>
+                  <legend>Contact</legend>
+                  <div class="fields">
+                    <div class="field">
+                      <label for="f-email">Email</label>
+                      <input type="email" id="f-email" name="email" autocomplete="email" placeholder="you@yourmail.com">
+                      <p class="field-hint" id="err-email" role="status"></p>
+                    </div>
+                    <div class="field">
+                      <label for="f-fname">First name</label>
+                      <input type="text" id="f-fname" name="fname" autocomplete="given-name" placeholder="Alex">
+                      <p class="field-hint" id="err-fname" role="status"></p>
+                    </div>
+                    <div class="field">
+                      <label for="f-lname">Last name</label>
+                      <input type="text" id="f-lname" name="lname" autocomplete="family-name" placeholder="Morgan">
+                      <p class="field-hint" id="err-lname" role="status"></p>
+                    </div>
+                    <div class="field">
+                      <label for="f-phone">Phone</label>
+                      <input type="tel" id="f-phone" name="phone" autocomplete="tel" placeholder="+1 555 010 44 77">
+                      <p class="field-hint" id="err-phone" role="status"></p>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Delivery address</legend>
+                  <div class="fields">
+                    <div class="field field-wide">
+                      <label for="f-street">Street and house</label>
+                      <input type="text" id="f-street" name="street" autocomplete="street-address" placeholder="412 Harbor View Ave, Apt 9">
+                      <p class="field-hint" id="err-street" role="status"></p>
+                    </div>
+                    <div class="field">
+                      <label for="f-city">City</label>
+                      <input type="text" id="f-city" name="city" autocomplete="address-level2" placeholder="Portland">
+                      <p class="field-hint" id="err-city" role="status"></p>
+                    </div>
+                    <div class="field">
+                      <label for="f-zip">ZIP code</label>
+                      <input type="text" id="f-zip" name="zip" autocomplete="postal-code" placeholder="97201">
+                      <p class="field-hint" id="err-zip" role="status"></p>
+                    </div>
+                    <div class="field field-wide">
+                      <label for="f-country">Country</label>
+                      <select id="f-country" name="country" autocomplete="country-name">
+                        <option value="">Choose the country</option>
+                        <option>United States</option>
+                        <option>Canada</option>
+                        <option>United Kingdom</option>
+                        <option>Germany</option>
+                        <option>France</option>
+                        <option>Spain</option>
+                        <option>Italy</option>
+                        <option>Poland</option>
+                      </select>
+                      <p class="field-hint" id="err-country" role="status"></p>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Delivery method</legend>
+                  <div class="choices">
+                    <label class="choice">
+                      <input type="radio" name="ship" value="standard" checked aria-label="Standard delivery">
+                      <span class="choice-box"></span>
+                      <span class="choice-text"><strong>Standard</strong><span>3 to 5 business days, $4.95, free over $49</span></span>
+                    </label>
+                    <label class="choice">
+                      <input type="radio" name="ship" value="express" aria-label="Express delivery">
+                      <span class="choice-box"></span>
+                      <span class="choice-text"><strong>Express</strong><span>1 to 2 business days, $12.90</span></span>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Payment method</legend>
+                  <div class="choices">
+                    <label class="choice">
+                      <input type="radio" name="pay" value="cod" checked aria-label="Cash on delivery">
+                      <span class="choice-box"></span>
+                      <span class="choice-text"><strong>Cash on delivery</strong><span>Pay the courier in cash</span></span>
+                    </label>
+                    <label class="choice">
+                      <input type="radio" name="pay" value="card" aria-label="Card on delivery">
+                      <span class="choice-box"></span>
+                      <span class="choice-text"><strong>Card on delivery</strong><span>The courier brings a contactless terminal</span></span>
+                    </label>
+                    <label class="choice">
+                      <input type="radio" name="pay" value="transfer" aria-label="Bank transfer payment">
+                      <span class="choice-box"></span>
+                      <span class="choice-text"><strong>Bank transfer</strong><span>Invoice arrives by email after the order</span></span>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <div class="field consent-field">
+                  <label class="choice choice-consent">
+                    <input type="checkbox" name="consent" id="f-consent" aria-label="Agree to the terms of use and the privacy policy">
+                    <span class="choice-box"></span>
+                    <span class="choice-text">I agree to the <a href="policies.html#terms">terms of use</a> and the <a href="policies.html#privacy">privacy policy</a>.</span>
+                  </label>
+                  <p class="field-hint" id="err-consent" role="status"></p>
+                </div>
+
+                <input type="hidden" name="subid" value="{subid}">
+                <input type="hidden" name="token" value="{token}">
+
+                <button type="submit" class="btn btn-primary btn-wide">Place the order</button>
+                <p class="checkout-fine">After you place the order, the confirmation page <a href="thanks.html">thanks.html</a> shows the contents and the delivery steps. Returns stay free for 30 days under the <a href="policies.html#returns">returns policy</a>.</p>
+                <noscript><p class="noscript-note">Checkout needs JavaScript. Please enable it and reload the page.</p></noscript>
+              </form>
+            </div>
+
+            <aside class="cart-aside" aria-label="Order totals">
+              <div class="totals">
+                <h2>Order summary</h2>
+                <dl>
+                  <div class="sum-row"><dt>Items</dt><dd id="sum-items">0</dd></div>
+                  <div class="sum-row"><dt>Goods</dt><dd id="sum-goods">$0.00</dd></div>
+                  <div class="sum-row"><dt>Discount</dt><dd id="sum-discount">$0.00</dd></div>
+                  <div class="sum-row"><dt>Shipping</dt><dd id="sum-ship">Free</dd></div>
+                  <div class="sum-row sum-total"><dt>Total</dt><dd id="sum-total">$0.00</dd></div>
+                </dl>
+                <ul class="assure assure-plain">
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-truck"></use></svg><span>Parcels leave the warehouse within one business day.</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg><span>30 days to return anything, refund in full.</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Two-year warranty on electronics.</span></li>
+                </ul>
+                <a class="btn btn-ghost btn-wide" href="index.html">Keep shopping</a>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="index.html">
+          <span class="logo-mark">C</span>
+          <span class="logo-text">Cartwell</span>
+        </a>
+        <p>A small store for everyday electronics and desk gear. Tested stock, plain descriptions, fair prices.</p>
+      </div>
+      <nav class="footer-col" aria-label="Shop">
+        <h3>Shop</h3>
+        <a href="index.html">Catalog</a>
+        <a href="index.html#benefits">Shipping and returns</a>
+        <a href="cart.html">Your cart</a>
+        <a href="policies.html#returns">Returns policy</a>
+      </nav>
+      <nav class="footer-col" aria-label="Help">
+        <h3>Help</h3>
+        <a href="policies.html#privacy">Privacy policy</a>
+        <a href="policies.html#terms">Terms of use</a>
+        <a href="policies.html#returns">Returns</a>
+        <a href="mailto:support@cartwell.shop">support@cartwell.shop</a>
+      </nav>
+      <div class="footer-col">
+        <h3>Payments</h3>
+        <ul class="pay-list">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-card"></use></svg>Card on delivery</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-cash"></use></svg>Cash on delivery</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-bank"></use></svg>Bank transfer</li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-base">
+      <p>2026 Cartwell. Orders ship from our US warehouse.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status"></div>
+  <noscript><p class="noscript-note">The cart and checkout need JavaScript. Please enable it and reload the page.</p></noscript>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

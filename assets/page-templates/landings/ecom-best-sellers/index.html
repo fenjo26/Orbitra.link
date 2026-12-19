@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BestPick Weekly - The 5 Gadgets Worth Your Money This Week</title>
+  <meta name="description" content="A review-site landing with a promo hero, five ranked product cards, comparison table, testing notes, weekend deals, FAQ and newsletter. Check price buttons deep-link into the Cartwell storefront.">
+  <meta property="og:title" content="BestPick Weekly - The 5 Gadgets Worth Your Money This Week">
+  <meta property="og:description" content="Five tested picks, honest pros and cons, real prices. Updated every Friday.">
+  <meta property="og:image" content="assets/img/hero.webp">
+  <meta name="theme-color" content="#1d4ed8">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Do you buy the products you test?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every product on this list was bought at retail price from the Cartwell store. No manufacturer loans, no review units, no giveaways." }
+      },
+      {
+        "@type": "Question",
+        "name": "How long does a product stay on the list?",
+        "acceptedAnswer": { "@type": "Answer", "text": "A pick stays on the board for four weeks. If the price rises or a better model appears in our bench tests, it is replaced in the next Friday update." }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do prices change between Friday and Monday?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The store runs rolling weekend promotions. The price shown on the product page at checkout is always the current one." }
+      },
+      {
+        "@type": "Question",
+        "name": "Do you make money if I buy through your links?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Check price buttons are partner links to the Cartwell store. It does not change our ranking or the verdicts, and we publish the scorecard for every product we test." }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I suggest a product for the bench?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Write to the team mailbox listed in the footer. We shortlist reader suggestions every month and test the three most requested items." }
+      }
+    ]
+  }
+  </script>
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="home">
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="21" r="1.6" fill="currentColor"/><circle cx="17.5" cy="21" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 15a8 8 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 15l4.2-4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 19h17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8l8-4.5L20 8v8l-8 4.5L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 8l8 4.5L20 8M12 12.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18" stroke="currentColor" stroke-width="2"/><path d="M7 14.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3.5 9.5 12 4l8.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5.5 10.5V18M10 10.5V18M14 10.5V18M18.5 10.5V18M3.5 20h17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="14.5" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.2 9.5h.01M17.8 14.5h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7.6l8.4 8.4a1.7 1.7 0 0 1 0 2.4l-5.2 5.2a1.7 1.7 0 0 1-2.4 0L4 11.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/></symbol>
+  </svg>
+
+  <header class="site-header" id="top" >
+    <div class="container header-bar">
+      <button class="icon-btn burger" type="button" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <svg class="icon"><use href="#i-menu"></use></svg>
+      </button>
+      <a class="logo" href="#top" data-scroll>
+        <span class="logo-mark">BP</span>
+        <span class="logo-text">BestPick <em>Weekly</em></span>
+      </a>
+      <div class="header-search">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input type="search" id="site-search" placeholder="Search this week's picks" aria-label="Search this week's picks" autocomplete="off">
+      </div>
+      <nav class="site-nav" id="site-nav" aria-label="Sections">
+        <a href="#top" data-goto="top-5" data-scroll>Top 5</a>
+        <a href="#top" data-goto="compare" data-scroll>Comparison</a>
+        <a href="#top" data-goto="how-we-test" data-scroll>How we test</a>
+        <a href="#top" data-goto="deals" data-scroll>Deals</a>
+        <a href="#top" data-goto="faq" data-scroll>FAQ</a>
+      </nav>
+      <a class="header-cart" href="{offer}" aria-label="Open the Cartwell store cart">
+        <svg class="icon" aria-hidden="true"><use href="#i-cart"></use></svg>
+        <span class="cart-label">Cart</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">Issue 142 - Updated Friday, December 18, 2026</p>
+          <h1>The 5 gadgets actually worth your money this week</h1>
+          <p class="lede">Our lab bought, measured and lived with fourteen electronics over the past two weeks. Only five beat their price tag. Below: the scorecard, the fine print and the cheapest store we found for each pick.</p>
+          <div class="hero-meta">
+            <span class="meta-chip">14 products tested</span>
+            <span class="meta-chip">612 hours on the bench</span>
+            <span class="meta-chip">Prices checked daily</span>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="{offer}">See this week's picks
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+            </a>
+            <a class="btn btn-ghost" href="#top" data-goto="how-we-test" data-scroll>How we test</a>
+          </div>
+        </div>
+        <figure class="hero-media">
+          <img src="assets/img/hero.webp" alt="This week's test bench: over-ear headphones, a smartwatch and a smartphone laid out on a grey table" width="1200" height="630" loading="eager">
+          <figcaption>Bench photo, Tuesday - three of the five picks made it through a full week without a charger.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="top5" id="top-5">
+      <div class="container">
+        <div class="section-head">
+          <h2>Top 5 this week</h2>
+          <p>Ranked by value, not by spec sheet. The score combines measured battery life, build quality and how each product held up after two weeks of daily use. Buttons lead to the Cartwell store, our partner shop for this issue.</p>
+        </div>
+        <p class="no-matches" id="no-matches" role="status" hidden>Nothing on the board matches that search. Try a shorter word, like "lamp" or "keyboard".</p>
+        <div class="top5-list" id="top5-list">
+
+          <article class="pick-card" data-name="pulse anc wireless headphones" data-rank="1">
+            <div class="pick-media">
+              <img src="assets/img/prod-p1.webp" alt="Pulse ANC wireless over-ear headphones on a dark background" width="600" height="450" loading="lazy">
+              <span class="rank-badge">1</span>
+            </div>
+            <div class="pick-body">
+              <h3>Pulse ANC Wireless Headphones</h3>
+              <p class="stars"><span class="stars-icons" aria-hidden="true"><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg></span><span class="rating-num">4.8</span><span class="rating-count">2,412 reviews</span></p>
+              <p class="price"><s>$199.99</s><strong>$149.99</strong><span class="save-tag">save $50</span></p>
+              <ul class="points">
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Noise cancelling held 38 dB of attenuation in our chamber</li>
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>43 hours of playback measured at 75 dB volume</li>
+                <li class="con"><svg class="icon" aria-hidden="true"><use href="#i-cross"></use></svg>Case is bulkier than the pair it replaces</li>
+              </ul>
+              <div class="pick-actions">
+                <a class="btn btn-primary btn-wide" href="{offer}&amp;sub_id_5=p1">Check price</a>
+                <span class="stockist">Lowest at Cartwell this week</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="pick-card" data-name="k2 tkl mechanical keyboard" data-rank="2">
+            <div class="pick-media">
+              <img src="assets/img/prod-p5.webp" alt="K2 TKL mechanical keyboard with grey and orange keycaps" width="600" height="450" loading="lazy">
+              <span class="rank-badge">2</span>
+            </div>
+            <div class="pick-body">
+              <h3>K2 TKL Mechanical Keyboard</h3>
+              <p class="stars"><span class="stars-icons" aria-hidden="true"><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg></span><span class="rating-num">4.8</span><span class="rating-count">1,976 reviews</span></p>
+              <p class="price"><s>$119.99</s><strong>$94.99</strong><span class="save-tag">save $25</span></p>
+              <ul class="points">
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Hot-swap sockets and a gasket mount that actually quiets the case</li>
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Wired, 2.4 GHz and Bluetooth in one board, three devices paired fine</li>
+                <li class="con"><svg class="icon" aria-hidden="true"><use href="#i-cross"></use></svg>Keycaps shine within weeks if you type hard</li>
+              </ul>
+              <div class="pick-actions">
+                <a class="btn btn-primary btn-wide" href="{offer}&amp;sub_id_5=p5">Check price</a>
+                <span class="stockist">Lowest at Cartwell this week</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="pick-card" data-name="core s30 bookshelf speakers" data-rank="3">
+            <div class="pick-media">
+              <img src="assets/img/prod-p4.webp" alt="Core S30 bookshelf speaker with wooden side panels" width="600" height="450" loading="lazy">
+              <span class="rank-badge">3</span>
+            </div>
+            <div class="pick-body">
+              <h3>Core S30 Bookshelf Speakers</h3>
+              <p class="stars"><span class="stars-icons" aria-hidden="true"><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg></span><span class="rating-num">4.5</span><span class="rating-count">742 reviews</span></p>
+              <p class="price"><s>$119.99</s><strong>$94.99</strong><span class="save-tag">save $25</span></p>
+              <ul class="points">
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Clean mids at 82 dB in a 16 sq m room, no harshness at the top end</li>
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Optical, RCA and Bluetooth inputs on the back panel</li>
+                <li class="con"><svg class="icon" aria-hidden="true"><use href="#i-cross"></use></svg>Bass rolls off below 60 Hz, a subwoofer helps for films</li>
+              </ul>
+              <div class="pick-actions">
+                <a class="btn btn-primary btn-wide" href="{offer}&amp;sub_id_5=p4">Check price</a>
+                <span class="stockist">Lowest at Cartwell this week</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="pick-card" data-name="halo desk lamp" data-rank="4">
+            <div class="pick-media">
+              <img src="assets/img/prod-p9.webp" alt="Halo desk lamp with a marble base on a nightstand" width="600" height="450" loading="lazy">
+              <span class="rank-badge">4</span>
+            </div>
+            <div class="pick-body">
+              <h3>Halo Desk Lamp</h3>
+              <p class="stars"><span class="stars-icons" aria-hidden="true"><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg></span><span class="rating-num">4.6</span><span class="rating-count">1,688 reviews</span></p>
+              <p class="price"><s>$54.99</s><strong>$42.99</strong><span class="save-tag">save $12</span></p>
+              <ul class="points">
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Five brightness steps and a warm 3000 K mode for evenings</li>
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Marble base sits flat; the arm stays where you bend it</li>
+                <li class="con"><svg class="icon" aria-hidden="true"><use href="#i-cross"></use></svg>Touch controls take a moment to learn</li>
+              </ul>
+              <div class="pick-actions">
+                <a class="btn btn-primary btn-wide" href="{offer}&amp;sub_id_5=p9">Check price</a>
+                <span class="stockist">Lowest at Cartwell this week</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="pick-card" data-name="volt 20k power bank" data-rank="5">
+            <div class="pick-media">
+              <img src="assets/img/prod-p12.webp" alt="Volt 20K power bank charging a smartphone next to palm leaves" width="600" height="450" loading="lazy">
+              <span class="rank-badge">5</span>
+            </div>
+            <div class="pick-body">
+              <h3>Volt 20K Power Bank</h3>
+              <p class="stars"><span class="stars-icons" aria-hidden="true"><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg><svg class="icon"><use href="#i-star"></use></svg></span><span class="rating-num">4.6</span><span class="rating-count">3,421 reviews</span></p>
+              <p class="price"><s>$49.99</s><strong>$39.99</strong><span class="save-tag">save $10</span></p>
+              <ul class="points">
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Charged our test phone 4.1 times from a full bank</li>
+                <li class="pro"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>30 W output tops a tablet up in 94 minutes</li>
+                <li class="con"><svg class="icon" aria-hidden="true"><use href="#i-cross"></use></svg>Weighs 425 g, you notice it in a jacket pocket</li>
+              </ul>
+              <div class="pick-actions">
+                <a class="btn btn-primary btn-wide" href="{offer}&amp;sub_id_5=p12">Check price</a>
+                <span class="stockist">Lowest at Cartwell this week</span>
+              </div>
+            </div>
+          </article>
+
+        </div>
+        <div class="section-cta">
+          <a class="btn btn-secondary" href="{offer}">Browse the full Cartwell catalog
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="compare" id="compare">
+      <div class="container">
+        <div class="section-head">
+          <h2>Side by side</h2>
+          <p>The four numbers that decided this week's ranking. Battery figures are measured, weights are taken on our bench scale, and the score is our combined value rating out of ten.</p>
+        </div>
+        <div class="table-wrap" role="region" aria-label="Comparison table of the five picks" tabindex="0">
+          <table>
+            <caption class="sr-only">Comparison of the five best-value gadgets of the week</caption>
+            <thead>
+              <tr><th scope="col">Product</th><th scope="col">Best price</th><th scope="col">Battery or power</th><th scope="col">Weight</th><th scope="col">Connections</th><th scope="col">Score</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Pulse ANC Headphones</th>
+                <td>$149.99</td><td>43 h playback</td><td>268 g</td><td>Bluetooth 5.3, USB-C audio</td><td><span class="score">9.2</span></td>
+              </tr>
+              <tr>
+                <th scope="row">K2 TKL Keyboard</th>
+                <td>$94.99</td><td>90 h backlit</td><td>812 g</td><td>USB-C, 2.4 GHz, Bluetooth</td><td><span class="score">9.0</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Core S30 Speakers</th>
+                <td>$94.99</td><td>Mains powered</td><td>3.1 kg pair</td><td>Optical, RCA, Bluetooth</td><td><span class="score">8.6</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Halo Desk Lamp</th>
+                <td>$42.99</td><td>7 W LED panel</td><td>940 g</td><td>Mains, USB-A out</td><td><span class="score">8.4</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Volt 20K Power Bank</th>
+                <td>$39.99</td><td>20,000 mAh, 30 W</td><td>425 g</td><td>USB-C PD, USB-A</td><td><span class="score">8.3</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">Prices are the lowest we recorded across the week to Friday, December 18. The store applies the discount in the cart.</p>
+      </div>
+    </section>
+
+    <section class="how-we-test" id="how-we-test">
+      <div class="container">
+        <div class="section-head">
+          <h2>How we test</h2>
+          <p>Three rules keep the board honest. They have not changed since issue 1.</p>
+        </div>
+        <div class="test-grid">
+          <article class="test-card">
+            <span class="test-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg></span>
+            <h3>Bought at retail</h3>
+            <p>Every product was ordered from the store at the price you would pay. No loaners, no press units, nothing sent back after the photos. What we reviewed is what ships.</p>
+          </article>
+          <article class="test-card">
+            <span class="test-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+            <h3>Two weeks minimum</h3>
+            <p>Each pick spends at least fourteen days as a daily driver: commutes, desk hours, one trip. Problems that appear in week two, like squeaky hinges or dropped connections, make the cons list.</p>
+          </article>
+          <article class="test-card">
+            <span class="test-icon"><svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg></span>
+            <h3>Measured, not guessed</h3>
+            <p>Battery runs on a scripted loop at fixed volume, noise cancelling is measured in a treated chamber, weights come off a calibrated scale. The numbers in the table are ours, not the brochure's.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="deals" id="deals">
+      <div class="container">
+        <div class="section-head">
+          <h2>Weekend deals under $80</h2>
+          <p>Four more products from our bench notes that dipped below their usual price this weekend.</p>
+        </div>
+        <div class="deals-grid">
+          <a class="deal-card" href="{offer}&amp;sub_id_5=p3">
+            <img src="assets/img/prod-p3.webp" alt="Dot Pro wireless earbuds case, open, on a white table" width="600" height="450" loading="lazy">
+            <span class="deal-badge">-22%</span>
+            <h3>Dot Pro Wireless Earbuds</h3>
+            <p class="price"><s>$89.99</s><strong>$69.99</strong></p>
+            <span class="deal-link">See deal <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+          </a>
+          <a class="deal-card" href="{offer}&amp;sub_id_5=p7">
+            <img src="assets/img/prod-p7.webp" alt="Glide ergonomic wireless mouse on a dark desk" width="600" height="450" loading="lazy">
+            <span class="deal-badge">-25%</span>
+            <h3>Glide Ergonomic Mouse</h3>
+            <p class="price"><s>$39.99</s><strong>$29.99</strong></p>
+            <span class="deal-link">See deal <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+          </a>
+          <a class="deal-card" href="{offer}&amp;sub_id_5=p15">
+            <img src="assets/img/prod-p15.webp" alt="Transit 24L black commuter backpack standing on a white floor" width="600" height="450" loading="lazy">
+            <span class="deal-badge">-19%</span>
+            <h3>Transit 24L Backpack</h3>
+            <p class="price"><s>$79.99</s><strong>$64.99</strong></p>
+            <span class="deal-link">See deal <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+          </a>
+          <a class="deal-card" href="{offer}&amp;sub_id_5=p17">
+            <img src="assets/img/prod-p17.webp" alt="Trace GPS sports watch with a white band" width="600" height="450" loading="lazy">
+            <span class="deal-badge">-20%</span>
+            <h3>Trace GPS Sports Watch</h3>
+            <p class="price"><s>$99.99</s><strong>$79.99</strong></p>
+            <span class="deal-link">See deal <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <div class="container faq-wrap">
+        <div class="section-head">
+          <h2>Questions readers ask</h2>
+        </div>
+        <div class="accordion">
+          <div class="acc-item">
+            <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-a1" id="faq-q1">Do you buy the products you test?
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></h3>
+            <div class="acc-panel" id="faq-a1" role="region" aria-labelledby="faq-q1" hidden>
+              <p>Yes. Every product on this list was bought at retail price from the Cartwell store. No manufacturer loans, no review units, no giveaways.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-a2" id="faq-q2">How long does a product stay on the list?
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></h3>
+            <div class="acc-panel" id="faq-a2" role="region" aria-labelledby="faq-q2" hidden>
+              <p>A pick stays on the board for four weeks. If the price rises or a better model appears in our bench tests, it is replaced in the next Friday update.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-a3" id="faq-q3">Why do prices change between Friday and Monday?
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></h3>
+            <div class="acc-panel" id="faq-a3" role="region" aria-labelledby="faq-q3" hidden>
+              <p>The store runs rolling weekend promotions. The price shown on the product page at checkout is always the current one.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-a4" id="faq-q4">Do you make money if I buy through your links?
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></h3>
+            <div class="acc-panel" id="faq-a4" role="region" aria-labelledby="faq-q4" hidden>
+              <p>Yes. Check price buttons are partner links to the Cartwell store. It does not change our ranking or the verdicts, and we publish the scorecard for every product we test.</p>
+            </div>
+          </div>
+          <div class="acc-item">
+            <h3><button type="button" class="acc-btn" aria-expanded="false" aria-controls="faq-a5" id="faq-q5">Can I suggest a product for the bench?
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></h3>
+            <div class="acc-panel" id="faq-a5" role="region" aria-labelledby="faq-q5" hidden>
+              <p>Write to the team mailbox listed in the footer. We shortlist reader suggestions every month and test the three most requested items.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="newsletter" id="newsletter">
+      <div class="container newsletter-box">
+        <div class="newsletter-copy">
+          <h2>The shortlist, in your inbox on Fridays</h2>
+          <p>One email a week: the new Top 5, what fell off the board, and the weekend price moves we spotted. No mid-week blasts, unsubscribe in one click.</p>
+        </div>
+        <div class="newsletter-form">
+          <label for="newsletter-email">Email address</label>
+          <div class="newsletter-row">
+            <input type="email" id="newsletter-email" name="newsletter-email" placeholder="you@yourmail.com" autocomplete="email">
+            <button type="button" class="btn btn-primary" id="newsletter-btn">Subscribe</button>
+          </div>
+          <p class="field-hint" id="newsletter-hint" role="status"></p>
+          <p class="newsletter-fine">We store your address only to send the Friday issue. The archive of past issues lives in the store's help center.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="#top" data-scroll>
+          <span class="logo-mark">BP</span>
+          <span class="logo-text">BestPick <em>Weekly</em></span>
+        </a>
+        <p>An independent gadget review sheet. We test what readers ask about, publish the numbers and point to the shop with the lowest price we verified.</p>
+        <p class="footer-note">BestPick Weekly is reader-supported. The Check price buttons are partner links to the Cartwell store; we may earn a commission on purchases made there.</p>
+      </div>
+      <nav class="footer-col" aria-label="This issue">
+        <h3>This issue</h3>
+        <a href="#top-5" data-scroll>Top 5 this week</a>
+        <a href="#compare" data-scroll>Comparison table</a>
+        <a href="#deals" data-scroll>Weekend deals</a>
+        <a href="#top" data-goto="faq" data-scroll>FAQ</a>
+      </nav>
+      <nav class="footer-col" aria-label="Categories">
+        <h3>Categories</h3>
+        <a href="#top-5" data-scroll>Headphones</a>
+        <a href="#top-5" data-scroll>Keyboards</a>
+        <a href="#top-5" data-scroll>Speakers</a>
+        <a href="#top-5" data-scroll>Lighting</a>
+        <a href="#deals" data-scroll>Power banks</a>
+      </nav>
+      <div class="footer-col">
+        <h3>Payments at the store</h3>
+        <ul class="pay-list">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-card"></use></svg>Bank cards</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-wallet"></use></svg>Digital wallets</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-bank"></use></svg>Bank transfer</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-cash"></use></svg>Cash on delivery</li>
+        </ul>
+        <a class="btn btn-secondary btn-wide" href="{offer}">Open the Cartwell store</a>
+      </div>
+    </div>
+    <div class="container footer-base">
+      <p>2026 BestPick Weekly. Issue 142. Bench notes and photos: the BestPick lab team.</p>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

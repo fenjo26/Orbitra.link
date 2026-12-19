@@ -24,6 +24,7 @@ import { useAiContext } from './ai/aiContext';
 import { cachedGet } from '../utils/apiCache';
 import { copyToClipboard as copyUtil } from '../utils/clipboard';
 import { translateLandingError, translateLandingRequestError, describeSanitized } from '../utils/landingErrors';
+import PageTemplatePicker from './PageTemplatePicker';
 
 const API_URL = '/api.php';
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'ico', 'bmp']);
@@ -316,6 +317,18 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
             .then(res => setFunnelBots(res.data?.status === 'success' ? (res.data.data || []) : []))
             .catch(() => setFunnelBots([]));
     }, [telegramKind, funnelBots]);
+
+    // Built-in example: the server creates the local offer + copies the files,
+    // so move straight into edit mode and load its files.
+    const applyPageTemplate = async (data) => {
+        if (!data?.id) return;
+        setFormData(prev => ({ ...prev, name: data.name || prev.name, is_local: true, geo: data.geo ?? prev.geo }));
+        setSavedOfferId(data.id);
+        setSavedSomething(true);
+        setPendingZip(null);
+        if (onCreated) onCreated(data.id);
+        await fetchOfferFiles(data.id);
+    };
 
     const handleSave = async () => {
         if (loading || uploadingZip || saveSuccess) return;
@@ -1058,6 +1071,15 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
                                             </>
                                         )}
                                     </div>
+
+                                    {/* Built-in English examples for a brand-new local offer */}
+                                    {Boolean(formData.is_local) && !currentOfferId && (
+                                        <PageTemplatePicker
+                                            kind="offer"
+                                            extra={{ group_id: formData.group_id || '', geo: formData.geo || '', payout_type: formData.payout_type || 'cpa', payout_value: formData.payout_value ? formData.payout_value : '' }}
+                                            onApplied={applyPageTemplate}
+                                        />
+                                    )}
 
                                     {/* Local offer: archive upload dropzone */}
                                     {Boolean(formData.is_local) && (

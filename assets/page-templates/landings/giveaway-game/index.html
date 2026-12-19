@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrizeSpring Giveaway | Pick a Gift Box, Win the Prize Inside</title>
+  <meta name="description" content="PrizeSpring hides a real prize in every gift box: earbuds, headphones or the grand prize, the Aurora X12 console bundle. Pick your box, claim in a minute, free shipping.">
+  <meta property="og:title" content="PrizeSpring Giveaway | Pick a Gift Box, Win the Prize Inside">
+  <meta property="og:description" content="Three gift boxes, three guaranteed prizes. Pick yours free and claim it: the grand prize is the Aurora X12 console bundle, worth $749.">
+  <meta property="og:image" content="assets/img/og-cover.webp">
+  <meta name="theme-color" content="#0b0e2a">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "PrizeSpring",
+    "url": "https://prizespring.win/",
+    "slogan": "Pick a gift box. Win the prize inside."
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is the giveaway really free?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Entry costs nothing and there is no purchase step anywhere in the funnel. PrizeSpring funds the prizes through its promotional partners, which is also why the claim form never asks for card details." }
+      },
+      {
+        "@type": "Question",
+        "name": "Which prize do I actually get?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The prize hidden in the box you pick. Box one holds the Nimbus Studio headphones, box two holds the grand prize Aurora X12 console bundle, and box three holds the Cadence Buds Pro earbuds. Whatever your box reveals is the prize we ship." }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I claim after I pick?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Press Claim my prize in the result panel. The claim page asks for three short steps: your name and email, your shipping address, and a phone number the courier can call. It takes about a minute." }
+      },
+      {
+        "@type": "Question",
+        "name": "When and how are prizes shipped?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Confirmed claims are packed at our depot within 48 hours and handed to a courier. Delivery takes 5 to 9 business days inside the service area, is free of charge, and a tracking link is emailed to you the day the parcel leaves." }
+      },
+      {
+        "@type": "Question",
+        "name": "Who can enter?",
+        "acceptedAnswer": { "@type": "Answer", "text": "One entry per person and per household for each winter draw, open to residents aged 18 and over in the service area. Where local rules prohibit promotional draws, the offer is void." }
+      }
+    ]
+  }
+  </script>
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="home">
+
+  <!-- Inline SVG sprite: single source for every icon on the page -->
+  <svg class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 11h15v8.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/>
+      <path d="M3 7.5h18v3.5H3z"/>
+      <path d="M12 7.5V20.5"/>
+      <path d="M12 7.5C10.2 4.3 4.9 3.3 4.9 6.3S9.5 9.1 12 7.5c2.5 1.6 7.1 1.8 7.1-1.2S13.8 4.3 12 7.5z"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="m8.5 12.4 2.4 2.4 4.6-5.2"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17l-5.7 3 1.2-6.3L2.8 9.3l6.4-.8z"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7v5l3.2 2"/>
+    </symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="5" width="18" height="14" rx="2"/>
+      <path d="m3.5 7 8.5 6 8.5-6"/>
+    </symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 6.5h11v9.5h-11z"/>
+      <path d="M13.5 9.5h3.8l3.2 3.7v2.8h-7"/>
+      <circle cx="6.5" cy="17.6" r="1.8"/>
+      <circle cx="16.6" cy="17.6" r="1.8"/>
+      <path d="M2.5 16h2.2M8.4 17.6h6.2"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3 5 5.8v5.3c0 4.4 3 7.8 7 9.9 4-2.1 7-5.5 7-9.9V5.8z"/>
+      <path d="m9.2 11.8 2 2 3.6-4.2"/>
+    </symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.5 13.8 9l5.5 1.8-5.5 1.8L12 18.1l-1.8-5.5L4.7 10.8 10.2 9z"/>
+      <path d="M18.5 15.5v4M16.5 17.5h4"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header__row">
+      <a class="brand" href="#top">
+        <span class="brand__icon"><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg></span>
+        <span class="brand__name">Prize<em>Spring</em></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a class="nav-link" href="#prizes" data-scroll="#prizes">Prizes</a>
+        <a class="nav-link" href="#rules" data-scroll="#rules">Official rules</a>
+      </nav>
+      <a class="btn btn--gold header__cta" href="{offer}">Claim a prize</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <p class="badge badge--gold"><svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-spark"></use></svg> The winter giveaway is live</p>
+          <h1 id="hero-title">Pick a gift box. Win the prize inside.</h1>
+          <p class="lede">PrizeSpring hides a real prize in every box: earbuds, studio headphones, and one grand prize, the Aurora X12 console bundle worth $749. Choose a box below, claim it in about a minute, and we ship it free.</p>
+          <ul class="hero__points">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Every box hides a guaranteed prize</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Free entry, no purchase necessary</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Free courier shipping in 5-9 days</li>
+          </ul>
+          <div class="hero__actions">
+            <a class="btn btn--gold btn--xl" href="#game" data-scroll="#game">Open the boxes</a>
+            <a class="btn btn--ghost" href="#prize" data-scroll="#prize">See the grand prize</a>
+          </div>
+        </div>
+        <figure class="hero-media">
+          <img src="assets/img/about-gaming.webp" alt="Game night at home: the Aurora X12 bundle in action on the big screen" width="600" height="399" loading="eager">
+          <figcaption><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg> Grand prize · Aurora X12 bundle</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Gift box game -->
+    <section class="section game" id="game" aria-labelledby="game-title">
+      <div class="container game__inner">
+        <div class="section-head section-head--center">
+          <p class="kicker">One pick per visitor</p>
+          <h2 id="game-title">Pick your gift box</h2>
+          <p class="muted">Three boxes sit on the table and every one of them hides a real prize. Trust your gut, tap a box or press Enter on it, and watch what comes out. Use a mouse, a finger or the Tab key: the game plays the same on all three.</p>
+        </div>
+
+        <div class="boxes">
+          <button class="box" type="button" aria-controls="win-1" aria-expanded="false">
+            <span class="box__art" aria-hidden="true"><span class="box__lid"></span><span class="box__base"></span></span>
+            <span class="box__label">Box 1</span>
+            <span class="box__hint">Audio pick</span>
+          </button>
+          <button class="box" type="button" aria-controls="win-2" aria-expanded="false">
+            <span class="box__art" aria-hidden="true"><span class="box__lid"></span><span class="box__base"></span></span>
+            <span class="box__label">Box 2</span>
+            <span class="box__hint">Grand prize</span>
+          </button>
+          <button class="box" type="button" aria-controls="win-3" aria-expanded="false">
+            <span class="box__art" aria-hidden="true"><span class="box__lid"></span><span class="box__base"></span></span>
+            <span class="box__label">Box 3</span>
+            <span class="box__hint">Desk pick</span>
+          </button>
+        </div>
+
+        <div class="game-result" role="status" aria-live="polite">
+          <article class="prize-win" id="win-1">
+            <p class="win-kicker">Box 1 opened</p>
+            <h3>You've won: <strong>Nimbus Studio headphones</strong></h3>
+            <p class="win-copy">Over-ear, 40-hour battery, USB-C fast charge and a hard travel case. Retail value $129. Ships free from our depot in 5-9 business days.</p>
+            <div class="win-actions">
+              <a class="btn btn--gold btn--xl" href="{offer}">Claim my prize</a>
+              <button class="btn btn--ghost" type="button" data-reset-game>Pick another box</button>
+            </div>
+          </article>
+          <article class="prize-win" id="win-2">
+            <p class="win-kicker">Box 2 opened</p>
+            <h3>You've won: <strong>the Aurora X12 console bundle</strong></h3>
+            <p class="win-copy">The grand prize: console, wireless controller, two launch games and a 24-month warranty, worth $749. Ships free with insured courier delivery.</p>
+            <div class="win-actions">
+              <a class="btn btn--gold btn--xl" href="{offer}">Claim my prize</a>
+              <button class="btn btn--ghost" type="button" data-reset-game>Pick another box</button>
+            </div>
+          </article>
+          <article class="prize-win" id="win-3">
+            <p class="win-kicker">Box 3 opened</p>
+            <h3>You've won: <strong>Cadence Buds Pro earbuds</strong></h3>
+            <p class="win-copy">True wireless, active noise cancelling, 28 hours with the case and an IPX5 sweat rating. Retail value $89. Ships free in 5-9 business days.</p>
+            <div class="win-actions">
+              <a class="btn btn--gold btn--xl" href="{offer}">Claim my prize</a>
+              <button class="btn btn--ghost" type="button" data-reset-game>Pick another box</button>
+            </div>
+          </article>
+        </div>
+
+        <canvas class="confetti" aria-hidden="true"></canvas>
+      </div>
+    </section>
+
+    <!-- About the main prize -->
+    <section class="section main-prize" id="prize" aria-labelledby="prize-title">
+      <div class="container main-prize__grid">
+        <figure class="main-prize__media">
+          <img src="assets/img/hero-console.webp" alt="Wireless controller from the Aurora X12 bundle glowing on a dark desk" width="1200" height="800" loading="lazy">
+          <span class="value-tag">$749 value</span>
+        </figure>
+        <div>
+          <p class="kicker">The grand prize</p>
+          <h2 id="prize-title">About the main prize</h2>
+          <p class="muted">The Aurora X12 is a home console built around a twelve-core Aurora processor and a 512 GB drive, tuned for 4K play at a steady 60 frames per second. The bundle ships with everything you need for night one: the console, a wireless controller with motion controls and a 30-hour battery, two launch titles, and all the cables.</p>
+          <div class="spec-wrap">
+            <table class="spec">
+              <caption class="sr-only">Aurora X12 console bundle specifications</caption>
+              <tbody>
+                <tr><th scope="row">Model</th><td>Aurora X12 Home Console, 512 GB <strong>Grand Prize Edition</strong></td></tr>
+                <tr><th scope="row">Performance</th><td>Twelve-core Aurora CPU, 4K output at 60 fps, HDR10</td></tr>
+                <tr><th scope="row">Storage</th><td>512 GB internal, microSD slot for cards up to 1 TB</td></tr>
+                <tr><th scope="row">Controller</th><td>Wireless, motion-ready, haptic triggers, 30-hour battery</td></tr>
+                <tr><th scope="row">Connections</th><td>Dual-band Wi-Fi, Bluetooth 5.2, two USB-C, HDMI 2.1</td></tr>
+                <tr><th scope="row">In the box</th><td>Console, controller, two launch games, HDMI and power cables</td></tr>
+                <tr><th scope="row">Warranty</th><td>24 months manufacturer cover with free replacement</td></tr>
+                <tr><th scope="row">Delivery</th><td>Insured courier, free, 5-9 business days with tracking</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <a class="btn btn--gold" href="{offer}">Win the Aurora X12 bundle</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prize gallery -->
+    <section class="section prizes" id="prizes" aria-labelledby="prizes-title">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <p class="kicker">This winter's pool</p>
+          <h2 id="prizes-title">More prizes waiting in the pool</h2>
+          <p class="muted">The three boxes on the table are this draw's headline prizes, and the winter pool behind them is just as real. Whatever lands in your claim is brand new, sealed and shipped at our cost.</p>
+        </div>
+        <ul class="prizes__grid">
+          <li class="prize-card">
+            <img src="assets/img/prize-smarthome.webp" alt="Colour-changing smart bulb glowing pink and blue" width="600" height="493" loading="lazy">
+            <div class="prize-card__body">
+              <h3>Hallow Home lighting kit</h3>
+              <p>Four colour bulbs, a dimmer dial and app scenes for film nights.</p>
+              <span class="value-tag">$119 value</span>
+            </div>
+          </li>
+          <li class="prize-card">
+            <img src="assets/img/prize-buds.webp" alt="Black true-wireless earbuds resting in front of their charging case" width="600" height="400" loading="lazy">
+            <div class="prize-card__body">
+              <h3>Cadence Buds Pro</h3>
+              <p>Noise cancelling earbuds with 28 hours of case battery.</p>
+              <span class="value-tag">$89 value</span>
+            </div>
+          </li>
+          <li class="prize-card">
+            <img src="assets/img/prize-headphones.webp" alt="Black over-ear studio headphones on a bright yellow background" width="600" height="400" loading="lazy">
+            <div class="prize-card__body">
+              <h3>Nimbus Studio headphones</h3>
+              <p>Over-ear cans with a 40-hour battery and travel case.</p>
+              <span class="value-tag">$129 value</span>
+            </div>
+          </li>
+          <li class="prize-card">
+            <img src="assets/img/prize-drone.webp" alt="White camera drone hovering above a green forest" width="600" height="400" loading="lazy">
+            <div class="prize-card__body">
+              <h3>SkyCut Mini drone</h3>
+              <p>2.7K camera, 22-minute flights and one-tap landing.</p>
+              <span class="value-tag">$149 value</span>
+            </div>
+          </li>
+          <li class="prize-card">
+            <img src="assets/img/prize-mysterybox.webp" alt="Magenta gift box tied with a gold ribbon under falling confetti" width="600" height="415" loading="lazy">
+            <div class="prize-card__body">
+              <h3>PrizeSpring mystery box</h3>
+              <p>Sealed box with at least $59 of prizes from the pool.</p>
+              <span class="value-tag">$59+ value</span>
+            </div>
+          </li>
+        </ul>
+        <p class="prizes__cta"><a class="btn btn--purple" href="{offer}">Enter the giveaway free</a></p>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">Three steps, one prize</p>
+          <h2 id="how-title">How it works</h2>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <h3>Pick your box</h3>
+            <p>Three boxes, one pick per visitor. Tap one with a mouse or finger, or walk to it with the Tab key and press Enter. The lid lifts and your prize is revealed under a little confetti.</p>
+          </li>
+          <li class="step">
+            <h3>Claim in about a minute</h3>
+            <p>Follow the claim button to a short three-step form: name and email, shipping address, and a phone number the courier can call. There is no payment field, because there is nothing to pay.</p>
+          </li>
+          <li class="step">
+            <h3>We ship it free</h3>
+            <p>Your prize is packed within 48 hours and handed to an insured courier. Delivery lands in 5-9 business days inside the service area, with a tracking link emailed the day it leaves.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Reviews -->
+    <section class="section" id="reviews" aria-labelledby="reviews-title">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <p class="kicker">Winter draw winners</p>
+          <h2 id="reviews-title">What people say</h2>
+        </div>
+        <div class="reviews__grid">
+          <figure class="review-card">
+            <span class="stars" aria-label="Rated 5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+            </span>
+            <blockquote>"Picked box two on a whim and the page announced the console bundle. Filled in the form, and eight days later a courier handed me the box. My evenings since have been gloriously unproductive."</blockquote>
+            <figcaption>
+              <img src="assets/img/avatar-1.webp" alt="Maren K., winter draw winner" width="400" height="400" loading="lazy">
+              <span><strong>Maren K.</strong> Leeds · won the Aurora X12 bundle</span>
+            </figcaption>
+          </figure>
+          <figure class="review-card">
+            <span class="stars" aria-label="Rated 5 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+            </span>
+            <blockquote>"I won the Nimbus headphones and honestly use them every single commute. The claim form was three short steps, it never asked for a card, and the tracking email arrived the day the parcel shipped."</blockquote>
+            <figcaption>
+              <img src="assets/img/avatar-2.webp" alt="Dev A., winter draw winner" width="400" height="400" loading="lazy">
+              <span><strong>Dev A.</strong> Toronto · won the Nimbus headphones</span>
+            </figcaption>
+          </figure>
+          <figure class="review-card">
+            <span class="stars" aria-label="Rated 4 out of 5">
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+              <svg class="icon is-off" aria-hidden="true"><use href="#i-star"></use></svg>
+            </span>
+            <blockquote>"Got the Cadence earbuds, and my brother won the smart-home kit two draws later. Delivery took six days both times. It is genuinely free; nobody ever asked us for payment details."</blockquote>
+            <figcaption>
+              <img src="assets/img/avatar-3.webp" alt="Sofia R., winter draw winner" width="400" height="400" loading="lazy">
+              <span><strong>Sofia R.</strong> Austin · won the Cadence Buds Pro</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rules -->
+    <section class="section" id="rules" aria-labelledby="rules-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">The short version</p>
+          <h2 id="rules-title">Official rules at a glance</h2>
+        </div>
+        <ol class="rules-list">
+          <li>No purchase necessary. Entry is free and completing the claim form costs nothing.</li>
+          <li>Open to residents aged 18 and over in the service area, one entry per person and per household per draw.</li>
+          <li>The winter draw runs through 31 December at 11:59 PM local time. Where prohibited by local rules, the offer is void.</li>
+          <li>Your prize is the item revealed by the box you pick; the grand prize is the Aurora X12 console bundle.</li>
+          <li>A reservation made on the claim page is held until the end of the local day. Unclaimed reservations return to the pool at midnight.</li>
+          <li>Shipping is free. Import duties, where they apply outside the service area, are the winner's responsibility.</li>
+          <li>Prize values are suggested retail prices; prizes cannot be exchanged for cash.</li>
+          <li>Promoter: PrizeSpring Promotions, 41 Orchard Lane, Lewes. The full rules travel with every claim confirmation email.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <p class="kicker">Before you pick</p>
+          <h2 id="faq-title">Questions, answered</h2>
+        </div>
+        <div class="faq-list">
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p1">
+              Is the giveaway really free?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p1" aria-hidden="true">
+              <p>Yes. Entry costs nothing and there is no purchase step anywhere in the funnel. PrizeSpring funds the prizes through its promotional partners, which is also why the claim form never asks for card details.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p2">
+              Which prize do I actually get?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p2" aria-hidden="true">
+              <p>The prize hidden in the box you pick. Box one holds the Nimbus Studio headphones, box two holds the grand prize Aurora X12 console bundle, and box three holds the Cadence Buds Pro earbuds. Whatever your box reveals is the prize we ship.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p3">
+              How do I claim after I pick?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p3" aria-hidden="true">
+              <p>Press Claim my prize in the result panel. The claim page asks for three short steps: your name and email, your shipping address, and a phone number the courier can call. It takes about a minute.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p4">
+              When and how are prizes shipped?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p4" aria-hidden="true">
+              <p>Confirmed claims are packed at our depot within 48 hours and handed to a courier. Delivery takes 5 to 9 business days inside the service area, is free of charge, and a tracking link is emailed to you the day the parcel leaves.</p>
+            </div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-item__btn" type="button" aria-expanded="false" aria-controls="faq-p5">
+              Who can enter?
+              <svg class="icon" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </button>
+            <div class="faq-item__panel" id="faq-p5" aria-hidden="true">
+              <p>One entry per person and per household for each winter draw, open to residents aged 18 and over in the service area. Where local rules prohibit promotional draws, the offer is void.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="section cta" id="claim" aria-labelledby="claim-title">
+      <div class="container">
+        <p class="kicker">One pick left</p>
+        <h2 id="claim-title">One of these boxes has your name on it</h2>
+        <p>The boxes reset at midnight and every unclaimed reservation goes back to the pool. Pick yours while the winter draw is still open.</p>
+        <a class="btn btn--gold btn--xl" href="{offer}">Pick my gift box now</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__grid">
+      <div>
+        <p class="footer__brand">
+          <span class="brand__icon"><svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg></span>
+          <span class="brand__name">Prize<em>Spring</em></span>
+        </p>
+        <p class="footer__note">
+          <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+          No purchase necessary to enter or win. Open to residents aged 18 and over, one entry per household per draw.
+        </p>
+      </div>
+      <div>
+        <ul class="footer__links">
+          <li><a href="#game">Pick your gift box</a></li>
+          <li><a href="#prizes">Prize gallery</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#rules">Official rules</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container">
+      <p class="footer__legal">© 2026 PrizeSpring Promotions, 41 Orchard Lane, Lewes BN7 1AA. Prize values are suggested retail prices. Void where prohibited by local rules.</p>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

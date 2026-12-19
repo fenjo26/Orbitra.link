@@ -1,0 +1,27 @@
+{
+  "id": "insurance-quiz",
+  "kind": "landing",
+  "name": "Brightpolicy — Savings Quiz",
+  "vertical": "Insurance",
+  "type": "calculator",
+  "tagline": "Five-question car-insurance quiz with an estimated yearly saving",
+  "description": "A car-insurance calculator landing: a five-step quiz computes an estimated yearly saving from the answers, shows three matching quote cards and hands every call to action to the campaign offer.",
+  "accent": "#1d4ed8",
+  "pages": [
+    "index.html"
+  ],
+  "credits": [
+    { "file": "assets/img/hero-keys-car.webp", "source": "https://images.unsplash.com/photo-1653565217811-85b41bcd1edb", "license": "Unsplash License" },
+    { "file": "assets/img/car-sedan.webp", "source": "https://images.unsplash.com/photo-1550355291-bbee04a92027", "license": "Unsplash License" },
+    { "file": "assets/img/car-suv.webp", "source": "https://images.unsplash.com/photo-1547559418-8d7437f53b5b", "license": "Unsplash License" },
+    { "file": "assets/img/car-pickup.webp", "source": "https://images.unsplash.com/photo-1605504835488-e8c6d37beb43", "license": "Unsplash License" },
+    { "file": "assets/img/car-electric.webp", "source": "https://images.unsplash.com/photo-1593941707874-ef25b8b4a92b", "license": "Unsplash License" },
+    { "file": "assets/img/coverage-liability.webp", "source": "https://images.unsplash.com/photo-1760537314153-fa2aeca8b6d9", "license": "Unsplash License" },
+    { "file": "assets/img/coverage-comprehensive.webp", "source": "https://images.unsplash.com/photo-1757954697224-b15ab3015684", "license": "Unsplash License" },
+    { "file": "assets/img/coverage-roadside.webp", "source": "https://images.unsplash.com/photo-1673187139211-1e7ec3dd60ec", "license": "Unsplash License" },
+    { "file": "assets/img/review-megan.webp", "source": "https://images.unsplash.com/photo-1662850886700-4ec19bd30d11", "license": "Unsplash License" },
+    { "file": "assets/img/review-derrick.webp", "source": "https://images.unsplash.com/photo-1522529599102-193c0d76b5b6", "license": "Unsplash License" },
+    { "file": "assets/img/review-priya.webp", "source": "https://images.unsplash.com/photo-1619896382906-4f4681290afc", "license": "Unsplash License" },
+    { "file": "assets/img/og-cover.webp", "source": "https://images.unsplash.com/photo-1653565217811-85b41bcd1edb", "license": "Unsplash License" }
+  ]
+}

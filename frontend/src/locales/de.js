@@ -2215,6 +2215,42 @@ export default {
         "deleteConfirm": "Benutzer löschen?",
         "language": "Sprache"
     },
+    "pageTemplates": {
+        "title": "Mit einer Vorlage starten",
+        "hint": "Fertige englische Seiten — Vorschau ansehen, dann als Grundlage verwenden und alles nach Belieben bearbeiten.",
+        "loading": "Vorlagen werden geladen…",
+        "loadError": "Vorlagen konnten nicht geladen werden.",
+        "empty": "Noch keine Vorlagen verfügbar.",
+        "preview": "Vorschau",
+        "use": "Verwenden",
+        "previewError": "Vorschau derzeit nicht verfügbar.",
+        "applyError": "Aus dieser Vorlage konnte nichts erstellt werden.",
+        "desktop": "Desktop",
+        "mobile": "Mobil",
+        "pageSelector": "Seite",
+        "pageHome": "Startseite",
+        "offerHint": "Diese Schaltfläche führt zum Angebot der Kampagne",
+        "offerNote": "Schaltflächen zum Angebot sind in der Vorschau deaktiviert.",
+        "page": {
+        "product": "Produkt",
+        "cart": "Warenkorb",
+        "policies": "Richtlinien",
+        "thanks": "Vielen Dank",
+        "browse": "Suchen",
+        "profile": "Profil",
+        "signup": "Anmeldung"
+        },
+        "type": {
+        "listicle": "Liste",
+        "quiz": "Quiz",
+        "interactive": "Interaktiv",
+        "calculator": "Rechner",
+        "storefront": "Shop",
+        "signup": "Anmeldung",
+        "prize-claim": "Gewinnannahme",
+        "lead-form": "Lead-Formular"
+        }
+    },
     "landingEditor": {
         "fileNew": "Neue Datei",
         "fileUpload": "Datei hochladen",

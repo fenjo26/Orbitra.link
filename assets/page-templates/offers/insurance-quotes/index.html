@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<!-- Sample content: brands, people, reviews, prices and statistics are fictional. Replace them with real, verifiable data before running traffic. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Car Insurance Results — Compare Three Quotes | Brightpolicy</title>
+  <meta name="description" content="Compare three car insurance quotes side by side, check what each policy actually covers, and get your free quotes in a three-step form. No spam, no obligation.">
+  <meta property="og:title" content="Your car insurance results are ready">
+  <meta property="og:description" content="Three matched quotes, a plain-English coverage table and a short form. Free to compare on Brightpolicy.">
+  <meta property="og:image" content="assets/img/og-cover.webp">
+  <meta name="theme-color" content="#1d4ed8">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is comparing quotes on Brightpolicy really free?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Comparing quotes costs nothing and you are never obliged to buy. Brightpolicy earns a commission from a carrier only when you buy a policy through the service." }
+      },
+      {
+        "@type": "Question",
+        "name": "What happens after I finish the form?",
+        "acceptedAnswer": { "@type": "Answer", "text": "A licensed agent reviews your details and contacts you within one business day with final, bindable rates. You then decide whether to switch — nothing happens without your confirmation." }
+      },
+      {
+        "@type": "Question",
+        "name": "Will I get spam calls after filling in the form?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. Your details go only to the carrier or agent you picked. They are never sold to third parties or passed to call centers you did not choose." }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I get a quote without committing to anything?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The quotes you see are estimates, and the final rate an agent prepares is still only an offer. Nothing binds you until you accept a policy in writing." }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do you need my date of birth and phone number?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Age is one of the largest rating factors, so the date of birth keeps the estimate honest. The phone number lets the licensed agent who reviews your case reach you once, at the time you prefer." }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I cancel my current policy if I switch?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The agent sets your new start date first and then helps you cancel the old policy, so there is no gap in coverage and no month where you pay twice." }
+      }
+    ]
+  }
+  </script>
+</head>
+<body data-subid="{subid}" data-token="{token}" data-page="results">
+
+  <!-- Icon sprite: one inline set, 24 px grid, 1.75-2 px strokes -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.4 3.1 7.6 7.5 9.8 4.4-2.2 7.5-5.4 7.5-9.8V6L12 3Z"/><path d="m9 12 2.2 2.2L15.5 9.7"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5.5 4h3.2l1.4 3.6-2 1.6a12.6 12.6 0 0 0 6.7 6.7l1.6-2 3.6 1.4v3.2c0 .7-.6 1.3-1.3 1.3C10.4 19.8 4.2 13.6 4.2 5.3c0-.7.6-1.3 1.3-1.3Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9L12 3.6Z"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.4 3.1 7.6 7.5 9.8 4.4-2.2 7.5-5.4 7.5-9.8V6L12 3Z"/><path d="M12 8.5v5M9.5 11h5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M15 12h5v3h-5a1.5 1.5 0 0 1 0-3Z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-6.5L8 20.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 13 6.6 8.4A2 2 0 0 1 8.5 7h7a2 2 0 0 1 1.9 1.4L19 13"/><path d="M4 13h16a1 1 0 0 1 1 1v3.5h-2.5M3 17.5V14a1 1 0 0 1 1-1"/><path d="M3 17.5h2.5M21 17.5h-2"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.5h7L18.5 8v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M14 3.5V8h4.5M9 12h6M9 15.5h6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/><path d="m4.5 7.5 7.5 6 7.5-6"/></symbol>
+  </svg>
+
+  <div id="top" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="index.html" aria-label="Brightpolicy home">
+        <svg class="brand-mark" width="34" height="34" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span class="brand-name">Bright<span class="brand-accent">policy</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Sections">
+        <button class="navlink" type="button" data-scroll="results">Your results</button>
+        <button class="navlink" type="button" data-scroll="compare">Coverage table</button>
+        <button class="navlink" type="button" data-scroll="agents">Agents</button>
+        <button class="navlink" type="button" data-scroll="faq">FAQ</button>
+      </nav>
+      <div class="header-actions">
+        <a class="header-phone" href="tel:+18775550137">
+          <svg width="18" height="18" aria-hidden="true"><use href="#i-phone"/></svg>
+          <span>(877) 555-0137</span>
+        </a>
+        <button class="btn btn-primary btn-sm" type="button" data-scroll="get-quotes">Get my quotes</button>
+        <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+          <svg width="22" height="22" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <nav aria-label="Sections">
+        <button class="navlink" type="button" data-scroll="results">Your results</button>
+        <button class="navlink" type="button" data-scroll="compare">Coverage table</button>
+        <button class="navlink" type="button" data-scroll="agents">Agents</button>
+        <button class="navlink" type="button" data-scroll="faq">FAQ</button>
+        <a href="tel:+18775550137">(877) 555-0137</a>
+      </nav>
+      <button class="btn btn-primary" type="button" data-scroll="get-quotes">Get my quotes</button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- Results -->
+    <section class="section results" id="results">
+      <div class="container">
+        <div class="results-head">
+          <div class="results-copy">
+            <p class="eyebrow">Your results</p>
+            <h1>Three quotes that match your profile</h1>
+            <p class="lead">Based on the answers from your quiz, these carriers currently offer the strongest mix of price and coverage. Pick one to continue, or open the details to compare what each policy really includes.</p>
+            <ul class="hero-chips" aria-label="What you get">
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Free to compare</li>
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>No obligation</li>
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Licensed agents</li>
+            </ul>
+          </div>
+          <figure class="results-figure">
+            <img src="assets/img/banner-keys.webp" alt="Hands passing a car key from one person to another" width="1200" height="630" loading="eager">
+          </figure>
+        </div>
+
+        <div class="quote-grid">
+          <article class="quote-card" data-company="Sentryline Insurance">
+            <div class="quote-badge">Best match</div>
+            <div class="quote-top">
+              <span class="quote-logo" aria-hidden="true">SL</span>
+              <div>
+                <p class="quote-name">Sentryline Insurance</p>
+                <p class="quote-rating"><span class="stars" data-stars="4.8"><span class="stars-fill w96"></span></span><span>4.8 from 8,214 ratings</span></p>
+              </div>
+            </div>
+            <p class="quote-price"><strong>$118</strong>/mo<span>Full coverage, $500 deductible</span></p>
+            <ul class="quote-list">
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Accident forgiveness after three clean years</li>
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>New-car replacement during the first two years</li>
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Rideshare endorsement available</li>
+            </ul>
+            <div class="quote-actions">
+              <button class="btn btn-primary btn-block" type="button" data-choose>Choose</button>
+              <button class="btn btn-ghost btn-block" type="button" data-details="Sentryline Insurance">View details</button>
+            </div>
+          </article>
+
+          <article class="quote-card" data-company="Bluegate Mutual">
+            <div class="quote-top">
+              <span class="quote-logo" aria-hidden="true">BM</span>
+              <div>
+                <p class="quote-name">Bluegate Mutual</p>
+                <p class="quote-rating"><span class="stars" data-stars="4.6"><span class="stars-fill w92"></span></span><span>4.6 from 5,903 ratings</span></p>
+              </div>
+            </div>
+            <p class="quote-price"><strong>$126</strong>/mo<span>Standard plan, $1,000 deductible</span></p>
+            <ul class="quote-list">
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Free chip-repair glass service</li>
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Diminishing deductible for each clean year</li>
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Multi-car discount up to 14 percent</li>
+            </ul>
+            <div class="quote-actions">
+              <button class="btn btn-primary btn-block" type="button" data-choose>Choose</button>
+              <button class="btn btn-ghost btn-block" type="button" data-details="Bluegate Mutual">View details</button>
+            </div>
+          </article>
+
+          <article class="quote-card" data-company="Harborcrest Insurance">
+            <div class="quote-top">
+              <span class="quote-logo" aria-hidden="true">HC</span>
+              <div>
+                <p class="quote-name">Harborcrest Insurance</p>
+                <p class="quote-rating"><span class="stars" data-stars="4.3"><span class="stars-fill w86"></span></span><span>4.3 from 2,411 ratings</span></p>
+              </div>
+            </div>
+            <p class="quote-price"><strong>$134</strong>/mo<span>State minimum plus roadside, full glass</span></p>
+            <ul class="quote-list">
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Lowest upfront cost, pay-per-month billing</li>
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>24/7 roadside with a $0 service deductible</li>
+              <li><svg width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg>Easy upgrade to full coverage at renewal</li>
+            </ul>
+            <div class="quote-actions">
+              <button class="btn btn-primary btn-block" type="button" data-choose>Choose</button>
+              <button class="btn btn-ghost btn-block" type="button" data-details="Harborcrest Insurance">View details</button>
+            </div>
+          </article>
+        </div>
+        <p class="results-note">Prices shown are monthly estimates for a driver with your profile. Your final rate is prepared by a licensed agent after the short form below.</p>
+      </div>
+    </section>
+
+    <!-- Comparison table -->
+    <section class="section section-alt" id="compare">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Side by side</p>
+          <h2>What each policy actually includes</h2>
+          <p class="section-sub">The same three quotes, with the fine print brought forward. Limits show a typical mid-range configuration; the agent confirms the exact numbers for your car.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="compare-table">
+            <caption class="visually-hidden">Coverage comparison of three insurance quotes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Coverage feature</th>
+                <th scope="col">Sentryline</th>
+                <th scope="col">Bluegate Mutual</th>
+                <th scope="col">Harborcrest</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Bodily injury limit, per person</th>
+                <td>$100,000</td><td>$50,000</td><td>$25,000</td>
+              </tr>
+              <tr>
+                <th scope="row">Collision deductible options</th>
+                <td>$250-$1,000</td><td>$500-$2,000</td><td>Not included</td>
+              </tr>
+              <tr>
+                <th scope="row">Accident forgiveness</th>
+                <td><svg class="tbl-yes" width="18" height="18" aria-label="Included"><use href="#i-check"/></svg></td>
+                <td>$4/mo add-on</td>
+                <td><svg class="tbl-no" width="18" height="18" aria-label="Not included"><use href="#i-dash"/></svg></td>
+              </tr>
+              <tr>
+                <th scope="row">Roadside assistance</th>
+                <td><svg class="tbl-yes" width="18" height="18" aria-label="Included"><use href="#i-check"/></svg></td>
+                <td><svg class="tbl-yes" width="18" height="18" aria-label="Included"><use href="#i-check"/></svg></td>
+                <td><svg class="tbl-yes" width="18" height="18" aria-label="Included"><use href="#i-check"/></svg></td>
+              </tr>
+              <tr>
+                <th scope="row">Windshield chip repair</th>
+                <td><svg class="tbl-yes" width="18" height="18" aria-label="Included"><use href="#i-check"/></svg></td>
+                <td><svg class="tbl-yes" width="18" height="18" aria-label="Included"><use href="#i-check"/></svg></td>
+                <td>Add-on</td>
+              </tr>
+              <tr>
+                <th scope="row">New-car replacement</th>
+                <td>First two years</td>
+                <td><svg class="tbl-no" width="18" height="18" aria-label="Not included"><use href="#i-dash"/></svg></td>
+                <td><svg class="tbl-no" width="18" height="18" aria-label="Not included"><use href="#i-dash"/></svg></td>
+              </tr>
+              <tr>
+                <th scope="row">Rideshare endorsement</th>
+                <td><svg class="tbl-yes" width="18" height="18" aria-label="Available"><use href="#i-check"/></svg></td>
+                <td><svg class="tbl-no" width="18" height="18" aria-label="Not available"><use href="#i-dash"/></svg></td>
+                <td><svg class="tbl-no" width="18" height="18" aria-label="Not available"><use href="#i-dash"/></svg></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lead form -->
+    <section class="section" id="get-quotes">
+      <div class="container form-grid">
+        <div class="form-intro">
+          <p class="eyebrow">Last step</p>
+          <h2>Get your free quotes</h2>
+          <p class="lead">Three short steps, about two minutes. A licensed agent reviews your details and prepares final, bindable rates for the carrier you picked.</p>
+          <ul class="form-points">
+            <li><svg width="18" height="18" aria-hidden="true"><use href="#i-clock"/></svg>Agent responds within one business day</li>
+            <li><svg width="18" height="18" aria-hidden="true"><use href="#i-shield"/></svg>Your details go only to the carrier you choose</li>
+            <li><svg width="18" height="18" aria-hidden="true"><use href="#i-chat"/></svg>No purchase is necessary to see final rates</li>
+          </ul>
+        </div>
+
+        <div class="form-card">
+          <div class="form-progress">
+            <span class="form-step-label" id="form-step-label">Step 1 of 3</span>
+            <div class="quiz-bar" aria-hidden="true"><div class="quiz-bar-fill" id="form-bar-fill"></div></div>
+          </div>
+
+          <!-- The one real form on the page. JS validates, calls submitLead()
+               and redirects to thanks.html; the tracker sends a Lead when
+               thanks.html opens and via the browser pixel on submit. -->
+          <form id="lead-form" data-thanks="thanks.html" novalidate>
+            <input type="hidden" name="subid" value="{subid}">
+            <input type="hidden" name="token" value="{token}">
+
+            <!-- Step 1: ZIP and car -->
+            <fieldset class="f-step" data-step="1">
+              <legend>Your car</legend>
+              <div class="f-field">
+                <label for="f-zip">ZIP code</label>
+                <input type="text" id="f-zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="e.g. 43215">
+                <p class="field-error" data-error-for="f-zip" hidden>Enter a 5-digit ZIP code.</p>
+              </div>
+              <div class="f-field">
+                <label for="f-car">Vehicle type</label>
+                <select id="f-car" name="car">
+                  <option value="">Select vehicle type</option>
+                  <option>Sedan or hatchback</option>
+                  <option>SUV or crossover</option>
+                  <option>Pickup truck</option>
+                  <option>Electric or hybrid</option>
+                </select>
+                <p class="field-error" data-error-for="f-car" hidden>Select your vehicle type.</p>
+              </div>
+              <div class="f-field">
+                <label for="f-year">Model year</label>
+                <select id="f-year" name="year">
+                  <option value="">Select model year</option>
+                  <option>2024 or newer</option>
+                  <option>2020-2023</option>
+                  <option>2015-2019</option>
+                  <option>2010-2014</option>
+                  <option>Before 2010</option>
+                </select>
+                <p class="field-error" data-error-for="f-year" hidden>Select the model year.</p>
+              </div>
+              <button class="btn btn-primary btn-block" type="button" data-form-next>Continue</button>
+            </fieldset>
+
+            <!-- Step 2: driver details -->
+            <fieldset class="f-step" data-step="2" hidden>
+              <legend>Driver details</legend>
+              <div class="f-field">
+                <label for="f-name">Full name</label>
+                <input type="text" id="f-name" name="name" autocomplete="name" placeholder="e.g. Jordan Avery">
+                <p class="field-error" data-error-for="f-name" hidden>Enter your full name.</p>
+              </div>
+              <div class="f-field">
+                <label for="f-dob">Date of birth</label>
+                <input type="date" id="f-dob" name="dob" autocomplete="bday" max="2010-12-31">
+                <p class="field-error" data-error-for="f-dob" hidden>Enter a valid date of birth — drivers under 16 cannot be quoted.</p>
+              </div>
+              <div class="f-field">
+                <label for="f-phone">Phone number</label>
+                <input type="tel" id="f-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="(555) 123-4567">
+                <p class="field-error" data-error-for="f-phone" hidden>Enter a 10-digit US phone number.</p>
+              </div>
+              <div class="f-field">
+                <label for="f-email">Email</label>
+                <input type="email" id="f-email" name="email" autocomplete="email" placeholder="you@your-email.com">
+                <p class="field-error" data-error-for="f-email" hidden>Enter a valid email address.</p>
+              </div>
+              <div class="f-nav">
+                <button class="btn btn-ghost" type="button" data-form-back>Back</button>
+                <button class="btn btn-primary" type="button" data-form-next>Continue</button>
+              </div>
+            </fieldset>
+
+            <!-- Step 3: review and confirm -->
+            <fieldset class="f-step" data-step="3" hidden>
+              <legend>Review and confirm</legend>
+              <dl class="review-list">
+                <div><dt>ZIP code</dt><dd id="r-zip">-</dd></div>
+                <div><dt>Vehicle</dt><dd id="r-vehicle">-</dd></div>
+                <div><dt>Model year</dt><dd id="r-year">-</dd></div>
+                <div><dt>Driver</dt><dd id="r-name">-</dd></div>
+                <div><dt>Date of birth</dt><dd id="r-dob">-</dd></div>
+                <div><dt>Phone</dt><dd id="r-phone">-</dd></div>
+                <div><dt>Email</dt><dd id="r-email">-</dd></div>
+                <div><dt>Selected carrier</dt><dd id="r-company">Not chosen yet</dd></div>
+              </dl>
+              <div class="f-field f-consent">
+                <input type="checkbox" id="f-consent" name="consent">
+                <label for="f-consent">I agree that Brightpolicy and my selected carrier may contact me about this request, and I accept the <a href="policies.html">Privacy Policy and Terms of Use</a>.</label>
+                <p class="field-error" data-error-for="f-consent" hidden>Please accept the terms to continue.</p>
+              </div>
+              <div class="f-nav">
+                <button class="btn btn-ghost" type="button" data-form-back>Back</button>
+                <button class="btn btn-primary btn-lg" type="submit">Confirm and get my quotes</button>
+              </div>
+              <p class="form-fine">Free to compare. No card required, no obligation to buy.</p>
+            </fieldset>
+
+            <p class="form-status" id="form-status" role="status" aria-live="polite" hidden>Sending your details...</p>
+            <noscript><p class="field-error">JavaScript is required for the quote form. Please call (877) 555-0137 and a licensed agent will prepare your quotes by phone instead.</p></noscript>
+          </form>
+        </div>
+
+        <div class="process-strip">
+          <figure class="process-card">
+            <img src="assets/img/how-form.webp" alt="Hand writing into a paper form at a desk" width="600" height="400" loading="lazy">
+            <figcaption><strong>1. You fill in the form.</strong> Three short steps, about two minutes, no card details anywhere.</figcaption>
+          </figure>
+          <figure class="process-card">
+            <img src="assets/img/how-review.webp" alt="Agent and customer reviewing policy documents at a table" width="600" height="400" loading="lazy">
+            <figcaption><strong>2. A licensed agent reviews it.</strong> Real rates are prepared for the carrier you picked, not a call-center script.</figcaption>
+          </figure>
+          <figure class="process-card">
+            <img src="assets/img/how-sign.webp" alt="Close-up of a hand signing a policy document" width="600" height="400" loading="lazy">
+            <figcaption><strong>3. You sign only if it fits.</strong> The final rate is an offer, and nothing binds you until you accept it in writing.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust -->
+    <section class="section section-alt" id="trust">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Why it is safe</p>
+          <h2>Free, quiet and protected</h2>
+        </div>
+        <div class="trust-grid">
+          <article class="trust-card">
+            <figure><img src="assets/img/trust-support.webp" alt="Smiling support agent wearing a headset at her desk" width="600" height="400" loading="lazy"></figure>
+            <div class="trust-copy">
+              <h3><svg width="18" height="18" aria-hidden="true"><use href="#i-wallet"/></svg>Free, always</h3>
+              <p>Comparing quotes costs nothing and you are never obliged to buy. Brightpolicy earns a commission from a carrier only when a policy is sold, which keeps the comparison free for drivers.</p>
+            </div>
+          </article>
+          <article class="trust-card">
+            <figure><img src="assets/img/trust-team.webp" alt="Two licensed agents wearing headsets in a bright office" width="600" height="400" loading="lazy"></figure>
+            <div class="trust-copy">
+              <h3><svg width="18" height="18" aria-hidden="true"><use href="#i-chat"/></svg>No spam calls</h3>
+              <p>Your details go only to the carrier or agent you picked. They are never sold to data brokers or passed to call centers you did not choose, and one request means one follow-up.</p>
+            </div>
+          </article>
+          <article class="trust-card">
+            <figure><img src="assets/img/trust-secure.webp" alt="Small padlock resting on a white keyboard" width="600" height="400" loading="lazy"></figure>
+            <div class="trust-copy">
+              <h3><svg width="18" height="18" aria-hidden="true"><use href="#i-lock"/></svg>Data protected</h3>
+              <p>What you type is encrypted in transit, stored on access-controlled systems and used only to prepare your quotes. You can ask us to delete it at any time.</p>
+            </div>
+          </article>
+          <article class="trust-card">
+            <figure><img src="assets/img/trust-customer.webp" alt="Couple loading luggage into their blue car for a trip" width="600" height="400" loading="lazy"></figure>
+            <div class="trust-copy">
+              <h3><svg width="18" height="18" aria-hidden="true"><use href="#i-check-circle"/></svg>No obligation</h3>
+              <p>Final rates are still only offers. You decide whether to accept a policy, and you can walk away at any point before you sign — with nothing to cancel and nothing to pay.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Agents -->
+    <section class="section" id="agents">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Your agents</p>
+          <h2>Every request is reviewed by a licensed person</h2>
+          <p class="section-sub">No bots, no outbound call farms. These are the agents on the desk this week.</p>
+        </div>
+        <div class="agent-grid">
+          <article class="agent-card">
+            <figure><img src="assets/img/agent-1.webp" alt="Smiling agent with crossed arms in a black t-shirt" width="480" height="600" loading="lazy"></figure>
+            <h3>Laura Bennett</h3>
+            <p class="agent-meta">Licensed in OH, KY and IN — 9 years</p>
+            <p class="agent-bio">Handles families with two or more cars and young drivers. Known for finding rideshare coverage that most comparison sites miss.</p>
+          </article>
+          <article class="agent-card">
+            <figure><img src="assets/img/agent-2.webp" alt="Smiling agent in a black blazer" width="480" height="600" loading="lazy"></figure>
+            <h3>Amara Cole</h3>
+            <p class="agent-meta">Licensed in TX, NM and OK — 12 years</p>
+            <p class="agent-bio">Specializes in high-limit liability for new homeowners and explains coverage in plain English, not jargon.</p>
+          </article>
+          <article class="agent-card">
+            <figure><img src="assets/img/agent-3.webp" alt="Smiling young agent in a white shirt" width="480" height="600" loading="lazy"></figure>
+            <h3>Derek Novak</h3>
+            <p class="agent-meta">Licensed in FL, GA and SC — 7 years</p>
+            <p class="agent-bio">Focuses on coastal-state policies, flood-season claims and drivers who need SR-22 paperwork done quickly.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-alt" id="faq">
+      <div class="container container-narrow">
+        <div class="section-head">
+          <p class="eyebrow">FAQ</p>
+          <h2>Before you finish the form</h2>
+        </div>
+        <div class="accordion">
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="oq-a1"><span>Is comparing quotes on Brightpolicy really free?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="oq-a1" hidden><p>Yes. Comparing quotes costs nothing and you are never obliged to buy. Brightpolicy earns a commission from a carrier only when you buy a policy through the service, so drivers never pay a fee.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="oq-a2"><span>What happens after I finish the form?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="oq-a2" hidden><p>A licensed agent reviews your details and contacts you within one business day with final, bindable rates for the carrier you picked. You decide whether to switch — nothing happens without your confirmation.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="oq-a3"><span>Will I get spam calls after filling in the form?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="oq-a3" hidden><p>No. Your details go only to the carrier or agent you chose. They are never sold to third parties, and one request means one follow-up unless you ask for more options.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="oq-a4"><span>Can I get a quote without committing to anything?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="oq-a4" hidden><p>Yes. The quotes you see are estimates, and the final rate an agent prepares is still only an offer. Nothing binds you until you accept a policy in writing.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="oq-a5"><span>Why do you need my date of birth and phone number?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="oq-a5" hidden><p>Age is one of the largest rating factors, so the date of birth keeps the estimate honest. The phone number lets the licensed agent who reviews your case reach you once, at the time you prefer.</p></div>
+          </div>
+          <div class="acc-item">
+            <h3><button class="acc-btn" type="button" aria-expanded="false" aria-controls="oq-a6"><span>How do I cancel my current policy if I switch?</span><svg width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></button></h3>
+            <div class="acc-panel" id="oq-a6" hidden><p>The agent sets your new start date first and then helps you cancel the old policy, so there is no gap in coverage and no month where you pay two insurers for the same car.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand-light" href="index.html" aria-label="Brightpolicy home">
+          <svg class="brand-mark" width="30" height="30" aria-hidden="true"><use href="#i-mark"/></svg>
+          <span class="brand-name">Bright<span class="brand-accent">policy</span></span>
+        </a>
+        <p>Compare car insurance rates from licensed carriers in all 50 states.</p>
+        <p class="footer-disclaimer">Brightpolicy is not an insurer, broker or agent. Estimates only. Carriers, rates, ratings and agents shown on this page are fictional and illustrative.</p>
+      </div>
+      <nav class="footer-col" aria-label="Site pages">
+        <h3>Site</h3>
+        <a href="index.html">Your results</a>
+        <a href="policies.html">Privacy Policy</a>
+        <a href="policies.html#terms">Terms of Use</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="footer-col">
+        <h3>Talk to us</h3>
+        <a href="tel:+18775550137">(877) 555-0137</a>
+        <a href="mailto:hello@brightpolicy.com">hello@brightpolicy.com</a>
+        <p>Mon-Fri 8:00-19:00 CT<br>Sat 9:00-14:00 CT</p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 Brightpolicy, Inc. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Sticky action bar on mobile -->
+  <div class="mobile-cta" role="region" aria-label="Quick actions">
+    <p class="mobile-cta-price">From <strong>$118/mo</strong></p>
+    <button class="btn btn-primary" type="button" data-scroll="get-quotes">Get my quotes</button>
+  </div>
+
+  <!-- Quote details modal -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden></div>
+  <div class="modal" id="quote-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-head">
+      <h2 id="modal-title">Quote details</h2>
+      <button class="modal-close" type="button" data-modal-close aria-label="Close details">
+        <svg width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-detail" data-detail="Sentryline Insurance" hidden>
+        <h3>Sentryline Insurance — full coverage</h3>
+        <p>$118 per month, $500 collision deductible. Limits: $100,000 per person and $300,000 per accident for bodily injury, $100,000 property damage.</p>
+        <ul>
+          <li>Accident forgiveness after three claim-free years — your first at-fault accident does not raise the premium.</li>
+          <li>New-car replacement: if the car is less than two years old and written off, you get a new one of the same make and model.</li>
+          <li>Rideshare endorsement adds coverage while you are logged into a delivery or driving app.</li>
+          <li>Gap coverage available at $6 per month for financed cars.</li>
+        </ul>
+        <p>Claim service: 24/7 phone and app claims with photo estimates under $2,000.</p>
+      </div>
+      <div class="modal-detail" data-detail="Bluegate Mutual" hidden>
+        <h3>Bluegate Mutual — standard plan</h3>
+        <p>$126 per month, $1,000 collision deductible. Limits: $50,000 per person and $100,000 per accident for bodily injury, $50,000 property damage.</p>
+        <ul>
+          <li>Free windshield chip repair with no deductible; full glass replacement carries the standard deductible.</li>
+          <li>Diminishing deductible: $100 off for every claim-free year, up to $500.</li>
+          <li>Multi-car discount of up to 14 percent on the second and third vehicle.</li>
+          <li>Roadside assistance included with four service calls per year.</li>
+        </ul>
+        <p>Claim service: weekday claim line 7:00-21:00 CT, weekend app claims.</p>
+      </div>
+      <div class="modal-detail" data-detail="Harborcrest Insurance" hidden>
+        <h3>Harborcrest Insurance — state minimum plus roadside</h3>
+        <p>$134 per month. Limits at your state's required minimum: typically $25,000 per person and $50,000 per accident for bodily injury, $25,000 property damage.</p>
+        <ul>
+          <li>24/7 roadside assistance with a $0 service deductible: towing up to 15 miles, jump-starts, lockouts and flat tires.</li>
+          <li>Full glass coverage included instead of collision — a good fit for highway commuters.</li>
+          <li>Pay-per-month billing with no deposit or installment fee.</li>
+          <li>One-click upgrade to full coverage at renewal without a new application.</li>
+        </ul>
+        <p>Claim service: regional claim centers with local adjusters.</p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" type="button" data-modal-choose>Choose this carrier</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript><p class="noscript-note">JavaScript is required for the quote form and quote details. Please call (877) 555-0137 and a licensed agent will help you directly.</p></noscript>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

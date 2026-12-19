@@ -1,0 +1,33 @@
+{
+  "id": "dating-quiz",
+  "kind": "landing",
+  "name": "Heartlane - Dating Style Quiz",
+  "vertical": "Dating",
+  "type": "quiz",
+  "tagline": "A 5-question quiz that ends in real, local matches",
+  "description": "A dark, photo-heavy landing for an 18+ dating brand: a 5-question style quiz with a photo-card question, an age slider and an answer-dependent result that leads to the offer.",
+  "accent": "#ff4d8d",
+  "pages": ["index.html"],
+  "credits": [
+    { "file": "assets/img/og-cover.webp", "source": "https://www.pexels.com/photo/5910754/", "license": "Pexels License" },
+    { "file": "assets/img/hero-1.webp", "source": "https://www.pexels.com/photo/2530364/", "license": "Pexels License" },
+    { "file": "assets/img/hero-2.webp", "source": "https://www.pexels.com/photo/2379004/", "license": "Pexels License" },
+    { "file": "assets/img/hero-3.webp", "source": "https://www.pexels.com/photo/4078393/", "license": "Pexels License" },
+    { "file": "assets/img/date-coffee.webp", "source": "https://www.pexels.com/photo/5910749/", "license": "Pexels License" },
+    { "file": "assets/img/date-roadtrip.webp", "source": "https://www.pexels.com/photo/6271672/", "license": "Pexels License" },
+    { "file": "assets/img/date-cooking.webp", "source": "https://www.pexels.com/photo/36767079/", "license": "Pexels License" },
+    { "file": "assets/img/date-hiking.webp", "source": "https://www.pexels.com/photo/4762770/", "license": "Pexels License" },
+    { "file": "assets/img/match-a1.webp", "source": "https://www.pexels.com/photo/1134246/", "license": "Pexels License" },
+    { "file": "assets/img/match-a2.webp", "source": "https://www.pexels.com/photo/37656506/", "license": "Pexels License" },
+    { "file": "assets/img/match-a3.webp", "source": "https://www.pexels.com/photo/35899966/", "license": "Pexels License" },
+    { "file": "assets/img/match-b1.webp", "source": "https://www.pexels.com/photo/39087408/", "license": "Pexels License" },
+    { "file": "assets/img/match-b2.webp", "source": "https://www.pexels.com/photo/39598425/", "license": "Pexels License" },
+    { "file": "assets/img/match-b3.webp", "source": "https://www.pexels.com/photo/594171/", "license": "Pexels License" },
+    { "file": "assets/img/match-c1.webp", "source": "https://www.pexels.com/photo/41073413/", "license": "Pexels License" },
+    { "file": "assets/img/match-c2.webp", "source": "https://www.pexels.com/photo/13095928/", "license": "Pexels License" },
+    { "file": "assets/img/match-c3.webp", "source": "https://www.pexels.com/photo/18392646/", "license": "Pexels License" },
+    { "file": "assets/img/story-1.webp", "source": "https://www.pexels.com/photo/3214743/", "license": "Pexels License" },
+    { "file": "assets/img/story-2.webp", "source": "https://www.pexels.com/photo/11368690/", "license": "Pexels License" },
+    { "file": "assets/img/story-3.webp", "source": "https://www.pexels.com/photo/6549803/", "license": "Pexels License" }
+  ]
+}

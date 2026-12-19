@@ -1,0 +1,23 @@
+{
+  "id": "ecom-best-sellers",
+  "kind": "landing",
+  "name": "BestPick Weekly - Top 5",
+  "vertical": "E-commerce",
+  "type": "listicle",
+  "tagline": "Weekly tested top-5 gadget roundup with comparison table",
+  "description": "A review-site landing with a promo hero, five ranked product cards, a comparison table, testing notes, weekend deals, FAQ and newsletter signup. Check price buttons deep-link into the Cartwell storefront.",
+  "accent": "#1d4ed8",
+  "pages": ["index.html"],
+  "credits": [
+    { "file": "assets/img/hero.webp", "source": "https://images.unsplash.com/photo-1702390740712-ce6daf1673be", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p1.webp", "source": "https://images.unsplash.com/photo-1585298723682-7115561c51b7", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p5.webp", "source": "https://images.unsplash.com/photo-1547394765-185e1e68f34e", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p4.webp", "source": "https://images.unsplash.com/photo-1545454675-3531b543be5d", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p9.webp", "source": "https://images.unsplash.com/photo-1617363020293-62faac14783d", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p12.webp", "source": "https://images.unsplash.com/photo-1566554738544-d962991c3fee", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p3.webp", "source": "https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p7.webp", "source": "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p15.webp", "source": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62", "license": "Unsplash License" },
+    { "file": "assets/img/prod-p17.webp", "source": "https://images.unsplash.com/photo-1660844817855-3ecc7ef21f12", "license": "Unsplash License" }
+  ]
+}

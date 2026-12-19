@@ -2215,6 +2215,42 @@ export default {
         "deleteConfirm": "Supprimer l'utilisateur ?",
         "language": "Langue"
     },
+    "pageTemplates": {
+        "title": "Partir d’un modèle",
+        "hint": "Des pages anglaises prêtes à l'emploi — affichez l'aperçu, puis utilisez-les comme base et modifiez tout à votre guise.",
+        "loading": "Chargement des modèles…",
+        "loadError": "Impossible de charger les modèles.",
+        "empty": "Aucun modèle disponible pour le moment.",
+        "preview": "Aperçu",
+        "use": "Utiliser",
+        "previewError": "L'aperçu est indisponible pour le moment.",
+        "applyError": "Impossible de créer à partir de ce modèle.",
+        "desktop": "Ordinateur",
+        "mobile": "Mobile",
+        "pageSelector": "Page",
+        "pageHome": "Accueil",
+        "offerHint": "Ce bouton mène à l’offre de la campagne",
+        "offerNote": "Les boutons menant à l’offre sont désactivés dans l’aperçu.",
+        "page": {
+        "product": "Produit",
+        "cart": "Panier",
+        "policies": "Règles",
+        "thanks": "Merci",
+        "browse": "Parcourir",
+        "profile": "Profil",
+        "signup": "Inscription"
+        },
+        "type": {
+        "listicle": "Sélection",
+        "quiz": "Quiz",
+        "interactive": "Interactif",
+        "calculator": "Calculateur",
+        "storefront": "Boutique",
+        "signup": "Inscription",
+        "prize-claim": "Réception du lot",
+        "lead-form": "Formulaire de prospect"
+        }
+    },
     "landingEditor": {
         "fileNew": "Nouveau fichier",
         "fileUpload": "Envoyer un fichier",

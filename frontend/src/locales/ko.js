@@ -2215,6 +2215,42 @@ export default {
         "deleteConfirm": "사용자를 삭제할까요?",
         "language": "언어"
     },
+    "pageTemplates": {
+        "title": "템플릿으로 시작",
+        "hint": "바로 쓸 수 있는 영어 페이지 — 미리보기를 보고, 기본으로 삼아 원하는 대로 모두 편집하세요.",
+        "loading": "템플릿 불러오는 중…",
+        "loadError": "템플릿을 불러오지 못했습니다.",
+        "empty": "아직 사용할 수 있는 템플릿이 없습니다.",
+        "preview": "미리보기",
+        "use": "사용",
+        "previewError": "지금은 미리보기를 사용할 수 없습니다.",
+        "applyError": "이 템플릿에서 만들지 못했습니다.",
+        "desktop": "데스크톱",
+        "mobile": "모바일",
+        "pageSelector": "페이지",
+        "pageHome": "홈",
+        "offerHint": "이 버튼은 캠페인의 오퍼로 이어집니다",
+        "offerNote": "오퍼로 이어지는 버튼은 미리보기에서 비활성화됩니다.",
+        "page": {
+        "product": "상품",
+        "cart": "장바구니",
+        "policies": "정책",
+        "thanks": "감사합니다",
+        "browse": "둘러보기",
+        "profile": "프로필",
+        "signup": "가입"
+        },
+        "type": {
+        "listicle": "리스트",
+        "quiz": "퀴즈",
+        "interactive": "인터랙티브",
+        "calculator": "계산기",
+        "storefront": "스토어",
+        "signup": "가입",
+        "prize-claim": "경품 받기",
+        "lead-form": "리드 양식"
+        }
+    },
     "landingEditor": {
         "fileNew": "새 파일",
         "fileUpload": "파일 업로드",

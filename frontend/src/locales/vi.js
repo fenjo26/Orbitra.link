@@ -2215,6 +2215,42 @@ export default {
         "deleteConfirm": "Xóa người dùng?",
         "language": "Ngôn ngữ"
     },
+    "pageTemplates": {
+        "title": "Bắt đầu từ mẫu",
+        "hint": "Trang tiếng Anh sẵn có — xem trước, rồi dùng làm điểm khởi đầu và chỉnh sửa mọi thứ theo ý bạn.",
+        "loading": "Đang tải mẫu…",
+        "loadError": "Không thể tải mẫu.",
+        "empty": "Chưa có mẫu nào.",
+        "preview": "Xem trước",
+        "use": "Dùng",
+        "previewError": "Hiện không xem trước được.",
+        "applyError": "Không thể tạo từ mẫu này.",
+        "desktop": "Máy tính",
+        "mobile": "Di động",
+        "pageSelector": "Trang",
+        "pageHome": "Trang chủ",
+        "offerHint": "Nút này dẫn đến ưu đãi của chiến dịch",
+        "offerNote": "Các nút dẫn đến ưu đãi bị tắt trong bản xem trước.",
+        "page": {
+        "product": "Sản phẩm",
+        "cart": "Giỏ hàng",
+        "policies": "Chính sách",
+        "thanks": "Cảm ơn",
+        "browse": "Tìm kiếm",
+        "profile": "Hồ sơ",
+        "signup": "Đăng ký"
+        },
+        "type": {
+        "listicle": "Danh sách",
+        "quiz": "Câu hỏi",
+        "interactive": "Tương tác",
+        "calculator": "Máy tính",
+        "storefront": "Cửa hàng",
+        "signup": "Đăng ký",
+        "prize-claim": "Nhận giải thưởng",
+        "lead-form": "Biểu mẫu khách hàng tiềm năng"
+        }
+    },
     "landingEditor": {
         "fileNew": "File mới",
         "fileUpload": "Tải file lên",
