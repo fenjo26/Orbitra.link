@@ -6,6 +6,9 @@
 #      pushed commit is tagged here and the Docker image is built for the tag.
 #      Releases 2.3.0–2.5.2 went out without tags, and the panel's
 #      server_setup.sh command 404'd (issue #30). Nobody has to remember it now.
+#   4. when no GitHub Release exists for that tag yet, one is created with the
+#      matching CHANGELOG.md section (or version.json release_notes) and
+#      marked Latest so the Releases sidebar stays in sync.
 #
 # A tag pushed with GITHUB_TOKEN does not trigger other workflows, so the
 # Docker build for it is started explicitly through workflow_dispatch (the one
@@ -48,7 +51,7 @@ jobs:
           php tests/server_setup_swap_test.php
           bash -n cli/server_setup.sh
 
-      - name: tag the release when it has no tag yet
+      - name: tag the release and publish GitHub Release when missing
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -57,11 +60,44 @@ jobs:
           git fetch --tags --quiet
           if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
             echo "${tag} already exists — nothing to tag."
+          else
+            git config user.name  "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git tag -a "${tag}" "${GITHUB_SHA}" -m "Orbitra ${version}"
+            git push origin "${tag}"
+            echo "Tagged ${GITHUB_SHA} as ${tag}."
+            gh workflow run docker.yml --ref "${tag}"
+          fi
+
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "GitHub Release ${tag} already exists — nothing to create."
             exit 0
           fi
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git tag -a "${tag}" "${GITHUB_SHA}" -m "Orbitra ${version}"
-          git push origin "${tag}"
-          echo "Tagged ${GITHUB_SHA} as ${tag}."
-          gh workflow run docker.yml --ref "${tag}"
+
+          php -r '
+            $v = $argv[1];
+            $repo = $argv[2];
+            $tag = "v{$v}";
+            $cl = @file_get_contents("CHANGELOG.md") ?: "";
+            $body = "";
+            if (preg_match("/^## \\[" . preg_quote($v, "/") . "\\][^\\n]*\\n(.*?)(?=^## \\[|\\z)/ms", $cl, $m)) {
+              $body = trim($m[1]);
+            }
+            if ($body === "") {
+              $json = json_decode(@file_get_contents("version.json") ?: "{}", true);
+              $body = trim((string) ($json["release_notes"] ?? "Orbitra {$v}"));
+            }
+            $tags = array_values(array_filter(array_map("trim", explode("\n", shell_exec("git tag -l '\''v*'\'' --sort=-v:refname") ?: ""))));
+            $idx = array_search($tag, $tags, true);
+            if ($idx !== false && isset($tags[$idx + 1])) {
+              $prev = $tags[$idx + 1];
+              $body .= "\n\n**Full changelog:** https://github.com/{$repo}/compare/{$prev}...{$tag}";
+            }
+            file_put_contents("/tmp/orbitra-release-notes.md", $body . "\n");
+          ' "${version}" "${GITHUB_REPOSITORY}"
+
+          gh release create "${tag}" \
+            --title "Orbitra ${version}" \
+            --notes-file /tmp/orbitra-release-notes.md \
+            --latest
+          echo "Created GitHub Release ${tag}."
