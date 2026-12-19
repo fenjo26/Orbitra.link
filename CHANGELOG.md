@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Auto light/dark theme.** Settings → Branding has a new Auto / Light / Dark switch, set to Auto by default. In Auto, the chosen theme's light or dark half follows the system setting (macOS, Windows, iOS, Android), and it switches live when the system does. Light and Dark pin a half. The navbar sun/moon button is a manual pick and turns Auto off. Picking a theme card of the half that the system doesn't use also switches to manual. A custom theme has no halves and is never changed. The page loads in the right half from the first frame.
 - **Incoming URL on every click.** A click now keeps the full address the visitor opened on the tracker: host, path and query (`request_url` in the click's parameters). Click details show it as "Incoming URL". The Domain field holds only the host, and a domain whose campaign catches every path (catch_404) sends each unique path to one campaign, so that path used to be lost. `{request_url}` also works as a macro in offer URLs. A visitor's own `?request_url=` never overrides it. Clicks recorded before this change have no value.
 
 ### Fixed

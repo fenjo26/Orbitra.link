@@ -31,6 +31,19 @@
     (function () {
       try {
         var m = localStorage.getItem('orbitra_mode');
+        // Auto light/dark (the default: orbitra_mode_pref not 'light'/'dark'):
+        // swap to the twin matching the OS before first paint. Same pairs as
+        // PAIRS in src/utils/themeMode.js; App.jsx re-syncs and persists.
+        var pref = localStorage.getItem('orbitra_mode_pref');
+        if (pref !== 'light' && pref !== 'dark' && window.matchMedia) {
+          var pairs = { light: 'dark', cobalt: 'cobalt-dark', canary: 'canary-dark', parchment: 'parchment-dark',
+            indigo: 'indigo-dark', green: 'green-dark', 'neon-light': 'neon', 'terminal-light': 'terminal', 'aurora-light': 'aurora' };
+          var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var cur = m || 'light';
+          for (var l in pairs) {
+            if (cur === l || cur === pairs[l]) { m = dark ? pairs[l] : l; break; }
+          }
+        }
         if (m && m !== 'custom' && /^[a-z][a-z0-9-]{0,31}$/.test(m)) {
           document.documentElement.setAttribute('data-theme', m);
           document.documentElement.setAttribute('data-mode', m);

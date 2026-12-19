@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Sun, Moon, Palette, Check, Monitor, Droplet, RefreshCw, Save, Waves, StickyNote, Feather, Gem, Loader2, AlertCircle, Terminal, Sparkles } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { applyCustomThemeVars } from '../utils/themeContrast';
-import { setThemeMode } from '../utils/themeMode';
+import { setThemeMode, getModePref, setModePref, isDarkMode, systemPrefersDark } from '../utils/themeMode';
 
 const API_URL = '/api.php';
 
@@ -45,6 +45,22 @@ const BrandingPage = () => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
     const [customColors, setCustomColors] = useState(DEFAULT_CUSTOM_COLORS);
+    const [modePref, setModePrefState] = useState(() => getModePref());
+
+    // Auto mode swaps the palette's half when the OS switches, and the navbar
+    // toggle changes both: keep the highlighted card and the switch current.
+    useEffect(() => {
+        const sync = () => {
+            setMode(localStorage.getItem('orbitra_mode') || 'light');
+            setModePrefState(getModePref());
+        };
+        window.addEventListener('themeChanged', sync);
+        window.addEventListener('storage', sync);
+        return () => {
+            window.removeEventListener('themeChanged', sync);
+            window.removeEventListener('storage', sync);
+        };
+    }, []);
 
     useEffect(() => {
         const savedMode = localStorage.getItem('orbitra_mode') || 'light';
@@ -61,12 +77,34 @@ const BrandingPage = () => {
     const handleModeChange = (newMode) => {
         setMode(newMode);
         setThemeMode(newMode);
+        // A card is an explicit pick, and it must stay what was clicked. In
+        // auto mode a card of the other half than the system's would be
+        // swapped straight back, so that pick switches to manual light/dark.
+        // Custom has no halves and leaves the preference alone.
+        if (newMode !== 'custom') {
+            const wantDark = isDarkMode(newMode);
+            const pref = getModePref();
+            const keeps = pref === 'auto' ? wantDark === systemPrefersDark() : wantDark === (pref === 'dark');
+            if (!keeps) {
+                const nextPref = wantDark ? 'dark' : 'light';
+                setModePref(nextPref);
+                setModePrefState(nextPref);
+            }
+        }
 
         if (newMode === 'custom') {
             applyCustomThemeVars(customColors);
         }
 
         window.dispatchEvent(new Event('themeChanged'));
+    };
+
+    const handlePrefChange = (pref) => {
+        setModePrefState(pref);
+        if (setModePref(pref)) {
+            setMode(localStorage.getItem('orbitra_mode') || 'light');
+            window.dispatchEvent(new Event('themeChanged'));
+        }
     };
 
     const handleColorChange = (key, value) => {
@@ -115,6 +153,7 @@ const BrandingPage = () => {
 
     const handleReset = () => {
         handleModeChange('light');
+        handlePrefChange('auto');
     };
 
     return (
@@ -122,6 +161,31 @@ const BrandingPage = () => {
             {/* Theme Toggle */}
             <div className="card shadow-sm p-6">
                 <h3 className="text-lg font-semibold mb-4" style={{ color: 'var(--color-text-primary)' }}>{t('branding.themeTitle')}</h3>
+                {/* Light / dark half of the chosen theme: auto follows the OS. */}
+                <div className="mb-5">
+                    <div className="inline-flex rounded-xl p-1 gap-1" style={{ backgroundColor: 'var(--color-bg-soft)' }} role="radiogroup" aria-label={t('branding.modePrefTitle')}>
+                        {[
+                            { id: 'auto', icon: Monitor, label: t('branding.modeAuto') },
+                            { id: 'light', icon: Sun, label: t('branding.modeLight') },
+                            { id: 'dark', icon: Moon, label: t('branding.modeDark') },
+                        ].map(({ id, icon: Icon, label }) => (
+                            <button
+                                key={id}
+                                type="button"
+                                role="radio"
+                                aria-checked={modePref === id}
+                                onClick={() => handlePrefChange(id)}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${modePref === id ? 'bg-[var(--color-bg-card)] shadow-sm text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'}`}
+                            >
+                                <Icon size={16} />
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    <p className="text-xs mt-2" style={{ color: 'var(--color-text-muted)' }}>
+                        {mode === 'custom' ? t('branding.modeCustomHint') : modePref === 'auto' ? t('branding.modeAutoHint') : t('branding.modeManualHint')}
+                    </p>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div
                         onClick={() => handleModeChange('light')}

@@ -24,6 +24,7 @@ import { DEFAULT_CLICK_COLUMNS, migrateClickColumns } from './components/recentC
 import { useAiContext } from './components/ai/aiContext';
 import { canAccessTab, firstAllowedTab, canWriteResource, financeVisibility, financeHiddenMetric } from './utils/permissions';
 import { applyCustomThemeVars, clearInverseText } from './utils/themeContrast';
+import { syncModeWithPref } from './utils/themeMode';
 import { useTimezone, adoptProfileTimezone } from './utils/useTimezone';
 import { CHART_METRIC_IDS, EMPTY_CHART_PREFS, sanitizeChartPrefs } from './utils/chartMetrics';
 import { ChangeLogModal } from './components/CampaignChangeLog';
@@ -510,11 +511,29 @@ function App() {
       }
     };
 
+    // Auto mode (the default): the chosen palette's light or dark half
+    // follows the OS, live — see utils/themeMode.js.
+    syncModeWithPref();
     applyTheme(); // Run on mount
+
+    const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    const onSystemChange = (e) => {
+      if (syncModeWithPref(window.localStorage, e.matches)) {
+        window.dispatchEvent(new Event('themeChanged'));
+      }
+    };
+    if (media) {
+      if (media.addEventListener) media.addEventListener('change', onSystemChange);
+      else if (media.addListener) media.addListener(onSystemChange);
+    }
 
     window.addEventListener('storage', applyTheme);
     window.addEventListener('themeChanged', applyTheme);
     return () => {
+      if (media) {
+        if (media.removeEventListener) media.removeEventListener('change', onSystemChange);
+        else if (media.removeListener) media.removeListener(onSystemChange);
+      }
       window.removeEventListener('storage', applyTheme);
       window.removeEventListener('themeChanged', applyTheme);
     };
