@@ -61,5 +61,50 @@ $check('switch on → cycles 2, 3, then the oldest (1)', [$a, $b, $c] === [2, 3,
 $o = orbitraRotatePick([['id' => 5], ['id' => 6]], $sc, 'o', $pick)['id'] ?? 0;
 $check('offers remembered apart from landings', $o === 5);
 
+
+// --- "Keep for visitor" (schema_custom.rotate_sticky) -----------------------
+// A random picker, so "same item again" is the binding, not the weights.
+$rand = static function (array $items) use ($pick): ?array {
+    $items = array_values(array_filter($items, static fn($it) => $pick([$it]) !== null));
+    return $items ? $items[array_rand($items)] : null;
+};
+$flat = [['id' => 1, 'weight' => 1], ['id' => 2, 'weight' => 1], ['id' => 3, 'weight' => 1], ['id' => 4, 'weight' => 1]];
+
+$check('remembered item re-served', (orbitraStickyPick($flat, '3', $rand)['id'] ?? 0) === 3);
+$check('remembered item paused → fresh pick', (orbitraStickyPick([['id' => 1], ['id' => 2, 'state' => 'paused']], '2', $pick)['id'] ?? 0) === 1);
+$check('remembered item gone from the list → fresh pick', (orbitraStickyPick($items, '9', $pick)['id'] ?? 0) === 1);
+$check('sticky empty list → null', orbitraStickyPick([], '1', $pick) === null);
+
+$stick = orbitraStickParse('12l:3|12o:u0123456789|bad|7x:1|12l:4');
+$check('sticky cookie parses, re-written slot newest', $stick === ['12o' => 'u0123456789', '12l' => '4'], json_encode($stick));
+$check('sticky round trip', orbitraStickParse(orbitraStickSerialize($stick)) === $stick);
+$big = [];
+for ($i = 1; $i <= ORBITRA_STICK_MAX + 5; $i++) {
+    $big[$i . 'l'] = '1';
+}
+$check('sticky cookie trimmed to the newest', count(orbitraStickParse(orbitraStickSerialize($big))) === ORBITRA_STICK_MAX
+    && array_key_first(orbitraStickParse(orbitraStickSerialize($big))) === '6l');
+
+unset($_COOKIE[ORBITRA_STICK_COOKIE]);
+$ss = ['rotate_sticky' => true];
+$first = orbitraRotatePick($flat, $ss, 'l', $rand, 50)['id'] ?? 0;
+$same = true;
+for ($i = 0; $i < 20; $i++) {
+    $same = $same && (orbitraRotatePick($flat, $ss, 'l', $rand, 50)['id'] ?? 0) === $first;
+}
+$check('sticky on → the same landing on every revisit', $first > 0 && $same, (string) $first);
+$offer = orbitraRotatePick([['id' => 5], ['id' => 6]], $ss, 'o', $pick, 50)['id'] ?? 0;
+$check('sticky offer bound apart from the landing', $offer === 5 && str_contains($_COOKIE[ORBITRA_STICK_COOKIE], '50l:' . $first) && str_contains($_COOKIE[ORBITRA_STICK_COOKIE], '50o:5'));
+$check('another stream rotates on its own', isset(orbitraStickParse($_COOKIE[ORBITRA_STICK_COOKIE])['50l'])
+    && !isset(orbitraStickParse($_COOKIE[ORBITRA_STICK_COOKIE])['51l']));
+$paused = array_map(static fn($it) => $it['id'] === $first ? $it + ['state' => 'paused'] : $it, $flat);
+$moved = orbitraRotatePick($paused, $ss, 'l', $rand, 50)['id'] ?? 0;
+$check('bound landing paused → rebinds to another', $moved > 0 && $moved !== $first
+    && (orbitraRotatePick($paused, $ss, 'l', $rand, 50)['id'] ?? 0) === $moved);
+$_COOKIE[ORBITRA_SEEN_COOKIE] = '';
+$check('sticky wins over unseen when both set', (orbitraRotatePick($flat, ['rotate_sticky' => true, 'rotate_unseen' => true], 'l', $rand, 50)['id'] ?? 0) === $moved
+    && ($_COOKIE[ORBITRA_SEEN_COOKIE] ?? '') === '');
+$check('no stream id → sticky ignored (ordinary pick)', (orbitraRotatePick($items, $ss, 'l', $pick)['id'] ?? 0) === 1);
+
 echo $failed === 0 ? "\nALL PASSED\n" : "\n$failed FAILED\n";
 exit($failed === 0 ? 0 : 1);

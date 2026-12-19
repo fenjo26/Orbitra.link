@@ -72,7 +72,41 @@ try {
     $check('click redirect carries Server-Timing: app;dur=<ms>', is_string($timing) && preg_match('/^app;dur=\d+\.\d$/', $timing) === 1, (string) $timing);
     $check('seen cookie lists the offer ids', $cookie !== '' && str_contains(urldecode($cookie), 'o:'), $cookie);
 
-    // Double meta: a campaign whose offer uses it.
+    // "Keep for visitor": four equal-weight offers in a second campaign. With
+    // its cookie the visitor gets the first offer on every revisit (page
+    // reloads included); a visitor without the cookie is rolled afresh.
+    $stickIds = [];
+    foreach (['S1', 'S2', 'S3', 'S4'] as $name) {
+        $pdo->prepare("INSERT INTO offers (name, url, is_local, state, is_archived) VALUES (?, ?, 0, 'active', 0)")
+            ->execute(["Sticky $name", "https://offer.example/$name"]);
+        $stickIds[] = ['id' => (int) $pdo->lastInsertId(), 'weight' => 25];
+    }
+    $pdo->prepare("INSERT INTO campaigns (name, alias, token, state, is_archived) VALUES ('Sticky', 'stickycamp', 'sticky-token', 'active', 0)")->execute();
+    $stickCampaign = (int) $pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO streams (campaign_id, name, type, position, schema_type, schema_custom_json, is_active, collect_clicks)
+        VALUES (?, 'sticky', 'regular', 1, 'redirect', ?, 1, 1)")
+        ->execute([$stickCampaign, json_encode(['offers' => $stickIds, 'rotate_sticky' => true])]);
+    $stickStream = (int) $pdo->lastInsertId();
+    $stickCookie = '';
+    $stickGot = [];
+    for ($i = 0; $i < 8; $i++) {
+        $headers = [$ua, 'X-Forwarded-For: 8.8.5.' . (10 + $i)];
+        if ($stickCookie !== '') {
+            $headers[] = 'Cookie: orbitra_stick=' . $stickCookie;
+        }
+        $resp = $get($harness, "/?campaign_id=$stickCampaign", $headers);
+        $stickGot[] = basename((string) ($rawHeader($resp, 'Location:') ?? ''));
+        $set = $rawHeader($resp, 'Set-Cookie: orbitra_stick=');
+        if ($set !== null) {
+            $stickCookie = explode(';', $set, 2)[0];
+        }
+    }
+    $check('sticky: eight visits with the cookie → one and the same offer',
+        $stickGot[0] !== '' && count(array_unique($stickGot)) === 1, json_encode($stickGot));
+    $check('sticky cookie names the stream and the offer',
+        str_contains(urldecode($stickCookie), $stickStream . 'o:'), $stickCookie);
+
+    // Double meta: a campaign whose offer uses it.    // Double meta: a campaign whose offer uses it.
     $pdo->prepare("INSERT INTO offers (name, url, is_local, state, is_archived, redirect_type) VALUES ('DM', 'https://dm.example/x?a=1&b=2', 0, 'active', 0, 'double_meta')")->execute();
     $dmOffer = (int) $pdo->lastInsertId();
     $pdo->prepare("INSERT INTO campaigns (name, alias, token, state, is_archived) VALUES ('DM', 'dmcamp', 'dm-token', 'active', 0)")->execute();

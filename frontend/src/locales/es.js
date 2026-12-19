@@ -978,6 +978,11 @@ export default {
         "offerSelectionHint": "Cuándo se decide la oferta. «Después del clic» la elige al salir del landing, así un cupo que se agota mientras el visitante lee no queda ya gastado en él.",
         "rotateUnseen": "Primero los no vistos",
         "rotateUnseenHint": "Un visitante que vuelve recibe una landing u oferta de este flujo que aún no ha visto. Cuando las ha visto todas, la que vio hace más tiempo. Se recuerda en una cookie durante 30 días.",
+        "repeatVisit": "Visitante que vuelve",
+        "repeatVisitDefault": "Elegir de nuevo cada vez",
+        "repeatVisitDefaultHint": "La landing y la oferta se eligen por peso en cada visita, también al recargar la página.",
+        "rotateSticky": "Mantener para el visitante",
+        "rotateStickyHint": "Un visitante que vuelve (o que solo recarga la página) ve la misma landing y oferta de este flujo que la última vez. Si se desactivó o alcanzó su cap, se elige una nueva por peso. Se recuerda en una cookie durante 30 días.",
         "quickCreateLanding": "Crear landing",
         "quickCreateOffer": "Crear oferta",
         "quickCreateName": "Nombre",
@@ -3009,6 +3014,9 @@ export default {
         "hiddenEmptyHint": "Estas filas no tienen clics, conversiones ni dinero en este período. Se puede desactivar en la configuración del panel."
     },
     "telegram": {
+        "chatStatuses": "Estados:",
+        "chatStatusesHint": "Solo llegan los estados elegidos. Solo «Lead / hold» = solo leads nuevos, sin cambios de estado.",
+        "chatStatusesAll": "Nada elegido: llegan todos los estados.",
         "description": "Conecte un bot de Telegram para recibir estadísticas de campaña y notificaciones de conversión directamente en Telegram.",
         "connectBot": "Conectar robot",
         "connectInstructions": "Crea un bot a través de @BotFather en Telegram, copia el token y pégalo a continuación. El webhook se configurará automáticamente.",

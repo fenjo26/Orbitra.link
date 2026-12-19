@@ -978,6 +978,11 @@ export default {
         "offerSelectionHint": "什么时候确定报价。「点击后」在访客离开落地页时才选，这样在他阅读期间被占满的名额不会已经算在他头上。",
         "rotateUnseen": "优先未看过的",
         "rotateUnseenHint": "回访的访客会被送到此流中他还没看过的落地页或 Offer。全部看过后,送到最久之前看过的那个。用 cookie 记住 30 天。",
+        "repeatVisit": "回访访客",
+        "repeatVisitDefault": "每次重新选择",
+        "repeatVisitDefaultHint": "每次访问(包括刷新页面)都按权重选择落地页和 Offer。",
+        "rotateSticky": "固定给该访客",
+        "rotateStickyHint": "回访的访客(包括只是刷新页面的访客)会看到此流上次给他的同一个落地页和 Offer。若它已停用或达到上限,则按权重重新选择。用 cookie 记住 30 天。",
         "quickCreateLanding": "新建落地页",
         "quickCreateOffer": "新建报价",
         "quickCreateName": "名称",
@@ -3009,6 +3014,9 @@ export default {
         "hiddenEmptyHint": "这些行在该时间段内没有点击、转化和金额。可在仪表盘设置中关闭。"
     },
     "telegram": {
+        "chatStatuses": "状态：",
+        "chatStatusesHint": "只接收所选状态。只选“线索 / 待定”= 只收新线索，不收状态变更。",
+        "chatStatusesAll": "未选择：接收所有状态。",
         "description": "连接 Telegram 机器人以直接在 Telegram 中接收活动统计数据和转化通知。",
         "connectBot": "连接机器人",
         "connectInstructions": "在 Telegram 中通过@BotFather 创建一个机器人，复制令牌并将其粘贴到下面。 Webhook 将自动设置。",

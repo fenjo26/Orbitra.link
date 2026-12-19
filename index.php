@@ -1947,7 +1947,7 @@ function orbitraPickDeferredOffer(PDO $pdo, int $streamId, bool $requireAfter): 
     }
     $schema = json_decode($stream['schema_custom_json'] ?? '{}', true);
     $schema = is_array($schema) ? $schema : [];
-    $picked = orbitraRotatePick(orbitraApplyOfferCaps($pdo, is_array($schema['offers'] ?? null) ? $schema['offers'] : []), $schema, 'o', 'selectWeightedItem');
+    $picked = orbitraRotatePick(orbitraApplyOfferCaps($pdo, is_array($schema['offers'] ?? null) ? $schema['offers'] : []), $schema, 'o', 'selectWeightedItem', $streamId);
     return ($picked && !empty($picked['id'])) ? (int) $picked['id'] : 0;
 }
 
@@ -5216,7 +5216,7 @@ if ($selectedStream) {
     if ($schemaType === 'action') {
         $actionToPerfrom = $selectedStream['action_payload'] ?? 'do_nothing';
     } else if ($schemaType === 'landing_offer') {
-        $selectedLanding = orbitraRotatePick($customSchema['landings'] ?? [], $customSchema, 'l', 'selectWeightedItem');
+        $selectedLanding = orbitraRotatePick($customSchema['landings'] ?? [], $customSchema, 'l', 'selectWeightedItem', (int) ($selectedStream['id'] ?? 0));
 
         // "After the click" defers the choice to the moment the visitor leaves the
         // landing, so a slot that ran out of cap while they were reading is not
@@ -5228,7 +5228,7 @@ if ($selectedStream) {
         // way; picking the offer now at least still sends the visitor somewhere.
         $deferOffer = ($selectedStream['offer_selection'] ?? 'before') === 'after'
             && $selectedLanding !== null;
-        $selectedOffer = $deferOffer ? null : orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem');
+        $selectedOffer = $deferOffer ? null : orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem', (int) ($selectedStream['id'] ?? 0));
 
         if ($selectedOffer)
             $offerIdToLog = $selectedOffer['id'] ?? 0;
@@ -5425,7 +5425,7 @@ if ($selectedStream) {
         } else {
             // --- Money page --- behaves like the landing_offer schema: a weighted landing
             // and/or offer selection. Falls back to a plain redirect if only an offer is set.
-            $selectedLanding = orbitraRotatePick($customSchema['landings'] ?? [], $customSchema, 'l', 'selectWeightedItem');
+            $selectedLanding = orbitraRotatePick($customSchema['landings'] ?? [], $customSchema, 'l', 'selectWeightedItem', (int) ($selectedStream['id'] ?? 0));
             // "behaves like the landing_offer schema" was true of everything here
             // except this: the money page used to pick the offer eagerly and
             // ignore offer_selection outright, so the setting did nothing on a
@@ -5435,7 +5435,7 @@ if ($selectedStream) {
             // needs to change for the hop to complete.
             $deferOffer = ($selectedStream['offer_selection'] ?? 'before') === 'after'
                 && $selectedLanding !== null;
-            $selectedOffer = $deferOffer ? null : orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem');
+            $selectedOffer = $deferOffer ? null : orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem', (int) ($selectedStream['id'] ?? 0));
             if ($selectedOffer) {
                 $offerIdToLog = $selectedOffer['id'] ?? 0;
             }
@@ -5483,7 +5483,7 @@ if ($selectedStream) {
         }
 
         if (empty($finalUrl)) {
-            $selectedOffer = orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem');
+            $selectedOffer = orbitraRotatePick(orbitraApplyOfferCaps($pdo, $customSchema['offers'] ?? []), $customSchema, 'o', 'selectWeightedItem', (int) ($selectedStream['id'] ?? 0));
 
             // Support direct URL inside offers array or lookup from offers table
             if ($selectedOffer) {

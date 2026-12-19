@@ -978,6 +978,11 @@ export default {
         "offerSelectionHint": "Thời điểm chọn offer. \"Sau khi click\" sẽ chọn offer khi khách rời landing, nhờ vậy suất đã đầy trong lúc khách đang đọc sẽ không bị giữ sẵn cho họ.",
         "rotateUnseen": "Ưu tiên chưa xem",
         "rotateUnseenHint": "Khách quay lại sẽ được đưa tới landing hoặc offer của luồng này mà họ chưa xem. Khi đã xem hết, tới cái đã xem lâu nhất. Ghi nhớ bằng cookie trong 30 ngày.",
+        "repeatVisit": "Khách quay lại",
+        "repeatVisitDefault": "Chọn lại mỗi lần",
+        "repeatVisitDefaultHint": "Landing và offer được chọn theo trọng số ở mỗi lượt truy cập, kể cả khi tải lại trang.",
+        "rotateSticky": "Giữ cố định cho khách",
+        "rotateStickyHint": "Khách quay lại (hoặc chỉ tải lại trang) sẽ thấy đúng landing và offer của luồng này như lần trước. Nếu nó bị tắt hoặc chạm cap, một cái mới được chọn theo trọng số. Ghi nhớ bằng cookie trong 30 ngày.",
         "quickCreateLanding": "Tạo landing",
         "quickCreateOffer": "Tạo offer",
         "quickCreateName": "Tên",
@@ -3009,6 +3014,9 @@ export default {
         "hiddenEmptyHint": "Không hiển thị các dòng không có click, chuyển đổi hay tiền trong khoảng thời gian này. Có thể tắt tùy chọn này trong cài đặt bảng điều khiển."
     },
     "telegram": {
+        "chatStatuses": "Trạng thái:",
+        "chatStatusesHint": "Chỉ nhận các trạng thái đã chọn. Chỉ chọn “Lead / chờ duyệt” = chỉ lead mới, không nhận thay đổi trạng thái.",
+        "chatStatusesAll": "Không chọn gì: nhận mọi trạng thái.",
         "description": "Kết nối bot Telegram để nhận thống kê chiến dịch và thông báo chuyển đổi trực tiếp trong Telegram.",
         "connectBot": "Kết nối bot",
         "connectInstructions": "Tạo bot qua @BotFather trên Telegram, sao chép token rồi dán vào bên dưới. Webhook sẽ được thiết lập tự động.",

@@ -978,6 +978,11 @@ export default {
         "offerSelectionHint": "오퍼가 결정되는 시점이에요. \"클릭 이후\"는 방문자가 랜딩을 떠날 때 오퍼를 선택하므로, 방문자가 읽는 동안 슬롯이 가득 차도 이미 그 방문자에게 배정되지 않아요.",
         "rotateUnseen": "안 본 것 먼저",
         "rotateUnseenHint": "다시 온 방문자에게 이 스트림에서 아직 보지 않은 랜딩이나 오퍼를 보여줘요. 모두 봤다면 가장 오래전에 본 것을 보여줘요. 쿠키에 30일 동안 기억해요.",
+        "repeatVisit": "다시 온 방문자",
+        "repeatVisitDefault": "매번 새로 선택",
+        "repeatVisitDefaultHint": "방문할 때마다(페이지 새로고침 포함) 가중치에 따라 랜딩과 오퍼를 골라요.",
+        "rotateSticky": "방문자에게 고정",
+        "rotateStickyHint": "다시 온 방문자(페이지를 새로고침한 방문자 포함)는 지난번과 같은 이 스트림의 랜딩과 오퍼를 봐요. 꺼졌거나 캡에 도달했다면 가중치에 따라 새로 골라요. 쿠키에 30일 동안 기억해요.",
         "quickCreateLanding": "랜딩 생성",
         "quickCreateOffer": "오퍼 생성",
         "quickCreateName": "이름",
@@ -3009,6 +3014,9 @@ export default {
         "hiddenEmptyHint": "이 기간에 클릭, 전환, 금액이 없는 행은 표시되지 않아요. 대시보드 설정에서 끌 수 있어요."
     },
     "telegram": {
+        "chatStatuses": "상태:",
+        "chatStatusesHint": "선택한 상태만 받아요. '리드 / 보류'만 고르면 상태 변경 없이 새 리드만 받아요.",
+        "chatStatusesAll": "아무것도 고르지 않으면 모든 상태를 받아요.",
         "description": "텔레그램 봇을 연결하면 캠페인 통계와 전환 알림을 텔레그램에서 바로 받을 수 있어요.",
         "connectBot": "봇 연결",
         "connectInstructions": "텔레그램에서 @BotFather로 봇을 만들고 토큰을 복사해 아래에 붙여넣으세요. 웹훅은 자동으로 설정돼요.",

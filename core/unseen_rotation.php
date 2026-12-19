@@ -19,16 +19,81 @@
  *
  * Items are keyed by their catalog id; an offer entry carrying its own URL
  * (no id) by a short hash of the URL.
+ *
+ * "Keep for visitor" (schema_custom.rotate_sticky) is the opposite switch: a
+ * returning visitor — including one who just reloads the page — gets the
+ * landing / offer this stream showed them last time, as long as it is still
+ * eligible (enabled, not capped). Otherwise the ordinary weighted pick runs
+ * and its result becomes the new binding. Memory is the orbitra_stick cookie
+ * (30 days, the last ORBITRA_STICK_MAX stream bindings), keyed per stream: the
+ * same landing in another stream or campaign is rotated independently, so a
+ * split test elsewhere is not skewed. The two switches are exclusive; sticky
+ * wins if both are somehow set.
  */
 
 const ORBITRA_SEEN_COOKIE = 'orbitra_seen';
 const ORBITRA_SEEN_MAX = 30;
 const ORBITRA_SEEN_TTL = 2592000; // 30 days
+const ORBITRA_STICK_COOKIE = 'orbitra_stick';
+const ORBITRA_STICK_MAX = 40;
 
 /** Is the switch on for this stream's schema_custom? */
 function orbitraUnseenEnabled($schemaCustom): bool
 {
     return is_array($schemaCustom) && !empty($schemaCustom['rotate_unseen']);
+}
+
+/** Is "keep for visitor" on for this stream's schema_custom? */
+function orbitraStickyEnabled($schemaCustom): bool
+{
+    return is_array($schemaCustom) && !empty($schemaCustom['rotate_sticky']);
+}
+
+/**
+ * Parse the sticky cookie: "<streamId><kind>:<key>" entries joined by '|',
+ * oldest first. @return array<string, string> slot ("12l") => item key
+ */
+function orbitraStickParse(string $raw): array
+{
+    $map = [];
+    foreach (explode('|', $raw) as $part) {
+        if (preg_match('/^(\d{1,12}[lo]):([A-Za-z0-9]{1,16})$/', $part, $m) !== 1) {
+            continue;
+        }
+        unset($map[$m[1]]); // a re-written slot moves to the newest end
+        $map[$m[1]] = $m[2];
+    }
+    return array_slice($map, -ORBITRA_STICK_MAX, null, true);
+}
+
+/** @param array<string, string> $map */
+function orbitraStickSerialize(array $map): string
+{
+    $parts = [];
+    foreach (array_slice($map, -ORBITRA_STICK_MAX, null, true) as $slot => $key) {
+        $parts[] = $slot . ':' . $key;
+    }
+    return implode('|', $parts);
+}
+
+/**
+ * Pick for a sticky stream: the remembered item if it is still in the list
+ * and $pick still accepts it (not paused / disabled / capped), else a fresh
+ * weighted pick over the whole list.
+ */
+function orbitraStickyPick(array $items, string $rememberedKey, callable $pick): ?array
+{
+    if (!$items) {
+        return null;
+    }
+    if ($rememberedKey !== '') {
+        foreach ($items as $it) {
+            if (orbitraSeenKey($it) === $rememberedKey && $pick([$it]) !== null) {
+                return $it;
+            }
+        }
+    }
+    return $pick($items);
 }
 
 /** @return array{l: string[], o: string[]} oldest first */
@@ -115,12 +180,40 @@ function orbitraSeenPush(array $keys, string $key): array
 }
 
 /**
- * The click-path entry point. Picks with $pick as usual when the stream's
- * switch is off; otherwise prefers unseen items and remembers the choice in
- * the cookie. $kind: 'l' landings, 'o' offers.
+ * The click-path entry point. Picks with $pick as usual when neither of the
+ * stream's switches is on; "keep for visitor" re-serves the item this stream
+ * showed the visitor last; "unseen first" prefers unseen items and remembers
+ * the choice in the cookie. $kind: 'l' landings, 'o' offers. $streamId keys
+ * the sticky binding; without it (0) the sticky switch is ignored.
  */
-function orbitraRotatePick(array $items, $schemaCustom, string $kind, callable $pick): ?array
+function orbitraRotatePick(array $items, $schemaCustom, string $kind, callable $pick, int $streamId = 0): ?array
 {
+    if ($streamId > 0 && orbitraStickyEnabled($schemaCustom)) {
+        // Read from $_COOKIE on every call (it is updated below), so a landing
+        // and an offer picked in one request both land in the cookie.
+        $stick = orbitraStickParse((string) ($_COOKIE[ORBITRA_STICK_COOKIE] ?? ''));
+        $slot = $streamId . $kind;
+        $picked = orbitraStickyPick($items, (string) ($stick[$slot] ?? ''), $pick);
+        $key = $picked !== null ? orbitraSeenKey($picked) : '';
+        if ($key !== '') {
+            unset($stick[$slot]);
+            $stick[$slot] = $key;
+            $value = orbitraStickSerialize($stick);
+            if (!headers_sent()) {
+                // Re-sent on every pick, also when unchanged: that refreshes
+                // the 30 days from the visitor's latest visit.
+                setcookie(ORBITRA_STICK_COOKIE, $value, [
+                    'expires' => time() + ORBITRA_SEEN_TTL,
+                    'path' => '/',
+                    'secure' => function_exists('orbitraIsHttps') ? orbitraIsHttps() : false,
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]);
+            }
+            $_COOKIE[ORBITRA_STICK_COOKIE] = $value;
+        }
+        return $picked;
+    }
     if (!orbitraUnseenEnabled($schemaCustom)) {
         return $pick($items);
     }

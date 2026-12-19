@@ -978,6 +978,11 @@ export default {
         "offerSelectionHint": "Wann das Angebot feststeht. „Nach dem Klick“ wählt es beim Verlassen des Landings — ein Kontingent, das während des Lesens vollläuft, ist dann nicht schon auf ihn verbucht.",
         "rotateUnseen": "Ungesehene zuerst",
         "rotateUnseenHint": "Ein wiederkehrender Besucher bekommt eine Landingpage oder ein Angebot dieses Streams, das er noch nicht gesehen hat. Hat er alle gesehen, das am längsten zurückliegende. 30 Tage im Cookie gespeichert.",
+        "repeatVisit": "Wiederkehrender Besucher",
+        "repeatVisitDefault": "Jedes Mal neu wählen",
+        "repeatVisitDefaultHint": "Landingpage und Angebot werden bei jedem Besuch nach Gewicht gewählt, auch beim Neuladen der Seite.",
+        "rotateSticky": "Beim Besucher behalten",
+        "rotateStickyHint": "Ein wiederkehrender Besucher (auch wer die Seite nur neu lädt) sieht dieselbe Landingpage und dasselbe Angebot dieses Streams wie beim letzten Mal. Wurde es deaktiviert oder hat es sein Cap erreicht, wird ein neues nach Gewicht gewählt. 30 Tage im Cookie gespeichert.",
         "quickCreateLanding": "Landing anlegen",
         "quickCreateOffer": "Angebot anlegen",
         "quickCreateName": "Name",
@@ -3009,6 +3014,9 @@ export default {
         "hiddenEmptyHint": "In diesen Zeilen gibt es in diesem Zeitraum keine Klicks, Conversions und kein Geld. Abschaltbar in den Dashboard-Einstellungen."
     },
     "telegram": {
+        "chatStatuses": "Status:",
+        "chatStatusesHint": "Nur die gewählten Status kommen an. Nur „Lead / Hold“ heißt: nur neue Leads, keine Statuswechsel.",
+        "chatStatusesAll": "Nichts gewählt: alle Status kommen an.",
         "description": "Verbinden Sie einen Telegram-Bot, um Kampagnenstatistiken und Conversion-Benachrichtigungen direkt in Telegram zu erhalten.",
         "connectBot": "Bot verbinden",
         "connectInstructions": "Erstellen Sie einen Bot über @BotFather in Telegram, kopieren Sie den Token und fügen Sie ihn unten ein. Der Webhook wird automatisch gesetzt.",

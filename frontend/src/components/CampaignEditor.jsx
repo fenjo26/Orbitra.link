@@ -3122,30 +3122,61 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         </div>
     );
 
-    // "Unseen first" (schema_custom.rotate_unseen, core/unseen_rotation.php):
-    // a returning visitor gets a landing / offer of this stream they have not
-    // been shown yet; once they have seen them all, the one seen longest ago.
+    // What a RETURNING visitor gets (core/unseen_rotation.php), one choice of
+    // three stored as two exclusive schema_custom flags:
+    //   - default: the weights roll again on every visit;
+    //   - rotate_unseen: a landing / offer of this stream they have not seen
+    //     yet; once they have seen them all, the one seen longest ago;
+    //   - rotate_sticky: the one this stream showed them last (page reloads
+    //     included), as long as it is still enabled.
+    const REPEAT_MODES = [
+        { key: 'default', label: 'editor.repeatVisitDefault', hint: 'editor.repeatVisitDefaultHint' },
+        { key: 'unseen', label: 'editor.rotateUnseen', hint: 'editor.rotateUnseenHint' },
+        { key: 'sticky', label: 'editor.rotateSticky', hint: 'editor.rotateStickyHint' },
+    ];
     const renderUnseenToggle = (idx, stream) => {
         const sc = stream.schema_custom || {};
-        const on = !!sc.rotate_unseen;
+        const current = sc.rotate_sticky ? 'sticky' : (sc.rotate_unseen ? 'unseen' : 'default');
+        const setMode = (mode) => {
+            const next = { ...sc };
+            delete next.rotate_unseen;
+            delete next.rotate_sticky;
+            if (mode === 'unseen') next.rotate_unseen = true;
+            if (mode === 'sticky') next.rotate_sticky = true;
+            updateStream(idx, 'schema_custom', next);
+        };
         return (
-            <label className="mt-3 flex items-start gap-2.5 text-xs cursor-pointer">
-                <input
-                    type="checkbox"
-                    className="mt-0.5 w-4 h-4 shrink-0 rounded"
-                    style={{ accentColor: 'var(--color-primary)' }}
-                    checked={on}
-                    onChange={e => {
-                        const next = { ...sc };
-                        if (e.target.checked) next.rotate_unseen = true; else delete next.rotate_unseen;
-                        updateStream(idx, 'schema_custom', next);
-                    }}
-                />
-                <span className="min-w-0">
-                    <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>{t('editor.rotateUnseen')}</span>
-                    <span className="block mt-0.5" style={{ fontSize: '11px', color: 'var(--color-text-muted)', lineHeight: 1.45 }}>{t('editor.rotateUnseenHint')}</span>
-                </span>
-            </label>
+            <div className="mt-3">
+                <div className="text-xs font-semibold mb-1.5" style={{ color: 'var(--color-text-primary)' }}>{t('editor.repeatVisit')}</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {REPEAT_MODES.map(m => {
+                        const selected = current === m.key;
+                        return (
+                            <label
+                                key={m.key}
+                                className="flex items-start gap-2.5 text-xs cursor-pointer p-3 rounded-xl border transition"
+                                style={{
+                                    borderColor: selected ? 'color-mix(in srgb, var(--color-primary) 45%, transparent)' : 'var(--color-border)',
+                                    backgroundColor: selected ? 'color-mix(in srgb, var(--color-primary) 7%, transparent)' : 'transparent',
+                                }}
+                            >
+                                <input
+                                    type="radio"
+                                    name={`repeat_visit_${stream.id || idx}`}
+                                    className="mt-0.5 w-4 h-4 shrink-0"
+                                    style={{ accentColor: 'var(--color-primary)' }}
+                                    checked={selected}
+                                    onChange={() => setMode(m.key)}
+                                />
+                                <span className="min-w-0">
+                                    <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>{t(m.label)}</span>
+                                    <span className="block mt-0.5" style={{ fontSize: '11px', color: 'var(--color-text-muted)', lineHeight: 1.45 }}>{t(m.hint)}</span>
+                                </span>
+                            </label>
+                        );
+                    })}
+                </div>
+            </div>
         );
     };
 

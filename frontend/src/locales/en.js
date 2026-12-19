@@ -978,6 +978,11 @@ export default {
         "offerSelectionHint": "When the offer is decided. \"After the click\" picks it as the visitor leaves the landing, so a slot that fills up while they read is not already spent on them.",
         "rotateUnseen": "Unseen first",
         "rotateUnseenHint": "A returning visitor gets a landing or offer of this stream they have not seen yet. When they have seen them all, the one seen longest ago. Remembered in a cookie for 30 days.",
+        "repeatVisit": "Returning visitor",
+        "repeatVisitDefault": "Pick anew every time",
+        "repeatVisitDefaultHint": "The landing and offer are picked by weight on every visit, a page reload included.",
+        "rotateSticky": "Keep for the visitor",
+        "rotateStickyHint": "A returning visitor (or one who just reloads the page) sees the same landing and offer of this stream as last time. If it was disabled or hit its cap, a new one is picked by weight. Remembered in a cookie for 30 days.",
         "quickCreateLanding": "Create landing",
         "quickCreateOffer": "Create offer",
         "quickCreateName": "Name",
@@ -3009,6 +3014,9 @@ export default {
         "hiddenEmptyHint": "Rows without clicks, conversions or money in this period are not shown. You can turn this off in the dashboard settings."
     },
     "telegram": {
+        "chatStatuses": "Statuses:",
+        "chatStatusesHint": "Only the selected statuses arrive. “Lead / hold” alone means new leads only, no status changes.",
+        "chatStatusesAll": "Nothing selected: every status arrives.",
         "description": "Connect a Telegram bot to receive campaign statistics and conversion notifications directly in Telegram.",
         "connectBot": "Connect Bot",
         "connectInstructions": "Create a bot via @BotFather in Telegram, copy the token and paste it below. The webhook will be set automatically.",

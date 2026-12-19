@@ -978,6 +978,11 @@ export default {
         "offerSelectionHint": "Quand l'offre est décidée. « Après le clic » la choisit au départ du landing : un quota épuisé pendant la lecture n'est donc pas déjà consommé pour ce visiteur.",
         "rotateUnseen": "Non vus d'abord",
         "rotateUnseenHint": "Un visiteur qui revient reçoit une landing ou une offre de ce flux qu'il n'a pas encore vue. Quand il les a toutes vues, celle vue il y a le plus longtemps. Mémorisé dans un cookie pendant 30 jours.",
+        "repeatVisit": "Visiteur qui revient",
+        "repeatVisitDefault": "Choisir à chaque fois",
+        "repeatVisitDefaultHint": "La landing et l'offre sont choisies selon les poids à chaque visite, rechargement de la page compris.",
+        "rotateSticky": "Garder pour le visiteur",
+        "rotateStickyHint": "Un visiteur qui revient (ou qui recharge simplement la page) voit la même landing et la même offre de ce flux que la dernière fois. Si elle a été désactivée ou a atteint son cap, une nouvelle est choisie selon les poids. Mémorisé dans un cookie pendant 30 jours.",
         "quickCreateLanding": "Créer un landing",
         "quickCreateOffer": "Créer une offre",
         "quickCreateName": "Nom",
@@ -3009,6 +3014,9 @@ export default {
         "hiddenEmptyHint": "Ces lignes n'ont ni clics, ni conversions, ni argent sur cette période. À désactiver dans les réglages du tableau de bord."
     },
     "telegram": {
+        "chatStatuses": "Statuts :",
+        "chatStatusesHint": "Seuls les statuts choisis arrivent. « Lead / en attente » seul = uniquement les nouveaux leads, sans changements de statut.",
+        "chatStatusesAll": "Rien de choisi : tous les statuts arrivent.",
         "description": "Connectez un bot Telegram pour recevoir les statistiques de campagne et les notifications de conversion directement dans Telegram.",
         "connectBot": "Connecter le bot",
         "connectInstructions": "Créez un bot via @BotFather dans Telegram, copiez le jeton et collez-le ci-dessous. Le webhook sera défini automatiquement.",
