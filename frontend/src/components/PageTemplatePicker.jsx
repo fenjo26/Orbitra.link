@@ -148,7 +148,7 @@ const PageTemplatePicker = ({ kind, extra = {}, onApplied }) => {
             {!loading && !error && templates.length === 0 && (
                 <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{t('pageTemplates.empty', 'No templates are available yet.')}</p>
             )}
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
                 {templates.map((tpl) => (
                     <article key={tpl.id} className="rounded-xl overflow-hidden flex flex-col" style={{ border: '1px solid var(--color-border)', backgroundColor: 'var(--color-bg-card)' }}>
                         <button
@@ -182,7 +182,7 @@ const PageTemplatePicker = ({ kind, extra = {}, onApplied }) => {
                             </div>
                             {tpl.tagline && <p className="text-sm m-0" style={{ color: 'var(--color-text-primary)', lineHeight: 1.45 }}>{tpl.tagline}</p>}
                             {tpl.description && <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)', lineHeight: 1.5 }}>{tpl.description}</p>}
-                            <div className="mt-auto flex gap-2 pt-1">
+                            <div className="mt-auto flex flex-wrap gap-2 pt-1">
                                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => openPreview(tpl)}>
                                     <Eye className="h-3.5 w-3.5 mr-1" />{t('pageTemplates.preview', 'Preview')}
                                 </button>
