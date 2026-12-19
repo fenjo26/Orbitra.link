@@ -1,6 +1,6 @@
 {
-    "version": "2.5.6",
-    "release_notes": "Orbitra 2.5.6. Eight ready-made landing and offer page templates (4 single-page landings, 4 multi-page offers, 21 pages total) with a preview screenshot picker and interactive Desktop/Mobile preview in the landing and offer editors. Streams \"Keep for the visitor\" now supports an optional Keep for (hours) time limit and an Ad parameter so returning visitors stay bound within the window and per ad, rotating to unseen items afterwards. Top navigation links spread evenly across the bar on ultrawide displays. No migrations.",
+    "version": "2.5.7",
+    "release_notes": "Orbitra 2.5.7. Fixed: the built-in template picker in the Landing and Offer editors used a 3-column grid where cards were too narrow for translated Preview / Use buttons (such as Russian), clipping the Use button; switched to a 2x2 grid with button wrapping.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-20"
 }

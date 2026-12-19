@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.5.7] — 2026-12-20
+
+Layout fix for the built-in page template picker cards.
+
+No migrations.
+
+### Fixed
+
+- **Template picker 2×2 grid and button wrapping.** Changed the template cards grid in `PageTemplatePicker` from 3 columns on wide screens (`xl:grid-cols-3`) to 2×2 (`sm:grid-cols-2`) and allowed the action row to wrap (`flex-wrap`), preventing the "Use" button from clipping on localized labels (e.g. Russian "Предпросмотр" + "Использовать").
+
 ## [2.5.6] — 2026-12-20
 
 Eight ready-made landing and offer page templates with an interactive preview picker, time-limited and ad-scoped "keep for visitor" stream binding, and wider top navbar link spacing.

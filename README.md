@@ -1,4 +1,4 @@
-# Orbitra v2.5.6 Tracker
+# Orbitra v2.5.7 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,11 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.6
+## 🆕 What's New in v2.5.7
 
-- 🎨 **Page templates v2** — 8 photo-backed templates (4 single-page landings, 4 multi-page offers; 21 pages total) with preview screenshots and a live Desktop/Mobile iframe picker in the Landing and Offer editors
-- ⏱ **Time limit & ad parameter for "keep for visitor"** — optional *Keep for (hours)* TTL and *Ad parameter* on sticky stream bindings so visitors stay bound within the window and per ad, rotating to unseen items afterwards
-- ↔️ **Ultrawide navbar spacing** — top navigation links spread evenly across the bar on wide screens
+- 🛠 **Template picker 2×2 grid** — switched the 4-card template picker in the Landing and Offer editors from 3 columns to a balanced 2×2 grid with button wrapping so localized "Preview" / "Use" buttons never clip
 
-Previous release — v2.5.5: auto light/dark theme, incoming URL on clicks, 2.5.4 version fix.
+Previous release — v2.5.6: 8 page templates v2, keep-for-visitor time limit & ad parameter, ultrawide navbar spacing.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
