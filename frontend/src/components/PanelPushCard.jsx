@@ -437,6 +437,14 @@ export default function PanelPushCard({ embedded = false, user = null }) {
                             <div className="flex flex-wrap gap-1.5">
                                 {statuses.map((key) => {
                                     const on = form.conv_statuses.includes(key);
+                                    // Same labels as the Telegram filters ("Sale / approve", "Lead / hold"):
+                                    // the bare keys left people looking for an "approve" status.
+                                    const statusLabel = {
+                                        sale: t('tgAlerts.statusSale'), deposit: t('tgAlerts.statusDeposit'),
+                                        registration: t('tgAlerts.statusRegistration'), hold: t('tgAlerts.statusHold'),
+                                        rejected: t('tgAlerts.statusRejected'), trash: t('tgAlerts.statusTrash'),
+                                        tg_join: t('tgAlerts.statusTgJoin'),
+                                    }[key] || key;
                                     return (
                                         <button key={key} type="button" onClick={() => toggleStatus(key)}
                                             className="px-2.5 py-1 rounded-lg text-xs font-semibold"
@@ -445,7 +453,7 @@ export default function PanelPushCard({ embedded = false, user = null }) {
                                                 background: on ? 'color-mix(in srgb, var(--color-primary) 15%, transparent)' : 'transparent',
                                                 color: on ? 'var(--color-primary)' : 'var(--color-text-secondary)',
                                             }}>
-                                            {key}
+                                            {statusLabel}
                                         </button>
                                     );
                                 })}
