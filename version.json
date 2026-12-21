@@ -1,6 +1,6 @@
 {
-    "version": "2.5.7",
-    "release_notes": "Orbitra 2.5.7. Fixed: the built-in template picker in the Landing and Offer editors used a 3-column grid where cards were too narrow for translated Preview / Use buttons (such as Russian), clipping the Use button; switched to a 2x2 grid with button wrapping.",
+    "version": "2.5.8",
+    "release_notes": "Orbitra 2.5.8. Added: a collapsible block of recommended affiliate programs (MapGroup, Travelpayouts, Advertise.net, PIN-UP Partners) at the top of the Affiliate networks page, and GitHub Sponsors, Wise and PayPal links on the Support page.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-20"
+    "released_at": "2026-12-21"
 }

@@ -1,4 +1,4 @@
-# Orbitra v2.5.7 Tracker
+# Orbitra v2.5.8 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,11 +11,12 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.7
+## 🆕 What's New in v2.5.8
 
-- 🛠 **Template picker 2×2 grid** — switched the 4-card template picker in the Landing and Offer editors from 3 columns to a balanced 2×2 grid with button wrapping so localized "Preview" / "Use" buttons never clip
+- 🤝 **Recommended affiliate programs** — a collapsible block of four hand-picked affiliate programs (MapGroup, Travelpayouts, Advertise.net, PIN-UP Partners) at the top of the Affiliate networks page
+- 💚 **More ways to support** — GitHub Sponsors, Wise and PayPal on the Support page, plus a Sponsor button on the GitHub repository
 
-Previous release — v2.5.6: 8 page templates v2, keep-for-visitor time limit & ad parameter, ultrawide navbar spacing.
+Previous release — v2.5.7: 2×2 template picker grid.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

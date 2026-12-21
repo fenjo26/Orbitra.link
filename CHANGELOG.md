@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.5.8] — 2026-12-21
+
+Recommended affiliate programs on the Affiliate networks page and more ways to support the project.
+
+No migrations.
+
 ### Added
 
 - **Affiliate networks: recommended programs.** The top of the "Affiliate networks" page has a block of four recommended affiliate programs — MapGroup (iGaming, magic link), Travelpayouts (travel: hotels, eSIM, car rental, tours), Advertise.net (betting, gambling, finance, dating, e-commerce, games) and PIN-UP Partners (betting and iGaming). Each card has a logo, a vertical tag, a short description in all 9 languages and opens in a new tab (`rel="sponsored"`). The block says plainly that these are affiliate links that support Orbitra. It can be collapsed to one line with the "Collapse" button, and the choice is remembered in the browser (`RecommendedAffiliatePrograms.jsx`).
