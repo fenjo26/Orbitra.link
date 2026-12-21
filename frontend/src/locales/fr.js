@@ -3078,6 +3078,8 @@ export default {
         "chatStatuses": "Statuts :",
         "chatStatusesHint": "Seuls les statuts choisis arrivent. « Lead / en attente » seul = uniquement les nouveaux leads, sans changements de statut.",
         "chatStatusesAll": "Rien de choisi : tous les statuts arrivent.",
+        "chatStatusesNow": "Arrivent maintenant : {list}.",
+        "chatStatusesNowAll": "Arrivent maintenant : tous les statuts.",
         "description": "Connectez un bot Telegram pour recevoir les statistiques de campagne et les notifications de conversion directement dans Telegram.",
         "connectBot": "Connecter le bot",
         "connectInstructions": "Créez un bot via @BotFather dans Telegram, copiez le jeton et collez-le ci-dessous. Le webhook sera défini automatiquement.",

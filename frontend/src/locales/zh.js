@@ -3078,6 +3078,8 @@ export default {
         "chatStatuses": "状态：",
         "chatStatusesHint": "只接收所选状态。只选“线索 / 待定”= 只收新线索，不收状态变更。",
         "chatStatusesAll": "未选择：接收所有状态。",
+        "chatStatusesNow": "当前接收：{list}。",
+        "chatStatusesNowAll": "当前接收：所有状态。",
         "description": "连接 Telegram 机器人以直接在 Telegram 中接收活动统计数据和转化通知。",
         "connectBot": "连接机器人",
         "connectInstructions": "在 Telegram 中通过@BotFather 创建一个机器人，复制令牌并将其粘贴到下面。 Webhook 将自动设置。",

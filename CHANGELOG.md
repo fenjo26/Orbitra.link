@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Telegram notifications: clearer per-chat status chips.** A selected status chip now shows a checkmark, and under the chips the panel spells out what the chat gets: "Now arriving: Lead / hold" or "Now arriving: every status". The highlight color follows the theme, and with a red theme a selected chip was easy to read as "off" — a chat filtered to "Lead / hold" only looked like it had stopped getting notifications while the test message still went through.
+
 ## [2.5.8] — 2026-12-21
 
 Recommended affiliate programs on the Affiliate networks page and more ways to support the project.

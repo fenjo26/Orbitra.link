@@ -3078,6 +3078,8 @@ export default {
         "chatStatuses": "Estados:",
         "chatStatusesHint": "Solo llegan los estados elegidos. Solo «Lead / hold» = solo leads nuevos, sin cambios de estado.",
         "chatStatusesAll": "Nada elegido: llegan todos los estados.",
+        "chatStatusesNow": "Llegan ahora: {list}.",
+        "chatStatusesNowAll": "Llegan ahora: todos los estados.",
         "description": "Conecte un bot de Telegram para recibir estadísticas de campaña y notificaciones de conversión directamente en Telegram.",
         "connectBot": "Conectar robot",
         "connectInstructions": "Crea un bot a través de @BotFather en Telegram, copia el token y pégalo a continuación. El webhook se configurará automáticamente.",

@@ -3078,6 +3078,8 @@ export default {
         "chatStatuses": "상태:",
         "chatStatusesHint": "선택한 상태만 받아요. '리드 / 보류'만 고르면 상태 변경 없이 새 리드만 받아요.",
         "chatStatusesAll": "아무것도 고르지 않으면 모든 상태를 받아요.",
+        "chatStatusesNow": "지금 받는 상태: {list}.",
+        "chatStatusesNowAll": "지금 받는 상태: 전체.",
         "description": "텔레그램 봇을 연결하면 캠페인 통계와 전환 알림을 텔레그램에서 바로 받을 수 있어요.",
         "connectBot": "봇 연결",
         "connectInstructions": "텔레그램에서 @BotFather로 봇을 만들고 토큰을 복사해 아래에 붙여넣으세요. 웹훅은 자동으로 설정돼요.",

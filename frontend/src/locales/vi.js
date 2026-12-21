@@ -3078,6 +3078,8 @@ export default {
         "chatStatuses": "Trạng thái:",
         "chatStatusesHint": "Chỉ nhận các trạng thái đã chọn. Chỉ chọn “Lead / chờ duyệt” = chỉ lead mới, không nhận thay đổi trạng thái.",
         "chatStatusesAll": "Không chọn gì: nhận mọi trạng thái.",
+        "chatStatusesNow": "Đang nhận: {list}.",
+        "chatStatusesNowAll": "Đang nhận: mọi trạng thái.",
         "description": "Kết nối bot Telegram để nhận thống kê chiến dịch và thông báo chuyển đổi trực tiếp trong Telegram.",
         "connectBot": "Kết nối bot",
         "connectInstructions": "Tạo bot qua @BotFather trên Telegram, sao chép token rồi dán vào bên dưới. Webhook sẽ được thiết lập tự động.",

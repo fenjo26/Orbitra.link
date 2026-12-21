@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Send, RefreshCw, Trash2, Plus, Copy, ExternalLink, Bell, BellOff, Clock, Users, MessageCircle, CheckCircle2 } from 'lucide-react';
+import { Send, RefreshCw, Trash2, Plus, Copy, ExternalLink, Bell, BellOff, Clock, Users, MessageCircle, CheckCircle2, Check } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { copyToClipboard as copyUtil } from '../utils/clipboard';
 import TelegramAlertRules from './TelegramAlertRules';
@@ -296,21 +296,36 @@ export default function TelegramNotificationsPanel() {
                                             const on = (chat.notify_statuses || []).includes(key);
                                             return (
                                                 <button key={key} type="button" onClick={() => toggleChatStatus(chat, key)}
-                                                    className="px-2 py-0.5 rounded-lg text-xs font-semibold"
+                                                    className="px-2 py-0.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
                                                     aria-pressed={on}
                                                     style={{
                                                         border: '1px solid ' + (on ? 'transparent' : 'var(--color-border)'),
                                                         background: on ? 'color-mix(in srgb, var(--color-primary) 15%, transparent)' : 'transparent',
                                                         color: on ? 'var(--color-primary)' : 'var(--color-text-secondary)',
                                                     }}>
+                                                    {on && <Check size={12} strokeWidth={3} />}
                                                     {STATUS_LABELS[key] || key}
                                                 </button>
                                             );
                                         })}
                                     </div>
-                                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 4 }}>
-                                        {(chat.notify_statuses || []).length ? t('telegram.chatStatusesHint') : t('telegram.chatStatusesAll')}
-                                    </div>
+                                    {(() => {
+                                        // Spell out what the chips mean: the highlight color comes from
+                                        // the theme (can be red), so "selected" was easy to misread as "off".
+                                        const selected = settings.notify_status_keys.filter((k) => (chat.notify_statuses || []).includes(k));
+                                        return (
+                                            <>
+                                                <div style={{ fontSize: 12, color: 'var(--color-text-primary)', marginTop: 6 }}>
+                                                    {selected.length
+                                                        ? t('telegram.chatStatusesNow').replace('{list}', selected.map((k) => STATUS_LABELS[k] || k).join(', '))
+                                                        : t('telegram.chatStatusesNowAll')}
+                                                </div>
+                                                <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 }}>
+                                                    {selected.length ? t('telegram.chatStatusesHint') : t('telegram.chatStatusesAll')}
+                                                </div>
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                             )}
                         </div>
