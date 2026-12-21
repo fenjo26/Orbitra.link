@@ -604,6 +604,11 @@ export default {
         "appreciationTitle": "Thanks for choosing Orbitra.link!",
         "appreciationText": "I'm developing this tracker as a lightweight, independent alternative for the community. Your support helps me keep the project alive and add new features.",
         "cryptoTitle": "Support the Project",
+        "otherWaysTitle": "More ways to support",
+        "otherWaysDesc": "One-time or monthly — any amount helps keep Orbitra free.",
+        "githubSponsorsDesc": "Monthly or one-time via GitHub",
+        "wiseDesc": "Card or bank transfer via Wise",
+        "paypalDesc": "Card or PayPal balance",
         "copied": "Copied!",
         "copy": "Copy",
         "success": "Your message has been sent successfully! Thank you.",
@@ -1284,6 +1289,21 @@ export default {
         "importBtn": "Import",
         "urlStatus": "URL / Status",
         "check": "Check"
+    },
+    "recommendedPrograms": {
+        "collapse": "Collapse",
+        "expand": "Expand",
+        "title": "Recommended affiliate programs",
+        "description": "Services across different verticals and geos. These are affiliate links — using them helps support Orbitra.",
+        "cta": "Open",
+        "mapgroupTag": "iGaming",
+        "mapgroupDesc": "A wide choice of geos and features. Magic links route traffic to the best offer automatically — no manual rotation. Reliable payouts.",
+        "travelpayoutsTag": "Travel",
+        "travelpayoutsDesc": "Hotels, eSIMs, car rentals and tours in one affiliate program — a convenient fit for travel traffic.",
+        "advertisenetTag": "Multiple verticals",
+        "advertisenetDesc": "An affiliate network operating since 2015: Betting, Gambling, Finance, Dating, E-commerce and Games — offers for almost any niche.",
+        "pinupTag": "Betting & iGaming",
+        "pinupDesc": "A wide choice of geos for betting and iGaming traffic. See the details and terms in your partner account."
     },
     "networks": {
         "title": "Affiliate Networks",

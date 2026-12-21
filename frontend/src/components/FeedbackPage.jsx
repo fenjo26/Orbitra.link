@@ -1,7 +1,35 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { MessageSquare, Copy, Check, Heart, Mail, MessageCircle, Handshake } from 'lucide-react';
+import { MessageSquare, Copy, Check, Heart, Mail, MessageCircle, Handshake, ExternalLink } from 'lucide-react';
 import { copyToClipboard } from '../utils/clipboard';
+
+// Same links as .github/FUNDING.yml (the repo's "Sponsor" button).
+const donationLinks = [
+    {
+        name: 'GitHub Sponsors',
+        url: 'https://github.com/sponsors/fenjo26',
+        badge: <Heart size={20} fill="currentColor" />,
+        badgeBg: '#FFEFF7',
+        badgeFg: '#BF3989',
+        descKey: 'feedback.githubSponsorsDesc',
+    },
+    {
+        name: 'Wise',
+        url: 'https://wise.com/pay/me/ruslanl238',
+        badge: 'W',
+        badgeBg: '#9FE870',
+        badgeFg: '#163300',
+        descKey: 'feedback.wiseDesc',
+    },
+    {
+        name: 'PayPal',
+        url: 'https://www.paypal.com/ncp/payment/BGPK42QQZRR5W',
+        badge: 'P',
+        badgeBg: '#003087',
+        badgeFg: '#FFFFFF',
+        descKey: 'feedback.paypalDesc',
+    },
+];
 
 // White-on-transparent logos need a dark chip; add new partners here.
 const partners = [
@@ -362,6 +390,41 @@ const FeedbackPage = () => {
                                     )}
                                 </button>
                             </div>
+                        </div>
+                    </div>
+
+                    {/* Card / PayPal / GitHub Sponsors */}
+                    <div className="p-6 md:p-8 rounded-[24px] shadow-sm border border-[var(--color-border)]" style={{ background: 'var(--color-bg-card)', backdropFilter: 'blur(10px)' }}>
+                        <h3 className="text-xl font-bold mb-1" style={{ color: 'var(--color-text-primary)' }}>
+                            {t('feedback.otherWaysTitle')}
+                        </h3>
+                        <p className="text-sm mb-5" style={{ color: 'var(--color-text-secondary)' }}>
+                            {t('feedback.otherWaysDesc')}
+                        </p>
+                        <div className="flex flex-col gap-3">
+                            {donationLinks.map((item) => (
+                                <a
+                                    key={item.name}
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-4 p-3 rounded-[16px] border transition-all hover:-translate-y-0.5 hover:shadow-md"
+                                    style={{ background: 'var(--color-bg-soft)', borderColor: 'var(--color-border)', textDecoration: 'none' }}
+                                >
+                                    <div
+                                        className="w-11 h-11 rounded-xl flex-shrink-0 flex items-center justify-center font-extrabold text-lg"
+                                        style={{ background: item.badgeBg, color: item.badgeFg }}
+                                        aria-hidden="true"
+                                    >
+                                        {item.badge}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="font-semibold leading-tight" style={{ color: 'var(--color-text-primary)' }}>{item.name}</p>
+                                        <p className="text-sm leading-snug" style={{ color: 'var(--color-text-secondary)' }}>{t(item.descKey)}</p>
+                                    </div>
+                                    <ExternalLink size={18} className="ml-auto flex-shrink-0 opacity-50" style={{ color: 'var(--color-text-primary)' }} aria-hidden="true" />
+                                </a>
+                            ))}
                         </div>
                     </div>
 

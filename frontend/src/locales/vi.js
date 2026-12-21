@@ -604,6 +604,11 @@ export default {
         "appreciationTitle": "Cảm ơn bạn đã chọn Orbitra.link!",
         "appreciationText": "Tôi phát triển tracker này như một giải pháp thay thế gọn nhẹ, độc lập dành cho cộng đồng. Sự ủng hộ của bạn giúp tôi duy trì dự án và bổ sung tính năng mới.",
         "cryptoTitle": "Ủng hộ dự án",
+        "otherWaysTitle": "Các cách ủng hộ khác",
+        "otherWaysDesc": "Một lần hoặc hằng tháng — mọi khoản đều giúp Orbitra tiếp tục miễn phí.",
+        "githubSponsorsDesc": "Hằng tháng hoặc một lần qua GitHub",
+        "wiseDesc": "Bằng thẻ hoặc chuyển khoản ngân hàng qua Wise",
+        "paypalDesc": "Bằng thẻ hoặc số dư PayPal",
         "copied": "Đã sao chép!",
         "copy": "Sao chép",
         "success": "Tin nhắn đã được gửi. Cảm ơn bạn!",
@@ -1284,6 +1289,21 @@ export default {
         "importBtn": "Nhập",
         "urlStatus": "URL / Trạng thái",
         "check": "Kiểm tra"
+    },
+    "recommendedPrograms": {
+        "collapse": "Thu gọn",
+        "expand": "Mở rộng",
+        "title": "Các chương trình liên kết được đề xuất",
+        "description": "Các dịch vụ cho nhiều ngành và khu vực. Đây là liên kết tiếp thị — sử dụng chúng giúp hỗ trợ Orbitra.",
+        "cta": "Mở",
+        "mapgroupTag": "iGaming",
+        "mapgroupDesc": "Nhiều khu vực và tính năng. Magic link tự động chuyển lưu lượng đến offer hiệu quả nhất — không cần xoay vòng thủ công. Thanh toán ổn định.",
+        "travelpayoutsTag": "Du lịch",
+        "travelpayoutsDesc": "Khách sạn, eSIM, thuê xe và tour trong cùng một chương trình liên kết — thuận tiện cho lưu lượng du lịch.",
+        "advertisenetTag": "Nhiều ngành",
+        "advertisenetDesc": "Mạng liên kết hoạt động từ năm 2015: Betting, Gambling, Finance, Dating, E-commerce và Games — offer cho hầu hết mọi lĩnh vực.",
+        "pinupTag": "Betting & iGaming",
+        "pinupDesc": "Nhiều khu vực cho lưu lượng betting và iGaming. Xem chi tiết và điều khoản trong tài khoản đối tác."
     },
     "networks": {
         "title": "Mạng affiliate",

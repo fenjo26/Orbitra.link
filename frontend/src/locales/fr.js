@@ -604,6 +604,11 @@ export default {
         "appreciationTitle": "Merci d'avoir choisi Orbitra.link !",
         "appreciationText": "Je développe ce tracker comme une alternative légère et indépendante pour la communauté. Votre soutien m'aide à maintenir le projet en vie et à ajouter de nouvelles fonctionnalités.",
         "cryptoTitle": "Soutenez le projet",
+        "otherWaysTitle": "Autres façons de soutenir",
+        "otherWaysDesc": "Ponctuellement ou chaque mois — chaque montant aide Orbitra à rester gratuit.",
+        "githubSponsorsDesc": "Mensuel ou ponctuel via GitHub",
+        "wiseDesc": "Par carte ou virement bancaire via Wise",
+        "paypalDesc": "Par carte ou solde PayPal",
         "copied": "Copié !",
         "copy": "Copier",
         "success": "Votre message a été envoyé avec succès ! Merci.",
@@ -1284,6 +1289,21 @@ export default {
         "importBtn": "Importer",
         "urlStatus": "URL / Statut",
         "check": "Vérifier"
+    },
+    "recommendedPrograms": {
+        "collapse": "Réduire",
+        "expand": "Développer",
+        "title": "Programmes d'affiliation recommandés",
+        "description": "Des services pour différents secteurs et géos. Ce sont des liens d'affiliation — les utiliser aide à soutenir Orbitra.",
+        "cta": "Ouvrir",
+        "mapgroupTag": "iGaming",
+        "mapgroupDesc": "Un large choix de géos et de fonctionnalités. Les magic links orientent automatiquement le trafic vers la meilleure offre, sans rotation manuelle. Paiements fiables.",
+        "travelpayoutsTag": "Tourisme",
+        "travelpayoutsDesc": "Hôtels, eSIM, location de voiture et excursions dans un seul programme d'affiliation — pratique pour le trafic touristique.",
+        "advertisenetTag": "Plusieurs verticales",
+        "advertisenetDesc": "Un réseau d'affiliation depuis 2015 : Betting, Gambling, Finance, Dating, E-commerce et Games — des offres pour presque toutes les niches.",
+        "pinupTag": "Betting et iGaming",
+        "pinupDesc": "Un large choix de géos pour le trafic betting et iGaming. Retrouvez les détails et conditions dans votre espace partenaire."
     },
     "networks": {
         "title": "Réseaux d'affiliation",

@@ -604,6 +604,11 @@ export default {
         "appreciationTitle": "感谢您选择 Orbitra.link！",
         "appreciationText": "我正在开发这个跟踪器作为社区的轻量级、独立的替代方案。您的支持帮助我保持项目的活力并添加新功能。",
         "cryptoTitle": "支持项目",
+        "otherWaysTitle": "更多支持方式",
+        "otherWaysDesc": "一次性或每月——任何金额都能帮助 Orbitra 保持免费。",
+        "githubSponsorsDesc": "通过 GitHub 按月或一次性赞助",
+        "wiseDesc": "通过 Wise 使用银行卡或银行转账",
+        "paypalDesc": "使用银行卡或 PayPal 余额",
         "copied": "复制了！",
         "copy": "复制",
         "success": "您的消息已发送成功！谢谢。",
@@ -1284,6 +1289,21 @@ export default {
         "importBtn": "进口",
         "urlStatus": "网址/状态",
         "check": "检查"
+    },
+    "recommendedPrograms": {
+        "collapse": "收起",
+        "expand": "展开",
+        "title": "推荐联盟计划",
+        "description": "覆盖不同垂直领域和地区的服务。这些是联盟链接，使用它们有助于支持 Orbitra。",
+        "cta": "打开",
+        "mapgroupTag": "iGaming",
+        "mapgroupDesc": "覆盖大量地区和功能。Magic link 会自动将流量引导至表现最佳的 offer，无需手动轮换。付款稳定。",
+        "travelpayoutsTag": "旅游",
+        "travelpayoutsDesc": "酒店、eSIM、租车和游览项目集于一个联盟计划，适合旅游流量。",
+        "advertisenetTag": "多垂直领域",
+        "advertisenetDesc": "自 2015 年运营的联盟网络：Betting、Gambling、Finance、Dating、E-commerce 和 Games，几乎涵盖所有细分领域。",
+        "pinupTag": "博彩与 iGaming",
+        "pinupDesc": "面向博彩和 iGaming 流量的广泛地区选择。详情和条款请查看合作伙伴账户。"
     },
     "networks": {
         "title": "联属网络",

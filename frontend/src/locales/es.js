@@ -604,6 +604,11 @@ export default {
         "appreciationTitle": "¡Gracias por elegir Orbitra.link!",
         "appreciationText": "Estoy desarrollando este rastreador como una alternativa ligera e independiente para la comunidad. Su apoyo me ayuda a mantener vivo el proyecto y agregar nuevas funciones.",
         "cryptoTitle": "Apoya el proyecto",
+        "otherWaysTitle": "Otras formas de apoyar",
+        "otherWaysDesc": "Una vez o cada mes: cualquier cantidad ayuda a que Orbitra siga siendo gratuito.",
+        "githubSponsorsDesc": "Mensual o puntual a través de GitHub",
+        "wiseDesc": "Con tarjeta o transferencia bancaria vía Wise",
+        "paypalDesc": "Con tarjeta o saldo de PayPal",
         "copied": "¡Copiado!",
         "copy": "Copiar",
         "success": "¡Tu mensaje ha sido enviado exitosamente! Gracias.",
@@ -1284,6 +1289,21 @@ export default {
         "importBtn": "Importar",
         "urlStatus": "URL / Estado",
         "check": "comprobar"
+    },
+    "recommendedPrograms": {
+        "collapse": "Contraer",
+        "expand": "Expandir",
+        "title": "Programas de afiliación recomendados",
+        "description": "Servicios para distintas verticales y geos. Estos son enlaces de afiliación: usarlos ayuda a mantener Orbitra.",
+        "cta": "Abrir",
+        "mapgroupTag": "iGaming",
+        "mapgroupDesc": "Gran variedad de geos y funciones. Magic link dirige el tráfico automáticamente a la mejor oferta, sin rotación manual. Pagos estables.",
+        "travelpayoutsTag": "Turismo",
+        "travelpayoutsDesc": "Hoteles, eSIM, alquiler de coches y excursiones en un solo programa de afiliación, ideal para tráfico turístico.",
+        "advertisenetTag": "Varias verticales",
+        "advertisenetDesc": "Red de afiliación desde 2015: Betting, Gambling, Finance, Dating, E-commerce y Games, con ofertas para casi cualquier nicho.",
+        "pinupTag": "Betting e iGaming",
+        "pinupDesc": "Amplia selección de geos para tráfico de betting e iGaming. Consulta los detalles y condiciones en tu cuenta de socio."
     },
     "networks": {
         "title": "Redes de afiliados",

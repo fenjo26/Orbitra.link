@@ -604,6 +604,11 @@ export default {
         "appreciationTitle": "Orbitra.link를 선택해 주셔서 감사합니다!",
         "appreciationText": "이 트래커는 커뮤니티를 위한 가볍고 독립적인 대안으로 개발하고 있어요. 여러분의 후원 덕분에 프로젝트를 계속 유지하고 새 기능을 추가할 수 있어요.",
         "cryptoTitle": "프로젝트 후원하기",
+        "otherWaysTitle": "다른 후원 방법",
+        "otherWaysDesc": "일회성 또는 매월 — 어떤 금액이든 Orbitra를 무료로 유지하는 데 도움이 됩니다.",
+        "githubSponsorsDesc": "GitHub를 통한 월간 또는 일회성 후원",
+        "wiseDesc": "Wise를 통한 카드 또는 계좌 이체",
+        "paypalDesc": "카드 또는 PayPal 잔액",
         "copied": "복사됨!",
         "copy": "복사",
         "success": "메시지가 성공적으로 전송되었어요! 감사합니다.",
@@ -1284,6 +1289,21 @@ export default {
         "importBtn": "가져오기",
         "urlStatus": "URL / 상태",
         "check": "확인"
+    },
+    "recommendedPrograms": {
+        "collapse": "접기",
+        "expand": "펼치기",
+        "title": "추천 제휴 프로그램",
+        "description": "다양한 버티컬과 지역을 아우르는 서비스입니다. 이 링크는 제휴 링크이며, 이용 시 Orbitra 개발을 지원할 수 있습니다.",
+        "cta": "열기",
+        "mapgroupTag": "iGaming",
+        "mapgroupDesc": "다양한 지역과 기능을 제공합니다. 매직 링크가 수동 로테이션 없이 트래픽을 가장 좋은 오퍼로 자동 연결합니다. 안정적인 정산.",
+        "travelpayoutsTag": "여행",
+        "travelpayoutsDesc": "호텔, eSIM, 렌터카, 투어를 하나의 제휴 프로그램에서 — 여행 트래픽에 편리합니다.",
+        "advertisenetTag": "다양한 버티컬",
+        "advertisenetDesc": "2015년부터 운영 중인 제휴 네트워크로 Betting, Gambling, Finance, Dating, E-commerce, Games 등 거의 모든 분야의 오퍼를 제공합니다.",
+        "pinupTag": "베팅 & iGaming",
+        "pinupDesc": "베팅 및 iGaming 트래픽을 위한 다양한 지역을 제공합니다. 자세한 내용과 조건은 제휴 계정에서 확인하세요."
     },
     "networks": {
         "title": "어필리에이트 네트워크",

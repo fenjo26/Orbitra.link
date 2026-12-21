@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Affiliate networks: recommended programs.** The top of the "Affiliate networks" page has a block of four recommended affiliate programs — MapGroup (iGaming, magic link), Travelpayouts (travel: hotels, eSIM, car rental, tours), Advertise.net (betting, gambling, finance, dating, e-commerce, games) and PIN-UP Partners (betting and iGaming). Each card has a logo, a vertical tag, a short description in all 9 languages and opens in a new tab (`rel="sponsored"`). The block says plainly that these are affiliate links that support Orbitra. It can be collapsed to one line with the "Collapse" button, and the choice is remembered in the browser (`RecommendedAffiliatePrograms.jsx`).
+- **Support page: GitHub Sponsors, Wise and PayPal.** Next to the USDT address the "Support" page now has a "More ways to support" card with links to GitHub Sponsors, Wise and PayPal. The same links are in `.github/FUNDING.yml`, which shows the "Sponsor" button on the GitHub repository page.
+
 ## [2.5.7] — 2026-12-20
 
 Layout fix for the built-in page template picker cards.

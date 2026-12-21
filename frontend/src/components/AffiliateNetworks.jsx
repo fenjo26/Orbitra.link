@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Plus, Edit2, Trash2, Copy, Check, Filter, RefreshCw, Settings2, X, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import AffiliateNetworkEditor from './AffiliateNetworkEditor';
+import RecommendedAffiliatePrograms from './RecommendedAffiliatePrograms';
 import MobileCards from './common/MobileCards';
 import { ColumnResizeHandle } from './common/ColumnResize';
 import { useIsDesktop, useResizableTableColumns } from './common/resizableColumns';
@@ -301,6 +302,7 @@ const AffiliateNetworks = ({ user }) => {
 
     return (
         <div className="space-y-4">
+            <RecommendedAffiliatePrograms />
             <InfoBanner storageKey="help_affiliate_networks" title={t('help.affiliateNetworkBannerTitle')}>
                 <p>{t('help.affiliateNetworkBanner')}</p>
             </InfoBanner>

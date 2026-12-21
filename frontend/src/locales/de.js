@@ -604,6 +604,11 @@ export default {
         "appreciationTitle": "Vielen Dank, dass Sie sich für Orbitra.link entschieden haben!",
         "appreciationText": "Ich entwickle diesen Tracker als leichte, unabhängige Alternative für die Community. Ihre Unterstützung hilft mir, das Projekt am Leben zu halten und neue Funktionen hinzuzufügen.",
         "cryptoTitle": "Unterstützen Sie das Projekt",
+        "otherWaysTitle": "Weitere Möglichkeiten zu unterstützen",
+        "otherWaysDesc": "Einmalig oder monatlich — jeder Betrag hilft, Orbitra kostenlos zu halten.",
+        "githubSponsorsDesc": "Monatlich oder einmalig über GitHub",
+        "wiseDesc": "Per Karte oder Banküberweisung über Wise",
+        "paypalDesc": "Per Karte oder PayPal-Guthaben",
         "copied": "Kopiert!",
         "copy": "Kopieren",
         "success": "Ihre Nachricht wurde erfolgreich gesendet! Vielen Dank.",
@@ -1284,6 +1289,21 @@ export default {
         "importBtn": "Importieren",
         "urlStatus": "URL/Status",
         "check": "Affiliate-Netzwerke prüfen"
+    },
+    "recommendedPrograms": {
+        "collapse": "Einklappen",
+        "expand": "Ausklappen",
+        "title": "Empfohlene Affiliate-Programme",
+        "description": "Dienste für verschiedene Verticals und Geos. Dies sind Affiliate-Links — wenn du sie nutzt, unterstützt du Orbitra.",
+        "cta": "Öffnen",
+        "mapgroupTag": "iGaming",
+        "mapgroupDesc": "Große Auswahl an Geos und Funktionen. Magic Links leiten den Traffic automatisch zum besten Offer — ohne manuelle Rotation. Zuverlässige Auszahlungen.",
+        "travelpayoutsTag": "Reisen",
+        "travelpayoutsDesc": "Hotels, eSIMs, Mietwagen und Touren in einem Affiliate-Programm — praktisch für Reisetraffic.",
+        "advertisenetTag": "Mehrere Verticals",
+        "advertisenetDesc": "Ein Affiliate-Netzwerk seit 2015: Betting, Gambling, Finance, Dating, E-commerce und Games — Angebote für fast jede Nische.",
+        "pinupTag": "Betting & iGaming",
+        "pinupDesc": "Große Auswahl an Geos für Betting- und iGaming-Traffic. Details und Bedingungen findest du im Partnerkonto."
     },
     "networks": {
         "title": "Keine Netzwerke erstellt",
