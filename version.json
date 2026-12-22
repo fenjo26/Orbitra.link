@@ -1,6 +1,6 @@
 {
-    "version": "2.5.9",
-    "release_notes": "Orbitra 2.5.9. Added: Keitaro-compatible exit=1 for backfix and exit pages (no new click, the lead stays on the original one), sub_id_N on postbacks and getConversionUrl() to tag the original click, and TikTok / ByteDance moderation detection in the cloaker with an opt-in hard signal in Settings -> Bots.",
+    "version": "2.5.10",
+    "release_notes": "Orbitra 2.5.10. Fixed: the click cost sent by the traffic source (cost=...) now reaches reports, analytics and the dashboard; {creative}, {ad_campaign}, {user_agent} and {device} in affiliate network parameters carry a value; Download archive starts at once and only once; the duplicate-click window covers tracking.js / kclient landings; kclient.php no longer counts Facebook page preloads as clicks (re-download kclient.php to your landing).",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-22"
 }

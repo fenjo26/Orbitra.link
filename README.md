@@ -1,4 +1,4 @@
-# Orbitra v2.5.9 Tracker
+# Orbitra v2.5.10 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,13 +11,14 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.9
+## 🆕 What's New in v2.5.10
 
-- ↩️ **`exit=1` for backfix, like in Keitaro** — a return visit through your own Back-button or exit page is not a new click, and the lead stays on the original one
-- 🏷 **`sub_id_N` on conversions** — a postback or `getConversionUrl()` can tag the original click, so reports show which page the lead came from
-- 🛡 **TikTok moderation detection** — ByteDance networks are recognised by the cloaker, with an opt-in hard signal in Settings → Bots
+- 💰 **Click cost from the traffic source** — `cost=…` in the campaign link now counts in reports, analytics and on the dashboard
+- 🔗 **Affiliate network macros** — `{creative}`, `{ad_campaign}`, `{user_agent}` and `{device}` no longer reach the offer URL empty
+- 📦 **Download archive** — starts at once with the browser's own progress, and repeated clicks no longer queue extra copies
+- 👆 **Fewer duplicate clicks** — the duplicate-click window covers `tracking.js` / `kclient` landings, and `kclient.php` skips Facebook page preloads (re-download the file to your landing)
 
-Previous release — v2.5.8: recommended affiliate programs and more ways to support the project.
+Previous release — v2.5.9: `exit=1` for backfix, `sub_id_N` on conversions and TikTok moderation detection.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

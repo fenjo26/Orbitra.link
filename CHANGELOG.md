@@ -9,10 +9,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.5.10] — 2026-12-22
+
+Click cost from the traffic source in the reports, working affiliate network macros, reliable archive download, and fewer duplicate clicks on script-connected landings.
+
+No migrations.
+
 ### Fixed
 
 - **The duplicate-click window now covers the Click API.** Settings → System → "Duplicate-click window" worked for campaign links and `click.php`, but not for landings connected through `tracking.js`, `kclient.js` or `kclient.php`: every reload or double tap there wrote another click. A repeat from the same IP and browser within the window (2 seconds by default, up to 10) now returns the first click's subid and adds no row. A request with a new ad marker (another `fbclid`, `gclid`, `utm_*`, `sub_id_N`) is always its own click, and server-side integrations that do not forward the visitor's real IP are left as they were, so different people are never merged. `0` still records every request.
 - **`kclient.php`: Facebook's page preloading is no longer counted as a click.** Facebook's app can download a landing before the visitor opens it and marks that request `X-Purpose: preview`. Campaign links already skipped such requests, but `kclient.php` did not pass the mark to the tracker, so the preload and the real open could show up as two clicks with the same `fbclid`. The preload is now marked `no-store` and not counted, and it does not replace the visitor's saved click. Re-download `kclient.php` to your landing after updating the tracker; old copies keep working as before.
+- **The click cost sent by the traffic source now reaches the reports.** `cost=0.11` in a campaign link was visible in the click log but never written to the click's cost, so Cost, Profit and ROI stayed at zero in reports, analytics and on the dashboard. It is now recorded for campaign links, `click.php` and the Click API. The value is read in the tracker's currency; an unreplaced `{cost}`, a negative value or one above 10,000 is ignored. Spend imported from an ad account or entered by hand still replaces it. Clicks recorded before the update are not recalculated.
+- **Affiliate network parameters: `{creative}`, `{ad_campaign}`, `{user_agent}` and `{device}` now carry a value.** The editor listed these macros, but they reached the offer URL empty: the click stores the ids as `creative_id` and `ad_campaign_id`, and the User-Agent and detected device were never passed in. Both spellings of the id macros work now, and the editor lists `{creative_id}` and `{ad_campaign_id}`. A `device` the traffic source sent still wins over the detected one.
+- **"Download archive" starts at once and only once.** The panel used to collect the whole ZIP in the page's memory with nothing on screen, and every extra click started another download, so several archives landed together later. The browser now downloads the file itself, with its own progress, and repeated clicks within a few seconds are ignored. Applies to local landings and offers.
 
 ## [2.5.9] — 2026-12-22
 
