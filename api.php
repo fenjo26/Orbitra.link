@@ -9663,6 +9663,11 @@ try {
                     }
                 }
 
+                // Each M1 bundle's own values (typed) or picks among what the
+                // analysis found: {token: {values: {...}, picks: {...}}}.
+                $lfM1 = json_decode((string) ($_POST['m1'] ?? ''), true);
+                $lfM1 = is_array($lfM1) ? $lfM1 : [];
+
                 $lfStaging = __DIR__ . '/data/leadforge_staging';
                 $lfOut = [];
                 foreach ($lfTokens as $lfT) {
@@ -9676,6 +9681,7 @@ try {
                         continue;
                     }
                     $lfOpts['name'] = trim((string) ($lfNames[$lfT] ?? '')) ?: pathinfo((string) $lfCard['file_name'], PATHINFO_FILENAME);
+                    $lfOpts['m1'] = is_array($lfM1[$lfT] ?? null) ? $lfM1[$lfT] : [];
                     $lfBuilt = LeadForge::buildBundle($pdo, $lfZip, $lfCard, $lfOpts);
                     $lfBuilt['token'] = $lfT;
                     $lfOut[] = $lfBuilt;

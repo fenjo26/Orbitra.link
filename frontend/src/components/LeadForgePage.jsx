@@ -6,6 +6,7 @@ import {
     Wifi, ShieldCheck, Scissors, Repeat, Tag, Link2, Plus, Check, PackageX
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import M1Fields from './leadforge/M1Fields';
 import { invalidateCache } from '../utils/apiCache';
 import { useAiContext } from './ai/aiContext';
 import InfoBanner from './InfoBanner';
@@ -507,6 +508,25 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
     // ---- Stage 2: Build ----------------------------------------------------
     const selectedBundles = bundles.filter(b => b.selected && b.token);
 
+    // Will this bundle's order.php send to M1? Auto follows the network found
+    // in the bundle, Cross the one picked on the right (as buildBundle does).
+    const needsM1 = (b) => {
+        if (!b.token || mode === 'raw' || !options.generateOrderPhp) return false;
+        const target = mode === 'auto' && b.detected && b.network && b.network !== 'custom' ? b.network : selectedNetwork;
+        return target === 'm1';
+    };
+    const m1Shared = selectedNetwork === 'm1' ? { ref: accountId, api_key: apiKey } : {};
+    // An edited bundle is no longer the one that failed: drop the old error.
+    const patchM1 = (token, patch) => setBundles(prev => prev.map(b => (b.token === token
+        ? { ...b, ...patch(b), ...(b.status === 'error' ? { status: 'analyzed', error: null } : {}) }
+        : b)));
+    const handleM1Type = (token, key, value) => patchM1(token, b => ({
+        m1Values: { ...b.m1Values, [key]: value }, m1Picks: { ...b.m1Picks, [key]: '' },
+    }));
+    const handleM1Pick = (token, key, id) => patchM1(token, b => ({
+        m1Values: { ...b.m1Values, [key]: '' }, m1Picks: { ...b.m1Picks, [key]: id },
+    }));
+
     const handleBuild = async () => {
         if (selectedBundles.length === 0 || building) return;
         setBuilding(true);
@@ -523,7 +543,11 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
         fd.append('network', selectedNetwork);
         fd.append('api_key', apiKey);
         if (selectedNetObj?.account) fd.append('account_id', accountId);
-        fd.append('offer_id', offerId);
+        // M1's product ID differs per landing: it lives on the bundle cards.
+        fd.append('offer_id', selectedNetwork === 'm1' ? '' : offerId);
+        const m1 = {};
+        selectedBundles.filter(needsM1).forEach(b => { m1[b.token] = { values: b.m1Values || {}, picks: b.m1Picks || {} }; });
+        fd.append('m1', JSON.stringify(m1));
         fd.append('geo', selectedGeo);
         fd.append('payout', useCustomPayout && payout !== '' ? String(parseFloat(payout) || 0) : '0');
         fd.append('currency', currency);
@@ -561,12 +585,14 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                         : 'info';
                     addLog(line, type);
                 });
+                const m1Labels = { ref: t('leadforge.accountId'), api_key: t('leadforge.m1ApiKey'), product_id: t('leadforge.m1Product') };
+                const missingFields = (r.detail?.missing || []).map(k => m1Labels[k] || k).join(', ');
                 let errorText = null;
                 if (!r.ok) {
                     errorText = r.message === 'php_landings_disabled'
                         ? t('leadforge.phpDisabledHint', 'PHP landings are disabled — enable "Allow PHP landings" (banner above or Settings → General) and rebuild.')
                         : r.message === 'm1_params_missing'
-                            ? t('leadforge.m1ParamsMissing', { fields: (r.detail?.missing || []).join(', ') })
+                            ? t('leadforge.m1ParamsMissing', { fields: missingFields })
                             : (r.message || 'Build failed');
                     addLog(`❌ ${names[r.token] || `Bundle ${r.token?.slice(0, 8)}…`}: ${errorText}`, 'error');
                 }
@@ -827,7 +853,7 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                                            {(b.status === 'analyzed' || b.status === 'built') && (
+                                            {b.token && b.status !== 'building' && (
                                                 <input
                                                     type="checkbox"
                                                     checked={b.selected}
@@ -957,6 +983,15 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                                             )}
                                         </div>
                                     </div>
+                                    {needsM1(b) && (
+                                        <M1Fields
+                                            bundle={b}
+                                            shared={m1Shared}
+                                            disabled={building}
+                                            onType={(key, value) => handleM1Type(b.token, key, value)}
+                                            onPick={(key, id) => handleM1Pick(b.token, key, id)}
+                                        />
+                                    )}
                                     {b.status === 'error' && b.error && (
                                         <div className="text-[11px] text-rose-600 dark:text-rose-400 px-1">{b.error}</div>
                                     )}
@@ -1094,6 +1129,7 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                                     </p>
                                 </div>
 
+                                {selectedNetwork !== 'm1' && (
                                 <div className="space-y-2">
                                     <label className="block text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
                                         {t('leadforge.offerId', 'Offer ID / Flow Token')}
@@ -1107,6 +1143,7 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                                         style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
                                     />
                                 </div>
+                                )}
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-2">

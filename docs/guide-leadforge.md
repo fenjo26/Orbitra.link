@@ -90,9 +90,11 @@ The network decides later whether the lead is approved, rejected or trash. To se
 
 ## M1.top
 
-M1 has no published lead API; its contract is the landing export from the M1 cabinet. Upload that export as is — the original, not one somebody already edited:
+M1 has no published lead API; its contract is the landing export from the M1 cabinet. Best upload that export as is; a landing already reworked for your own server works too:
 
-- LeadForge detects it as **M1.top** and reads the order fields from its `index.html`: webmaster ID (`ref`), API key, product ID, `landing_id`, `prokl_id`, `ldlId`, `langCode`, `landType`. The fields can stay empty in the panel; filled in, *Webmaster ID (ref)*, *API Key* and *Offer ID* (the product) override the export.
+- LeadForge detects it as **M1.top** and reads the order fields from its `index.html`: webmaster ID (`ref`), API key, product ID, `landing_id`, `prokl_id`, `ldlId`, `langCode`, `landType`. Nothing has to be typed.
+- If the landing was already reworked for your own server, LeadForge looks for these values in all its HTML, PHP and JS files. The bundle card shows what was found and in which file, and any value can be typed by hand. If several different values are found, or the file does not mention M1, pick the right one yourself: a wrong product ID sends leads to another offer. The order is: typed on the card → picked on the card → *Webmaster ID (ref)* and *API Key* in the settings → found.
+- If the card warns about the landing's own sending code in a separate file, send a test order after the build and check that M1 received it once.
 - M1's own order scripts are cut out of the pages — they post the form straight to m1.top and carry the API key in plain text. The forms post to `order.php`, and the key stays server-side in it; it never reaches the page or the CRM snapshot.
 - `order.php` sends the order to `https://m1.top/send_order/` with the click ID in the **S** mark. Only `{"result":"ok"}` counts as accepted; a refusal (`duplicate_order`, `blocked_by_cap`, `blacklist_filter`…) or an unreadable reply shows the visitor an error, is written to the system log, and is not retried — the first request may already have reached M1.
 - A sample export with an all-zero key is refused with a hint: fill in the key, or upload the real export.

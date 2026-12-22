@@ -9,9 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **LeadForge finds the M1.top details in reworked landings and shows them before the build.** The webmaster ID, API key and product ID used to be read only from the original export's `index.html`; a landing already reworked for your own server failed with "missing" after the build. Analyze now looks through all HTML, PHP and JS files, and each M1 bundle card shows what was found and in which file, what is missing, and a field to type any value. If several different values are found, or the file does not mention M1, nothing is used until you pick one: a wrong product ID would send leads to another offer. The product ID is now set per bundle instead of once for the whole batch, and the API key is shown masked. If the landing keeps its own code that sends to M1 in a separate file, the card and the build log warn about possible double orders.
+
 ### Fixed
 
-- **LeadForge: a failed build says why on the bundle card.** The card showed a bare code such as `m1_params_missing`, and the explanation (which M1 fields are missing and what to do) was only in the build log.
+- **LeadForge: a failed build says why on the bundle card.** The card showed a bare code such as `m1_params_missing`, and the explanation (which M1 fields are missing and what to do) was only in the build log. A failed bundle also keeps its checkbox.
+- **LeadForge: another network's API key is no longer sent to M1.** In Auto mode a batch with landings of different networks used the key from the settings for every bundle, so an M1 landing could be built with, for example, a Dr.Cash key.
 
 ## [2.5.10] — 2026-12-22
 

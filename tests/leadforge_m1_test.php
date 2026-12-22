@@ -144,6 +144,73 @@ check('order.php carries the export\'s product and key', strpos($files['order.ph
 check('build log names the M1 parameters without the key', (bool) array_filter($r['logs'] ?? [], fn($l) => str_contains($l, 'ref 424242'))
     && !array_filter($r['logs'] ?? [], fn($l) => str_contains($l, $realKey)));
 
+// --- Reworked landings: the values sit in other files ----------------------------
+function m1Zip(array $files): string
+{
+    $tmp = tempnam(sys_get_temp_dir(), 'lf_m1z_') . '.zip';
+    $z = new ZipArchive();
+    $z->open($tmp, ZipArchive::CREATE);
+    foreach ($files as $name => $content) {
+        $z->addFromString($name, $content);
+    }
+    $z->close();
+    return $tmp;
+}
+function m1BuildZip(array $files, array $opts, ?array $card = null): array
+{
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->exec('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)');
+    $pdo->exec("INSERT INTO settings (key, value) VALUES ('allow_php_landings', '1')");
+    return LeadForge::buildBundle($pdo, m1Zip($files), $card, $opts + ['network' => 'm1', 'mode' => 'auto', 'geo' => 'ES',
+        'generate_order_php' => true, 'generate_thank_you' => false, 'auto_save_tracker' => false]);
+}
+$page = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"></head><body><form action="send.php"><input name="name"><input name="phone"></form></body></html>';
+$sendPhp = "<?php\n\$data = ['ref' => '424242', 'api_key' => \"{$realKey}\", 'product_id' => 17976, 'landing_id' => '30695'];\n\$x['s'] = \$_POST['s'];\n\$m1_product_id = 555;\ncurl_init('https://m1.top/send_order/');";
+$reworked = ['index.html' => $page, 'send.php' => $sendPhp];
+
+$card = LeadForge::analyzeUploaded(m1Zip($reworked), 'offer.zip');
+$f = $card['m1']['fields'] ?? [];
+check('reworked: all three found in send.php', !empty($f['ref']['auto']) && !empty($f['api_key']['auto']) && !empty($f['product_id']['auto'])
+    && ($f['product_id']['options'][0]['file'] ?? '') === 'send.php', json_encode($card['m1'] ?? null));
+check('m1_product_id is not taken for product_id', count($f['product_id']['options'] ?? []) === 1 && $f['product_id']['options'][0]['label'] === '17976');
+check('the card never carries the API key', strpos(json_encode($card), $realKey) === false && str_ends_with($f['api_key']['options'][0]['label'], substr($realKey, -4)));
+check('a sender left in its own file is reported', ($card['m1']['senders'] ?? []) === ['send.php']);
+$r = m1BuildZip($reworked, []);
+$files = zipEntries($r);
+check('reworked landing builds with nothing typed', ($r['ok'] ?? false) === true && strpos($files['order.php'] ?? '', "'offer_id'     => '17976'") !== false
+    && strpos($files['order.php'] ?? '', "'ref' => '424242'") !== false && strpos($files['order.php'] ?? '', "'landing_id' => '30695'") !== false, (string) ($r['message'] ?? ''));
+check('the build log warns about the left sender', (bool) array_filter($r['logs'] ?? [], fn($l) => str_contains($l, 'WARNING') && str_contains($l, 'send.php')));
+
+// Two different product IDs: never guessed, the pick decides.
+$two = $reworked + ['js/form.js' => "\$.post('//m1.top/send_order/', {product_id: '99999'});"];
+$r = m1BuildZip($two, []);
+check('two product IDs: the build asks instead of guessing', ($r['message'] ?? '') === 'm1_params_missing' && ($r['detail']['missing'] ?? []) === ['product_id'], json_encode($r['detail'] ?? null));
+$opts2 = LeadForge::analyzeUploaded(m1Zip($two), 'offer.zip')['m1']['fields']['product_id'];
+$pick = array_column($opts2['options'], 'id', 'label')['99999'] ?? '';
+check('both are offered, none preselected', $opts2['auto'] === null && count($opts2['options']) === 2);
+$files = zipEntries(m1BuildZip($two, ['m1' => ['picks' => ['product_id' => $pick]]]));
+check('the picked product goes to order.php', strpos($files['order.php'] ?? '', "'offer_id'     => '99999'") !== false);
+$files = zipEntries(m1BuildZip($two, ['offer_id' => '222', 'm1' => ['values' => ['product_id' => '111'], 'picks' => ['product_id' => $pick]]]));
+check('a typed value beats the pick and the shared field', strpos($files['order.php'] ?? '', "'offer_id'     => '111'") !== false);
+
+// Names in a PHP file that does not mention M1 are only a suggestion.
+$split = ['index.html' => $page, 'config.php' => "<?php define('PRODUCT_ID', '17976'); \$ref = 424242; \$api_key = '{$realKey}';", 'send.php' => "<?php curl_init('https://m1.top/send_order/');"];
+$f = LeadForge::analyzeUploaded(m1Zip($split), 'offer.zip')['m1']['fields'];
+check('config without M1 in it: suggested, not used', $f['product_id']['auto'] === null && ($f['product_id']['options'][0]['label'] ?? '') === '17976' && $f['api_key']['auto'] === null && count($f['api_key']['options']) === 1);
+check('…and the build waits for a confirmation', count(m1BuildZip($split, [])['detail']['missing'] ?? []) === 3);
+
+// A landing LeadForge itself built, downloaded and uploaded again.
+$own = static fn(string $net): array => ['index.html' => $page, 'order.php' => LeadForge::orderPhp(['network' => $net, 'api_key' => $realKey, 'offer_id' => '17976', 'geo' => 'ES', 'net_extra' => ['ref' => '424242']])];
+$r = m1BuildZip($own('m1'), []);
+check('our own M1 build is rebuilt from its order.php', ($r['ok'] ?? false) === true && strpos(zipEntries($r)['order.php'] ?? '', "'offer_id'     => '17976'") !== false, json_encode($r['detail'] ?? null));
+$r = m1BuildZip($own('drcash'), []);
+check("another network's order.php gives M1 nothing", count($r['detail']['missing'] ?? []) === 3, json_encode($r['detail'] ?? null));
+
+// Auto routes to M1 while the panel holds another network's key.
+$r = m1BuildZip($reworked, ['network' => 'drcash', 'api_key' => 'DRCASHKEYDRCASHKEY00', 'offer_id' => 'abcd'], $card);
+$files = zipEntries($r);
+check("another network's shared key is not sent to M1", ($r['ok'] ?? false) === true && strpos($files['order.php'] ?? '', 'DRCASHKEY') === false && strpos($files['order.php'] ?? '', $realKey) !== false, (string) ($r['message'] ?? ''));
+
 @unlink($dir . '/index.html');
 @rmdir($dir);
 echo "\nleadforge_m1_test: " . ($fails === 0 ? 'OK' : 'FAILED') . " ($checks checks)\n";

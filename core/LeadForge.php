@@ -385,6 +385,9 @@ class LeadForge
             $out['network'] = array_key_first($networkHits);
             $out['detected'] = true;
         }
+        if ($out['network'] === 'm1') {
+            $out['m1'] = self::m1Card(self::m1Scan($dir));
+        }
         if ($geoVotes) {
             arsort($geoVotes);
             $geo = array_key_first($geoVotes);
@@ -478,17 +481,37 @@ class LeadForge
         // fields (webmaster ID, API key, product ID) override them.
         $netExtra = [];
         if ($network === 'm1' && $generateOrder) {
-            $m1 = self::m1Params($tempDir);
-            foreach (['account_id' => 'ref', 'api_key' => 'api_key', 'offer_id' => 'product_id'] as $optKey => $m1Key) {
-                $v = trim((string) ($opts[$optKey] ?? ''));
-                if ($v !== '') {
-                    $m1[$m1Key] = $v;
+            $m1Scan = self::m1Scan($tempDir);
+            $m1 = $m1Scan['extra'];
+            // The panel's shared fields belong to the network picked there. In
+            // Auto mode this bundle may be M1 while the panel holds another
+            // network's key — that one must not be sent to M1.
+            $sharedApplies = strtolower(trim((string) ($opts['network'] ?? ''))) === 'm1';
+            $own = is_array($opts['m1'] ?? null) ? $opts['m1'] : [];
+            $missing = [];
+            foreach (['ref' => 'account_id', 'api_key' => 'api_key', 'product_id' => 'offer_id'] as $m1Key => $optKey) {
+                $typed = $own['values'][$m1Key] ?? '';
+                $pick = $own['picks'][$m1Key] ?? '';
+                $v = is_scalar($typed) ? trim((string) $typed) : '';
+                if ($v === '' && is_string($pick) && $pick !== '') {
+                    foreach ($m1Scan['options'][$m1Key] as $option) {
+                        if (hash_equals($option['id'], $pick)) {
+                            $v = $option['value'];
+                        }
+                    }
                 }
-            }
-            $missing = array_values(array_filter(['ref', 'api_key', 'product_id'], fn($k) => trim((string) ($m1[$k] ?? '')) === ''));
-            // The sanitized sample export ships an all-zero key — not a key.
-            if (!in_array('api_key', $missing, true) && preg_match('/^0+$/', (string) $m1['api_key'])) {
-                $missing[] = 'api_key';
+                if ($v === '' && $sharedApplies) {
+                    $v = trim((string) ($opts[$optKey] ?? ''));
+                }
+                if ($v === '') {
+                    $v = self::m1Auto($m1Scan['options'][$m1Key]);
+                }
+                // The sanitized sample export ships an all-zero key — not a key.
+                if ($v === '' || ($m1Key === 'api_key' && preg_match('/^0+$/', $v))) {
+                    $missing[] = $m1Key;
+                    continue;
+                }
+                $m1[$m1Key] = $v;
             }
             if ($missing) {
                 self::rrmdir($tempDir);
@@ -504,6 +527,9 @@ class LeadForge
                 . (isset($m1['landing_id']) ? ', landing_id ' . $m1['landing_id'] : '')
                 . (isset($m1['ldlId']) ? ', ldlId ' . $m1['ldlId'] : '')
                 . (isset($m1['langCode']) ? ', langCode ' . $m1['langCode'] : '') . ' (API key kept server-side)');
+            foreach ($m1Scan['senders'] as $sender) {
+                $log("WARNING: M1: {$sender} has its own code that sends orders to M1 and was left as is — send a test order and check that it reaches M1 once");
+            }
         }
 
         if ($mode === 'cross') {
@@ -2025,6 +2051,193 @@ PHP;
             }
         }
         return $found;
+    }
+
+    /**
+     * Every place in a landing the three required M1 values may sit in — not
+     * only the original export's index.html, but also a reworked landing's
+     * order.php / config / .js.
+     *
+     * A value is "sure" when it comes from the original export's own config or
+     * from a file that names M1. The same names in other PHP files are only
+     * suggested. Nothing ambiguous is ever used on its own (see m1Auto()): a
+     * wrong product ID sends the leads to somebody else's offer.
+     *
+     * @return array{options: array<string, list<array{id:string,value:string,file:string,sure:bool}>>, extra: array<string,string>, senders: list<string>}
+     */
+    public static function m1Scan(string $dir): array
+    {
+        $names = [
+            'ref' => ['webmaster_id', 'ref'],
+            'api_key' => ['webmaster_api', 'api_key', 'apikey'],
+            'product_id' => ['product_id', 'productid'],
+        ];
+        $valid = ['ref' => '/^[1-9]\d{0,11}$/', 'api_key' => '/^(?!0+$)[A-Za-z0-9]{16,128}$/', 'product_id' => '/^[1-9]\d{0,11}$/'];
+        $extraNames = array_values(array_diff(self::M1_PARAM_KEYS, array_keys($names)));
+        $options = ['ref' => [], 'api_key' => [], 'product_id' => []];
+        $extraFound = [];
+        $senders = [];
+        $add = static function (string $key, string $value, string $file, bool $sure) use (&$options, $valid): void {
+            if (preg_match($valid[$key], $value) !== 1) {
+                return;
+            }
+            foreach ($options[$key] as &$known) {
+                if ($known['value'] === $value) {
+                    if ($sure && !$known['sure']) {
+                        $known['sure'] = true;
+                        $known['file'] = $file;
+                    }
+                    return;
+                }
+            }
+            unset($known);
+            $options[$key][] = ['id' => substr(hash('sha256', $key . '|' . $value), 0, 16), 'value' => $value, 'file' => $file, 'sure' => $sure];
+        };
+
+        // The original export is the contract: what its config declares is
+        // final, other numbers in the bundle (m1_product_id, …) do not compete.
+        $export = self::m1Params($dir);
+        $final = [];
+        foreach (array_keys($names) as $key) {
+            if (isset($export[$key])) {
+                $add($key, $export[$key], 'index', true);
+                $final[$key] = $options[$key] !== [];
+            }
+        }
+
+        $files = [];
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS));
+        foreach ($it as $f) {
+            if ($f->isFile() && !$f->isLink() && $f->getSize() <= 2 * 1024 * 1024
+                && in_array(strtolower($f->getExtension()), ['html', 'htm', 'php', 'js'], true)) {
+                $files[ltrim(substr($f->getPathname(), strlen(rtrim($dir, '/'))), '/')] = $f->getPathname();
+            }
+        }
+        ksort($files);
+
+        foreach ($files as $rel => $path) {
+            $content = (string) @file_get_contents($path);
+            $lower = strtolower($content);
+            $isPhp = str_ends_with(strtolower($rel), '.php');
+            $fileNames = $names;
+            if ($isPhp && strpos($content, '$LF = array(') !== false) {
+                // Our own order.php carries every network's adapter: only its
+                // config says whose credentials these are.
+                if (preg_match("/'network'\s*=>\s*'m1'/", $content) !== 1) {
+                    continue;
+                }
+                $fileNames['product_id'] = ['offer_id'];
+                $sure = true;
+            } else {
+                $sure = false;
+                foreach (['m1.top', 'm1-shop', 'm1shop', 'webmaster_api', 'webmaster_id'] as $sig) {
+                    if (strpos($lower, $sig) !== false) {
+                        $sure = true;
+                        break;
+                    }
+                }
+                // Inline scripts of the pages are cut out by the build; a
+                // sender in a file of its own is not.
+                if (strtolower($rel) !== 'order.php' && preg_match('/\.(js|php)$/i', $rel) === 1
+                    && preg_match('~(^|/)index\.php$~i', $rel) !== 1
+                    && (strpos($lower, 'm1.top/send_order') !== false || strpos($lower, 'send_stat_order') !== false)) {
+                    $senders[] = $rel;
+                }
+            }
+            if (!$sure && !$isPhp) {
+                continue;
+            }
+            foreach ($fileNames as $key => $aliases) {
+                if (!empty($final[$key])) {
+                    continue;
+                }
+                foreach (self::m1ValuesOf($content, $aliases) as $value) {
+                    $add($key, $value, $rel, $sure);
+                }
+            }
+            if ($sure) {
+                foreach ($extraNames as $key) {
+                    foreach (self::m1ValuesOf($content, [$key]) as $value) {
+                        if (preg_match('/^[A-Za-z0-9_.\-]{1,128}$/', $value) === 1) {
+                            $extraFound[$key][$value] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        $extra = array_intersect_key($export, array_flip($extraNames));
+        foreach ($extraFound as $key => $values) {
+            // Optional marks: two different values mean we do not know.
+            if (!isset($extra[$key]) && count($values) === 1) {
+                $extra[$key] = (string) array_key_first($values);
+            }
+        }
+        return ['options' => $options, 'extra' => $extra, 'senders' => $senders];
+    }
+
+    /**
+     * Literal values given to any of $names: x = '1', $x = "1", x: 1,
+     * 'x' => '1', $a['x'] = 1, define('X', '1'), a hidden input, ?x=1 in a URL.
+     * "m1_product_id" is not "product_id".
+     *
+     * @return list<string>
+     */
+    private static function m1ValuesOf(string $content, array $names): array
+    {
+        $n = '(?:' . implode('|', array_map(static fn($x) => preg_quote($x, '/'), $names)) . ')';
+        $literal = '(?:([\'"])([^\'"\r\n]{1,128})\1|(\d{1,20})(?![\w.]))';
+        $found = [];
+        foreach ([
+            '/(?<![\w\-])' . $n . '[\'"]?\s*\]?\s*(?:=>|=|:)\s*' . $literal . '/i',
+            '/\bdefine\s*\(\s*[\'"]' . $n . '[\'"]\s*,\s*' . $literal . '/i',
+        ] as $re) {
+            if (preg_match_all($re, $content, $m, PREG_SET_ORDER)) {
+                foreach ($m as $hit) {
+                    $found[] = ($hit[2] ?? '') !== '' ? $hit[2] : ($hit[3] ?? '');
+                }
+            }
+        }
+        if (preg_match_all('/<input\b[^>]*>/i', $content, $inputs)) {
+            foreach ($inputs[0] as $tag) {
+                if (preg_match('/\sname=["\']' . $n . '["\']/i', $tag) === 1
+                    && preg_match('/\svalue=["\']([^"\']{1,128})["\']/i', $tag, $v) === 1) {
+                    $found[] = $v[1];
+                }
+            }
+        }
+        if (preg_match_all('/[?&]' . $n . '=([A-Za-z0-9]{1,128})(?![\w])/i', $content, $m)) {
+            array_push($found, ...$m[1]);
+        }
+        return array_values(array_unique(array_filter(array_map('trim', $found), static fn($v) => $v !== '')));
+    }
+
+    /** The value usable without asking: the only candidate, from an M1 file. */
+    private static function m1Auto(array $options): string
+    {
+        $sure = array_values(array_filter($options, static fn($o) => $o['sure']));
+        return count($sure) === 1 ? $sure[0]['value'] : '';
+    }
+
+    /** m1Scan() for the panel: the API key is masked, options are picked by id. */
+    public static function m1Card(array $scan): array
+    {
+        $fields = [];
+        foreach ($scan['options'] as $key => $options) {
+            $auto = self::m1Auto($options);
+            $fields[$key] = ['auto' => null, 'options' => []];
+            foreach (array_slice($options, 0, 6) as $o) {
+                $fields[$key]['options'][] = [
+                    'id' => $o['id'],
+                    'label' => $key === 'api_key' ? '••••' . substr($o['value'], -4) : $o['value'],
+                    'file' => $o['file'] === 'index' ? 'index.html' : $o['file'],
+                ];
+                if ($auto !== '' && $o['value'] === $auto) {
+                    $fields[$key]['auto'] = $o['id'];
+                }
+            }
+        }
+        return ['fields' => $fields, 'senders' => array_slice($scan['senders'], 0, 5)];
     }
 
     /**
