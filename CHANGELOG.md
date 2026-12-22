@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.5.9] — 2026-12-22
+
+Keitaro-compatible `exit=1` for backfix and exit pages, `sub_id_N` on conversions, and TikTok / ByteDance moderation detection in the cloaker.
+
+No migrations.
+
 ### Added
 
 - **Backfix and exit pages: `exit=1` like in Keitaro.** A repeat visit of a visitor who is already counted — your own backfix that sends the Back button to a campaign link, an exit-intent redirect, a second offer in the same funnel — no longer counts as a new click when the URL carries `exit=1`. The campaign link (`/alias?exit=1`) and `click.php` route the visit as usual but reuse the visitor's original click from the tracker cookie and write no clicks row, so the traffic source keeps one click per visitor and a lead made after the backfix lands on the original click. On a site with `kclient.php` or `kclient.js`, `?exit=1` on the page restores the previous click (session or `orbitra_subid` cookie) instead of sending a new one. A visitor with no known click is counted normally, so a conversion never loses its click. `sub_id_N` on the same URL (`?exit=1&sub_id_10=backfix_lp2`) tags the original click (GitHub discussion #31).
