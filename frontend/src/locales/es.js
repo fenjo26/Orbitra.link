@@ -5112,6 +5112,8 @@ export default {
         "password": "Contraseña"
     },
     "dimensions": {
+        "referrerDomain": "Dominio de referencia",
+        "referrer": "Referente (página)",
         "campaign": "Campaña",
         "domain": "Dominio",
         "stream": "Flujo",

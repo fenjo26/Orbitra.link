@@ -5112,6 +5112,8 @@ export default {
         "password": "密码"
     },
     "dimensions": {
+        "referrerDomain": "来源域名",
+        "referrer": "来源页面",
         "campaign": "广告活动",
         "domain": "域名",
         "stream": "分流",

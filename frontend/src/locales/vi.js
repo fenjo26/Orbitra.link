@@ -5112,6 +5112,8 @@ export default {
         "password": "Mật khẩu"
     },
     "dimensions": {
+        "referrerDomain": "Tên miền giới thiệu",
+        "referrer": "Trang giới thiệu",
         "campaign": "Chiến dịch",
         "domain": "Tên miền",
         "stream": "Luồng",

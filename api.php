@@ -18198,6 +18198,8 @@ try {
             $date_to = $_GET['date_to'] ?? null;
             $group_by_raw = (string) ($_GET['group_by'] ?? 'country');
             require_once __DIR__ . '/core/ClickParams.php';
+            require_once __DIR__ . '/core/ReferrerDimension.php';
+            orbitraRegisterReferrerSql($pdo);
 
             $allowed_dimensions = [
                 // The ISO code, not clicks.country: it is the key the frozen
@@ -18226,6 +18228,10 @@ try {
                 // Historical tracking domain recorded on the click (migration 59).
                 // Normalized to lowercase; empty/blank values map to NULL → Unknown.
                 'domain'         => "LOWER(NULLIF(TRIM(clicks.domain), ''))",
+                // Where the visitor came from: the site and the page of it
+                // (core/ReferrerDimension.php). No referrer → Unknown.
+                'referrer_domain' => 'orbitra_referrer_domain(' . orbitraReferrerSql() . ')',
+                'referrer'        => 'orbitra_referrer_page(' . orbitraReferrerSql() . ')',
                 'day'            => "date(clicks.created_at, '$dbTzOffset')",
                 'hour'           => "strftime('%Y-%m-%d %H:00', clicks.created_at, '$dbTzOffset')",
                 // LP time buckets: the landing→offer delta in quality bands.
@@ -18340,7 +18346,10 @@ try {
             $reportFilters = [];
             $normalizeReportFilterVal = static function (string $field, string $op, string $v): string {
                 $v = trim($v);
-                if ($field === 'domain') {
+                if ($field === 'referrer' && !in_array($op, ['contains', 'not_contains'], true)) {
+                    return (string) orbitraReferrerPage($v);
+                }
+                if ($field === 'domain' || $field === 'referrer_domain') {
                     $v = strtolower($v);
                     if ($op !== 'contains' && $op !== 'not_contains') {
                         $v = (string) preg_replace('#^https?://#', '', $v);
@@ -18348,6 +18357,9 @@ try {
                         $v = rtrim($v, '.');
                         $v = (string) preg_replace('/:\d+$/', '', $v);
                         $v = rtrim($v, '.');
+                        if ($field === 'referrer_domain' && strncmp($v, 'www.', 4) === 0) {
+                            $v = substr($v, 4);
+                        }
                     }
                 }
                 return $v;

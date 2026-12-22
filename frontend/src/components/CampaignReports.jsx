@@ -27,6 +27,7 @@ const DEFAULT_REPORT_SORT = { key: null, dir: 'desc' };
 const REPORT_LAYER_PRESETS = [
     { id: 'facebook_hierarchy', label: 'Facebook Hierarchy', layers: FB_HIERARCHY_LAYERS },
     { id: 'domains', label: 'Domains (Domain → Campaign)', layers: ['domain', 'campaign_id'] },
+    { id: 'referrers', label: 'Referrers (Domain → Page)', layers: ['referrer_domain', 'referrer'] },
     { id: 'geo', label: 'Geo (Country → City)', layers: ['country', 'region', 'city'] },
     { id: 'devices', label: 'Devices', layers: ['device_type', 'os', 'browser'] },
     { id: 'funnel', label: 'Funnel (Stream → Offer)', layers: ['stream_id', 'landing_id', 'offer_id'] },

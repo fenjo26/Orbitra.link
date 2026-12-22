@@ -5112,6 +5112,8 @@ export default {
         "password": "Пароль"
     },
     "dimensions": {
+        "referrerDomain": "Домен реферера",
+        "referrer": "Реферер (страница)",
         "campaign": "Кампания",
         "domain": "Домен",
         "stream": "Поток",

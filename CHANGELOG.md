@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Reports: group and filter by referrer.** Two new dimensions, "Referrer domain" (the site) and "Referrer" (the page on it), plus a ready-made "Referrers (Domain → Page)" preset. They work on clicks already recorded. `www.` and the query string are dropped so one page is one row; clicks without a referrer are shown as Unknown.
 - **LeadForge finds the M1.top details in reworked landings and shows them before the build.** The webmaster ID, API key and product ID used to be read only from the original export's `index.html`; a landing already reworked for your own server failed with "missing" after the build. Analyze now looks through all HTML, PHP and JS files, and each M1 bundle card shows what was found and in which file, what is missing, and a field to type any value. If several different values are found, or the file does not mention M1, nothing is used until you pick one: a wrong product ID would send leads to another offer. The product ID is now set per bundle instead of once for the whole batch, and the API key is shown masked. If the landing keeps its own code that sends to M1 in a separate file, the card and the build log warn about possible double orders.
 
 ### Fixed

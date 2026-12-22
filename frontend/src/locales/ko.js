@@ -5112,6 +5112,8 @@ export default {
         "password": "비밀번호"
     },
     "dimensions": {
+        "referrerDomain": "리퍼러 도메인",
+        "referrer": "리퍼러 (페이지)",
         "campaign": "캠페인",
         "domain": "도메인",
         "stream": "스트림",

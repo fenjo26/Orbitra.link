@@ -5112,6 +5112,8 @@ export default {
         "password": "Pass"
     },
     "dimensions": {
+        "referrerDomain": "Referrer domain",
+        "referrer": "Referrer (page)",
         "campaign": "Campaign",
         "domain": "Domain",
         "stream": "Stream",
