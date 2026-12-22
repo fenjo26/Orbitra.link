@@ -98,6 +98,31 @@ function orbitraClickApiGetUserAgent(): string
 }
 
 /**
+ * Do the IP and User-Agent of this request really belong to one visitor?
+ *
+ * Only then may the debounce compare them. A server-side integration that does
+ * not forward the visitor's IP (or sits behind a proxy and forwards a private
+ * or Cloudflare edge address) shows one address for everybody: collapsing its
+ * repeats would merge different people into one click.
+ */
+function orbitraClickApiVisitorIdentified(string $ip, string $userAgent): bool
+{
+    if (trim($userAgent) === ''
+        || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
+        || orbitraIpIsCloudflare($ip)) {
+        return false;
+    }
+    if (filter_var(trim((string) ($_GET['ip'] ?? '')), FILTER_VALIDATE_IP) !== false) {
+        return true;
+    }
+    // No forwarded IP: only a browser calling directly (tracking.js, kclient.js)
+    // is its own visitor. Browsers send Accept-Language, HTTP libraries do not;
+    // a forwarded User-Agent also means a server is calling.
+    return trim((string) ($_GET['user_agent'] ?? $_GET['ua'] ?? '')) === ''
+        && trim((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')) !== '';
+}
+
+/**
  * Did the caller tell us the visitor's Accept-Language at all? KClient PHP
  * forwards it as `language` (sent even when empty, so "the visitor has none"
  * stays visible). Older clients never sent the key: the request's own header
@@ -1042,6 +1067,22 @@ function orbitraClickApiV3(PDO $pdo): void
         }
     }
 
+    // Debounce: a repeat inside click_debounce_seconds (a double tap, a reload)
+    // reuses the stored click, so every id below — redirect macros, the signed
+    // offer link, info.sub_id — points at a row that exists. Same rule as
+    // index.php and click.php; window 0 switches it off.
+    $isDebounced = false;
+    if (!$isTestClick && orbitraClickApiVisitorIdentified($ip, $userAgent)) {
+        $debounceId = orbitraFindClickApiDuplicate($pdo, $campaignId, $ip, $userAgent, $clickParams, orbitraClickDebounceSeconds($pdo));
+        if ($debounceId !== null) {
+            $isDebounced = true;
+            $clickId = $debounceId;
+            if ($wantLog) {
+                $log[] = "Duplicate within the debounce window, reusing click {$clickId}";
+            }
+        }
+    }
+
     // Stream-level "Collect clicks" (see index.php): a no-collect stream is
     // answered without a clicks row — the returned URL carries a sub_id that
     // will not resolve, by design.
@@ -1050,7 +1091,7 @@ function orbitraClickApiV3(PDO $pdo): void
     // Log click (if stats are enabled; a prefetch hit is answered but skipped,
     // and a test click never logs).
     $statsEnabled = ($settings['stats_enabled'] ?? '1') !== '0';
-    if ($statsEnabled && !$prefetchSkipClick && !$skipClickLogging && $streamCollectsClicks && !$isTestClick) {
+    if ($statsEnabled && !$isDebounced && !$prefetchSkipClick && !$skipClickLogging && $streamCollectsClicks && !$isTestClick) {
         try {
             // Build click row using shared module
             $clickCtx = [
@@ -1123,7 +1164,7 @@ function orbitraClickApiV3(PDO $pdo): void
                 $log[] = "DB insert failed: " . $e->getMessage();
             }
         }
-    } elseif ($statsEnabled && !$prefetchSkipClick && !$isTestClick && ($skipClickLogging || !$streamCollectsClicks)) {
+    } elseif ($statsEnabled && !$isDebounced && !$prefetchSkipClick && !$isTestClick && ($skipClickLogging || !$streamCollectsClicks)) {
         // Click was suppressed - record it for visibility (W3.3)
         $verdict = 'unknown';
         $reasons = '';

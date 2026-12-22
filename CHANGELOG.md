@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The duplicate-click window now covers the Click API.** Settings → System → "Duplicate-click window" worked for campaign links and `click.php`, but not for landings connected through `tracking.js`, `kclient.js` or `kclient.php`: every reload or double tap there wrote another click. A repeat from the same IP and browser within the window (2 seconds by default, up to 10) now returns the first click's subid and adds no row. A request with a new ad marker (another `fbclid`, `gclid`, `utm_*`, `sub_id_N`) is always its own click, and server-side integrations that do not forward the visitor's real IP are left as they were, so different people are never merged. `0` still records every request.
+
 ## [2.5.9] — 2026-12-22
 
 Keitaro-compatible `exit=1` for backfix and exit pages, `sub_id_N` on conversions, and TikTok / ByteDance moderation detection in the cloaker.

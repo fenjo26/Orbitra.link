@@ -270,8 +270,7 @@ try {
     // Duplicate
     $harness->get("/click_api/v3?token={$data['campaign_token']}&log=1&ip=103.212.120.13&user_agent=Mozilla/5.0%20(iPhone;%20CPU%20iPhone%20OS%2016_0%20like%20Mac%20OS%20X)%20AppleWebKit/605.1.15%20(KHTML,%20like%20Gecko)%20Version/16.0%20Mobile/15E148%20Safari/604.1");
     $countAfterDuplicate = $harness->getClickCount();
-    // click_api does NOT have debounce - duplicates ARE logged
-    assertEquals($countAfterFirst + 1, $countAfterDuplicate, 'click_api debounce does NOT exist (logs duplicates)');
+    assertEquals($countAfterFirst, $countAfterDuplicate, 'click_api debounce should skip the duplicate');
     echo "\n";
 
     // ===== Test 15: Money route via click_api =====

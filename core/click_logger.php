@@ -632,6 +632,49 @@ function orbitraFindDebounceDuplicate(PDO $pdo, int $campaignId, string $ip, str
 }
 
 /**
+ * Debounce lookup for the Click API (/click_api/v3: tracking.js, kclient.js,
+ * kclient.php). Same key and window as orbitraFindDebounceDuplicate(), with one
+ * extra rule this API already follows for ?_subid=: a request carrying a new or
+ * changed ad marker (another fbclid, sub_id_N, utm_*) is a new campaign entry
+ * and always gets its own click. A repeat without markers — the next page of
+ * the site opened within the window — reuses the click.
+ *
+ * @param array $clickParams this request's parameters as orbitraCollectClickParams()
+ *        stores them, so both sides of the comparison went through the same rules
+ */
+function orbitraFindClickApiDuplicate(PDO $pdo, int $campaignId, string $ip, string $userAgent, array $clickParams, int $windowSeconds): ?string
+{
+    $windowSeconds = max(0, min($windowSeconds, 10));
+    if ($windowSeconds === 0) {
+        return null;
+    }
+    $markers = [];
+    foreach ($clickParams as $key => $value) {
+        if (preg_match('/^(fbclid|gclid|ttclid|twclid|msclkid|wbraid|gbraid|dlclid|external_id|ad_id|adset_id|campaign_id|utm_[a-z0-9_]+|sub_id(_[a-z0-9]+)?)$/i', (string) $key)) {
+            $markers[$key] = (string) $value;
+        }
+    }
+    $stmt = $pdo->prepare('SELECT id, parameters_json FROM clicks' . orbitraClicksIpIndexHint($pdo)
+        . " WHERE ip = ? AND ua_hash = ? AND user_agent = ? AND campaign_id = ?
+              AND created_at >= datetime('now', '-" . $windowSeconds . " seconds')
+            ORDER BY created_at DESC LIMIT 20");
+    $stmt->execute([$ip, orbitraUaHash($userAgent), $userAgent, $campaignId]);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $stmt->closeCursor();
+    foreach ($rows as $row) {
+        $stored = json_decode((string) ($row['parameters_json'] ?? ''), true);
+        $stored = is_array($stored) ? $stored : [];
+        foreach ($markers as $key => $value) {
+            if (!isset($stored[$key]) || !is_scalar($stored[$key]) || (string) $stored[$key] !== $value) {
+                continue 2;
+            }
+        }
+        return (string) $row['id'];
+    }
+    return null;
+}
+
+/**
  * The click-debounce window in whole seconds (settings key
  * click_debounce_seconds, 0-10, default 2 — the behaviour Orbitra always
  * shipped). 0 disables the guard entirely: every request writes its own row,
