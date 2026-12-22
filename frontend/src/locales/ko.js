@@ -3078,8 +3078,7 @@ export default {
     },
     "telegram": {
         "chatStatuses": "상태:",
-        "chatStatusesHint": "선택한 상태만 받아요. '리드 / 보류'만 고르면 상태 변경 없이 새 리드만 받아요.",
-        "chatStatusesAll": "아무것도 고르지 않으면 모든 상태를 받아요.",
+        "chatStatusesHint": "체크된 상태를 받아요. 상태를 누르면 끄거나 켤 수 있어요. 마지막 하나는 끌 수 없으니, 아무것도 받지 않으려면 알림을 끄세요.",
         "chatStatusesNow": "지금 받는 상태: {list}.",
         "chatStatusesNowAll": "지금 받는 상태: 전체.",
         "description": "텔레그램 봇을 연결하면 캠페인 통계와 전환 알림을 텔레그램에서 바로 받을 수 있어요.",

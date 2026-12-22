@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Telegram notifications: switching one status off no longer silences the others.** With every status arriving, none of the status buttons was marked, and the first tap turned the filter into "only this one": tapping Trash to switch it off left the chat with nothing but trash, so new leads stopped arriving. Now a checkmark means the status arrives, all are marked by default, and a tap switches just that one off or on, both in the panel and in the bot's /notify. Saved filters are kept as they are: if a chat stopped getting leads, check its marks.
 - **LeadForge: a failed build says why on the bundle card.** The card showed a bare code such as `m1_params_missing`, and the explanation (which M1 fields are missing and what to do) was only in the build log. A failed bundle also keeps its checkbox.
 - **LeadForge: another network's API key is no longer sent to M1.** In Auto mode a batch with landings of different networks used the key from the settings for every bundle, so an M1 landing could be built with, for example, a Dr.Cash key.
 

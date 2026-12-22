@@ -49,6 +49,23 @@ class TelegramNotifyRules
         return array_values(array_intersect(self::botStatusKeys(), $list));
     }
 
+    /**
+     * One status switched on or off, as the operator sees the buttons: with no
+     * filter every status is ON, so the first tap switches that one off and
+     * keeps the rest. (It used to do the opposite — "everything" minus trash
+     * became "only trash", and the chat went silent on new leads.) All six on
+     * is stored as no filter; the last one stays on, because an empty list
+     * means "every status" — turning alerts off is the chat's own switch.
+     */
+    public static function toggleBotStatus(array $current, string $key): array
+    {
+        $all = self::botStatusKeys();
+        $on = self::normalizeBotStatuses($current) ?: $all;
+        $next = in_array($key, $on, true) ? array_diff($on, [$key]) : array_merge($on, [$key]);
+        $next = self::normalizeBotStatuses(array_values($next)) ?: $on;
+        return count($next) === count($all) ? [] : $next;
+    }
+
     /** Does a chat with this stored filter get an alert for $status? */
     public static function botChatAllows(string $storedCsv, string $status): bool
     {

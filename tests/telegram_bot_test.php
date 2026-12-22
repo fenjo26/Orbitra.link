@@ -452,35 +452,39 @@ assertContains('Статусы: *все*', $notifyView['text'], 'bare /notify sh
 $cbData = array_merge(...array_map(fn($row) => array_column($row, 'callback_data'), $notifyView['reply_markup']['inline_keyboard']));
 assertTrue(in_array('nst:hold', $cbData, true) && in_array('nst:all', $cbData, true), '/notify offers status buttons and "all"');
 
+assertTrue(substr_count(json_encode($notifyView['reply_markup'], JSON_UNESCAPED_UNICODE), '✅') === 7, 'no filter: every status (and "all") is marked as arriving');
+$tapStatus = static function (string $key) use ($pdo): void {
+    orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
+        'id' => 'cbst_' . $key . random_int(1, 1000000), 'data' => 'nst:' . $key, 'from' => ['username' => 'op'],
+        'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
+    ]]);
+};
+$arrives = static function (string $status) use ($pdo): bool {
+    outboxReset();
+    notifyConversion($pdo, 501, $status, 7.5, 11, 'USD');
+    return outboxLast('sendMessage') !== null;
+};
+
+// The report: everything arrived, trash was switched off, the next lead was silent.
 outboxReset();
-orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
-    'id' => 'cbst', 'data' => 'nst:hold', 'from' => ['username' => 'op'],
-    'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
-]]);
-assertEquals('hold', chatFlag($pdo, '100', 'notify_statuses'), 'nst:hold stores the filter');
+$tapStatus('trash');
+assertEquals('sale,deposit,registration,hold,rejected', chatFlag($pdo, '100', 'notify_statuses'), 'the first tap switches that status off and keeps the rest');
 $edited = outboxLast('editMessageText');
 assertTrue($edited !== null && (int) $edited['message_id'] === 77, 'the status tap redraws the same message');
-assertContains('✅ Лид / холд', json_encode($edited['reply_markup'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'the tapped status is marked');
+$marks = json_encode($edited['reply_markup'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+assertContains('✅ Лид / холд', $marks, 'the lead is still marked');
+assertContains('▫️ Треш', $marks, 'trash is unmarked');
+assertTrue($arrives('lead') && $arrives('sale') && !$arrives('trash'), 'leads and sales arrive, trash does not');
 
-outboxReset();
-notifyConversion($pdo, 501, 'lead', 7.5, 11, 'USD');
-assertTrue(outboxLast('sendMessage') !== null, 'hold-only chat still gets a new lead');
-outboxReset();
-notifyConversion($pdo, 501, 'sale', 7.5, 11, 'USD');
-assertEquals([], outboxMethods(), 'hold-only chat gets no status change to sale');
-outboxReset();
-notifyConversion($pdo, 501, 'trash', 0, 11, 'USD');
-assertEquals([], outboxMethods(), 'hold-only chat gets no trash');
-
-orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
-    'id' => 'cbst2', 'data' => 'nst:hold', 'from' => ['username' => 'op'],
-    'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
-]]);
-assertEquals('', chatFlag($pdo, '100', 'notify_statuses'), 'a second tap removes the status again');
-orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
-    'id' => 'cbst3', 'data' => 'nst:sale', 'from' => ['username' => 'op'],
-    'message' => ['chat' => ['id' => '100'], 'message_id' => 77],
-]]);
+$tapStatus('trash');
+assertEquals('', chatFlag($pdo, '100', 'notify_statuses'), 'switching the last missing status on clears the filter');
+foreach (['sale', 'deposit', 'registration', 'rejected', 'trash'] as $offKey) {
+    $tapStatus($offKey);
+}
+assertEquals('hold', chatFlag($pdo, '100', 'notify_statuses'), 'leads only');
+assertTrue($arrives('lead') && !$arrives('sale') && !$arrives('trash'), 'leads-only chat gets new leads and nothing else');
+$tapStatus('hold');
+assertEquals('hold', chatFlag($pdo, '100', 'notify_statuses'), 'the last status cannot be switched off (empty would mean all)');
 orbitraTelegramProcessUpdate($pdo, 'TOKEN', ['callback_query' => [
     'id' => 'cbst4', 'data' => 'nst:all', 'from' => ['username' => 'op'],
     'message' => ['chat' => ['id' => '100'], 'message_id' => 77],

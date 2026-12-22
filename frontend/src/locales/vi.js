@@ -3078,8 +3078,7 @@ export default {
     },
     "telegram": {
         "chatStatuses": "Trạng thái:",
-        "chatStatusesHint": "Chỉ nhận các trạng thái đã chọn. Chỉ chọn “Lead / chờ duyệt” = chỉ lead mới, không nhận thay đổi trạng thái.",
-        "chatStatusesAll": "Không chọn gì: nhận mọi trạng thái.",
+        "chatStatusesHint": "Có dấu tích là sẽ nhận. Chạm vào trạng thái để tắt hoặc bật. Không thể tắt trạng thái cuối cùng: để không nhận gì, hãy tắt thông báo.",
         "chatStatusesNow": "Đang nhận: {list}.",
         "chatStatusesNowAll": "Đang nhận: mọi trạng thái.",
         "description": "Kết nối bot Telegram để nhận thống kê chiến dịch và thông báo chuyển đổi trực tiếp trong Telegram.",

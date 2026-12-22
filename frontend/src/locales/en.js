@@ -3078,8 +3078,7 @@ export default {
     },
     "telegram": {
         "chatStatuses": "Statuses:",
-        "chatStatusesHint": "Only the selected statuses arrive. “Lead / hold” alone means new leads only, no status changes.",
-        "chatStatusesAll": "Nothing selected: every status arrives.",
+        "chatStatusesHint": "A checkmark means the status arrives. Click to switch it off or on. The last one cannot be switched off: to get nothing, untick conversions for the chat.",
         "chatStatusesNow": "Now arriving: {list}.",
         "chatStatusesNowAll": "Now arriving: every status.",
         "description": "Connect a Telegram bot to receive campaign statistics and conversion notifications directly in Telegram.",

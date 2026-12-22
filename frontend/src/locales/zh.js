@@ -3078,8 +3078,7 @@ export default {
     },
     "telegram": {
         "chatStatuses": "状态：",
-        "chatStatusesHint": "只接收所选状态。只选“线索 / 待定”= 只收新线索，不收状态变更。",
-        "chatStatusesAll": "未选择：接收所有状态。",
+        "chatStatusesHint": "带勾选标记的状态会收到。点击状态可关闭或开启。最后一个状态无法关闭：若不想接收任何通知，请关闭通知。",
         "chatStatusesNow": "当前接收：{list}。",
         "chatStatusesNowAll": "当前接收：所有状态。",
         "description": "连接 Telegram 机器人以直接在 Telegram 中接收活动统计数据和转化通知。",

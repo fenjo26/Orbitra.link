@@ -69,7 +69,8 @@ export default function TelegramNotificationsPanel() {
     };
 
     // Per-chat conversion-status filter (telegram_bot_chats.notify_statuses):
-    // the same groups as the channel rules; none selected = every status.
+    // the same groups as the channel rules; an empty list = every status.
+    const [savingStatusChat, setSavingStatusChat] = useState(null);
     const STATUS_LABELS = {
         sale: t('tgAlerts.statusSale'),
         deposit: t('tgAlerts.statusDeposit'),
@@ -78,20 +79,31 @@ export default function TelegramNotificationsPanel() {
         rejected: t('tgAlerts.statusRejected'),
         trash: t('tgAlerts.statusTrash'),
     };
+    // No filter stored = every status is on, so the first click switches one off
+    // and keeps the rest (TelegramNotifyRules::toggleBotStatus, same rule).
+    const isStatusOn = (chat, key) => !(chat.notify_statuses || []).length || chat.notify_statuses.includes(key);
     const toggleChatStatus = async (chat, key) => {
-        const current = Array.isArray(chat.notify_statuses) ? chat.notify_statuses : [];
-        const next = current.includes(key) ? current.filter((s) => s !== key) : [...current, key];
-        // Optimistic: the chip flips at once, the reload below confirms it.
-        setSettings((prev) => prev ? {
+        const all = settings.notify_status_keys || [];
+        const next = all.filter((s) => (s === key ? !isStatusOn(chat, s) : isStatusOn(chat, s)));
+        if (next.length === 0) return; // the last one stays: an empty list means "every status"
+        const value = next.length === all.length ? [] : next;
+        const apply = (statuses) => setSettings((prev) => prev ? {
             ...prev,
-            chats: (prev.chats || []).map((c) => c.chat_id === chat.chat_id ? { ...c, notify_statuses: next } : c),
+            chats: (prev.chats || []).map((c) => c.chat_id === chat.chat_id ? { ...c, notify_statuses: statuses } : c),
         } : prev);
+        // One save at a time: a second click before the answer would be
+        // computed from, or overwritten by, the older list.
+        setSavingStatusChat(chat.chat_id);
+        apply(value);
         try {
-            await axios.post(API_URL, { chat_id: String(chat.chat_id), flag: 'statuses', value: next }, { params: { action: 'telegram_chat_flags' } });
-            const res = await axios.get(`${API_URL}?action=telegram_settings`);
-            if (res.data.status === 'success') setSettings(res.data.data);
+            const res = await axios.post(API_URL, { chat_id: String(chat.chat_id), flag: 'statuses', value }, { params: { action: 'telegram_chat_flags' } });
+            if (res.data.status !== 'success') throw new Error(res.data.message);
+            apply(res.data.data.notify_statuses);
         } catch {
+            apply(chat.notify_statuses || []);
             setMessage({ type: 'error', text: t('common.error') });
+        } finally {
+            setSavingStatusChat(null);
         }
     };
 
@@ -293,9 +305,10 @@ export default function TelegramNotificationsPanel() {
                                     <div className="flex flex-wrap items-center gap-1.5">
                                         <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginRight: 2 }}>{t('telegram.chatStatuses')}</span>
                                         {settings.notify_status_keys.map((key) => {
-                                            const on = (chat.notify_statuses || []).includes(key);
+                                            const on = isStatusOn(chat, key);
                                             return (
                                                 <button key={key} type="button" onClick={() => toggleChatStatus(chat, key)}
+                                                    disabled={savingStatusChat !== null}
                                                     className="px-2 py-0.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1"
                                                     aria-pressed={on}
                                                     style={{
@@ -321,7 +334,7 @@ export default function TelegramNotificationsPanel() {
                                                         : t('telegram.chatStatusesNowAll')}
                                                 </div>
                                                 <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 }}>
-                                                    {selected.length ? t('telegram.chatStatusesHint') : t('telegram.chatStatusesAll')}
+                                                    {t('telegram.chatStatusesHint')}
                                                 </div>
                                             </>
                                         );

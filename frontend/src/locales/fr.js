@@ -3078,8 +3078,7 @@ export default {
     },
     "telegram": {
         "chatStatuses": "Statuts :",
-        "chatStatusesHint": "Seuls les statuts choisis arrivent. « Lead / en attente » seul = uniquement les nouveaux leads, sans changements de statut.",
-        "chatStatusesAll": "Rien de choisi : tous les statuts arrivent.",
+        "chatStatusesHint": "Coché = le statut est reçu. Touchez un statut pour le désactiver ou l'activer. Le dernier ne peut pas être désactivé : pour ne rien recevoir, désactivez les notifications.",
         "chatStatusesNow": "Arrivent maintenant : {list}.",
         "chatStatusesNowAll": "Arrivent maintenant : tous les statuts.",
         "description": "Connectez un bot Telegram pour recevoir les statistiques de campagne et les notifications de conversion directement dans Telegram.",

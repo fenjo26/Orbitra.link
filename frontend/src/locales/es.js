@@ -3078,8 +3078,7 @@ export default {
     },
     "telegram": {
         "chatStatuses": "Estados:",
-        "chatStatusesHint": "Solo llegan los estados elegidos. Solo «Lead / hold» = solo leads nuevos, sin cambios de estado.",
-        "chatStatusesAll": "Nada elegido: llegan todos los estados.",
+        "chatStatusesHint": "Con marca = el estado llega. Toca un estado para desactivarlo o activarlo. El último no se puede desactivar: para no recibir nada, desactiva las notificaciones.",
         "chatStatusesNow": "Llegan ahora: {list}.",
         "chatStatusesNowAll": "Llegan ahora: todos los estados.",
         "description": "Conecte un bot de Telegram para recibir estadísticas de campaña y notificaciones de conversión directamente en Telegram.",

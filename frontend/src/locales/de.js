@@ -3078,8 +3078,7 @@ export default {
     },
     "telegram": {
         "chatStatuses": "Status:",
-        "chatStatusesHint": "Nur die gewählten Status kommen an. Nur „Lead / Hold“ heißt: nur neue Leads, keine Statuswechsel.",
-        "chatStatusesAll": "Nichts gewählt: alle Status kommen an.",
+        "chatStatusesHint": "Häkchen = Status kommt an. Tippe auf einen Status, um ihn aus- oder einzuschalten. Der letzte lässt sich nicht ausschalten: Um nichts zu bekommen, deaktiviere die Benachrichtigungen.",
         "chatStatusesNow": "Kommen jetzt an: {list}.",
         "chatStatusesNowAll": "Kommen jetzt an: alle Status.",
         "description": "Verbinden Sie einen Telegram-Bot, um Kampagnenstatistiken und Conversion-Benachrichtigungen direkt in Telegram zu erhalten.",

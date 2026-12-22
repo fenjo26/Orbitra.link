@@ -95,7 +95,7 @@ function botText($lang, $key, $params = [])
             'btn_disable' => "🔕 Отключить",
             'notify_statuses_line' => "📌 Статусы: *{list}*",
             'notify_statuses_all' => "все",
-            'notify_statuses_hint' => "Нажмите статусы ниже, чтобы получать только их. «Лид / холд» без остальных — только новые лиды.",
+            'notify_statuses_hint' => "✅ — приходит. Нажмите статус, чтобы выключить или включить его. Последний включённый статус выключить нельзя: чтобы не получать ничего, отключите уведомления.",
             'btn_all_statuses' => "Все статусы",
             'st_sale' => "Продажа / апрув",
             'st_deposit' => "Депозит",
@@ -194,7 +194,7 @@ Available: ru, en, uk, es, zh, fr, de, ko, vi",
             'btn_disable' => "🔕 Disable",
             'notify_statuses_line' => "📌 Statuses: *{list}*",
             'notify_statuses_all' => "all",
-            'notify_statuses_hint' => "Tap statuses below to get only those. “Lead / hold” alone means new leads only.",
+            'notify_statuses_hint' => "✅ means it arrives. Tap a status to switch it off or on. The last one cannot be switched off: to get nothing, disable notifications.",
             'btn_all_statuses' => "All statuses",
             'st_sale' => "Sale / approve",
             'st_deposit' => "Deposit",
@@ -290,7 +290,7 @@ Available: ru, en, uk, es, zh, fr, de, ko, vi",
             'btn_disable' => "🔕 Вимкнути",
             'notify_statuses_line' => "📌 Статуси: *{list}*",
             'notify_statuses_all' => "усі",
-            'notify_statuses_hint' => "Натисніть статуси нижче, щоб отримувати лише їх. «Лід / холд» без решти — лише нові ліди.",
+            'notify_statuses_hint' => "✅ — приходить. Натисніть статус, щоб вимкнути або ввімкнути його. Останній увімкнений статус вимкнути не можна: щоб не отримувати нічого, вимкніть сповіщення.",
             'btn_all_statuses' => "Усі статуси",
             'st_sale' => "Продаж / апрув",
             'st_deposit' => "Депозит",
@@ -389,7 +389,7 @@ Disponibles: ru, en, uk, es, zh, fr, de, ko, vi",
             'btn_disable' => "🔕 Desactivar",
             'notify_statuses_line' => "📌 Estados: *{list}*",
             'notify_statuses_all' => "todos",
-            'notify_statuses_hint' => "Toca los estados de abajo para recibir solo esos. Solo «Lead / hold» = solo leads nuevos.",
+            'notify_statuses_hint' => "✅ = llega. Toca un estado para desactivarlo o activarlo. El último no se puede desactivar: para no recibir nada, desactiva las notificaciones.",
             'btn_all_statuses' => "Todos los estados",
             'st_sale' => "Venta / aprobado",
             'st_deposit' => "Depósito",
@@ -487,7 +487,7 @@ Disponibles: ru, en, uk, es, zh, fr, de, ko, vi",
             'btn_disable' => "🔕 关闭",
             'notify_statuses_line' => "📌 状态：*{list}*",
             'notify_statuses_all' => "全部",
-            'notify_statuses_hint' => "点击下方状态，只接收这些状态。只选“线索 / 待定”= 只收新线索。",
+            'notify_statuses_hint' => "✅ 表示会收到。点击状态可关闭或开启。最后一个状态无法关闭：若不想接收任何通知，请关闭通知。",
             'btn_all_statuses' => "全部状态",
             'st_sale' => "成交 / 批准",
             'st_deposit' => "充值",
@@ -585,7 +585,7 @@ Choisissez une langue :",
             'btn_disable' => "🔕 Désactiver",
             'notify_statuses_line' => "📌 Statuts : *{list}*",
             'notify_statuses_all' => "tous",
-            'notify_statuses_hint' => "Touchez les statuts ci-dessous pour ne recevoir qu'eux. « Lead / en attente » seul = uniquement les nouveaux leads.",
+            'notify_statuses_hint' => "✅ = reçu. Touchez un statut pour le désactiver ou l'activer. Le dernier ne peut pas être désactivé : pour ne rien recevoir, désactivez les notifications.",
             'btn_all_statuses' => "Tous les statuts",
             'st_sale' => "Vente / approuvé",
             'st_deposit' => "Dépôt",
@@ -683,7 +683,7 @@ Sprache wählen:",
             'btn_disable' => "🔕 Deaktivieren",
             'notify_statuses_line' => "📌 Status: *{list}*",
             'notify_statuses_all' => "alle",
-            'notify_statuses_hint' => "Tippe unten auf Status, um nur diese zu bekommen. Nur „Lead / Hold“ = nur neue Leads.",
+            'notify_statuses_hint' => "✅ = kommt an. Tippe auf einen Status, um ihn aus- oder einzuschalten. Der letzte lässt sich nicht ausschalten: Um nichts zu bekommen, deaktiviere die Benachrichtigungen.",
             'btn_all_statuses' => "Alle Status",
             'st_sale' => "Verkauf / Approve",
             'st_deposit' => "Einzahlung",
@@ -783,7 +783,7 @@ Sprache wählen:",
             'btn_disable' => "🔕 끄기",
             'notify_statuses_line' => "📌 상태: *{list}*",
             'notify_statuses_all' => "전체",
-            'notify_statuses_hint' => "아래 상태를 눌러 그 상태만 받아요. '리드 / 보류'만 고르면 새 리드만 받아요.",
+            'notify_statuses_hint' => "✅ 표시된 상태를 받아요. 상태를 누르면 끄거나 켤 수 있어요. 마지막 하나는 끌 수 없으니, 아무것도 받지 않으려면 알림을 끄세요.",
             'btn_all_statuses' => "모든 상태",
             'st_sale' => "판매 / 승인",
             'st_deposit' => "입금",
@@ -880,7 +880,7 @@ Sprache wählen:",
             'btn_disable' => "🔕 Tắt",
             'notify_statuses_line' => "📌 Trạng thái: *{list}*",
             'notify_statuses_all' => "tất cả",
-            'notify_statuses_hint' => "Chạm vào trạng thái bên dưới để chỉ nhận những trạng thái đó. Chỉ chọn “Lead / chờ duyệt” = chỉ lead mới.",
+            'notify_statuses_hint' => "✅ là sẽ nhận. Chạm vào trạng thái để tắt hoặc bật. Không thể tắt trạng thái cuối cùng: để không nhận gì, hãy tắt thông báo.",
             'btn_all_statuses' => "Mọi trạng thái",
             'st_sale' => "Bán hàng / duyệt",
             'st_deposit' => "Nạp tiền",
@@ -1293,9 +1293,7 @@ function orbitraTelegramProcessCallback(PDO $pdo, string $botToken, array $cb): 
         if ($stKey === 'all') {
             $next = [];
         } elseif (in_array($stKey, TelegramNotifyRules::botStatusKeys(), true)) {
-            $next = in_array($stKey, $current, true)
-                ? array_values(array_diff($current, [$stKey]))
-                : array_merge($current, [$stKey]);
+            $next = TelegramNotifyRules::toggleBotStatus($current, $stKey);
         } else {
             return true;
         }
@@ -1548,7 +1546,7 @@ function orbitraChatNotifyStatuses($pdo, string $chatId): array
 
 /**
  * /notify's status part: a "Statuses: ..." line under $msg and one button per
- * status (✅ when selected) plus "All statuses", appended to $keyboard. A tap
+ * status (✅ when it arrives) plus "All statuses", appended to $keyboard. A tap
  * sends nst:<key> / nst:all, handled in orbitraTelegramProcessCallback.
  *
  * @return array{0: string, 1: array}
@@ -1565,7 +1563,7 @@ function orbitraNotifyStatusView($pdo, string $chatId, string $lang, string $msg
     $row = [];
     foreach (TelegramNotifyRules::botStatusKeys() as $key) {
         $row[] = [
-            'text' => (in_array($key, $selected, true) ? '✅ ' : '▫️ ') . botText($lang, 'st_' . $key),
+            'text' => (!$selected || in_array($key, $selected, true) ? '✅ ' : '▫️ ') . botText($lang, 'st_' . $key),
             'callback_data' => 'nst:' . $key,
         ];
         if (count($row) === 2) {
