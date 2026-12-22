@@ -665,6 +665,7 @@ if ($statsEnabled && !$isDebounced && !$skipClickOnPrefetch && !$skipClickLoggin
 
     // The browser-check verdict row still needs the click to exist.
     orbitraBcPersistPending($pdo, $clickId);
+    orbitraRememberExitClick((string) $clickId);
 
     // A client-side landing timer (kclient.js / tracking.js append _lt to the
     // offer click): synthesize the landing→offer pair so Time-since-LP-click

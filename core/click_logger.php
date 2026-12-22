@@ -510,7 +510,8 @@ function orbitraFindUniquenessConflict(PDO $pdo, int $campaignId, string $ip, st
  * conversion made after the backfix still lands on that click.
  *
  * The original click is read from the tracker's own first-party cookies
- * (orbitra_click / orbitra_subid / subid), never from a URL parameter — an
+ * (orbitra_exit, set for every recorded click by orbitraRememberExitClick(),
+ * then orbitra_click / orbitra_subid / subid), never from a URL parameter — an
  * unsigned id in the URL would let anyone attribute a visit to any click (the
  * same rule the /?_lp=1 transition follows). The id must exist in clicks.
  *
@@ -525,7 +526,7 @@ function orbitraExitVisitClickId(PDO $pdo, array $get, array $cookies): ?string
     if (!is_scalar($flag) || !in_array(strtolower(trim((string) $flag)), ['1', 'true', 'yes'], true)) {
         return null;
     }
-    foreach (['orbitra_click', 'orbitra_subid', 'subid'] as $name) {
+    foreach (['orbitra_exit', 'orbitra_click', 'orbitra_subid', 'subid'] as $name) {
         $candidate = $cookies[$name] ?? null;
         if (!is_string($candidate)) {
             continue;
@@ -550,6 +551,48 @@ function orbitraExitVisitClickId(PDO $pdo, array $get, array $cookies): ?string
 }
 
 /**
+ * Remember a recorded click for a later ?exit=1 hop.
+ *
+ * A cookie of its own on purpose: orbitra_click / subid are only written when a
+ * landing or a local offer page is shown, so a direct-offer redirect left
+ * nothing for the exit visit to find — and those cookies also drive the
+ * /?_lp=1 transition and asset routing, which must not change for direct
+ * redirects. Nothing but orbitraExitVisitClickId() reads orbitra_exit.
+ */
+function orbitraRememberExitClick(string $clickId): void
+{
+    if ($clickId === '' || headers_sent()) {
+        return;
+    }
+    $secure = function_exists('orbitraIsHttps') && orbitraIsHttps();
+    setcookie('orbitra_exit', $clickId, ['expires' => time() + 86400, 'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
+}
+
+/**
+ * Merge sub_id_1..30 onto a click's stored parameters in ONE statement.
+ *
+ * json_patch inside the UPDATE instead of read → merge → write: a browser
+ * fbp/fbc update, a pixel action=update or a second postback for the same
+ * click arriving in between would otherwise be overwritten. Same value rules
+ * as orbitraMergeClickParamUpdates(): empty and non-scalar values are ignored,
+ * values are capped at 512 bytes.
+ */
+function orbitraPatchClickSubIds(PDO $pdo, string $clickId, array $incoming): void
+{
+    if (!function_exists('orbitraMergeClickParamUpdates')) {
+        require_once __DIR__ . '/ClickParams.php';
+    }
+    [$patch] = orbitraMergeClickParamUpdates([], $incoming, orbitraLandingUpdatableParamKeys());
+    $json = $patch ? json_encode($patch, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) : false;
+    if ($json === false) {
+        return;
+    }
+    $pdo->prepare("UPDATE clicks SET parameters_json = json_patch(
+            CASE WHEN json_valid(parameters_json) THEN parameters_json ELSE '{}' END, ?)
+        WHERE id = ?")->execute([$json, $clickId]);
+}
+
+/**
  * Apply ?sub_id_N= values of an exit visit to the reused click — the same
  * "sub_id_1..30 update the click" rule as the /?_lp=1 transition and the
  * pixel's action=update. Lets a backfix link tag the original click
@@ -558,26 +601,8 @@ function orbitraExitVisitClickId(PDO $pdo, array $get, array $cookies): ?string
  */
 function orbitraApplyExitVisitUpdates(PDO $pdo, string $clickId, array $get): void
 {
-    if (!function_exists('orbitraMergeClickParamUpdates')) {
-        require_once __DIR__ . '/ClickParams.php';
-    }
     try {
-        $stmt = $pdo->prepare('SELECT parameters_json FROM clicks WHERE id = ? LIMIT 1');
-        $stmt->execute([$clickId]);
-        $raw = $stmt->fetchColumn();
-        $stmt->closeCursor();
-        if ($raw === false) {
-            return;
-        }
-        $existing = json_decode((string) $raw, true);
-        if (!is_array($existing)) {
-            $existing = [];
-        }
-        [$merged, $dirty] = orbitraMergeClickParamUpdates($existing, $get, orbitraLandingUpdatableParamKeys());
-        if ($dirty) {
-            $pdo->prepare('UPDATE clicks SET parameters_json = ? WHERE id = ?')
-                ->execute([json_encode($merged, JSON_UNESCAPED_UNICODE), $clickId]);
-        }
+        orbitraPatchClickSubIds($pdo, $clickId, $get);
     } catch (\Throwable $e) {
         // Tagging is best-effort: the visit itself is already served.
     }

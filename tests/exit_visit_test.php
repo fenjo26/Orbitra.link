@@ -49,6 +49,7 @@ $getNoFollow = static function (string $path, array $headers = []) use ($harness
     $body = @file_get_contents($harness->getBaseUrl() . $path, false, $ctx);
     $code = 0;
     $flat = [];
+    $setCookies = [];
     foreach (($http_response_header ?? []) as $h) {
         if (preg_match('#^HTTP/\d\.\d (\d+)#', $h, $m)) {
             $code = (int) $m[1];
@@ -56,9 +57,12 @@ $getNoFollow = static function (string $path, array $headers = []) use ($harness
         if (strpos($h, ':') !== false) {
             [$k, $v] = explode(':', $h, 2);
             $flat[trim($k)] = trim($v);
+            if (strcasecmp(trim($k), 'Set-Cookie') === 0 && preg_match('/^\s*([^=]+)=([^;]*)/', $v, $c)) {
+                $setCookies[$c[1]] = urldecode($c[2]);
+            }
         }
     }
-    return ['code' => $code, 'body' => (string) $body, 'headers' => $flat];
+    return ['code' => $code, 'body' => (string) $body, 'headers' => $flat, 'cookies' => $setCookies];
 };
 
 try {
@@ -108,6 +112,22 @@ try {
     $originalCid = $cidOf($first);
     check($first['code'] === 302 && $originalCid !== '', "first visit redirects with a cid ($originalCid)");
     check($rowCount() === 1, 'first visit writes one clicks row');
+
+    // A direct-offer redirect (no landing) must leave the cookie by itself.
+    check(($first['cookies']['orbitra_exit'] ?? null) === $originalCid, 'direct-offer redirect sets the orbitra_exit cookie');
+    check(!isset($first['cookies']['orbitra_click']), 'and leaves the landing cookie alone');
+    $real = $getNoFollow('/testcamp?exit=1', array_merge($baseHeaders, ['Cookie: orbitra_exit=' . ($first['cookies']['orbitra_exit'] ?? '')]));
+    check($cidOf($real) === $originalCid && $rowCount() === 1, 'exit hop with the cookie the tracker really set adds no click');
+
+    $cpToken = (string) $pdo->query('SELECT token FROM campaigns WHERE id = ' . $campaignId)->fetchColumn();
+    $cpUrl = '/click.php?token=' . urlencode($cpToken) . '&redirect=0';
+    $cpFirst = $getNoFollow($cpUrl, ['User-Agent: ' . $ua . ' cp', 'X-Forwarded-For: 203.0.113.56']);
+    $cpCid = (string) ($cpFirst['cookies']['orbitra_exit'] ?? '');
+    $cpBefore = $rowCount();
+    $cpAgain = $getNoFollow($cpUrl . '&exit=1', ['User-Agent: ' . $ua . ' cp', 'X-Forwarded-For: 203.0.113.56', 'Cookie: orbitra_exit=' . $cpCid]);
+    check($cpCid !== '' && (json_decode($cpAgain['body'], true)['click_id'] ?? null) === $cpCid && $rowCount() === $cpBefore,
+        'click.php sets the cookie too and honours it');
+    $pdo->prepare('DELETE FROM clicks WHERE id = ?')->execute([$cpCid]);
 
     // --- 2. Backfix hop with the tracker cookie + exit=1 ----------------------
     $exit = $getNoFollow('/testcamp?exit=1&sub_id_10=backfix_lp2',

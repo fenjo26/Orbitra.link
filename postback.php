@@ -465,24 +465,19 @@ for ($orbitraPbI = 1; $orbitraPbI <= 30; $orbitraPbI++) {
     $orbitraPbSubUpdates[$orbitraPbKey] = $orbitraPbVal;
 }
 if ($orbitraPbSubUpdates) {
-    require_once __DIR__ . '/core/ClickParams.php';
-    $orbitraPbParams = json_decode((string) ($clickData['parameters_json'] ?? ''), true);
-    if (!is_array($orbitraPbParams)) {
-        $orbitraPbParams = [];
-    }
-    [$orbitraPbParams, $orbitraPbDirty] = orbitraMergeClickParamUpdates(
-        $orbitraPbParams,
-        $orbitraPbSubUpdates,
-        orbitraLandingUpdatableParamKeys()
-    );
-    if ($orbitraPbDirty) {
-        try {
-            $orbitraPbJson = json_encode($orbitraPbParams, JSON_UNESCAPED_UNICODE);
-            $pdo->prepare('UPDATE clicks SET parameters_json = ? WHERE id = ?')->execute([$orbitraPbJson, $clickId]);
-            $clickData['parameters_json'] = $orbitraPbJson;
-        } catch (\Throwable $e) {
-            // A locked database must not cost the conversion itself.
-        }
+    require_once __DIR__ . '/core/click_logger.php';
+    try {
+        orbitraPatchClickSubIds($pdo, (string) $clickId, $orbitraPbSubUpdates);
+        // The row read above feeds the attribution snapshot below.
+        $orbitraPbParams = json_decode((string) ($clickData['parameters_json'] ?? ''), true);
+        [$orbitraPbParams] = orbitraMergeClickParamUpdates(
+            is_array($orbitraPbParams) ? $orbitraPbParams : [],
+            $orbitraPbSubUpdates,
+            orbitraLandingUpdatableParamKeys()
+        );
+        $clickData['parameters_json'] = json_encode($orbitraPbParams, JSON_UNESCAPED_UNICODE);
+    } catch (\Throwable $e) {
+        // A locked database must not cost the conversion itself.
     }
 }
 

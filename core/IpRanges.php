@@ -346,8 +346,8 @@ class IpRanges
 
     /**
      * Собрать префиксы ByteDance/TikTok из анонсов их ASN (ipverse/asn-ip).
-     * Все файлы нужны целиком: если хоть один не скачался, старый список
-     * остаётся — частичный список молча терял бы целую сеть.
+     * Если хоть один файл не скачался (кроме 404 — у сети нет префиксов этого
+     * семейства), старый список остаётся: частичный молча терял бы целую сеть.
      *
      * @return array{count:int,errors:string[]}
      */
@@ -357,7 +357,13 @@ class IpRanges
         foreach (self::BYTEDANCE_ASNS as $asn) {
             foreach (['ipv4', 'ipv6'] as $family) {
                 $src = sprintf(self::SRC_BYTEDANCE_ASN_URL, $asn, $family);
-                $body = self::httpGet($src, 15);
+                $status = 0;
+                $body = self::httpGet($src, 15, $status);
+                // 404 = the network announces nothing in this family today
+                // (ipverse publishes no file for it) — not a failed download.
+                if ($body === null && $status === 404) {
+                    continue;
+                }
                 if ($body === null) {
                     return ['count' => -1, 'errors' => ["download failed: {$src}"]];
                 }
@@ -781,7 +787,7 @@ class IpRanges
     }
 
     /** @return string|null */
-    private static function httpGet(string $url, int $timeout = 30)
+    private static function httpGet(string $url, int $timeout = 30, int &$status = 0)
     {
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
@@ -792,6 +798,7 @@ class IpRanges
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
             $body = curl_exec($ch);
             $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $status = $code;
             $err = curl_error($ch);
             // curl_close() is a no-op since PHP 8 and deprecated since 8.5.
             if ($body === false || $code < 200 || $code >= 300) {

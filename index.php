@@ -5643,6 +5643,7 @@ if ($statsEnabled && !$isDebounced && !$isPrefetchRequest && !$skipClickLogging 
 
     // The browser-check verdict row still needs the click to exist.
     orbitraBcPersistPending($pdo, $clickId);
+    orbitraRememberExitClick((string) $clickId);
 } elseif ($statsEnabled && !$isDebounced && !$isPrefetchRequest && !$isTestClick && ($skipClickLogging || !$streamCollectsClicks)) {
     // Click was suppressed - record it for visibility (W3.3)
     // This covers dont_record_safe_clicks=true and collect_clicks=0 cases
