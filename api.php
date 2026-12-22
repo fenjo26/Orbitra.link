@@ -9215,6 +9215,12 @@ try {
                 echo json_encode(['status' => 'error', 'message' => (string) $downloadPlan['error']]);
                 break;
             }
+            // check=1: can the archive be given? The panel asks first, so a
+            // refusal is a message there, and then lets the browser download.
+            if (($_GET['check'] ?? '') === '1') {
+                echo json_encode(['status' => 'success', 'files' => count($downloadPlan['files']), 'bytes' => $downloadPlan['bytes']]);
+                break;
+            }
             orbitraArchiveSendZip($downloadPlan['files'], $downloadPrefix, (string) ($downloadRow['name'] ?? ''), (string) $downloadId);
             break;
 

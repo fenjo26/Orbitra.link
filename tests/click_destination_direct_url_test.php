@@ -14,7 +14,7 @@ $check = static function (string $label, bool $ok, string $detail = '') use (&$f
 };
 
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$pdo->exec("CREATE TABLE clicks (id TEXT PRIMARY KEY, offer_id INTEGER, landing_id INTEGER, parameters_json TEXT, ip TEXT,
+$pdo->exec("CREATE TABLE clicks (id TEXT PRIMARY KEY, offer_id INTEGER, landing_id INTEGER, parameters_json TEXT, ip TEXT, user_agent TEXT, device_type TEXT,
     campaign_id INTEGER, referer TEXT, country_code TEXT, country TEXT, is_safe_page INTEGER DEFAULT 0, stream_id INTEGER)");
 $pdo->exec("CREATE TABLE streams (id INTEGER PRIMARY KEY, name TEXT, schema_type TEXT, action_payload TEXT, schema_custom_json TEXT)");
 $pdo->exec("CREATE TABLE offers (id INTEGER PRIMARY KEY, name TEXT, url TEXT, is_local INTEGER DEFAULT 0, affiliate_network_id INTEGER)");

@@ -59,7 +59,7 @@
 
 Например `&subid={subid}&campaign={sub_id_1}`. Они добавляются к URL оффера в момент клика, а не сохраняются в оффер: правка сети сразу действует на все её офферы. Параметр, уже записанный в URL оффера, имеет приоритет — ручной `subid={subid}` не задвоится. Поддерживаются и суффиксы пути вида `/{subid}`. Полные правила — [Affiliate network offer parameters](affiliate-network-parameters.md) (на английском).
 
-Доступные макросы: `{subid}` / `{clickid}` (ID клика), `{ip}`, `{country}`, `{device}`, `{referer}`, `{keyword}`, `{cost}`, `{external_id}`, `{creative_id}`, `{ad_campaign_id}`, `{offer_id}` и любые параметры клика (`{sub_id_N}`, `{ad_id}`…). Макрос, для которого у клика нет значения, превращается в пустую строку.
+Доступные макросы: `{subid}` / `{clickid}` (ID клика), `{ip}`, `{country}`, `{device}`, `{referer}`, `{keyword}`, `{cost}`, `{external_id}`, `{user_agent}`, `{creative_id}` (или `{creative}`), `{ad_campaign_id}` (или `{ad_campaign}`), `{offer_id}` и любые параметры клика (`{sub_id_N}`, `{ad_id}`…). Макрос, для которого у клика нет значения, превращается в пустую строку.
 
 ## LeadForge
 

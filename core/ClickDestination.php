@@ -63,7 +63,7 @@ if (!function_exists('orbitraClickDestinations')) {
             $in = implode(',', array_fill(0, count($chunk), '?'));
             $stmt = $pdo->prepare(
                 "SELECT cl.id, cl.offer_id, cl.landing_id, cl.stream_id, cl.parameters_json, cl.ip,
-                        cl.campaign_id, cl.referer,
+                        cl.campaign_id, cl.referer, cl.user_agent, cl.device_type,
                         COALESCE(NULLIF(cl.country_code, ''), cl.country) AS country,
                         cl.is_safe_page, s.id AS stream_row_id, s.name AS stream_name,
                         s.schema_type, s.action_payload, s.schema_custom_json

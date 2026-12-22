@@ -59,7 +59,7 @@ About 440 templates: 395 from the Keitaro export (`data/keitaro_affiliate_networ
 
 For example `&subid={subid}&campaign={sub_id_1}`. They are appended to the offer URL at click time, not saved into the offer: editing the network immediately affects all of its offers. A parameter already written in the offer URL takes priority — a manual `subid={subid}` will not be doubled. Path suffixes like `/{subid}` are also supported. Full rules — [Affiliate network offer parameters](affiliate-network-parameters.md) (in English).
 
-Available macros: `{subid}` / `{clickid}` (the click ID), `{ip}`, `{country}`, `{device}`, `{referer}`, `{keyword}`, `{cost}`, `{external_id}`, `{creative_id}`, `{ad_campaign_id}`, `{offer_id}`, and any click parameters (`{sub_id_N}`, `{ad_id}`…). A macro with no value on the click becomes an empty string.
+Available macros: `{subid}` / `{clickid}` (the click ID), `{ip}`, `{country}`, `{device}`, `{referer}`, `{keyword}`, `{cost}`, `{external_id}`, `{user_agent}`, `{creative_id}` (or `{creative}`), `{ad_campaign_id}` (or `{ad_campaign}`), `{offer_id}`, and any click parameters (`{sub_id_N}`, `{ad_id}`…). A macro with no value on the click becomes an empty string.
 
 ## LeadForge
 

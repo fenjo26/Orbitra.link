@@ -4,6 +4,10 @@ Orbitra pulls daily spend from ad accounts and distributes it across clicks, so 
 
 Connections are in **⚙ → Integrations**, in the ad networks group: **Facebook Costs**, **TikTok Costs**, **Google Ads Costs**. The campaign editor's **Integrations** tab shows whether the campaign's clicks carry IDs for matching, and lets you add a connection.
 
+## Click cost from the traffic source
+
+If the source sends the click price in the link (`cost={cost}`, the "Cost" parameter of a source template), it is written to the click right away and shows in reports, analytics and on the dashboard. The amount is read in the tracker's currency. An unreplaced `{cost}`, a negative number or an amount above 10,000 is ignored. Spend imported from an ad account or entered by hand replaces it. Clicks recorded before the update are not recalculated.
+
 ## How spend lands on a click
 
 1. The `aggregator_cron.php` cron (the installer adds it every 15 minutes) walks the connections whose update interval is due. Every pass re-reads the last 5 days, and the first pass reads 30: ad accounts revise spend retroactively, and the current day grows until midnight.

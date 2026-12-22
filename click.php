@@ -763,6 +763,8 @@ if ($shouldRedirect) {
         'campaign_id' => (int) ($campaign['id'] ?? 0),
         'campaign_name' => (string) ($campaign['name'] ?? ''),
         'referrer' => (string) $referer,
+        'user_agent' => (string) $userAgent,
+        'device_type' => (string) $deviceType,
     ];
 
     if ($finalUrl) {

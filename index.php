@@ -4802,6 +4802,8 @@ $trackerMacroContext = [
     'campaign_id' => (int) $campaignId,
     'campaign_name' => (string) ($campaign['name'] ?? ''),
     'referrer' => (string) $referer,
+    'user_agent' => (string) $userAgent,
+    'device_type' => (string) $deviceType,
 ];
 
 $parametersJson = json_encode($clickParams, JSON_UNESCAPED_UNICODE);

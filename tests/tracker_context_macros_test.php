@@ -88,6 +88,19 @@ $assert(
     'https://a.example/?c=fb_camp'
 );
 
+echo "Affiliate-network editor macros\n";
+$net = 'https://a.example/?c={creative}&a={ad_campaign}&d={device}&u={user_agent}';
+$assert(
+    'short spellings take the *_id parameters; device and User-Agent come from the click',
+    orbitraResolveOfferUrlMacros($net, 'c', 1, ['creative_id' => '77', 'ad_campaign_id' => '55'], ['device_type' => 'Mobile', 'user_agent' => 'UA/1 x']),
+    'https://a.example/?c=77&a=55&d=Mobile&u=' . urlencode('UA/1 x')
+);
+$assert(
+    'a parameter of that very name wins',
+    orbitraResolveOfferUrlMacros($net, 'c', 1, ['creative' => 'g1', 'creative_id' => '77', 'ad_campaign' => 'g2', 'ad_campaign_id' => '55', 'device' => 'm'], ['device_type' => 'Mobile']),
+    'https://a.example/?c=g1&a=g2&d=m&u='
+);
+
 echo "Campaign name lookup from a stored click\n";
 $pdo = new PDO('sqlite::memory:');
 $pdo->exec('CREATE TABLE campaigns (id INTEGER PRIMARY KEY, name TEXT)');

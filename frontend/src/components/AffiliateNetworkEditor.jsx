@@ -201,8 +201,8 @@ const AffiliateNetworkEditor = ({ networkId, onClose, postbackKey }) => {
         { macro: '{keyword}', description: t('networkEditor.macroKeyword') },
         { macro: '{cost}', description: t('networkEditor.macroCost') },
         { macro: '{external_id}', description: t('networkEditor.macroExternalId') },
-        { macro: '{creative}', description: t('networkEditor.macroCreative') },
-        { macro: '{ad_campaign}', description: t('networkEditor.macroAdCampaign') },
+        { macro: '{creative_id}', description: t('networkEditor.macroCreative') },
+        { macro: '{ad_campaign_id}', description: t('networkEditor.macroAdCampaign') },
     ];
 
     return (

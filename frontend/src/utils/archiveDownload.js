@@ -1,10 +1,12 @@
 /**
  * A local landing's or local offer's files back as one ZIP archive.
  *
- * The API streams the archive (landing_download / offer_download). It is asked
- * for through axios rather than a plain link so that a refusal — the landing is
- * not local, nothing was uploaded yet, the files are too large for one archive
- * — arrives as a message in the panel instead of a page of JSON.
+ * The API streams the archive (landing_download / offer_download). The panel
+ * first asks with check=1, so a refusal — the landing is not local, nothing was
+ * uploaded yet, the files are too large for one archive — arrives as a message.
+ * Then the browser itself downloads the file: it shows up in its download list
+ * at once, with progress, instead of being collected in the page's memory
+ * first with nothing on screen.
  *
  * The server answers errors with codes; archiveDownloadErrorKey maps a code to
  * its locale key, or null for anything the panel has no wording for.
@@ -27,16 +29,9 @@ export function archiveDownloadErrorKey(code) {
     return ERROR_KEYS[code] || null;
 }
 
-/** The file name the server put into Content-Disposition: UTF-8 spelling first, ASCII second. */
-function fileNameFrom(disposition, fallbackName) {
-    if (!disposition) return fallbackName;
-    const utf8 = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition);
-    if (utf8) {
-        try { return decodeURIComponent(utf8[1].trim()); } catch { /* fall through */ }
-    }
-    const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition);
-    return plain ? plain[1].trim() : fallbackName;
-}
+// Repeated clicks while a download is starting must not queue more copies.
+const REPEAT_GUARD_MS = 3000;
+const starting = new Set();
 
 /**
  * @param {'landing'|'offer'} kind
@@ -46,26 +41,25 @@ function fileNameFrom(disposition, fallbackName) {
  */
 export async function downloadLocalArchive(kind, id, fallbackName) {
     const action = kind === 'offer' ? 'offer_download' : 'landing_download';
+    const key = `${action}:${id}`;
+    if (starting.has(key)) return { ok: true };
+    starting.add(key);
     try {
-        const res = await axios.get(`${API_URL}?action=${action}`, { params: { id }, responseType: 'blob' });
-        const url = URL.createObjectURL(res.data);
+        const res = await axios.get(API_URL, { params: { action, id, check: 1 } });
+        if (res.data?.status !== 'success') {
+            starting.delete(key);
+            return { ok: false, code: String(res.data?.message || 'archive_failed') };
+        }
         const a = document.createElement('a');
-        a.href = url;
-        a.download = fileNameFrom(res.headers?.['content-disposition'], fallbackName);
+        a.href = `${API_URL}?action=${action}&id=${encodeURIComponent(id)}`;
+        a.download = fallbackName; // Content-Disposition from the server wins
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(url);
+        setTimeout(() => starting.delete(key), REPEAT_GUARD_MS);
         return { ok: true };
     } catch (err) {
-        // With responseType 'blob' the error body arrives as a Blob; it is the API's JSON.
-        const body = err?.response?.data;
-        if (body instanceof Blob) {
-            try {
-                const json = JSON.parse(await body.text());
-                return { ok: false, code: String(json?.message || 'archive_failed') };
-            } catch { /* not JSON: fall through */ }
-        }
-        return { ok: false, code: String(err?.message || 'archive_failed') };
+        starting.delete(key);
+        return { ok: false, code: String(err?.response?.data?.message || err?.message || 'archive_failed') };
     }
 }

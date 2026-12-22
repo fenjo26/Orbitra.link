@@ -167,6 +167,11 @@ try {
         echo ($good ? '✓ ' : 'FAILED: ') . "{$label} — got " . json_encode([$got['status'], $got['error'] ?? null]) . "\n";
         return $good;
     };
+    [$status, $type, , $body] = fetchRaw($base . "/api.php?action=offer_download&id={$offerId}&check=1", $admin);
+    $plan = json_decode($body, true);
+    check($status === 200 && ($plan['status'] ?? '') === 'success' && ($plan['files'] ?? 0) > 0, 'check=1 answers whether the archive can be given, without sending it');
+    [$status, , , $body] = fetchRaw($base . "/api.php?action=landing_download&id={$emptyLandingId}&check=1", $admin);
+    check($status === 404 && (json_decode($body, true)['message'] ?? '') === 'archive_no_files', 'check=1 carries the same refusal');
     $ok = $expect('an unknown landing', 'landing_download', $id(), 404, 'landing_not_found') && $ok;
     $ok = $expect('an unknown offer', 'offer_download', $id(), 404, 'offer_not_found') && $ok;
     $ok = $expect('a redirect landing has no files to download', 'landing_download', $redirectLandingId, 404, 'landing_not_local') && $ok;

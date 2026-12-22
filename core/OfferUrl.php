@@ -117,8 +117,13 @@ function orbitraAppendOfferParams(string $url, string $params): string
  *                            integration forwarded, else the request Referer)
  *   {exit_url}               the page the visitor left for the offer
  *   {entry_url}              the first page of the visitor's session on the site
+ *   {user_agent}             the visitor's User-Agent
+ *   {device}                 what the source sent as device=, else the detected type
+ *   {creative} / {ad_campaign}  short spellings of {creative_id} /
+ *                            {ad_campaign_id}; a parameter of that very name wins
  *
- * $context: campaign_id, campaign_name, referrer, exit_url (all optional).
+ * $context: campaign_id, campaign_name, referrer, exit_url, user_agent,
+ * device_type (all optional).
  * $params: the click's stored parameters — page_url / entry_url / se_referrer
  * are what kclient.js, tracking.js and the link snippets send.
  *
@@ -144,7 +149,7 @@ function orbitraTrackerContextMacroValues(array $context, array $params = []): a
     $entryUrl = $pick($params['entry_url'] ?? null, $params['page_url'] ?? null, $context['exit_url'] ?? null, $referrer);
     $campaignId = (int) ($context['campaign_id'] ?? 0);
 
-    return [
+    $values = [
         '{tracker_campaign_id}' => $campaignId > 0 ? (string) $campaignId : '',
         '{tracker_campaign_name}' => urlencode($pick($context['campaign_name'] ?? null)),
         '{referrer}' => urlencode($referrer),
@@ -153,6 +158,20 @@ function orbitraTrackerContextMacroValues(array $context, array $params = []): a
         '{exit_url}' => urlencode($exitUrl),
         '{entry_url}' => urlencode($entryUrl),
     ];
+    // Only when there is a value: an unknown one stays for the caller's own
+    // leftover-macro policy.
+    $known = [
+        '{user_agent}' => $pick($context['user_agent'] ?? null),
+        '{device}' => $pick($params['device'] ?? null, $context['device_type'] ?? null),
+        '{creative}' => $pick($params['creative'] ?? null, $params['creative_id'] ?? null),
+        '{ad_campaign}' => $pick($params['ad_campaign'] ?? null, $params['ad_campaign_id'] ?? null),
+    ];
+    foreach ($known as $macro => $value) {
+        if ($value !== '') {
+            $values[$macro] = urlencode($value);
+        }
+    }
+    return $values;
 }
 
 /** Substitute the tracker-context macros (see above) in a destination URL. */
@@ -198,6 +217,8 @@ function orbitraTrackerContextFromClickRow(PDO $pdo, array $click, string $exitU
         'campaign_name' => orbitraCampaignNameById($pdo, $campaignId),
         'referrer' => (string) ($click['referer'] ?? ''),
         'exit_url' => $exitUrl,
+        'user_agent' => (string) ($click['user_agent'] ?? ''),
+        'device_type' => (string) ($click['device_type'] ?? ''),
     ];
 }
 

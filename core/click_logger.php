@@ -157,6 +157,13 @@ function orbitraBuildClickRow(array $ctx): array
     if ($adRef !== '') {
         $row['ad_ref'] = $adRef;
     }
+    // The click's price sent by the traffic source (cost={cost} in the link).
+    // Reports sum this column, not the stored parameters. An imported or
+    // manually entered spend overwrites it later. "Only when set" again.
+    $cost = orbitraClickCost((string) ($ctx['parameters_json'] ?? ''));
+    if ($cost > 0) {
+        $row['cost'] = $cost;
+    }
     // External PWA builder (stage 4.1): which service this click left for —
     // the /eflow/<campaign> return and the {eid} postback key on it. Same
     // "only when set" rule as domain/ad_ref.
@@ -207,6 +214,28 @@ function orbitraClickAdRef(string $parametersJson): string
         return $value;
     }
     return '';
+}
+
+/**
+ * The price of one click its `cost` parameter carries, in the tracker's
+ * currency (no rate lookup here: that may go to the network, and this is the
+ * redirect path). "0,11" is read as 0.11. An unreplaced macro ({cost}), a
+ * negative or an absurd value counts as no cost: the link is public, and one
+ * forged click must not ruin a report.
+ */
+function orbitraClickCost(string $parametersJson): float
+{
+    $params = $parametersJson !== '' ? json_decode($parametersJson, true) : null;
+    $raw = is_array($params) ? ($params['cost'] ?? null) : null;
+    if (!is_scalar($raw)) {
+        return 0.0;
+    }
+    $raw = str_replace(',', '.', trim((string) $raw));
+    if (preg_match('/^\d{1,6}(\.\d+)?$/', $raw) !== 1 && preg_match('/^\.\d+$/', $raw) !== 1) {
+        return 0.0;
+    }
+    $cost = (float) $raw;
+    return $cost <= 10000 ? $cost : 0.0;
 }
 
 /**

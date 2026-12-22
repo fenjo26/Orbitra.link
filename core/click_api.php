@@ -1235,6 +1235,8 @@ function orbitraClickApiV3(PDO $pdo): void
         $trackerMacroContext = [
             'campaign_id' => (int) ($campaign['id'] ?? 0),
             'campaign_name' => (string) ($campaign['name'] ?? ''),
+            'user_agent' => (string) $userAgent,
+            'device_type' => (string) $deviceType,
         ];
 
         $offerUrlMacros = orbitraResolveOfferUrlMacros(

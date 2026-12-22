@@ -22,7 +22,7 @@ $check = static function (string $label, bool $ok, string $detail = '') use (&$f
 
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec("CREATE TABLE clicks (id TEXT PRIMARY KEY, campaign_id INTEGER, offer_id INTEGER, landing_id INTEGER, stream_id INTEGER,
-    parameters_json TEXT, ip TEXT, referer TEXT, country TEXT, country_code TEXT, is_safe_page INTEGER DEFAULT 0)");
+    parameters_json TEXT, ip TEXT, user_agent TEXT, device_type TEXT, referer TEXT, country TEXT, country_code TEXT, is_safe_page INTEGER DEFAULT 0)");
 $pdo->exec("CREATE TABLE streams (id INTEGER PRIMARY KEY, name TEXT, schema_type TEXT, action_payload TEXT, schema_custom_json TEXT)");
 $pdo->exec("CREATE TABLE offers (id INTEGER PRIMARY KEY, name TEXT, url TEXT, is_local INTEGER DEFAULT 0, affiliate_network_id INTEGER)");
 $pdo->exec("CREATE TABLE landings (id INTEGER PRIMARY KEY, name TEXT, url TEXT, type TEXT)");
