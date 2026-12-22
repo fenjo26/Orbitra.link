@@ -70,5 +70,14 @@
     202422,
     206092,
     210631
+  ],
+  "_tiktok_review_comment": "ByteDance / TikTok networks (category 'tiktok_review', read by CloakDetector as the tiktok_review_asn signal; soft by default, hard when settings key bot_tiktok_review_hard_signal = 1). Deliberately NOT part of datacenter_hosting: Meta/Telegram are handled the same way (opt-in), and ByteDance is a platform whose reviewers must be caught without penalising anyone on a carrier. None of these are eyeball/consumer networks — the TikTok in-app browser reaches the tracker from the visitor's mobile ISP, never from these ASNs. Verified 2026-12-22 against bgp.he.net (https://bgp.he.net/AS<n>), PeeringDB (AS396986 'ByteDance'/TikTok, AS138699 'ByteDance AS138699'/TikTok), ipinfo.io and bgp.tools: 396986 Bytedance Inc. (US, ~220 IPv4 prefixes; the main ByteDance/TikTok network), 138699 TikTok Pte. Ltd. (SG, as-name TIKTOK-AS-AP, bytedance.com), 11983 TikTok U.S. Data Security Inc. (US, TIKTOK-USDS; prefixes registered to Bytedance Inc.), 150436 Byteplus Pte. Ltd. (SG, BYTEPLUS-AS-AP, byteplus.com, ByteDance's cloud), 137718 Beijing Volcano Engine Technology Co., Ltd. (CN, Volcengine, ByteDance's cloud; ~410 IPv4 prefixes), 137775 Beijing Bytedance Network Technology Co., Ltd. (CN; registered to ByteDance but announces no prefixes today — kept so it matches if it is ever announced). Candidates REJECTED after lookup: AS139190 (Google Asia Pacific), AS135330 (ADCDATA.COM, Hong Kong) — not ByteDance.",
+  "tiktok_review": [
+    396986,
+    138699,
+    11983,
+    150436,
+    137718,
+    137775
   ]
 }

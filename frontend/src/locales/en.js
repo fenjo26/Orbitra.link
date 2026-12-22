@@ -2672,6 +2672,8 @@ export default {
         "feedUpdateError": "Could not update the ranges",
         "iprangeHardLabel": "Count a range hit as a sure bot signal",
         "iprangeHardHint": "Off by default. On medium sensitivity a visitor from these ranges with an ordinary browser needs a second signal to be sent to the safe page — so Meta and Telegram reviewers (their networks are not marked as datacenters by ASN) can reach the offer. Turn on if you run Meta or Telegram traffic: a range hit then sends the visitor to the safe page on any sensitivity.",
+        "tiktokHardLabel": "Count a ByteDance / TikTok network hit as a sure bot signal",
+        "tiktokHardHint": "Off by default. Traffic from ByteDance's own networks (TikTok, BytePlus, Volcano Engine — ASNs 396986, 138699, 11983, 150436, 137718) is flagged as a soft signal: on medium it needs a second one to reach the safe page, so a TikTok ad reviewer with an ordinary browser can still see the offer. Turn on if you run TikTok traffic: a hit then sends the visitor to the safe page on any sensitivity. Real TikTok users are not affected — the in-app browser reaches you from the visitor's mobile ISP, not from ByteDance's networks. Needs the GeoLite2-ASN database for the ASN check; the IP-range check works without it.",
         "seoTitle": "Search engines (SEO)",
         "trafficAdviceLabel": "Opt out of the Chrome prefetch proxy (traffic-advice)",
         "trafficAdviceHint": "Publishes /.well-known/traffic-advice with disallow for prefetch-proxy. Chrome then loads the page from the visitor's own IP: clicks keep their real geo and a prefetched landing's click is no longer lost. Cost: the page opens a fraction of a second slower from search.",
@@ -4101,6 +4103,8 @@ export default {
         "datacenter_asn": "ASN belongs to a known datacenter or hosting provider.",
         "vpn_proxy_asn": "ASN belongs to a known VPN or proxy provider.",
         "iprange_datacenter": "IP falls inside a published datacenter/crawler range.",
+        "tiktok_review_asn": "IP belongs to a ByteDance/TikTok network (ASN) — where TikTok ad review and crawlers run.",
+        "tiktok_review_range": "IP falls inside a ByteDance/TikTok network prefix.",
         "hosting_isp": "ISP/organization name contains a hosting provider keyword."
     },
     "extCosts": {

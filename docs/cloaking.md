@@ -60,6 +60,20 @@ Off by default: with the setting off, every claimed search bot goes to the safe 
 
 A stream-level rule for SEO traffic: **Referral source → "From search only"** in the stream's cloak card. A visitor whose referer is not a search engine result page gets the SOFT signal `non_search_referrer` — on medium it takes a second soft signal to send them to the safe page, on high it acts alone. Deliberately soft: a missing referer is also a returning user with a bookmark, and a hard referrer rule is one of the divergences comparative cloaking detection looks for. Verified search bots never reach the rule.
 
+### TikTok moderation (ByteDance networks)
+
+TikTok ad review and moderation is the same problem as Meta's: the reviewer comes with an ordinary browser User-Agent, so the UA layer cannot see them — the only stable fingerprint is the **network**. ByteDance publishes neither a reviewer IP list nor a reviewer User-Agent, so Orbitra recognises ByteDance's own networks instead:
+
+- **By ASN** (needs GeoLite2-ASN) — `AS396986` Bytedance Inc., `AS138699` TikTok Pte. Ltd., `AS11983` TikTok U.S. Data Security, `AS150436` BytePlus and `AS137718` Volcano Engine (ByteDance's cloud), plus the currently silent `AS137775`. Reason `tiktok_review_asn`. The list lives in `core/data/asn_blocklist.json` (`tiktok_review`, with the verification sources in `_tiktok_review_comment`).
+- **By prefix** (works **without** GeoLite2-ASN) — the prefixes those ASNs announce, downloaded daily by the same cron as the other feeds into `var/ipranges/bytedance_ranges.txt` (source: [ipverse/asn-ip](https://github.com/ipverse/asn-ip), rebuilt from BGP data). Reason `tiktok_review_range`. An ASN hit and a prefix hit count as ONE signal.
+- **By User-Agent** — `TikTokSpider` (TikTok's link-preview crawler) joins `Bytespider` in the crawler list: a hard signal at any sensitivity.
+
+By default a network hit is a **soft** signal, exactly like a Meta range hit: on medium it needs a second signal, on low it is ignored, on high it acts alone. Tick **Settings → Bots → "Count a ByteDance / TikTok network hit as a sure bot signal"** (settings key `bot_tiktok_review_hard_signal`, off by default) if you run TikTok traffic — a hit then sends the visitor to the safe page at any sensitivity. Only admins can change it.
+
+Real TikTok users are not affected: the in-app browser (`musical_ly`, `BytedanceWebview`, `trill`, `aweme` in the User-Agent) reaches you from the visitor's mobile carrier, never from ByteDance's networks, and the User-Agent alone never produces this signal.
+
+What it does **not** do: a moderator who opens your link from a home or mobile connection, or through a third-party VPN/proxy, shows no ByteDance network — nothing distinguishes them from a visitor. Combine the switch with the geo, device and JavaScript filters and keep the safe page presentable.
+
 ### Targeting filters
 
 Applied after the passive layers; a mismatch means the safe page (`TARGETING_SAFE`):
@@ -93,6 +107,7 @@ Even when hits are not written, the suppressed-hit counter (`cloak_suppressed_st
 - **Signatures (User-Agent)** — substrings.
 - **Global Bot ISP blacklist** — one provider per line. Too-short and too-generic strings (`Inc`, `LLC`) are ignored: they would match almost every ISP. A comma is formatting, not part of a name: `Amazon.com, Inc.` matches `Amazon.com Inc.`. The list is read by two places — the cloak card's *Block bot & datacenter ISPs* rule and the stream filter **Bot**, where a listed provider counts as a bot at every strictness (reason `bot_isp`).
 - **Data-center and crawler IP ranges** — published ranges of AWS, Google Cloud and Googlebot, Bing, Azure, Oracle, DigitalOcean, Facebook, Telegram, OpenAI, Cloudflare, Apple Private Relay, and others from [lord-alfred/ipranges](https://github.com/lord-alfred/ipranges). The same update also downloads three targeted feeds: the Chrome prefetch proxy's **geofeed** (`var/ipranges/prefetch_geofeed.txt`, the exemption list) and the engines' **crawler IP lists** (`google_crawlers.txt`, `bing_crawlers.txt`, used by [SEO-shield mode](#seo-shield-mode-verified-search-bots)). Updated daily by the `ipranges_cron.php` cron (manually via the "Update now" button or `php ipranges_cron.php --force`). Until the lists are downloaded, the layer is inactive.
+- **Count a ByteDance / TikTok network hit as a sure bot signal** — off by default. Turns `tiktok_review_asn` / `tiktok_review_range` into a hard signal; see [TikTok moderation](#tiktok-moderation-bytedance-networks).
 - **Browser check** — Off / Observe only / Soft / Strict: bots, VMs and emulators caught by contradictions in the browser. → [Browser check](browser-check.md)
 - **Treat VPN ASN as a bot signal** — on by default. Turn it off if your audience widely sits behind a commercial VPN.
 - **Search engines (SEO)** — a card of two opt-in switches, both off by default:
@@ -118,6 +133,7 @@ Verdicts: `money`, `passive_safe`, `targeting_safe`, `js_safe`. Reasons are writ
 | `datacenter_asn`, `asn_datacenter` | data-center or hosting ASN |
 | `vpn_proxy_asn` | VPN or proxy provider ASN |
 | `iprange_datacenter` | IP in a published cloud or crawler range |
+| `tiktok_review_asn`, `tiktok_review_range` | the ASN / the IP prefix belongs to ByteDance or TikTok — where TikTok ad review and crawlers run (soft; hard with the opt-in switch) |
 | `hosting_isp` | hosting keyword in the ISP name |
 | `ip2proxy_*` | an IP2Proxy signal: `vpn_proxy`, `datacenter`, `residential`, `tor`, `bot`, `threat`, `high_fraud` |
 | `bot_blocklist` | IP in the bot list |
@@ -134,4 +150,5 @@ Verdicts: `money`, `passive_safe`, `targeting_safe`, `js_safe`. Reasons are writ
 | The ad dashboard shows clicks, the tracker shows zero | Whether Safe Page click recording is off; the suppressed-hit counter |
 | 100% of traffic on the safe page | Whether the geo database is installed (**⚙ → Geo databases**); `geo_unknown` reasons in the click log |
 | Live mobile users on the safe page | Reason `ip2proxy_vpn_proxy` — remove the VPN/proxy layer (it is a hard signal; low sensitivity will not cancel it) |
+| TikTok reviewers reach the offer | Tick the ByteDance / TikTok switch in **Settings → Bots** (a network hit is soft by default). Make sure GeoLite2-ASN is installed or the IP-range feed has been downloaded (`bytedance_ranges.txt`). A reviewer on a home/mobile connection or behind a third-party VPN cannot be recognised by network |
 | Meta or Telegram reviewers reach the offer | Their networks are not flagged as data centers by ASN; a single range hit at medium sensitivity is only a soft signal. Raise the sensitivity or add a "Bot" filter to an intercepting stream |

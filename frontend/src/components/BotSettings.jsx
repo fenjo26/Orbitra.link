@@ -52,6 +52,14 @@ const BotSettings = () => {
     const [iprangeSaving, setIprangeSaving] = useState(false);
     const [iprangeSaved, setIprangeSaved] = useState(false);
 
+    // ByteDance/TikTok network hit as a hard bot signal (global_settings key
+    // bot_tiktok_review_hard_signal, '1'/'0'). Default OFF — the same opt-in
+    // shape as the range switch above; see
+    // CloakDetector::tiktokReviewHardSignalEnabled.
+    const [tiktokHard, setTiktokHard] = useState('0');
+    const [tiktokSaving, setTiktokSaving] = useState(false);
+    const [tiktokSaved, setTiktokSaved] = useState(false);
+
     // SEO-shield search-bot verification (global_settings key
     // bot_search_verify_money, '1'/'0'). Default OFF: claimed search bots go
     // to the safe page as before — see CloakDetector::searchBotMoneyEnabled.
@@ -134,6 +142,7 @@ const BotSettings = () => {
                     setVpnAsnSignal(vpn === undefined || vpn === null ? '1' : String(vpn));
                     // Missing key = never configured = default (off).
                     setIprangeHard(String(data.data?.bot_iprange_hard_signal ?? '0') === '1' ? '1' : '0');
+                    setTiktokHard(String(data.data?.bot_tiktok_review_hard_signal ?? '0') === '1' ? '1' : '0');
                     setSearchBotMoney(String(data.data?.bot_search_verify_money ?? '0') === '1' ? '1' : '0');
                     setPrefetchTraffic(String(data.data?.prefetch_proxy_traffic ?? '0') === '1' ? '1' : '0');
                 }
@@ -188,6 +197,28 @@ const BotSettings = () => {
             alert(`${t('botSettings.saveError')}: ${e.message}`);
         } finally {
             setVpnSaving(false);
+        }
+    };
+
+    const saveTiktokHard = async (value) => {
+        setTiktokSaving(true);
+        try {
+            const res = await fetch(`${API_URL}?action=global_settings`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ settings: { bot_tiktok_review_hard_signal: value } })
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || data?.status !== 'success') {
+                throw new Error(data?.message || `HTTP ${res.status}`);
+            }
+            setTiktokHard(value);
+            setTiktokSaved(true);
+            setTimeout(() => setTiktokSaved(false), 2000);
+        } catch (e) {
+            alert(`${t('botSettings.saveError')}: ${e.message}`);
+        } finally {
+            setTiktokSaving(false);
         }
     };
 
@@ -830,6 +861,36 @@ const BotSettings = () => {
                             </span>
                         )}
                         {!iprangeSaving && iprangeSaved && (
+                            <span className="text-[11px] font-medium shrink-0 flex items-center gap-1" style={{ color: 'var(--color-success)' }}>
+                                <CheckCircle2 size={12} />
+                                {t('botSettings.saved')}
+                            </span>
+                        )}
+                    </label>
+                    {/* Opt-in: a ByteDance/TikTok network hit becomes a hard
+                        signal (settings key bot_tiktok_review_hard_signal). */}
+                    <label className="w-full flex items-start gap-3 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={tiktokHard === '1'}
+                            disabled={tiktokSaving}
+                            onChange={(e) => saveTiktokHard(e.target.checked ? '1' : '0')}
+                            style={{ marginTop: '3px' }}
+                        />
+                        <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold" style={{ color: 'var(--color-text-primary)' }}>
+                                {t('botSettings.tiktokHardLabel')}
+                            </div>
+                            <div className="text-[11px] mt-0.5" style={{ color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
+                                {t('botSettings.tiktokHardHint')}
+                            </div>
+                        </div>
+                        {tiktokSaving && (
+                            <span className="text-[11px] font-medium shrink-0" style={{ color: 'var(--color-text-muted)' }}>
+                                {t('botSettings.saving')}
+                            </span>
+                        )}
+                        {!tiktokSaving && tiktokSaved && (
                             <span className="text-[11px] font-medium shrink-0 flex items-center gap-1" style={{ color: 'var(--color-success)' }}>
                                 <CheckCircle2 size={12} />
                                 {t('botSettings.saved')}

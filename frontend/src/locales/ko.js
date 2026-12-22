@@ -2672,6 +2672,8 @@ export default {
         "feedUpdateError": "범위를 업데이트하지 못했어요",
         "iprangeHardLabel": "범위 일치를 확실한 봇 신호로 집계",
         "iprangeHardHint": "기본값은 꺼짐이에요. 중간 민감도에서는 이 범위의 일반 브라우저 방문자에게 두 번째 신호가 있어야 Safe page로 보내져요. 그래서 Meta와 Telegram 검토자(해당 네트워크는 ASN 기준으로 데이터센터로 표시되지 않아요)가 오퍼에 도달할 수 있어요. Meta나 Telegram 트래픽을 운영한다면 켜세요. 켜면 범위에 일치하는 방문자는 민감도와 상관없이 Safe page로 보내져요.",
+        "tiktokHardLabel": "ByteDance / TikTok 네트워크 일치를 확실한 봇 신호로 간주",
+        "tiktokHardHint": "기본값은 꺼짐입니다. ByteDance 자체 네트워크(TikTok, BytePlus, Volcano Engine — ASN 396986, 138699, 11983, 150436, 137718)에서 온 트래픽은 약한 신호입니다. 중간 민감도에서는 세이프 페이지로 보내려면 두 번째 신호가 필요하므로 일반 브라우저를 쓰는 TikTok 광고 심사자가 오퍼를 볼 수 있습니다. TikTok 트래픽을 운영한다면 켜세요. 일치하면 어떤 민감도에서도 세이프 페이지로 보냅니다. 실제 TikTok 사용자는 영향을 받지 않습니다. 인앱 브라우저는 ByteDance 네트워크가 아니라 방문자의 모바일 통신사를 통해 접속합니다. ASN 확인에는 GeoLite2-ASN 데이터베이스가 필요하며, IP 대역 확인은 없어도 동작합니다.",
         "seoTitle": "검색 엔진 (SEO)",
         "trafficAdviceLabel": "Chrome prefetch 프록시에서 제외 (traffic-advice)",
         "trafficAdviceHint": "prefetch-proxy를 disallow하는 /.well-known/traffic-advice를 게시해요. 그러면 Chrome이 방문자 본인의 IP로 페이지를 불러와, 클릭의 실제 지역 정보가 유지되고 미리 불러온 랜딩의 클릭이 사라지지 않아요. 단점은 검색에서 페이지가 몇 분의 1초 더 느리게 열린다는 점이에요.",
@@ -4101,6 +4103,8 @@ export default {
         "datacenter_asn": "ASN이 알려진 데이터센터 또는 호스팅 제공업체에 속해요.",
         "vpn_proxy_asn": "ASN이 알려진 VPN 또는 Proxy 제공업체에 속해요.",
         "iprange_datacenter": "IP가 공개된 데이터센터/크롤러 범위 안에 있어요.",
+        "tiktok_review_asn": "IP가 ByteDance/TikTok 네트워크(ASN)에 속해요 — TikTok 광고 심사와 크롤러가 여기서 실행돼요.",
+        "tiktok_review_range": "IP가 ByteDance/TikTok 네트워크 프리픽스 안에 있어요.",
         "hosting_isp": "ISP/조직 이름에 호스팅 제공업체 키워드가 포함돼요."
     },
     "extCosts": {

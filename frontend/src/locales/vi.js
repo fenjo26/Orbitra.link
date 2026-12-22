@@ -2672,6 +2672,8 @@ export default {
         "feedUpdateError": "Không thể cập nhật các dải IP",
         "iprangeHardLabel": "Coi IP thuộc các dải này là tín hiệu bot chắc chắn",
         "iprangeHardHint": "Mặc định tắt. Ở độ nhạy trung bình, khách từ các dải này dùng trình duyệt thông thường phải có thêm một tín hiệu nữa mới bị chuyển tới trang an toàn — nhờ vậy người kiểm duyệt của Meta và Telegram (mạng của họ không bị ASN đánh dấu là trung tâm dữ liệu) vẫn vào được offer. Hãy bật nếu bạn chạy traffic Meta hoặc Telegram: khi đó khách có IP thuộc các dải này sẽ bị chuyển tới trang an toàn ở mọi độ nhạy.",
+        "tiktokHardLabel": "Tính việc trùng mạng ByteDance / TikTok là tín hiệu bot chắc chắn",
+        "tiktokHardHint": "Mặc định tắt. Lưu lượng từ các mạng riêng của ByteDance (TikTok, BytePlus, Volcano Engine — ASN 396986, 138699, 11983, 150436, 137718) là tín hiệu yếu: ở độ nhạy trung bình cần thêm tín hiệu thứ hai mới chuyển sang trang an toàn, nên người duyệt quảng cáo TikTok dùng trình duyệt thông thường vẫn có thể thấy offer. Hãy bật nếu bạn chạy lưu lượng TikTok: khi trùng, khách sẽ bị chuyển sang trang an toàn ở mọi độ nhạy. Người dùng TikTok thật không bị ảnh hưởng — trình duyệt trong ứng dụng truy cập từ nhà mạng di động của khách, không phải từ mạng ByteDance. Kiểm tra theo ASN cần cơ sở dữ liệu GeoLite2-ASN; kiểm tra dải IP hoạt động mà không cần nó.",
         "seoTitle": "Công cụ tìm kiếm (SEO)",
         "trafficAdviceLabel": "Từ chối proxy tải trước của Chrome (traffic-advice)",
         "trafficAdviceHint": "Công bố /.well-known/traffic-advice với disallow cho prefetch-proxy. Khi đó Chrome tải trang bằng chính IP của khách: click giữ đúng geo thật và không còn mất click của landing được tải trước. Đánh đổi: trang mở từ kết quả tìm kiếm sẽ chậm hơn một chút.",
@@ -4101,6 +4103,8 @@ export default {
         "datacenter_asn": "ASN thuộc trung tâm dữ liệu hoặc nhà cung cấp hosting đã biết.",
         "vpn_proxy_asn": "ASN thuộc nhà cung cấp VPN hoặc proxy đã biết.",
         "iprange_datacenter": "IP nằm trong dải trung tâm dữ liệu/crawler đã công bố.",
+        "tiktok_review_asn": "IP thuộc mạng ByteDance/TikTok (ASN) — nơi chạy duyệt quảng cáo và crawler của TikTok.",
+        "tiktok_review_range": "IP nằm trong tiền tố của mạng ByteDance/TikTok.",
         "hosting_isp": "Tên ISP/tổ chức chứa từ khóa của nhà cung cấp hosting."
     },
     "extCosts": {

@@ -33,6 +33,7 @@ For each visitor the detector (`core/CloakDetector.php`) evaluates, in order:
      `VPN`/`TOR`/`PUB`/`WEB`/`RES`/`CPN`/`EPN` → VPN/proxy, any threat marker, fraud score ≥ 80.
    - **ASN blocklist** (`core/data/asn_blocklist.json`): 63 datacenter/hosting ASNs + 29 VPN ASNs.
    - **Literal cloud IP ranges** (`core/IpRanges.php`, refreshed daily by cron when active): AWS/GCP/Azure/Meta/… published space.
+   - **ByteDance / TikTok networks** (`tiktok_review` ASN list + the `bytedance_ranges.txt` prefix feed): `tiktok_review_asn` / `tiktok_review_range`. Soft by default, hard when the `bot_tiktok_review_hard_signal` switch is on — see [cloaking.md](cloaking.md#tiktok-moderation-bytedance-networks).
    - **ISP string keywords** (hosting provider names inside the ISP/organization text).
    - **UA heuristics**: crawler/tool user agents, missing UA, missing Accept-Language.
 2. **Targeting filters** — hard routing rules from the cloak card, applied
@@ -58,7 +59,8 @@ or **soft** (individually noisy heuristic). Sensitivity decides how they combine
 Every routed click ends up with a verdict — `money`, `passive_safe`,
 `targeting_safe` or `js_safe` — plus the reason codes that produced it, e.g.
 `geo_country`, `device_type`, `bot_isp`, `crawler_or_tool_ua`,
-`ip2proxy_vpn_proxy`, `vpn_proxy_asn`, `iprange_datacenter`, `hosting_isp`.
+`ip2proxy_vpn_proxy`, `vpn_proxy_asn`, `iprange_datacenter`,
+`tiktok_review_asn`, `tiktok_review_range`, `hosting_isp`.
 
 The same line also lands in the server's PHP error log for post-mortems:
 
@@ -133,6 +135,7 @@ migration of existing ones), so reports stay clean while nothing is invisible.
 
 - **Send clean visitors to the next stream** (cloak stream checkbox, v1.6.12) — the cloak becomes a gate: suspicious visitors get the safe page, clean ones continue down the stream list instead of the stream's own money page. Put the stream first (or make it intercepting) so every visitor is checked.
 - **VPN-ASN as a bot signal** (Settings → Bots, settings key `bot_vpn_asn_signal`, on by default) — turn it off when your audience is largely behind commercial VPNs; datacenter ASNs keep working.
+- **TikTok moderation detection** (Settings → Bots, settings key `bot_tiktok_review_hard_signal`, off by default) — ByteDance/TikTok networks (ASNs 396986, 138699, 11983, 150436, 137718 and their announced prefixes) produce a soft `tiktok_review_asn` / `tiktok_review_range` signal; the switch makes it hard, the same opt-in shape as the Meta/Telegram range switch. `TikTokSpider` is a hard crawler UA. The TikTok in-app browser is never flagged by it.
 - **Signed test links** (`?_t=…&_dbg=1&_geo=XX`, v1.6.4) — run the real pipeline, including the cloak decision, without writing a click; the `_dbg` page shows every filter's vote.
 - **Verdict shown only for judged clicks** (v1.6.17) — the click card and traffic log show route, verdict and reasons only for clicks a cloak stream actually evaluated.
 

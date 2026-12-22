@@ -52,6 +52,22 @@ class IpRanges
     private static $cacheGoogleBots = null;
     /** @var array|null null = not loaded; [netBin, bits, cidr] per row */
     private static $cacheBingBots = null;
+    /** @var array|null null = not loaded; [netBin, bits, cidr] per row */
+    private static $cacheByteDance = null;
+
+    /**
+     * ByteDance / TikTok prefixes. No ipranges feed (lord-alfred) and no
+     * vendor publishes a list of ByteDance's ad-review or crawler egress, so
+     * the list is DERIVED from what the ASNs announce: ipverse/asn-ip
+     * publishes one aggregated prefix file per ASN, rebuilt daily from BGP
+     * data. The ASNs are the ones verified in core/data/asn_blocklist.json
+     * (tiktok_review); AS137775 is left out because it announces nothing.
+     * This is a network list, not a "TikTok moderators" list — ByteDance does
+     * not publish the latter — so it is only ever a SOFT signal unless the
+     * operator opts in (bot_tiktok_review_hard_signal).
+     */
+    private const SRC_BYTEDANCE_ASN_URL = 'https://raw.githubusercontent.com/ipverse/asn-ip/master/as/%d/%s-aggregated.txt';
+    private const BYTEDANCE_ASNS = [396986, 138699, 11983, 150436, 137718];
 
     /** Test hook: override the storage directory (null = real var/ipranges). */
     private static $dirOverride = null;
@@ -68,6 +84,7 @@ class IpRanges
         self::$cachePrefetch = null;
         self::$cacheGoogleBots = null;
         self::$cacheBingBots = null;
+        self::$cacheByteDance = null;
     }
 
     public static function dir(): string
@@ -104,6 +121,12 @@ class IpRanges
     public static function fileBingCrawlers(): string
     {
         return self::dir() . '/bing_crawlers.txt';
+    }
+
+    /** Префиксы сетей ByteDance/TikTok (CIDR по строке, из анонсов ASN). */
+    public static function fileByteDance(): string
+    {
+        return self::dir() . '/bytedance_ranges.txt';
     }
 
     /** Скачаны ли списки (хотя бы один файл). */
@@ -191,9 +214,17 @@ class IpRanges
             : 0;
     }
 
+    /** Число префиксов ByteDance/TikTok. */
+    public static function countByteDance(): int
+    {
+        return is_readable(self::fileByteDance())
+            ? max(0, substr_count((string) @file_get_contents(self::fileByteDance()), '/'))
+            : 0;
+    }
+
     /**
      * Скачать оба списка (атомарно: во временный файл, потом rename).
-     * @return array{ok:bool,ipv4:int,ipv6:int,prefetch:int,google_crawlers:int,bing_crawlers:int,errors:string[]}
+     * @return array{ok:bool,ipv4:int,ipv6:int,prefetch:int,google_crawlers:int,bing_crawlers:int,bytedance:int,errors:string[]}
      *         (+ "<feed>_errors" для каждого точечного фида, который не скачался)
      */
     public static function update(): array
@@ -243,6 +274,7 @@ class IpRanges
             ['prefetch', 'updatePrefetchGeofeed'],
             ['google_crawlers', 'updateGoogleCrawlers'],
             ['bing_crawlers', 'updateBingCrawlers'],
+            ['bytedance', 'updateByteDanceRanges'],
         ] as [$key, $method]) {
             $result = self::$method();
             $out[$key] = $result['count'];
@@ -253,6 +285,7 @@ class IpRanges
         self::$cachePrefetch = null;
         self::$cacheGoogleBots = null;
         self::$cacheBingBots = null;
+        self::$cacheByteDance = null;
 
         return $out;
     }
@@ -309,6 +342,40 @@ class IpRanges
     public static function updateBingCrawlers(): array
     {
         return self::updateJsonPrefixFeed(self::SRC_BING_CRAWLERS, self::fileBingCrawlers());
+    }
+
+    /**
+     * Собрать префиксы ByteDance/TikTok из анонсов их ASN (ipverse/asn-ip).
+     * Все файлы нужны целиком: если хоть один не скачался, старый список
+     * остаётся — частичный список молча терял бы целую сеть.
+     *
+     * @return array{count:int,errors:string[]}
+     */
+    public static function updateByteDanceRanges(): array
+    {
+        $cidrs = [];
+        foreach (self::BYTEDANCE_ASNS as $asn) {
+            foreach (['ipv4', 'ipv6'] as $family) {
+                $src = sprintf(self::SRC_BYTEDANCE_ASN_URL, $asn, $family);
+                $body = self::httpGet($src, 15);
+                if ($body === null) {
+                    return ['count' => -1, 'errors' => ["download failed: {$src}"]];
+                }
+                foreach (preg_split('/\R/', $body) ?: [] as $line) {
+                    $line = trim($line);
+                    if ($line === '' || $line[0] === '#') {
+                        continue;
+                    }
+                    if (self::parsePackedPrefix($line) !== null) {
+                        $cidrs[$line] = true;
+                    }
+                }
+            }
+        }
+        if (empty($cidrs)) {
+            return ['count' => -1, 'errors' => ['no usable ByteDance prefixes']];
+        }
+        return self::writeFeedFile(self::fileByteDance(), implode("\n", array_keys($cidrs)) . "\n", count($cidrs));
     }
 
     /**
@@ -423,6 +490,19 @@ class IpRanges
     public static function matchGoogleCrawler(string $ip): ?string
     {
         return self::matchSimpleFeed($ip, self::googleCrawlerPrefixes());
+    }
+
+    /**
+     * Есть ли IP в сетях ByteDance/TikTok (анонсы их ASN).
+     *
+     * @return string|null matched CIDR или null (в т.ч. когда файла нет)
+     */
+    public static function matchByteDance(string $ip): ?string
+    {
+        if (self::$cacheByteDance === null) {
+            self::$cacheByteDance = self::loadSimpleFeed(self::fileByteDance());
+        }
+        return self::matchSimpleFeed($ip, self::$cacheByteDance);
     }
 
     /** Есть ли IP в опубликованном пространстве Bing-краулеров. */

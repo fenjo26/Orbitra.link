@@ -2672,6 +2672,8 @@ export default {
         "feedUpdateError": "Impossible de mettre à jour les plages",
         "iprangeHardLabel": "Considérer une correspondance de plage comme un signal de bot sûr",
         "iprangeHardHint": "Désactivé par défaut. En sensibilité moyenne, un visiteur venant de ces plages avec un navigateur ordinaire a besoin d'un second signal pour être envoyé vers la page blanche — les modérateurs de Meta et Telegram (leurs réseaux ne sont pas marqués datacenter par ASN) peuvent donc atteindre l'offre. Activez-le si vous diffusez du trafic Meta ou Telegram : une correspondance enverra alors vers la page blanche quelle que soit la sensibilité.",
+        "tiktokHardLabel": "Compter une correspondance avec un réseau ByteDance / TikTok comme signal sûr de bot",
+        "tiktokHardHint": "Désactivé par défaut. Le trafic issu des réseaux propres de ByteDance (TikTok, BytePlus, Volcano Engine — ASN 396986, 138699, 11983, 150436, 137718) est un signal faible : en sensibilité moyenne il en faut un second pour atteindre la page sûre, si bien qu'un modérateur de publicités TikTok avec un navigateur ordinaire peut encore voir l'offre. Activez-le si vous diffusez du trafic TikTok : une correspondance envoie alors le visiteur vers la page sûre à toute sensibilité. Les vrais utilisateurs de TikTok ne sont pas touchés : le navigateur intégré vous parvient depuis l'opérateur mobile du visiteur, pas depuis les réseaux de ByteDance. La vérification par ASN nécessite la base GeoLite2-ASN ; celle par plages IP fonctionne sans.",
         "seoTitle": "Moteurs de recherche (SEO)",
         "trafficAdviceLabel": "Désactiver le proxy de préchargement Chrome (traffic-advice)",
         "trafficAdviceHint": "Publie /.well-known/traffic-advice avec disallow pour prefetch-proxy. Chrome charge alors la page depuis l’IP réelle du visiteur : les clics gardent leur géo réel et le clic sur une landing préchargée n’est plus perdu. Coût : la page s’ouvre une fraction de seconde plus lentement depuis la recherche.",
@@ -4101,6 +4103,8 @@ export default {
         "datacenter_asn": "L'ASN appartient à un centre de données ou hébergeur connu.",
         "vpn_proxy_asn": "L'ASN appartient à un fournisseur VPN ou proxy connu.",
         "iprange_datacenter": "L'IP tombe dans une plage publiée de centre de données/crawler.",
+        "tiktok_review_asn": "L'IP appartient à un réseau ByteDance/TikTok (ASN), d'où tournent la modération des publicités TikTok et les crawlers.",
+        "tiktok_review_range": "L'IP tombe dans un préfixe d'un réseau ByteDance/TikTok.",
         "hosting_isp": "Le nom du FAI/organisation contient un mot-clé d'hébergement."
     },
     "extCosts": {

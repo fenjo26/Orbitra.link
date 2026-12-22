@@ -2672,6 +2672,8 @@ export default {
         "feedUpdateError": "无法更新 IP 段",
         "iprangeHardLabel": "将命中 IP 段视为确定的机器人信号",
         "iprangeHardHint": "默认关闭。在中等灵敏度下，来自这些 IP 段、使用普通浏览器的访客需要第二个信号才会被送往安全页——因此 Meta 和 Telegram 的审核人员（其网络未按 ASN 标记为数据中心）可能看到优惠页。如果您投放 Meta 或 Telegram 流量，请开启：命中 IP 段后在任何灵敏度下都会送往安全页。",
+        "tiktokHardLabel": "将命中 ByteDance / TikTok 网络视为确定的机器人信号",
+        "tiktokHardHint": "默认关闭。来自 ByteDance 自有网络（TikTok、BytePlus、火山引擎 — ASN 396986、138699、11983、150436、137718）的流量属于弱信号：在中等灵敏度下需要第二个信号才会被送往安全页，因此使用普通浏览器的 TikTok 广告审核人员仍可能看到优惠页。如果您投放 TikTok 流量，请开启：命中后在任何灵敏度下都会送往安全页。真实的 TikTok 用户不受影响——应用内浏览器是通过访客的移动运营商访问您的，而不是来自 ByteDance 的网络。ASN 检查需要 GeoLite2-ASN 数据库；IP 段检查无需该数据库。",
         "seoTitle": "搜索引擎（SEO）",
         "trafficAdviceLabel": "停用 Chrome 预加载代理（traffic-advice）",
         "trafficAdviceHint": "发布 /.well-known/traffic-advice 并对 prefetch-proxy 设置 disallow。Chrome 会改为从访客自己的 IP 加载页面：点击保留真实地理位置，预加载落地页的点击不再丢失。代价：从搜索结果打开页面慢几分之一秒。",
@@ -4101,6 +4103,8 @@ export default {
         "datacenter_asn": "ASN 属于已知数据中心或主机商。",
         "vpn_proxy_asn": "ASN 属于已知 VPN 或代理服务商。",
         "iprange_datacenter": "IP 落在已公布的数据中心/爬虫网段内。",
+        "tiktok_review_asn": "该 IP 属于 ByteDance/TikTok 网络（ASN）——TikTok 广告审核和爬虫在此运行。",
+        "tiktok_review_range": "该 IP 落在 ByteDance/TikTok 网络的前缀内。",
         "hosting_isp": "ISP/组织名称中含有主机商关键词。"
     },
     "extCosts": {

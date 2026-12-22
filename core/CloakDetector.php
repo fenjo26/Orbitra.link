@@ -17,7 +17,7 @@ require_once __DIR__ . '/Device.php';
 class CloakDetector
 {
     /**
-     * Cached ASN blocklist (datacenter/hosting + VPN/proxy), keyed by category.
+     * Cached ASN blocklist (datacenter/hosting, VPN/proxy, TikTok review), keyed by category.
      */
     private static $asnSets = null;
 
@@ -41,6 +41,13 @@ class CloakDetector
      * cloud/crawler ranges is a soft signal.
      */
     private static $iprangeHardSignal = null;
+
+    /**
+     * Memoized `bot_tiktok_review_hard_signal` verdict for this process (null =
+     * not read yet). FALSE is the default: a ByteDance/TikTok network hit is a
+     * soft signal, exactly like a Meta/Telegram range hit.
+     */
+    private static $tiktokReviewHardSignal = null;
 
     /**
      * Memoized `bot_search_verify_money` verdict for this process (null = not
@@ -584,12 +591,12 @@ class CloakDetector
             return self::$asnSets;
         }
         $path = __DIR__ . '/data/asn_blocklist.json';
-        self::$asnSets = ['datacenter_hosting' => [], 'vpn_proxy' => []];
+        self::$asnSets = ['datacenter_hosting' => [], 'vpn_proxy' => [], 'tiktok_review' => []];
         if (is_readable($path)) {
             $raw = file_get_contents($path);
             $decoded = json_decode($raw ?: '', true);
             if (is_array($decoded)) {
-                foreach (['datacenter_hosting', 'vpn_proxy'] as $cat) {
+                foreach (['datacenter_hosting', 'vpn_proxy', 'tiktok_review'] as $cat) {
                     if (isset($decoded[$cat]) && is_array($decoded[$cat])) {
                         self::$asnSets[$cat] = array_fill_keys(array_map('intval', $decoded[$cat]), true);
                     }
@@ -826,6 +833,11 @@ class CloakDetector
             'selenium', 'puppeteer', 'webdriver', 'googlebot', 'bingbot', 'yandexbot',
             'baiduspider', 'duckduckbot', 'slurp', 'semrushbot', 'ahrefsbot',
             'mj12bot', 'dotbot', 'petalbot', 'bytespider', 'applebot', 'twitterbot',
+            // TikTok/ByteDance link-preview crawler ("compatible; TikTokSpider;
+            // ttspider-feedback@tiktok.com", listed by Udger and Dark Visitors).
+            // Not the in-app browser: that one says musical_ly / BytedanceWebview
+            // / trill / aweme and is a real visitor — none contain this token.
+            'tiktokspider',
             'facebookexternalhit', 'telegrambot', 'discord-bot', 'whatsapp',
             'skypeuripreviewer', 'linkedinbot', 'embedly', 'vkshare', 'sitechecker',
             'lighthouse', 'pagespeed', 'chrome-lighthouse', 'w3c_validator', 'validator',
@@ -898,6 +910,54 @@ class CloakDetector
             }
         }
         return self::$iprangeHardSignal;
+    }
+
+    /**
+     * Whether a ByteDance/TikTok network hit (`tiktok_review_asn` /
+     * `tiktok_review_range`) counts as a HARD signal.
+     *
+     * Backed by the settings key `bot_tiktok_review_hard_signal` ('1' = hard).
+     * Off by default, so existing installs keep their verdicts: the hit is a
+     * soft signal that needs a second one on medium and is ignored on low.
+     * The design mirrors bot_iprange_hard_signal on purpose — TikTok ad review
+     * is the same problem as Meta/Telegram review: the reviewer arrives with an
+     * ordinary browser UA from the platform's own network, which carries only
+     * one soft signal. Operators running TikTok traffic opt in and the hit
+     * sends the visitor to the safe page at any sensitivity.
+     *
+     * Safe for real users: ByteDance's ASNs are corporate/cloud networks, not
+     * consumer ISPs. A visitor in the TikTok in-app browser reaches the tracker
+     * from their own mobile carrier, never from these networks.
+     *
+     * Resolution order mirrors iprangeHardSignalEnabled(): an explicit
+     * 'tiktok_review_hard_signal' entry in the detect() config wins; otherwise
+     * the settings row is read through $visitor['pdo'] / $GLOBALS['pdo'] and
+     * memoized. Callers only ask after a hit, so ordinary traffic pays nothing.
+     */
+    private static function tiktokReviewHardSignalEnabled(array $visitor, array $config): bool
+    {
+        if (array_key_exists('tiktok_review_hard_signal', $config)) {
+            $parsed = filter_var($config['tiktok_review_hard_signal'], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+            return $parsed ?? false;
+        }
+        if (self::$tiktokReviewHardSignal !== null) {
+            return self::$tiktokReviewHardSignal;
+        }
+        self::$tiktokReviewHardSignal = false;
+        $pdo = $visitor['pdo'] ?? ($GLOBALS['pdo'] ?? null);
+        if ($pdo instanceof PDO) {
+            try {
+                $stmt = $pdo->prepare("SELECT value FROM settings WHERE key = 'bot_tiktok_review_hard_signal' LIMIT 1");
+                $stmt->execute();
+                $value = $stmt->fetchColumn();
+                if (is_string($value) && trim($value) === '1') {
+                    self::$tiktokReviewHardSignal = true;
+                }
+            } catch (\Throwable $e) {
+                // Unreadable settings keep the default: soft signal.
+            }
+        }
+        return self::$tiktokReviewHardSignal;
     }
 
     /**
@@ -1321,6 +1381,11 @@ class CloakDetector
      *                                            bot_iprange_hard_signal
      *                                            (default: read from settings,
      *                                            false when unreadable/absent)
+     *                          tiktok_review_hard_signal bool, explicit override
+     *                                            of the settings key
+     *                                            bot_tiktok_review_hard_signal
+     *                                            (default: read from settings,
+     *                                            false when unreadable/absent)
      *                          search_bot_money bool, explicit override of the
      *                                            settings key
      *                                            bot_search_verify_money — the
@@ -1445,6 +1510,7 @@ class CloakDetector
         ) {
             $asnRaw = (string) ($visitor['asn'] ?? '');
             $asnInt = self::asnToInt($asnRaw);
+            $tiktokReviewHit = false;
             if ($asnInt !== null) {
                 $sets = self::loadAsnSets();
                 if ($detectDatacenter && isset($sets['datacenter_hosting'][$asnInt])) {
@@ -1458,6 +1524,14 @@ class CloakDetector
                     && self::vpnAsnSignalEnabled($visitor, $config)
                 ) {
                     $reasons[] = self::withEvidence('vpn_proxy_asn', $asnRaw);
+                }
+                // ByteDance / TikTok network (ad review, moderation, crawlers).
+                // One signal per platform: when the ASN already identified the
+                // visitor, the range feed below stays quiet instead of adding a
+                // second soft signal for the same fact.
+                if ($detectDatacenter && isset($sets['tiktok_review'][$asnInt])) {
+                    $reasons[] = self::withEvidence('tiktok_review_asn', $asnRaw);
+                    $tiktokReviewHit = true;
                 }
             }
 
@@ -1478,6 +1552,15 @@ class CloakDetector
                         // The evidence is the matched CIDR itself (e.g. 52.0.0.0/8):
                         // the actionable fact for the operator checking the click log.
                         $reasons[] = self::withEvidence('iprange_datacenter', $matchedRange);
+                    }
+                }
+                // ByteDance prefixes (derived from the ASN announcements, see
+                // IpRanges::updateByteDanceRanges): the ASN signal above needs
+                // the GeoLite2-ASN database, this one does not.
+                if (!$tiktokReviewHit) {
+                    $tiktokRange = IpRanges::matchByteDance((string) $visitor['ip']);
+                    if ($tiktokRange !== null) {
+                        $reasons[] = self::withEvidence('tiktok_review_range', $tiktokRange);
                     }
                 }
             }
@@ -1589,6 +1672,18 @@ class CloakDetector
             if (self::reasonCode($r) === 'iprange_datacenter') {
                 if (self::iprangeHardSignalEnabled($visitor, $config)) {
                     $hardSignalCodes[] = 'iprange_datacenter';
+                }
+                break;
+            }
+        }
+        // Opt-in (settings key bot_tiktok_review_hard_signal): a ByteDance /
+        // TikTok network hit is conclusive. Same shape as the range opt-in above.
+        foreach ($reasons as $r) {
+            $reasonCode = self::reasonCode($r);
+            if ($reasonCode === 'tiktok_review_asn' || $reasonCode === 'tiktok_review_range') {
+                if (self::tiktokReviewHardSignalEnabled($visitor, $config)) {
+                    $hardSignalCodes[] = 'tiktok_review_asn';
+                    $hardSignalCodes[] = 'tiktok_review_range';
                 }
                 break;
             }

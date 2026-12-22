@@ -2672,6 +2672,8 @@ export default {
         "feedUpdateError": "Bereiche konnten nicht aktualisiert werden",
         "iprangeHardLabel": "Treffer in den Bereichen als sicheres Bot-Signal werten",
         "iprangeHardHint": "Standardmäßig aus. Bei mittlerer Empfindlichkeit braucht ein Besucher aus diesen Bereichen mit normalem Browser ein zweites Signal, um auf die Safe-Page zu gehen — daher können Prüfer von Meta und Telegram (ihre Netze sind per ASN nicht als Rechenzentren markiert) das Angebot erreichen. Einschalten, wenn Sie Meta- oder Telegram-Traffic fahren: Ein Treffer schickt dann bei jeder Empfindlichkeit auf die Safe-Page.",
+        "tiktokHardLabel": "Treffer in einem ByteDance-/TikTok-Netz als sicheres Bot-Signal werten",
+        "tiktokHardHint": "Standardmäßig aus. Traffic aus den eigenen Netzen von ByteDance (TikTok, BytePlus, Volcano Engine — ASNs 396986, 138699, 11983, 150436, 137718) ist ein weiches Signal: Bei mittlerer Empfindlichkeit braucht es ein zweites, um auf der Safe Page zu landen, sodass ein TikTok-Ads-Prüfer mit normalem Browser das Angebot sehen kann. Aktivieren, wenn Sie TikTok-Traffic fahren: Ein Treffer schickt den Besucher dann bei jeder Empfindlichkeit auf die Safe Page. Echte TikTok-Nutzer sind nicht betroffen — der In-App-Browser erreicht Sie über den Mobilfunkanbieter des Besuchers, nicht über ByteDance-Netze. Für die ASN-Prüfung wird die GeoLite2-ASN-Datenbank benötigt; die IP-Bereichsprüfung funktioniert auch ohne.",
         "seoTitle": "Suchmaschinen (SEO)",
         "trafficAdviceLabel": "Chrome-Prefetch-Proxy deaktivieren (traffic-advice)",
         "trafficAdviceHint": "Veröffentlicht /.well-known/traffic-advice mit disallow für prefetch-proxy. Chrome lädt die Seite dann von der eigenen IP des Besuchers: Klicks behalten ihr echtes Geo, und der Klick auf vorab geladene Landings geht nicht mehr verloren. Preis: Die Seite öffnet sich aus der Suche eine Sekundenbruchteile langsamer.",
@@ -4101,6 +4103,8 @@ export default {
         "datacenter_asn": "ASN gehört zu einem bekannten Rechenzentrum oder Hosting-Anbieter.",
         "vpn_proxy_asn": "ASN gehört zu einem bekannten VPN- oder Proxy-Anbieter.",
         "iprange_datacenter": "IP liegt in einem veröffentlichten Rechenzentrums-/Crawler-Bereich.",
+        "tiktok_review_asn": "IP gehört zu einem ByteDance-/TikTok-Netz (ASN) — dort laufen TikTok-Anzeigenprüfung und Crawler.",
+        "tiktok_review_range": "IP liegt in einem Präfix eines ByteDance-/TikTok-Netzes.",
         "hosting_isp": "Im ISP-/Organisationsnamen steckt ein Hosting-Schlüsselwort."
     },
     "extCosts": {
