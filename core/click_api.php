@@ -520,6 +520,13 @@ function orbitraClickApiV3(PDO $pdo): void
         require_once __DIR__ . '/prefetch.php';
     }
     $prefetchSkipClick = orbitraShouldSkipClickOnPrefetch($settings['ignore_prefetch'] ?? '1');
+    // kclient.php calls server-to-server, so the visitor's "X-Purpose: preview"
+    // (Facebook's app preloading the page) arrives as a parameter. The client
+    // only sends it after marking its own page no-store.
+    if (!$prefetchSkipClick && ($settings['ignore_prefetch'] ?? '1') === '1'
+        && is_string($_GET['x_purpose'] ?? null)) {
+        $prefetchSkipClick = orbitraIsPrefetch(['HTTP_X_PURPOSE' => $_GET['x_purpose']]);
+    }
 
     $stmt = $pdo->prepare("SELECT * FROM campaigns WHERE is_archived = 0 AND token = ? LIMIT 1");
     $stmt->execute([$token]);
@@ -1312,6 +1319,9 @@ function orbitraClickApiV3(PDO $pdo): void
             'offer_id' => $offerIdToLog ?: null,
             'matching' => orbitraMetaMatchingConfig($pdo, $clickId),
         ];
+        if ($prefetchSkipClick) {
+            $resp['info']['prefetch'] = true;
+        }
         // Conversion popup config for tracking.js / kclient on external sites:
         // no extra request, rides the same response. null when the plugin is
         // off for this click (bot / safe page / campaign override) — absent

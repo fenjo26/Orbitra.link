@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **The duplicate-click window now covers the Click API.** Settings → System → "Duplicate-click window" worked for campaign links and `click.php`, but not for landings connected through `tracking.js`, `kclient.js` or `kclient.php`: every reload or double tap there wrote another click. A repeat from the same IP and browser within the window (2 seconds by default, up to 10) now returns the first click's subid and adds no row. A request with a new ad marker (another `fbclid`, `gclid`, `utm_*`, `sub_id_N`) is always its own click, and server-side integrations that do not forward the visitor's real IP are left as they were, so different people are never merged. `0` still records every request.
+- **`kclient.php`: Facebook's page preloading is no longer counted as a click.** Facebook's app can download a landing before the visitor opens it and marks that request `X-Purpose: preview`. Campaign links already skipped such requests, but `kclient.php` did not pass the mark to the tracker, so the preload and the real open could show up as two clicks with the same `fbclid`. The preload is now marked `no-store` and not counted, and it does not replace the visitor's saved click. Re-download `kclient.php` to your landing after updating the tracker; old copies keep working as before.
 
 ## [2.5.9] — 2026-12-22
 

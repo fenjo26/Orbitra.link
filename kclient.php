@@ -585,6 +585,16 @@ class KClickClient
         if (!empty($_SERVER['HTTP_HOST'])) {
             $context['landing_page_url'] = $scheme . '://' . $_SERVER['HTTP_HOST'] . ($_SERVER['REQUEST_URI'] ?? '/');
         }
+        // Facebook's app downloads a page before the visitor opens it and says so
+        // with "X-Purpose: preview". Tell the tracker, so that download is not
+        // counted as a click. no-store makes the app request the page again on
+        // the real open; without it the visitor could see the preloaded copy,
+        // whose click was never recorded — so when headers are already out, the
+        // request is left to count as an ordinary click.
+        if (strcasecmp((string) ($_SERVER['HTTP_X_PURPOSE'] ?? ''), 'preview') === 0 && !headers_sent()) {
+            header('Cache-Control: no-store');
+            $context['x_purpose'] = 'preview';
+        }
         if ((string) ($this->params['meta_matching'] ?? '1') === '0') { return $context; }
         if (is_string($_GET['fbclid'] ?? null)) { $context['fbclid'] = $_GET['fbclid']; }
         foreach (['_fbp' => 'fbp', '_fbc' => 'fbc', 'orbitra_visitor' => 'meta_external_id'] as $cookie => $key) {
@@ -694,6 +704,11 @@ class KClickClient
         }
         if (!empty($info['sub_id'])) {
             $this->clickId = (string) $info['sub_id'];
+        }
+        // A preload the tracker did not count: its id has no click behind it, so
+        // it must not replace the visitor's real click in the session or cookie.
+        $isPreload = !empty($info['prefetch']);
+        if (!empty($info['sub_id']) && !$isPreload) {
             $this->startSession();
             $_SESSION['orbitra_kclient_subid'] = $this->clickId;
             $_SESSION['orbitra_kclient_matching'] = $this->matching;
@@ -712,7 +727,7 @@ class KClickClient
         } elseif (!empty($info['url'])) {
             $this->offerUrl = (string) $info['url'];
         }
-        if ($this->offerUrl !== null) {
+        if ($this->offerUrl !== null && !$isPreload) {
             $this->startSession();
             $_SESSION['orbitra_kclient_offer'] = $this->offerUrl;
         }
