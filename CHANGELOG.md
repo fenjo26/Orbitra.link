@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **LeadForge: a failed build says why on the bundle card.** The card showed a bare code such as `m1_params_missing`, and the explanation (which M1 fields are missing and what to do) was only in the build log.
+
 ## [2.5.10] — 2026-12-22
 
 Click cost from the traffic source in the reports, working affiliate network macros, reliable archive download, and fewer duplicate clicks on script-connected landings.

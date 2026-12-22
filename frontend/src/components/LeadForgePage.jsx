@@ -561,8 +561,9 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                         : 'info';
                     addLog(line, type);
                 });
+                let errorText = null;
                 if (!r.ok) {
-                    const errorText = r.message === 'php_landings_disabled'
+                    errorText = r.message === 'php_landings_disabled'
                         ? t('leadforge.phpDisabledHint', 'PHP landings are disabled — enable "Allow PHP landings" (banner above or Settings → General) and rebuild.')
                         : r.message === 'm1_params_missing'
                             ? t('leadforge.m1ParamsMissing', { fields: (r.detail?.missing || []).join(', ') })
@@ -570,7 +571,7 @@ const LeadForgePage = ({ setActiveTab, refreshData }) => {
                     addLog(`❌ ${names[r.token] || `Bundle ${r.token?.slice(0, 8)}…`}: ${errorText}`, 'error');
                 }
                 setBundles(prev => prev.map(b => (b.token === r.token
-                    ? { ...b, status: r.ok ? 'built' : 'error', result: r.result, qa: r.qa, error: r.ok ? null : r.message }
+                    ? { ...b, status: r.ok ? 'built' : 'error', result: r.result, qa: r.qa, error: errorText }
                     : b)));
             });
             addLog(t('leadforge.logBuildDone'), 'success');
