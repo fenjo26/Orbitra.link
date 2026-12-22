@@ -443,6 +443,49 @@ if ($orbitraPostbackReplay !== null) {
     }
 }
 
+// Keitaro-compatible "sub_id_N on the postback updates the click": a backfix
+// or second-step page reports its conversion with ?sub_id_10=backfix_lp2 and
+// the ORIGINAL click carries the tag — no second click, attribution intact,
+// and the report split by sub_id_10 shows which page the lead came from.
+// Applied before the attribution snapshot below, so the conversion row sees
+// the tag too. Values still looking like an unresolved network macro
+// ({sub2}, [sub2], %sub2%, $sub2) are skipped: they would overwrite a real
+// value with the network's own placeholder text.
+$orbitraPbSubUpdates = [];
+for ($orbitraPbI = 1; $orbitraPbI <= 30; $orbitraPbI++) {
+    $orbitraPbKey = 'sub_id_' . $orbitraPbI;
+    $orbitraPbVal = $_GET[$orbitraPbKey] ?? null;
+    if (!is_scalar($orbitraPbVal)) {
+        continue;
+    }
+    $orbitraPbVal = trim((string) $orbitraPbVal);
+    if ($orbitraPbVal === '' || preg_match('/^(\{.*\}|\[.*\]|%.*%|\$\{?\w+\}?)$/', $orbitraPbVal) === 1) {
+        continue;
+    }
+    $orbitraPbSubUpdates[$orbitraPbKey] = $orbitraPbVal;
+}
+if ($orbitraPbSubUpdates) {
+    require_once __DIR__ . '/core/ClickParams.php';
+    $orbitraPbParams = json_decode((string) ($clickData['parameters_json'] ?? ''), true);
+    if (!is_array($orbitraPbParams)) {
+        $orbitraPbParams = [];
+    }
+    [$orbitraPbParams, $orbitraPbDirty] = orbitraMergeClickParamUpdates(
+        $orbitraPbParams,
+        $orbitraPbSubUpdates,
+        orbitraLandingUpdatableParamKeys()
+    );
+    if ($orbitraPbDirty) {
+        try {
+            $orbitraPbJson = json_encode($orbitraPbParams, JSON_UNESCAPED_UNICODE);
+            $pdo->prepare('UPDATE clicks SET parameters_json = ? WHERE id = ?')->execute([$orbitraPbJson, $clickId]);
+            $clickData['parameters_json'] = $orbitraPbJson;
+        } catch (\Throwable $e) {
+            // A locked database must not cost the conversion itself.
+        }
+    }
+}
+
 // sub_id_1..5 here are the CLICK's parameters. $clickId (the incoming subid) is
 // deliberately not among them — it is the tracker's key, not a sub dimension.
 $clickAttribution = orbitraClickAttributionFromRow($clickData);

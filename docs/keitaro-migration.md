@@ -123,6 +123,7 @@ For repeated imports on a test server there is a **Cleanup** block: it deletes t
 - **Tokens.** Open a couple of campaigns — the Click API token should match Keitaro's. Then the integration scripts on your sites (`click.php`, KClient) keep working; you only need to change the tracker address in them.
 - **Domains.** Point the domains' A records at the new server (or connect Cloudflare / Namecheap / Dynadot — the records will be set automatically) and wait for the certificates ([Domains and SSL](domains.md)).
 - **Affiliate network postbacks.** The Postback URL in Orbitra is different: `https://your-domain/<postback_key>/postback?…`. Update it in the networks' dashboards ([Postbacks](postbacks.md)).
+- **Backfix and `exit=1`.** Links with `&exit=1` behave as in Keitaro: a repeat visit of a counted visitor (your own backfix, exit intent, a second offer) is not a new click and stays on the original one. A visitor with no known click is counted normally. `&sub_id_N=` on such a link, in `getConversionUrl()` or on the postback tags the original click, so you can see which page the lead came from ([Tracking Client (PHP)](tracking-client-php.md#backfix-and-exit-pages-exit1)).
 - **Geo database.** Without it, country filters do not work — check **⚙ → Geo databases**.
 - **Routing check.** The campaign test link with `&_dbg=1` shows which stream is selected and why, without recording a click ([Campaigns and streams](campaigns.md#test-link)).
 

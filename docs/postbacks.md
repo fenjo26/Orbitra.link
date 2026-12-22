@@ -21,7 +21,7 @@ https://your-domain/<postback_key>/postback
 | `payout` | no | Payout amount |
 | `currency` | no | Payout currency |
 | `tid` | no | Transaction ID — for repeated conversions on the same click |
-| `sub_id_N` | no | Additional values |
+| `sub_id_N` | no | `sub_id_1`…`sub_id_30`: written onto the click, so reports grouped by that sub_id show where the conversion came from (e.g. `sub_id_10=backfix_lp2`). Empty values and unresolved macros like `{sub2}` are ignored |
 | `<type>_status` | no | Map statuses right in the URL: `sale_status=approved,confirmed` |
 
 Examples:

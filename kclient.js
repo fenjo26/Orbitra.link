@@ -137,7 +137,40 @@
         }
     }
 
+    // Keitaro-compatible ?exit=1 on the page URL: a backfix / exit hop of a
+    // visitor this site already registered. The previous click (orbitra_subid
+    // cookie) is kept, no new click is sent, and ?sub_id_N= values on the page
+    // URL are written onto that click through the pixel's action=update.
+    // A visitor with no known click is counted normally.
+    function exitVisit() {
+        var flag = null, updates = [];
+        window.location.search.replace(/^\?/, '').split('&').forEach(function (pair) {
+            if (!pair) { return; }
+            var kv = pair.split('=');
+            var k = '', v = '';
+            try {
+                k = decodeURIComponent(kv[0] || '');
+                v = decodeURIComponent(kv.slice(1).join('=') || '');
+            } catch (e) { return; }
+            if (k === 'exit') { flag = String(v).toLowerCase(); }
+            else if (/^sub_id_([1-9]|[12][0-9]|30)$/.test(k) && v !== '') {
+                updates.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+            }
+        });
+        if (flag !== '1' && flag !== 'true' && flag !== 'yes') { return false; }
+        var subid = readCookie('orbitra_subid');
+        if (!subid || !/^[A-Za-z0-9_-]{1,64}$/.test(subid)) { return false; }
+        state.subid = subid;
+        if (updates.length) {
+            new Image().src = base + '/pixel.gif?action=update&subid=' + encodeURIComponent(subid)
+                + '&' + updates.join('&') + '&_=' + Date.now();
+        }
+        fireReady();
+        return true;
+    }
+
     function request() {
+        if (exitVisit()) { return; }
         var url = base + '/click_api/v3?token=' + encodeURIComponent(token) + '&info=1';
         var extra = collectParams();
         if (extra) { url += '&' + extra; }

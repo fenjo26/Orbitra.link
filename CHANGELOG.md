@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Backfix and exit pages: `exit=1` like in Keitaro.** A repeat visit of a visitor who is already counted — your own backfix that sends the Back button to a campaign link, an exit-intent redirect, a second offer in the same funnel — no longer counts as a new click when the URL carries `exit=1`. The campaign link (`/alias?exit=1`) and `click.php` route the visit as usual but reuse the visitor's original click from the tracker cookie and write no clicks row, so the traffic source keeps one click per visitor and a lead made after the backfix lands on the original click. On a site with `kclient.php` or `kclient.js`, `?exit=1` on the page restores the previous click (session or `orbitra_subid` cookie) instead of sending a new one. A visitor with no known click is counted normally, so a conversion never loses its click. `sub_id_N` on the same URL (`?exit=1&sub_id_10=backfix_lp2`) tags the original click (GitHub discussion #31).
+- **`sub_id_N` on a conversion updates the click.** A postback or pixel conversion with `sub_id_1`…`sub_id_30` writes those values onto the click before the conversion is recorded, so a report grouped by that sub_id shows which page the lead came from — without a second click. `getConversionUrl()` in `kclient.php` takes a third argument for it: `getConversionUrl('lead', 0, array('sub_id_10' => 'backfix_lp2'))`. Empty values never erase what the traffic source sent, and an unresolved network macro (`{sub2}`, `[sub2]`, `%sub2%`) is ignored.
+
 ### Changed
 
 - **Telegram notifications: clearer per-chat status chips.** A selected status chip now shows a checkmark, and under the chips the panel spells out what the chat gets: "Now arriving: Lead / hold" or "Now arriving: every status". The highlight color follows the theme, and with a red theme a selected chip was easy to read as "off" — a chat filtered to "Lead / hold" only looked like it had stopped getting notifications while the test message still went through.

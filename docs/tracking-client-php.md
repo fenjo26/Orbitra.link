@@ -84,6 +84,42 @@ one the URL named. On a page with no session to read (a different host, or
 `disableSessions()`), `getOffer()` comes back `null` and you should carry the
 offer link forward yourself.
 
+## Backfix and exit pages (`exit=1`)
+
+A custom backfix (the Back button sends the visitor to another page), an
+exit-intent redirect or a second offer in the same funnel brings back a visitor
+who is already counted. Add `exit=1` to that URL — the same parameter Keitaro
+uses — and no new click is registered:
+
+- **Campaign link on the tracker** (`https://your-tracker/alias?exit=1`) and
+  `click.php?…&exit=1`: the visit is routed as usual (streams, landing, offer,
+  `{subid}` macros), but it carries the visitor's original click from the
+  tracker cookie and writes no clicks row.
+- **A page with `kclient.php` or `kclient.js`** opened with `?exit=1`: the
+  client restores the previous click (PHP session or the `orbitra_subid`
+  cookie) instead of sending a new one — as if `restoreFromSession()` had been
+  called.
+
+A visitor the tracker does not know yet (no cookie, a cookie naming no real
+click) is counted as a normal click: dropping it would leave a later
+conversion with nothing to attach to.
+
+**Which page the lead came from.** Add `sub_id_N` to the same URL —
+`?exit=1&sub_id_10=backfix_lp2` — and the value is written onto the original
+click, the same way a landing updates `sub_id_1..30` on the way to the offer.
+The conversion can carry it too:
+
+```php
+<?php
+$url = $client->getConversionUrl('lead', 0, array('sub_id_10' => 'backfix_lp2'));
+?>
+```
+
+or, server to server, `…/postback?subid={subid}&status=lead&sub_id_10=backfix_lp2`.
+A report grouped by `sub_id_10` then splits the conversions that came through
+the backfix by page, while the traffic source keeps exactly one click per
+visitor.
+
 ---
 
 ## How to link to the offer
@@ -176,13 +212,13 @@ directly. Check before firing.
 | `forceRedirectOffer()` | Make `execute()` redirect too, not only `executeAndBreak()` |
 | `disableSessions()` | Do not start a PHP session |
 | `debug()` | Print tracker errors |
-| `restoreFromQuery()` / `restoreFromSession()` | Continue an existing click |
+| `restoreFromQuery()` / `restoreFromSession()` | Continue an existing click (`?exit=1` on the page URL does it automatically) |
 | `execute()` / `executeAndBreak()` | Run the campaign |
 | `getOffer($idOrOpts, $default)` | The stream's offer URL |
 | `getContent()` / `getBody()` | Stream content, for "show as HTML" streams |
 | `getSubid()` | The click id |
 | `getHeaders()` | Response headers from the tracker |
-| `getConversionUrl($status, $payout)` | Conversion URL for this click |
+| `getConversionUrl($status, $payout, $params)` | Conversion URL for this click; `$params` may carry `tid` and `sub_id_1..30`, written onto the click |
 | `timerScript()` | Time-on-page and scroll-depth beacon |
 | `popupScript()` | The conversion popup tag (printed automatically when the campaign has it on) |
 | `replayScript()` | The session-recorder tag (printed automatically when this click is recorded) |

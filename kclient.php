@@ -514,17 +514,36 @@ class KClickClient
     public function isBot()        { return null; }
     public function isUnique($type = 'campaign') { return null; }
 
-    /** Tracker-side conversion URL for this click (email pixels, thank-you pages). */
-    public function getConversionUrl($status = 'lead', $payout = 0)
+    /**
+     * Tracker-side conversion URL for this click (email pixels, thank-you pages).
+     *
+     * $params may carry tid and sub_id_1..30: the sub_id values are written
+     * onto the click together with the conversion, e.g. a backfix page tags
+     * its lead with array('sub_id_10' => 'backfix_lp2') — the original click
+     * keeps its attribution, no second click is counted.
+     */
+    public function getConversionUrl($status = 'lead', $payout = 0, $params = array())
     {
         $this->perform();
         if ($this->clickId === null) {
             return null;
         }
-        return $this->apiBase . '/pixel.gif?action=conversion'
+        $url = $this->apiBase . '/pixel.gif?action=conversion'
             . '&subid=' . urlencode($this->clickId)
             . '&status=' . urlencode((string) $status)
             . '&payout=' . urlencode((string) $payout);
+        $extra = array();
+        foreach ((array) $params as $key => $value) {
+            $key = (string) $key;
+            if (($key === 'tid' || preg_match('/^sub_id_([1-9]|[12][0-9]|30)$/', $key) === 1)
+                && is_scalar($value) && (string) $value !== '') {
+                $extra[$key] = (string) $value;
+            }
+        }
+        if ($extra) {
+            $url .= '&' . http_build_query($extra);
+        }
+        return $url;
     }
 
     // ------------------------------------------------------------------
@@ -577,9 +596,52 @@ class KClickClient
         return $context;
     }
 
+    /**
+     * Keitaro-compatible ?exit=1 on the page URL: a backfix / exit hop of a
+     * visitor this site already registered. The previous click is restored
+     * (session first, then the orbitra_subid cookie) instead of sending a new
+     * one, and any ?sub_id_N= on the page URL is written onto that click
+     * through the pixel's action=update — so a backfix page can tag the
+     * original click without inflating the click count. A visitor with no
+     * known click is counted normally.
+     */
+    private function restoreExitVisit()
+    {
+        $flag = $_GET['exit'] ?? null;
+        if (!is_scalar($flag) || !in_array(strtolower(trim((string) $flag)), ['1', 'true', 'yes'], true)) {
+            return false;
+        }
+        $this->restoreFromSession();
+        if (!$this->restored) {
+            $cookie = $_COOKIE['orbitra_subid'] ?? null;
+            if (is_string($cookie) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $cookie) === 1) {
+                $this->clickId = $cookie;
+                $this->restored = true;
+            }
+        }
+        if (!$this->restored) {
+            return false;
+        }
+        $updates = [];
+        for ($i = 1; $i <= 30; $i++) {
+            $key = 'sub_id_' . $i;
+            if (isset($_GET[$key]) && is_scalar($_GET[$key]) && (string) $_GET[$key] !== '') {
+                $updates[$key] = (string) $_GET[$key];
+            }
+        }
+        if ($updates) {
+            $this->httpGet($this->apiBase . '/pixel.gif?action=update&subid=' . urlencode($this->clickId)
+                . '&' . http_build_query($updates));
+        }
+        return true;
+    }
+
     private function perform()
     {
         if ($this->executed || $this->restored) {
+            return;
+        }
+        if ($this->restoreExitVisit()) {
             return;
         }
         $this->executed = true;

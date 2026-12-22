@@ -500,6 +500,90 @@ function orbitraFindUniquenessConflict(PDO $pdo, int $campaignId, string $ip, st
 }
 
 /**
+ * Keitaro-compatible "exit" visit (?exit=1): a secondary hop of a visitor the
+ * tracker already counted — a custom backfix that sends the Back button to a
+ * campaign link, an exit-intent redirect, a second offer in the same funnel.
+ *
+ * The router serves the visit as usual (stream selection, landing, offer,
+ * macros), but no clicks row is written: the visit carries the visitor's
+ * ORIGINAL click id, so the traffic source keeps exactly one click and a
+ * conversion made after the backfix still lands on that click.
+ *
+ * The original click is read from the tracker's own first-party cookies
+ * (orbitra_click / orbitra_subid / subid), never from a URL parameter — an
+ * unsigned id in the URL would let anyone attribute a visit to any click (the
+ * same rule the /?_lp=1 transition follows). The id must exist in clicks.
+ *
+ * Returns the click id to reuse, or null when the request is not an exit
+ * visit or the visitor has no known click — then the visit is counted as a
+ * normal click: dropping it would leave a later conversion with nothing to
+ * attach to.
+ */
+function orbitraExitVisitClickId(PDO $pdo, array $get, array $cookies): ?string
+{
+    $flag = $get['exit'] ?? null;
+    if (!is_scalar($flag) || !in_array(strtolower(trim((string) $flag)), ['1', 'true', 'yes'], true)) {
+        return null;
+    }
+    foreach (['orbitra_click', 'orbitra_subid', 'subid'] as $name) {
+        $candidate = $cookies[$name] ?? null;
+        if (!is_string($candidate)) {
+            continue;
+        }
+        $candidate = trim($candidate);
+        if ($candidate === '' || strlen($candidate) > 64 || preg_match('/^[A-Za-z0-9_-]+$/', $candidate) !== 1) {
+            continue;
+        }
+        try {
+            $stmt = $pdo->prepare('SELECT id FROM clicks WHERE id = ? LIMIT 1');
+            $stmt->execute([$candidate]);
+            $found = $stmt->fetchColumn();
+            $stmt->closeCursor();
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if (is_string($found) && $found !== '') {
+            return $found;
+        }
+    }
+    return null;
+}
+
+/**
+ * Apply ?sub_id_N= values of an exit visit to the reused click — the same
+ * "sub_id_1..30 update the click" rule as the /?_lp=1 transition and the
+ * pixel's action=update. Lets a backfix link tag the original click
+ * (?exit=1&sub_id_10=backfix_lp2) without counting a new one, so reports can
+ * split conversions that came through the backfix by that sub_id.
+ */
+function orbitraApplyExitVisitUpdates(PDO $pdo, string $clickId, array $get): void
+{
+    if (!function_exists('orbitraMergeClickParamUpdates')) {
+        require_once __DIR__ . '/ClickParams.php';
+    }
+    try {
+        $stmt = $pdo->prepare('SELECT parameters_json FROM clicks WHERE id = ? LIMIT 1');
+        $stmt->execute([$clickId]);
+        $raw = $stmt->fetchColumn();
+        $stmt->closeCursor();
+        if ($raw === false) {
+            return;
+        }
+        $existing = json_decode((string) $raw, true);
+        if (!is_array($existing)) {
+            $existing = [];
+        }
+        [$merged, $dirty] = orbitraMergeClickParamUpdates($existing, $get, orbitraLandingUpdatableParamKeys());
+        if ($dirty) {
+            $pdo->prepare('UPDATE clicks SET parameters_json = ? WHERE id = ?')
+                ->execute([json_encode($merged, JSON_UNESCAPED_UNICODE), $clickId]);
+        }
+    } catch (\Throwable $e) {
+        // Tagging is best-effort: the visit itself is already served.
+    }
+}
+
+/**
  * Browser debounce lookup for the click path (index.php / click.php).
  *
  * The debounce key is campaign_id + ip + user_agent, window in whole seconds

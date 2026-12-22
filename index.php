@@ -5546,9 +5546,16 @@ if (!function_exists('orbitraFindDebounceDuplicate')) {
     require_once __DIR__ . '/core/click_logger.php';
 }
 $debounceWindow = orbitraClickDebounceSeconds($pdo);
-$debounceId = ($isTestClick || $debounceWindow === 0)
+// ?exit=1 (Keitaro-compatible): a backfix / exit hop of a visitor who already
+// has a click carries that click instead of a new one — same reuse path as a
+// debounce hit, so nothing below writes a row. See orbitraExitVisitClickId().
+$exitVisitId = $isTestClick ? null : orbitraExitVisitClickId($pdo, $_GET, $_COOKIE);
+if ($exitVisitId !== null && !$isPrefetchRequest) {
+    orbitraApplyExitVisitUpdates($pdo, $exitVisitId, $_GET);
+}
+$debounceId = $exitVisitId ?? (($isTestClick || $debounceWindow === 0)
     ? null
-    : orbitraFindDebounceDuplicate($pdo, (int) $campaignId, $ip, $userAgent, $debounceWindow);
+    : orbitraFindDebounceDuplicate($pdo, (int) $campaignId, $ip, $userAgent, $debounceWindow));
 $isDebounced = $debounceId !== null;
 if ($isDebounced) {
     $clickId = $debounceId;

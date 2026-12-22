@@ -583,9 +583,15 @@ if ($stream) {
 // orbitraFindDebounceDuplicate(). Window 0 disables the guard: every request
 // writes its own row.
 $debounceWindow = orbitraClickDebounceSeconds($pdo);
-$debounceId = ($isTestClick || $debounceWindow === 0)
+// ?exit=1: reuse the visitor's original click (tracker cookie), no new row —
+// the same rule as index.php, see orbitraExitVisitClickId().
+$exitVisitId = $isTestClick ? null : orbitraExitVisitClickId($pdo, $_GET, $_COOKIE);
+if ($exitVisitId !== null && !$skipClickOnPrefetch) {
+    orbitraApplyExitVisitUpdates($pdo, $exitVisitId, $_GET);
+}
+$debounceId = $exitVisitId ?? (($isTestClick || $debounceWindow === 0)
     ? null
-    : orbitraFindDebounceDuplicate($pdo, (int) $campaignId, $ip, $userAgent, $debounceWindow);
+    : orbitraFindDebounceDuplicate($pdo, (int) $campaignId, $ip, $userAgent, $debounceWindow));
 $isDebounced = $debounceId !== null;
 if ($isDebounced) {
     $clickId = $debounceId;
