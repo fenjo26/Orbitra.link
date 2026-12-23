@@ -6900,6 +6900,7 @@ export default {
         "how_tag": "Um Orte und Mailings zu unterscheiden, hängen Sie einen Namen an den Kampagnenlink: ?utm_source=wand-metro oder ?utm_source=newsletter&utm_campaign=may-sale. Jeder Name wird eine Zeile im Bericht.",
         "need_one_visit": "Ein Klick pro Besuch",
         "how_one_visit": "Ein Teil der Klicks sind Wechsel zwischen Seiten Ihrer eigenen Website: Jede geöffnete Seite zählt als eigener Klick, das verzerrt Summen und CR. Öffnen Sie Kampagne → Integrationen → Sitzungsaufzeichnungen und aktivieren Sie „{label}“. Die Aufzeichnung selbst kann aus bleiben. Es betrifft nur neue Besuche.",
-        "visits": "Besuche"
+        "visits": "Besuche",
+        "haveMoves": "{have}% der Klicks sind Wechsel innerhalb der Website"
     }
 };

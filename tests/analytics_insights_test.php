@@ -86,6 +86,18 @@ try {
     check(($by['Even']['verdict'] ?? '') === 'wait', 'advice: break-even → wait');
     check(($a['wasted_cost'] ?? 0) == 90 && ($by['Winner']['roi'] ?? 0) == 100, 'advice: loss and ROI');
 
+    // One large payout among cheap leads is a profit, not a loss.
+    $pdo->beginTransaction();
+    foreach ([[750001, 100, 5, 200], [750002, 1, 500, 200], [750003, 0, 0, 100]] as [$cid, $paid, $sum, $cost]) {
+        for ($i = 0; $i < 200; $i++) {
+            $click($cid, '2025-08-05 12:00:00', ['cost' => $cost / 200] + ($i < $paid ? ['pay' => $sum] : []));
+        }
+    }
+    $pdo->commit();
+    $mix = $get(['report' => 'advice', 'date_from' => '2025-08-01', 'date_to' => '2025-08-10'], $abc);
+    $mb = array_column($mix['rows'], null, 'id');
+    check($mb['750002']['verdict'] === 'wait' && $mb['750003']['verdict'] === 'stop' && $mix['wasted_cost'] == 100, 'advice: a profitable row is never stopped nor subtracted from the loss');
+
     // --- rejected conversions are not income
     $click(750003, '2026-06-02 10:00:00', ['pay' => 1000, 'status' => 'rejected']);
     $a = $get(['report' => 'advice'] + $range, [750003]);
@@ -98,6 +110,16 @@ try {
     check(($sb['750003']['verdict'] ?? '') === 'unclear' && $s['verdict'] === 'unclear' && $s['more_clicks_needed'] > 0, 'significance: 20/200 vs 11/201 is not proven, more clicks named');
     $s2 = $get(['report' => 'significance'] + $range, [750001, 750002]);
     check(($s2['verdict'] ?? '') === 'winner', 'significance: a clear pair has a winner');
+
+    $pdo->beginTransaction();
+    foreach ([[1, 200, 30], [2, 28, 15]] as [$offer, $n1, $k1]) {
+        for ($i = 0; $i < $n1; $i++) {
+            $click(750001, '2025-08-15 12:00:00', ['offer' => $offer] + ($i < $k1 ? ['pay' => 1] : []));
+        }
+    }
+    $pdo->commit();
+    $fresh = $get(['report' => 'significance', 'date_from' => '2025-08-14', 'date_to' => '2025-08-16'], [750001]);
+    check($fresh['verdict'] === 'unclear' && array_column($fresh['rows'], 'verdict', 'id')['2'] === 'little_data', 'significance: a fresh variant that converts better is not "worse"');
 
     // --- delay
     $d = $get(['report' => 'delay'] + $range, [750001]);
@@ -250,7 +272,7 @@ try {
         return [array_column($n['items'] ?? [], 'state', 'key'), $n['blocked'] ?? null, $n['no_spend'] ?? null];
     };
     check($needs(['report' => 'advice'] + $range, 750001) === [[], false, false], 'needs: nothing to set up when all is there');
-    check($needs(['report' => 'advice'] + $range, 750004) === [['clicks' => 'missing'], true, false], 'needs: no clicks → only that');
+    check($needs(['report' => 'advice'] + $range, 750004) === [['clicks' => 'missing'], true, null], 'needs: no clicks → only that');
     for ($i = 0; $i < 20; $i++) {
         $click(750004, '2026-06-05 10:00:00', ['offer' => 1] + ($i < 3 ? ['pay' => 5] : []));
     }
@@ -260,6 +282,27 @@ try {
     check($needs(['report' => 'significance'] + $range, 750004) === [['variants' => 'missing', 'conversions' => 'partial'], true, true], 'needs: one offer is nothing to compare');
     check($needs(['report' => 'delay'] + $range, 750004) === [['conversions' => 'partial'], false, true], 'needs: few conversions are shown with a warning');
     check($needs(['report' => 'forecast'], 750004)[1] === true, 'needs: forecast without history is blocked');
+
+    for ($i = 0; $i < 30; $i++) {
+        $click(750004, '2025-07-05 12:00:00', ['params' => ['utm_source' => 'old']]);
+    }
+    $gone = $raw($admin, ['report' => 'organic', 'date_from' => '2025-07-11', 'date_to' => '2025-07-20', 'dimension' => 'param_utm_source', 'filters' => '[{"field":"campaign_id","operator":"equals","value":"750004"}]'])['data'];
+    check($gone['needs']['blocked'] === false && $gone['data']['rows'][0]['verdict'] === 'fell', 'needs: traffic that fell to zero is shown, not hidden');
+
+    // --- one click with broken JSON does not break a report
+    $bad = $click(750004, '2026-02-07 12:00:00');
+    $pdo->prepare("UPDATE clicks SET parameters_json = 'not json' WHERE id = ?")->execute([$bad]);
+    check(($get(['report' => 'organic', 'date_from' => '2026-02-01', 'date_to' => '2026-02-10'], [750004])['totals']['clicks'] ?? 0) === 36, 'broken JSON in a click is skipped');
+
+    // --- a safe page hit is not where a visit began
+    $safe = $click(750004, '2025-06-05 10:00:00', ['params' => ['page_url' => 'https://s.com/safe', 'entry_url' => 'https://s.com/safe', 'se_referrer' => 'https://www.google.com/']]);
+    $pdo->prepare('UPDATE clicks SET is_safe_page = 1, ip = ? WHERE id = ?')->execute(['10.99.0.1', $safe]);
+    $pdo->exec("INSERT INTO streams (campaign_id, name, type, schema_type, schema_custom_json, is_active) VALUES (750004, 'c', 'regular', 'cloak', '{\"exclude_safe_from_reports\":true}', 1)");
+    $next = $click(750004, '2025-06-05 10:05:00', ['pay' => 50, 'params' => ['page_url' => 'https://s.com/b', 'entry_url' => 'https://s.com/a', 'se_referrer' => 'https://s.com/a']]);
+    $pdo->prepare('UPDATE clicks SET ip = ? WHERE id = ?')->execute(['10.99.0.1', $next]);
+    $sp = $get(['report' => 'organic', 'date_from' => '2025-06-01', 'date_to' => '2025-06-10'], [750004]);
+    check(array_column($sp['channels'], 'conversions', 'key')['search'] === 0 && $sp['totals']['conversions'] === 1, 'organic: a safe page hit gets no conversions');
+    check([orbitraIsInternalMove('https://shop.com/', 'https://blog.shop.com/'), orbitraIsInternalMove('https://blog.shop.com/', 'https://shop.com/'), orbitraIsInternalMove('https://www.google.com/', 'https://sites.google.com/x')] === [1, 1, 0], 'internal moves: subdomains both ways, a search is not one');
 
     // --- bad input
     check(($raw($admin, ['report' => 'nope'])['code'] ?? '') === 'bad_report', 'unknown report is refused');
@@ -279,6 +322,8 @@ try {
     }
     $r = $raw($limited, ['report' => 'forecast', 'filters' => '[]']);
     check(($r['status'] ?? '') === 'success', 'finance: the forecast still answers');
+    $r = $raw($limited, ['report' => 'significance', 'dimension' => 'os'] + $range)['data'];
+    check(array_key_exists('epc_leader', $r['data']) && $r['data']['epc_leader'] === null && $r['needs']['no_spend'] === null, 'finance: no hint about earnings or spend');
 } catch (\Throwable $e) {
     check(false, 'unexpected exception: ' . $e->getMessage() . ' @' . $e->getLine());
 } finally {

@@ -6900,6 +6900,7 @@ export default {
         "how_tag": "To tell places and mailings apart, add a name to the end of the campaign link: ?utm_source=wall-metro or ?utm_source=newsletter&utm_campaign=may-sale. Each name becomes a row in this report.",
         "need_one_visit": "One click per visit",
         "how_one_visit": "A part of the clicks are moves between pages of your own site: every opened page counts as a separate click, so totals and CR are distorted. Open the campaign → Integrations → session recordings and tick “{label}”. Recording itself may stay off. Only new visits are affected.",
-        "visits": "Visits"
+        "visits": "Visits",
+        "haveMoves": "{have}% of clicks are moves inside the site"
     }
 };

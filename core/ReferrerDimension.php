@@ -78,5 +78,38 @@ function orbitraIsInternalMove(?string $referrer, ?string $page): int
     if ($from === null || $to === null) {
         return 0;
     }
-    return $from === $to || str_ends_with($from, '.' . $to) ? 1 : 0;
+    if ($from === $to || str_ends_with($from, '.' . $to)) {
+        return 1;
+    }
+    // shop.com → blog.shop.com too, but google.com → sites.google.com is a search.
+    return str_ends_with($to, '.' . $from) && orbitraReferrerChannel($from) === 'site' ? 1 : 0;
+}
+
+/** Kind of site a visitor came from. */
+function orbitraReferrerChannel(?string $domain): string
+{
+    if ($domain === null || $domain === '') {
+        return 'direct';
+    }
+    // No referrer, but the link carries a tag: a QR code, a flyer, a messenger.
+    if ($domain === '#tag') {
+        return 'tagged';
+    }
+    $d = '.' . $domain;
+    if ($domain === '#email' || preg_match('/^\.(e\.mail|mail|webmail|outlook|com\.google\.android\.gm)(\.|$)/', $d)) {
+        return 'email';
+    }
+    // AI first: gemini.google.com is not Google Search.
+    if (preg_match('/\.(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|deepseek\.com|grok\.com|you\.com|poe\.com)$/', $d)) {
+        return 'ai';
+    }
+    // Mail and other services of a search company are not its search.
+    if (!preg_match('/^\.(docs|drive|accounts|classroom)\./', $d)
+        && preg_match('/\.(google|bing|yandex|ya|duckduckgo|yahoo|baidu|seznam|naver|ecosia|startpage|qwant|rambler|sogou|search\.brave|googlequicksearchbox)(\.[a-z]{2,3}){0,2}$/', $d)) {
+        return 'search';
+    }
+    if (preg_match('/\.(facebook\.com|fb\.com|instagram\.com|t\.co|twitter\.com|x\.com|vk\.com|ok\.ru|t\.me|telegram\.org|tiktok\.com|youtube\.com|pinterest\.[a-z.]+|reddit\.com|linkedin\.com|lnkd\.in|threads\.net|quora\.com|whatsapp\.com)$/', $d)) {
+        return 'social';
+    }
+    return 'site';
 }

@@ -6900,6 +6900,7 @@ export default {
         "how_tag": "Pour distinguer les endroits et les envois, ajoutez un nom à la fin du lien de campagne : ?utm_source=mur-metro ou ?utm_source=newsletter&utm_campaign=may-sale. Chaque nom devient une ligne du rapport.",
         "need_one_visit": "Un clic par visite",
         "how_one_visit": "Une partie des clics sont des passages entre pages de votre propre site : chaque page ouverte compte comme un clic, ce qui fausse les totaux et le CR. Ouvrez la campagne → Intégrations → enregistrements de sessions et cochez « {label} ». L'enregistrement peut rester désactivé. Seules les nouvelles visites changent.",
-        "visits": "Visites"
+        "visits": "Visites",
+        "haveMoves": "{have}% des clics sont des passages internes au site"
     }
 };

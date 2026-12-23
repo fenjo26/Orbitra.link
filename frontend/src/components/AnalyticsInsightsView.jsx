@@ -91,10 +91,10 @@ const Note = ({ children, tone = 'info' }) => (
 // What to do about each missing thing: where the button leads.
 const NEED_TARGETS = {
     clicks: ['campaigns'], site: ['campaigns'], tag: ['campaigns'], one_visit: ['campaigns'], variants: ['campaigns'], recent: ['campaigns'], history: [], dimension: [],
-    conversions: ['postback'], paid: ['postback'], cost: ['admin_integrations', 'campaigns'], ad_id: ['sources'],
+    conversions: ['postback'], paid: ['postback'], cost: ['admin_integrations', 'campaigns'], ad_id: ['campaigns'],
 };
-const TARGET_LABELS = { campaigns: 'app.campaigns', postback: 'app.postback', admin_integrations: 'adminMenu.integrations', sources: 'app.sources' };
-const SHARE_NEEDS = new Set(['cost', 'ad_id', 'dimension', 'site', 'tag', 'one_visit']);
+const TARGET_LABELS = { campaigns: 'app.campaigns', postback: 'app.postback', admin_integrations: 'adminMenu.integrations' };
+const SHARE_NEEDS = new Set(['cost', 'ad_id', 'dimension', 'site', 'tag']);
 
 const SetupCard = ({ needs, user, t, onWiden }) => (
     <div className="page-card space-y-4">
@@ -112,7 +112,7 @@ const SetupCard = ({ needs, user, t, onWiden }) => (
                     <div className="space-y-1.5 min-w-0">
                         <div className="text-sm font-medium">
                             {t(`insights.need_${n.key}`)}
-                            <span className="font-normal" style={{ color: 'var(--color-text-muted)' }}> · {SHARE_NEEDS.has(n.key)
+                            <span className="font-normal" style={{ color: 'var(--color-text-muted)' }}> · {n.key === 'one_visit' ? t('insights.haveMoves', { have: n.have }) : SHARE_NEEDS.has(n.key)
                                 ? t('insights.haveShare', { have: n.have }) : t('insights.haveCount', { have: n.have, need: n.need })}</span>
                         </div>
                         <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{t(`insights.how_${n.key}`, { label: t('replay.sessionContinueLabel') })}</p>
@@ -173,7 +173,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
     const [dims, setDims] = useState({ advice: 'campaign_id', significance: 'offer_id', fatigue: 'creative', organic: '' });
     const [goal, setGoal] = useState('conversion');
     const [horizon, setHorizon] = useState(14);
-    const [heatMetric, setHeatMetric] = useState('conversions');
+    const [pickedHeatMetric, setHeatMetric] = useState('conversions');
     const [fcMetric, setFcMetric] = useState(null);
     const [state, setState] = useState({ key: null, data: null, seam: null, error: '' });
 
@@ -187,21 +187,31 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
         try { localStorage.setItem(TRAFFIC_KEY, kind); } catch { /* storage unavailable */ }
     };
 
+    // A grouping or metric picked for paid ads may be hidden for free traffic.
+    const dimOptions = (DIMENSIONS[report] || []).filter((d) => !(free && AD_DIMENSIONS.includes(d) && report !== 'organic'));
+    const activeDim = dims[report] && !dimOptions.includes(dims[report]) ? dimOptions[0] : dims[report];
+    const heatMetric = free && PAID_METRICS.has(pickedHeatMetric) ? 'conversions' : pickedHeatMetric;
+
     const query = useMemo(() => {
         const filters = [];
         for (const [field, ids] of [['campaign_id', campaignIds], ['offer_id', offerIds], ['landing_id', landingIds]]) {
             if (ids.length) filters.push({ field, operator: 'in', value: ids.join(',') });
         }
         const q = new URLSearchParams({
-            action: 'analytics_insights', report, date_from: range.from, date_to: range.to, filters: JSON.stringify(filters),
+            action: 'analytics_insights', report, filters: JSON.stringify(filters),
         });
+        // The forecast always reads the last weeks, whatever period is picked.
+        if (report !== 'forecast') {
+            q.set('date_from', range.from);
+            q.set('date_to', range.to);
+        }
         if (timezone) q.set('timezone', timezone);
-        if (dims[report]) q.set('dimension', dims[report]);
+        if (DIMENSIONS[report] && dims[report]) q.set('dimension', activeDim);
         if (chosenTraffic) q.set('traffic', chosenTraffic);
         if (report === 'significance') q.set('goal', goal);
         if (report === 'forecast') q.set('horizon', String(horizon));
         return q.toString();
-    }, [report, range.from, range.to, campaignIds, offerIds, landingIds, timezone, dims, goal, horizon, chosenTraffic]);
+    }, [report, range.from, range.to, campaignIds, offerIds, landingIds, timezone, dims, activeDim, goal, horizon, chosenTraffic]);
 
     useEffect(() => {
         const ctrl = new AbortController();
@@ -214,7 +224,10 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
                 }
                 setState({ key: query, data: j.data.data, needs: j.data.needs, seam: j.stats_seam, error: '' });
                 // Guess only from an answer that saw traffic.
-                if (j.data.needs && !j.data.needs.items.some((n) => n.key === 'clicks') && report !== 'forecast') {
+                // The overview says itself which kind it was built for.
+                if (j.data.data?.traffic) {
+                    setGuessedTraffic(j.data.data.traffic);
+                } else if (j.data.needs && j.data.needs.no_spend !== null && !j.data.needs.items.some((n) => n.key === 'clicks') && report !== 'forecast') {
                     setGuessedTraffic((was) => was || (j.data.needs.no_spend ? 'free' : 'paid'));
                 }
             })
@@ -368,9 +381,9 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
     const dimSelect = DIMENSIONS[report] && (
         <select
             className="form-select" style={{ width: 'auto', padding: '7px 36px 7px 12px' }} aria-label={t('insights.groupBy')}
-            value={dims[report] || data?.dimension || 'entry_page'} onChange={(e) => setDims({ ...dims, [report]: e.target.value })}
+            value={activeDim || data?.dimension || 'entry_page'} onChange={(e) => setDims({ ...dims, [report]: e.target.value })}
         >
-            {DIMENSIONS[report].filter((d) => !(free && AD_DIMENSIONS.includes(d))).map((d) => <option key={d} value={d}>{dimName(d)}</option>)}
+            {dimOptions.map((d) => <option key={d} value={d}>{dimName(d)}</option>)}
         </select>
     );
 
@@ -433,7 +446,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
         // four Sundays does not make Monday look stronger.
         const value = (c) => {
             if (!c || c[heatMetric] === null) return null;
-            return heatMetric === 'cr' || heatMetric === 'roi' ? c[heatMetric] : c[heatMetric] / Math.max(1, data.weekday_days[c.weekday]);
+            return heatMetric === 'cr' || heatMetric === 'roi' ? c[heatMetric] : c[heatMetric] / c.times;
         };
         const max = Math.max(0.0001, ...data.cells.map((c) => Math.abs(value(c) ?? 0)));
         const diverging = heatMetric === 'profit' || heatMetric === 'roi';
@@ -524,7 +537,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
                     ['id', 'name', 'verdict', 'clicks', 'prev_clicks', 'ctr', 'prev_ctr', 'cr', 'prev_cr', 'roi', 'prev_roi', 'cost', 'revenue'],
                     data.rows.map((r) => [r.id, r.name, r.verdict, r.clicks, r.prev_clicks, r.ctr, r.prev_ctr, r.cr, r.prev_cr, r.roi, r.prev_roi, r.cost, r.revenue])))}</div>
                 {table([
-                    { label: t('insights.dimCreative') }, { label: t('insights.verdict') }, { label: metricLabel('clicks'), num: 1 },
+                    { label: dimName(data.dimension) }, { label: t('insights.verdict') }, { label: metricLabel('clicks'), num: 1 },
                     { label: 'CTR', num: 1 }, { label: 'CR', num: 1 }, { label: 'ROI', num: 1 }, { label: metricLabel('cost'), num: 1 },
                 ], data.rows.map((r) => (
                     <tr key={r.id}>

@@ -452,7 +452,8 @@ if (!function_exists('orbitraParamStorageKeys')) {
     {
         $parts = [];
         foreach (orbitraParamStorageKeys($pdo, $name) as $key) {
-            $parts[] = "NULLIF(json_extract($column, " . $pdo->quote('$."' . $key . '"') . "), '')";
+            // One click with broken JSON must not fail the whole report.
+            $parts[] = "CASE WHEN json_valid($column) THEN NULLIF(json_extract($column, " . $pdo->quote('$."' . $key . '"') . "), '') END";
         }
         if (!$parts) {
             return null;

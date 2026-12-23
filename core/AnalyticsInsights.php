@@ -331,9 +331,17 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         // How many times each weekday occurs: a range with two Mondays and one
         // Sunday must not read as "Monday is twice as strong".
         $days = array_fill(0, 7, 0);
-        for ($d = $ctx['from'], $i = 0; strcmp($d, $ctx['to']) <= 0 && $i < 800; $d = orbitraInsightAddDays($d, 1), $i++) {
+        $last = min($ctx['to'], $ctx['today']);
+        for ($d = $ctx['from'], $i = 0; strcmp($d, $last) <= 0 && $i < 800; $d = orbitraInsightAddDays($d, 1), $i++) {
             $days[(int) gmdate('w', strtotime($d . ' UTC'))]++;
         }
+        // Hours of today that are still ahead have not happened yet.
+        $hourNow = (int) gmdate('G', time() + orbitraTzOffsetSeconds($tz));
+        $todayWd = $last === $ctx['today'] ? (int) gmdate('w', strtotime($last . ' UTC')) : -1;
+        foreach ($cells as &$cell) {
+            $cell['times'] = max(1, $days[$cell['weekday']] - ($cell['weekday'] === $todayWd && $cell['hour'] > $hourNow ? 1 : 0));
+        }
+        unset($cell);
         return [
             'cells' => $cells,
             'weekday_days' => $days,
@@ -386,9 +394,12 @@ if (!function_exists('orbitraAnalyticsInsights')) {
                 $p = orbitraTwoProportionP($cur[$key], $cur[$before], $prev[$key], $prev[$before]);
                 // "worse"/"better" only when the move is larger than chance.
                 if ($step['rate'] !== null && $step['prev_rate'] !== null) {
-                    $step['change'] = $p < 0.05 ? ($step['rate'] < $step['prev_rate'] ? 'worse' : 'better') : 'same';
+                    // Raw shares: rounded, two tiny rates look equal.
+                    $now = $cur[$key] / $cur[$before];
+                    $was = $prev[$key] / $prev[$before];
+                    $step['change'] = $p < 0.05 ? ($now < $was ? 'worse' : 'better') : 'same';
                     if ($step['change'] === 'worse') {
-                        $drop = 1 - $step['rate'] / max(0.0001, $step['prev_rate']);
+                        $drop = 1 - $now / $was;
                         if ($worse === null || $drop > $worse['drop']) {
                             $worse = ['key' => $key, 'drop' => round($drop, 4)];
                         }
@@ -435,13 +446,19 @@ if (!function_exists('orbitraAnalyticsInsights')) {
                 continue; // nothing spent, or traffic without this value: nothing to switch off
             }
             // The group's own payout once it has some sales, else the average.
-            $own = $r['paid'] >= 3 ? $r['revenue'] / $r['paid'] : $payout;
+            // One or two large payouts are the group's own too: an average of
+            // cheap leads must not call a profitable deposit a loss.
+            $own = $r['paid'] > 0 ? $r['revenue'] / $r['paid'] : $payout;
+            if ($r['paid'] < 3) {
+                $own = max($own ?? 0.0, $payout ?? 0.0);
+            }
+            $profit = $r['revenue'] - $r['cost'];
             $need = $own !== null && $own > 0 ? $r['cost'] / $own : null;
             $verdict = 'wait';
             $reason = 'little_data';
             if ($need === null) {
                 $reason = 'no_payouts';
-            } elseif (orbitraPoissonCdf($r['paid'], $need) < 0.05) {
+            } elseif ($profit < 0 && orbitraPoissonCdf($r['paid'], $need) < 0.05) {
                 $verdict = 'stop';
                 $reason = $r['paid'] === 0 ? 'spend_no_sales' : 'loses_money';
             } elseif ($r['paid'] >= 5 && 1 - orbitraPoissonCdf($r['paid'] - 1, $need) < 0.05) {
@@ -450,7 +467,6 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             } elseif ($need >= 20) {
                 $reason = 'near_break_even';
             }
-            $profit = $r['revenue'] - $r['cost'];
             if ($verdict === 'stop') {
                 $loss += -$profit;
             }
@@ -471,7 +487,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             'wasted_cost' => round(max(0.0, $loss), 2),
             'has_cost' => $out !== [],
             // Recent spend whose conversions are still on their way looks like a loss.
-            'conversions_arrive_minutes' => orbitraInsightDelay($pdo, $ctx)['minutes']['p80'],
+            'conversions_arrive_minutes' => ($ctx['delay'] ?? orbitraInsightDelay($pdo, $ctx))['minutes']['p80'],
         ];
     }
 
@@ -517,19 +533,22 @@ if (!function_exists('orbitraAnalyticsInsights')) {
                 // The normal test needs a handful of expected conversions on each side.
                 $pool = ($l[$goal] + $r[$goal]) / max(1, $l['clicks'] + $r['clicks']);
                 $testable = $pool * min($l['clicks'], $r['clicks']) >= 5;
-                $row['confidence'] = $testable ? round((1 - $p) * 100, 1) : null;
-                if ($testable && $p < 0.05 / $rivals) {
+                // The leader is chosen among variants with enough clicks, so a
+                // fresh one may convert better: that is not "worse".
+                $behind = $r['clicks'] === 0 || $r[$goal] / $r['clicks'] < $l[$goal] / $l['clicks'];
+                $row['confidence'] = $testable && $behind ? round((1 - $p) * 100, 1) : null;
+                if ($testable && $behind && $p < 0.05 / $rivals) {
                     $row['verdict'] = 'worse';
                 } else {
                     $allBeaten = false;
-                    $row['verdict'] = $testable ? 'unclear' : 'little_data';
+                    $row['verdict'] = $testable && $r['clicks'] >= 30 ? 'unclear' : 'little_data';
                     // Clicks per variant to tell these two rates apart (95% / 80%).
                     $p1 = $l[$goal] / $l['clicks'];
                     $p2 = $r['clicks'] > 0 ? $r[$goal] / $r['clicks'] : 0;
                     if (abs($p1 - $p2) > 0.00001) {
                         $n = 7.85 * ($p1 * (1 - $p1) + $p2 * (1 - $p2)) / (($p1 - $p2) ** 2);
                         $row['clicks_needed'] = (int) min(10000000, max($n, 30));
-                        $needMore = max($needMore ?? 0, max(0, $row['clicks_needed'] - $r['clicks']));
+                        $needMore = max($needMore ?? 0, max(0, $row['clicks_needed'] - min($l['clicks'], $r['clicks'])));
                     }
                 }
             }
@@ -548,7 +567,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             'dimension' => $dim, 'goal' => $ctx['goal'], 'verdict' => $verdict, 'rows' => $out,
             'more_clicks_needed' => $verdict === 'unclear' ? $needMore : null,
             // The best converter is not always the best earner.
-            'epc_leader' => $epcLeader !== null && $leader !== null && $epcLeader['id'] !== $rows[$leader]['id'] ? $epcLeader['name'] : null,
+            'epc_leader' => $ctx['finance'] && $epcLeader !== null && $leader !== null && $epcLeader['id'] !== $rows[$leader]['id'] ? $epcLeader['name'] : null,
         ];
     }
 
@@ -641,7 +660,9 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             $out[] = $row;
         }
         $order = ['tired' => 0, 'watch' => 1, 'ok' => 2, 'little_data' => 3];
-        usort($out, static fn($a, $b) => [$order[$a['verdict']], -$a['cost'], -$a['clicks']] <=> [$order[$b['verdict']], -$b['cost'], -$b['clicks']]);
+        // By spend, unless the viewer may not know it.
+        $weight = static fn(array $r) => $ctx['finance'] ? $r['cost'] : 0;
+        usort($out, static fn($a, $b) => [$order[$a['verdict']], -$weight($a), -$a['clicks']] <=> [$order[$b['verdict']], -$weight($b), -$b['clicks']]);
         return ['dimension' => $dim, 'rows' => array_slice($out, 0, 200), 'counts' => $counts,
             'prev_from' => $ctx['prev_from'], 'prev_to' => $ctx['prev_to']];
     }
@@ -670,75 +691,67 @@ if (!function_exists('orbitraAnalyticsInsights')) {
     }
 
     /**
-     * Visits per value of a dimension: moves between the site's own pages are
-     * not visits. Their conversions still count, for the visit they belong to —
-     * the same visitor's latest entry within a day before.
+     * Conversions that happened on a later page of a visit, each with the click
+     * the visit began with: the same visitor's latest entry within a day before.
+     *
+     * One pass over the period: the candidates are the clicks of the visitors
+     * who converted, not every click of the day for every conversion.
+     *
+     * @return array<array{0: ?string, 1: float}> [entry click id or null, revenue]
      */
-    function orbitraInsightVisitRows(PDO $pdo, array $ctx, string $dim, string $from, string $to, ?string $asOf = null): array
+    function orbitraInsightMovedConversions(PDO $pdo, array $ctx, string $from, string $to, ?string $asOf = null): array
     {
+        [$where, $params] = orbitraInsightWhere($ctx, $from, $to, $asOf);
+        $net = orbitraInsightNetRevenueSql($pdo, $asOf);
+        $conv = orbitraInsightConvertedSql($asOf);
         $internal = orbitraInsightInternalSql($pdo);
+        $entryInternal = orbitraInsightInternalSql($pdo, 'e');
+        $entrySafe = orbitraSafePagePredicate('e.');
+        $st = $pdo->prepare("
+            WITH moved AS MATERIALIZED (
+                SELECT cl.id, cl.campaign_id, cl.ip, COALESCE(cl.user_agent, '') AS ua, cl.created_at, $net AS net
+                FROM clicks cl WHERE $where AND $conv AND $internal
+            ), entry AS MATERIALIZED (
+                SELECT e.id, e.campaign_id, e.ip, COALESCE(e.user_agent, '') AS ua, e.created_at
+                FROM clicks e
+                WHERE e.created_at >= datetime(?, '-1 day') AND e.created_at < ?
+                  AND e.ip IN (SELECT ip FROM moved) AND $entrySafe AND NOT ($entryInternal)
+            )
+            -- MAX() makes SQLite take entry.id from the row with the latest time.
+            SELECT entry.id, MAX(entry.created_at), moved.net
+            FROM moved LEFT JOIN entry ON entry.ip = moved.ip AND entry.campaign_id = moved.campaign_id AND entry.ua = moved.ua
+                 AND entry.created_at <= moved.created_at AND entry.created_at >= datetime(moved.created_at, '-1 day')
+            GROUP BY moved.id");
+        $st->execute(array_merge($params, [$params[0], $params[1]]));
+        return array_map(static fn($r) => [$r[0] === null ? null : (string) $r[0], (float) $r[2]], $st->fetchAll(PDO::FETCH_NUM));
+    }
+
+    /**
+     * Visits per value of a dimension: moves between the site's own pages are
+     * not visits, but their conversions count for the visit they belong to.
+     */
+    function orbitraInsightVisitRows(PDO $pdo, array $ctx, string $dim, string $from, string $to, ?string $asOf, array $moved): array
+    {
         $entries = $ctx;
-        $entries['clauses'][] = "NOT ($internal)";
+        $entries['clauses'][] = 'NOT (' . orbitraInsightInternalSql($pdo) . ')';
         $by = [];
         foreach (orbitraInsightGroupRows($pdo, $entries, $dim, $from, $to, 5000, $asOf) as $r) {
             $by[(string) $r['id']] = $r;
         }
-
-        [$where, $params] = orbitraInsightWhere($ctx, $from, $to, $asOf);
-        $net = orbitraInsightNetRevenueSql($pdo, $asOf);
-        $conv = orbitraInsightConvertedSql($asOf);
         $expr = orbitraInsightDimensionSql($pdo, $dim);
-        $entry = orbitraInsightInternalSql($pdo, 'e');
-        $st = $pdo->prepare("
-            WITH moved AS MATERIALIZED (
-                SELECT $net AS net,
-                       (SELECT e.id FROM clicks e
-                         WHERE e.campaign_id = cl.campaign_id AND e.created_at <= cl.created_at
-                           AND e.created_at >= datetime(cl.created_at, '-1 day')
-                           AND e.ip = cl.ip AND COALESCE(e.user_agent, '') = COALESCE(cl.user_agent, '')
-                           AND e.id <> cl.id AND NOT ($entry)
-                         ORDER BY e.created_at DESC LIMIT 1) AS entry_id
-                FROM clicks cl WHERE $where AND $conv AND $internal
-            )
-            SELECT $expr AS dim, COUNT(*) AS conversions, SUM(moved.net) AS revenue
-            FROM moved LEFT JOIN clicks cl ON cl.id = moved.entry_id GROUP BY dim");
-        $st->execute($params);
-        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
-            $id = (string) $r['dim'];
-            $by[$id] ??= ['id' => $r['dim'], 'clicks' => 0, 'conversions' => 0, 'revenue' => 0.0];
-            $by[$id]['conversions'] += (int) $r['conversions'];
-            $by[$id]['revenue'] += (float) $r['revenue'];
+        $values = [];
+        foreach (array_chunk(array_values(array_unique(array_filter(array_column($moved, 0), 'is_string'))), 500) as $chunk) {
+            $st = $pdo->prepare("SELECT cl.id, $expr FROM clicks cl WHERE cl.id IN (" . implode(',', array_fill(0, count($chunk), '?')) . ')');
+            $st->execute($chunk);
+            $values += $st->fetchAll(PDO::FETCH_KEY_PAIR);
+        }
+        foreach ($moved as [$entryId, $net]) {
+            $id = (string) ($values[$entryId ?? ''] ?? '');
+            $by[$id] ??= ['id' => $id === '' ? null : $id, 'clicks' => 0, 'conversions' => 0, 'revenue' => 0.0];
+            $by[$id]['conversions']++;
+            $by[$id]['revenue'] += $net;
         }
         return $by;
-    }
-
-    /** Kind of site a visitor came from. */
-    function orbitraReferrerChannel(?string $domain): string
-    {
-        if ($domain === null || $domain === '') {
-            return 'direct';
-        }
-        // No referrer, but the link carries a tag: a QR code, a flyer, a messenger.
-        if ($domain === '#tag') {
-            return 'tagged';
-        }
-        $d = '.' . $domain;
-        if ($domain === '#email' || preg_match('/^\.(e\.mail|mail|webmail|outlook|com\.google\.android\.gm)(\.|$)/', $d)) {
-            return 'email';
-        }
-        // AI first: gemini.google.com is not Google Search.
-        if (preg_match('/\.(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|deepseek\.com|grok\.com|you\.com|poe\.com)$/', $d)) {
-            return 'ai';
-        }
-        // Mail and other services of a search company are not its search.
-        if (!preg_match('/^\.(docs|drive|accounts|classroom)\./', $d)
-            && preg_match('/\.(google|bing|yandex|ya|duckduckgo|yahoo|baidu|seznam|naver|ecosia|startpage|qwant|rambler|sogou|search\.brave|googlequicksearchbox)(\.[a-z]{2,3}){0,2}$/', $d)) {
-            return 'search';
-        }
-        if (preg_match('/\.(facebook\.com|fb\.com|instagram\.com|t\.co|twitter\.com|x\.com|vk\.com|ok\.ru|t\.me|telegram\.org|tiktok\.com|youtube\.com|pinterest\.[a-z.]+|reddit\.com|linkedin\.com|lnkd\.in|threads\.net|quora\.com|whatsapp\.com)$/', $d)) {
-            return 'social';
-        }
-        return 'site';
     }
 
     /** Free traffic: volume against the previous period, by page, referrer, link tag… */
@@ -756,11 +769,13 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             $z = ($now - $was) / sqrt($now + $was);
             return abs($z) < 2.58 || abs($now - $was) < 0.2 * $was ? 'steady' : ($z > 0 ? 'grew' : 'fell');
         };
-        $load = static function (string $dim) use ($pdo, $ctx): array {
+        $movedNow = orbitraInsightMovedConversions($pdo, $ctx, $ctx['from'], $ctx['to']);
+        $movedWas = orbitraInsightMovedConversions($pdo, $ctx, $ctx['prev_from'], $ctx['prev_to'], $ctx['prev_as_of']);
+        $load = static function (string $dim) use ($pdo, $ctx, $movedNow, $movedWas): array {
             $by = [];
             foreach ([
-                'now' => orbitraInsightVisitRows($pdo, $ctx, $dim, $ctx['from'], $ctx['to']),
-                'was' => orbitraInsightVisitRows($pdo, $ctx, $dim, $ctx['prev_from'], $ctx['prev_to'], $ctx['prev_as_of']),
+                'now' => orbitraInsightVisitRows($pdo, $ctx, $dim, $ctx['from'], $ctx['to'], null, $movedNow),
+                'was' => orbitraInsightVisitRows($pdo, $ctx, $dim, $ctx['prev_from'], $ctx['prev_to'], $ctx['prev_as_of'], $movedWas),
             ] as $when => $rows) {
                 foreach ($rows as $id => $r) {
                     $by[(string) $id][$when] = $r;
@@ -838,39 +853,26 @@ if (!function_exists('orbitraAnalyticsInsights')) {
     {
         [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
         // julianday(), not strftime('%s'): imported rows may carry fractions.
-        $sql = "SELECT CASE WHEN d < 0 THEN 0 ELSE d END AS d FROM (
-                    SELECT (julianday(cv.created_at) - julianday(cl.created_at)) * 1440.0 AS d
-                    FROM clicks cl JOIN conversions cv ON cv.click_id = cl.id WHERE $where
-                ) WHERE d IS NOT NULL";
-        $limits = ['10m' => 10, '1h' => 60, '3h' => 180, '24h' => 1440, '3d' => 4320, '7d' => 10080, '14d' => 20160];
-        $selects = [];
-        $low = 0;
-        foreach ($limits as $max) {
-            $selects[] = "SUM(CASE WHEN d >= $low AND d < $max THEN 1 ELSE 0 END)";
-            $low = $max;
-        }
-        $st = $pdo->prepare('SELECT COUNT(*), ' . implode(', ', $selects) . " FROM ($sql)");
+        $st = $pdo->prepare("SELECT MAX(0, (julianday(cv.created_at) - julianday(cl.created_at)) * 1440.0) AS d
+                             FROM clicks cl JOIN conversions cv ON cv.click_id = cl.id
+                             WHERE $where AND julianday(cv.created_at) IS NOT NULL ORDER BY d");
         $st->execute($params);
-        $r = array_map('intval', $st->fetch(PDO::FETCH_NUM) ?: [0]);
-        $n = $r[0];
+        $minutes = array_map('floatval', $st->fetchAll(PDO::FETCH_COLUMN));
+        $n = count($minutes);
+        $limits = ['10m' => 10, '1h' => 60, '3h' => 180, '24h' => 1440, '3d' => 4320, '7d' => 10080, '14d' => 20160, 'more' => INF];
         $buckets = [];
-        $sum = 0;
-        foreach (array_keys($limits) as $i => $key) {
-            $count = $r[$i + 1] ?? 0;
-            $sum += $count;
-            $buckets[] = ['key' => $key, 'count' => $count, 'share' => orbitraInsightRate($count, $n), 'cumulative' => orbitraInsightRate($sum, $n)];
+        $seen = 0;
+        foreach ($limits as $key => $max) {
+            $before = $seen;
+            while ($seen < $n && $minutes[$seen] < $max) {
+                $seen++;
+            }
+            $buckets[] = ['key' => $key, 'count' => $seen - $before,
+                'share' => orbitraInsightRate($seen - $before, $n), 'cumulative' => orbitraInsightRate($seen, $n)];
         }
-        $buckets[] = ['key' => 'more', 'count' => $n - $sum, 'share' => orbitraInsightRate($n - $sum, $n), 'cumulative' => $n > 0 ? 100.0 : null];
-
         $pct = [];
         foreach ([50, 80, 90] as $q) {
-            $pct["p$q"] = null;
-            if ($n > 0) {
-                $offset = (int) max(0, ceil($n * $q / 100) - 1);
-                $ps = $pdo->prepare("$sql ORDER BY 1 LIMIT 1 OFFSET $offset");
-                $ps->execute($params);
-                $pct["p$q"] = round((float) $ps->fetchColumn(), 1);
-            }
+            $pct["p$q"] = $n > 0 ? round($minutes[(int) max(0, ceil($n * $q / 100) - 1)], 1) : null;
         }
         return ['conversions' => $n, 'buckets' => $buckets, 'minutes' => $pct, 'enough_data' => $n >= 30];
     }
@@ -1049,7 +1051,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         $n = count($rows);
         $active = count(array_filter($rows, static fn($r) => (int) $r['clicks'] > 0));
         $lastActive = $n > 0 && array_sum(array_column(array_slice($rows, -3), 'clicks')) > 0;
-        $base = ['horizon' => $horizon, 'history_days' => $n];
+        $base = ['horizon' => $horizon, 'history_days' => $n, 'active_days' => $active];
         if ($n < 14 || $active < 10 || !$lastActive) {
             return $base + ['enough_data' => false, 'reason' => $n >= 14 && !$lastActive ? 'no_recent_traffic' : 'short_history',
                 'history' => [], 'days' => [], 'totals' => null, 'reliability' => null, 'typical_error_pct' => null, 'month' => null];
@@ -1140,7 +1142,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
      * partial (some, but too little for a firm answer). blocked: the report has
      * nothing to show until the missing part is there.
      *
-     * @return array{items: array, blocked: bool, no_spend: bool}
+     * @return array{items: array, blocked: bool, no_spend: ?bool} no_spend null = not known or not for this user
      */
     function orbitraInsightNeeds(PDO $pdo, array $ctx, string $report, array $data, bool $finance): array
     {
@@ -1149,9 +1151,10 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             if (empty($data['enough_data'])) {
                 $items[] = $data['reason'] === 'no_recent_traffic'
                     ? ['key' => 'recent', 'state' => 'missing', 'have' => 0, 'need' => 1]
-                    : ['key' => 'history', 'state' => $data['history_days'] > 0 ? 'partial' : 'missing', 'have' => $data['history_days'], 'need' => 14];
+                    : ['key' => 'history', 'state' => $data['active_days'] > 0 ? 'partial' : 'missing',
+                        'have' => $data['active_days'], 'need' => $data['history_days'] < 14 ? 14 : 10];
             }
-            return ['items' => $items, 'blocked' => $items !== [], 'no_spend' => false];
+            return ['items' => $items, 'blocked' => $items !== [], 'no_spend' => null];
         }
         $dim = orbitraInsightDimensionSql($pdo, $report === 'fatigue' ? $data['dimension'] : $ctx['dimension']);
         [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
@@ -1166,9 +1169,12 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             FROM clicks cl WHERE $where");
         $st->execute($params);
         $f = array_map('intval', $st->fetch(PDO::FETCH_ASSOC) ?: []);
-        $noSpend = $f['clicks'] > 0 && $f['cost'] === 0;
+        // Whether money is spent at all is a money answer too.
+        $noSpend = $finance ? $f['clicks'] > 0 && $f['cost'] === 0 : null;
         if ($f['clicks'] === 0) {
-            return ['items' => [['key' => 'clicks', 'state' => 'missing', 'have' => 0, 'need' => 1]], 'blocked' => true, 'no_spend' => false];
+            return ['items' => [['key' => 'clicks', 'state' => 'missing', 'have' => 0, 'need' => 1]],
+                // Traffic that fell to zero is exactly what this report must show.
+                'blocked' => !($report === 'organic' && $data['totals']['prev_clicks'] > 0), 'no_spend' => null];
         }
 
         // key => [minimum, report is empty without it]. For cost, ad_id and
@@ -1217,7 +1223,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         // Page views registered as clicks distort every rate, whatever the report.
         $moves = (int) floor($f['internal'] / $f['clicks'] * 100);
         if ($moves >= 5) {
-            $items[] = ['key' => 'one_visit', 'state' => 'partial', 'have' => 100 - $moves, 'need' => 100];
+            $items[] = ['key' => 'one_visit', 'state' => 'partial', 'have' => $moves, 'need' => 0];
         }
         return ['items' => $items, 'blocked' => $blocked, 'no_spend' => $noSpend];
     }
@@ -1236,6 +1242,9 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             return ['ok' => false, 'code' => 'bad_report', 'message' => 'Unknown report. Use one of: ' . implode(', ', $reports)];
         }
         $tz = (string) ($opts['db_tz_offset'] ?? '+00:00');
+        if (!preg_match('/^[+-]\d{2}:\d{2}$/', $tz)) {
+            $tz = '+00:00'; // goes into SQL as text
+        }
         $today = gmdate('Y-m-d', time() + orbitraTzOffsetSeconds($tz));
         $isDay = static fn($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d . ' UTC') !== false;
         $to = $isDay($opts['date_to'] ?? null) ? $opts['date_to'] : $today;
@@ -1266,6 +1275,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             'prev_as_of' => gmdate('Y-m-d H:i:s', time() - $span * 86400),
             'filters' => $filters, 'clauses' => $filterSql['clauses'], 'params' => $filterSql['params'],
             'dimension' => $dim, 'goal' => ($opts['goal'] ?? '') === 'sale' ? 'sale' : 'conversion',
+            'finance' => ($opts['finance'] ?? true) !== false,
             'horizon' => max(1, min(30, (int) ($opts['horizon'] ?? 14) ?: 14)),
         ];
         if ($report === 'organic' && ($opts['dimension'] ?? '') === '') {
@@ -1278,6 +1288,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             return $result + ['data' => ['finance_hidden' => true]];
         }
         if ($report === 'summary') {
+            $ctx['delay'] = orbitraInsightDelay($pdo, $ctx);
             $heat = orbitraInsightHeatmap($pdo, $ctx);
             $advice = orbitraInsightAdvice($pdo, $ctx);
             $fatigue = orbitraInsightFatigue($pdo, array_merge($ctx, ['dimension' => 'creative']));
@@ -1291,7 +1302,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
                 'hours' => ['best' => $heat['best_hours'], 'worst' => $heat['worst_hours'], 'enough_data' => $heat['enough_data']],
                 'funnel' => orbitraInsightFunnel($pdo, $ctx),
                 'fatigue' => ['counts' => $fatigue['counts'], 'tired' => array_slice(array_values(array_filter($fatigue['rows'], static fn($r) => $r['verdict'] === 'tired')), 0, 3)],
-                'delay' => array_diff_key(orbitraInsightDelay($pdo, $ctx), ['buckets' => 1]),
+                'delay' => array_diff_key($ctx['delay'], ['buckets' => 1]),
                 'forecast' => array_diff_key($forecast, ['days' => 1, 'history' => 1]),
             ];
             // Free traffic is judged by pages, not by spend. Asked for, or
@@ -1309,7 +1320,8 @@ if (!function_exists('orbitraAnalyticsInsights')) {
 
         // Raw clicks may already be deleted at the start of the range.
         $seam = orbitraStatsSeamUtc($pdo);
-        $needs = in_array($report, ['funnel', 'fatigue', 'summary', 'organic'], true) ? $ctx['prev_from'] : $from;
+        $needs = in_array($report, ['funnel', 'fatigue', 'summary', 'organic'], true) ? $ctx['prev_from']
+            : ($report === 'forecast' ? orbitraInsightAddDays($today, -56) : $from);
         [$fromUtc] = orbitraLocalDayBoundsUtc($needs, $tz);
         $result['stats_seam'] = $seam !== null && strcmp($fromUtc, $seam) < 0 ? ['raw_available_from' => $seam, 'reason' => 'filters'] : null;
         return $result + ['data' => $data];

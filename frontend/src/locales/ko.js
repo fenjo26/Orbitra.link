@@ -6900,6 +6900,7 @@ export default {
         "how_tag": "장소와 메일 발송을 구분하려면 캠페인 링크 끝에 이름을 붙이세요: ?utm_source=wall-metro 또는 ?utm_source=newsletter&utm_campaign=may-sale. 이름마다 보고서에 한 줄로 표시됩니다.",
         "need_one_visit": "방문당 클릭 1회",
         "how_one_visit": "클릭 일부는 내 사이트 페이지 간 이동입니다. 열린 페이지마다 별도 클릭으로 집계되어 합계와 CR이 왜곡됩니다. 캠페인 → 통합 → 세션 녹화에서 “{label}”을 선택하세요. 녹화 자체는 꺼 두어도 됩니다. 새 방문에만 적용됩니다.",
-        "visits": "방문"
+        "visits": "방문",
+        "haveMoves": "클릭의 {have}%가 사이트 내부 이동"
     }
 };

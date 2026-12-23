@@ -635,7 +635,7 @@
           },
           "filters": {
             "type": "string",
-            "description": "JSON array of {\"field\",\"operator\",\"value\"}. field: campaign_id, offer_id, landing_id, source_id, country_code, device_type, os, browser, ip, or a URL parameter as param_<name> (param_ad_name, param_utm_campaign). operator: equals|not_equals|contains|not_contains|starts_with|ends_with|in|regexp|regexp_exclude. Example: [{\"field\":\"campaign_id\",\"operator\":\"in\",\"value\":\"12,15\"}]"
+            "description": "JSON array of {\"field\",\"operator\",\"value\"}. field: campaign_id, offer_id, landing_id, source_id, stream_id, country_code, device_type, os, browser, language, domain, ip. operator: equals|not_equals|contains|not_contains|starts_with|ends_with|in."
           },
           "timezone": {
             "type": "string",

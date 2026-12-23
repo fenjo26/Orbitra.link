@@ -6900,6 +6900,7 @@ export default {
         "how_tag": "要区分位置和邮件群发，请在广告活动链接末尾加上名称：?utm_source=wall-metro 或 ?utm_source=newsletter&utm_campaign=may-sale。每个名称在报告中显示为一行。",
         "need_one_visit": "每次访问计一次点击",
         "how_one_visit": "部分点击是在您自己网站页面之间的跳转：每打开一页都算一次点击，因此总数和 CR 会失真。请打开广告活动 → 集成 → 会话录制，勾选“{label}”。录制本身可以不开启。仅影响新的访问。",
-        "visits": "访问"
+        "visits": "访问",
+        "haveMoves": "{have}% 的点击是站内跳转"
     }
 };
