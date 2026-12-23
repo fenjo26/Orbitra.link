@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Key, DollarSign } from 'lucide-react';
+import { Save, Key } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import CurrencySettings from './CurrencySettings';
 
 const API_URL = '/api.php';
 
@@ -13,10 +14,13 @@ const GeneralSettings = () => {
     const [settings, setSettings] = useState({
         postback_key: '',
         currency: 'USD',
+        fx_rates_manual_json: '',
         allow_php_landings: '1',
         php_landing_timeout: '3',
         server_ip_override: '',
     });
+
+    const [savedCurrency, setSavedCurrency] = useState('USD');
 
     useEffect(() => {
         fetch(`${API_URL}?action=global_settings`)
@@ -24,6 +28,7 @@ const GeneralSettings = () => {
             .then(data => {
                 if (data.status === 'success' && data.data) {
                     setSettings(prev => ({ ...prev, ...data.data }));
+                    setSavedCurrency(data.data.currency || 'USD');
                 }
                 setLoading(false);
             })
@@ -46,6 +51,7 @@ const GeneralSettings = () => {
                     settings: {
                         postback_key: settings.postback_key,
                         currency: settings.currency,
+                        fx_rates_manual_json: settings.fx_rates_manual_json || '',
                         allow_php_landings: settings.allow_php_landings,
                         php_landing_timeout: settings.php_landing_timeout,
                         server_ip_override: settings.server_ip_override,
@@ -56,10 +62,14 @@ const GeneralSettings = () => {
             if (data.status === 'success') {
                 // A changed currency reaches the money cells and the charts now
                 // (App refetches global_settings), not after a reload.
+                setSavedCurrency(settings.currency);
                 window.dispatchEvent(new CustomEvent('orbitra:global-settings-changed'));
                 setMessage({ text: t('generalSettings.saveSuccess'), type: 'success' });
             } else {
-                setMessage({ text: data.message || t('generalSettings.saveError'), type: 'error' });
+                setMessage({
+                    text: data.code === 'currency_rate_required' ? t('generalSettings.rateNone') : data.message || t('generalSettings.saveError'),
+                    type: 'error'
+                });
             }
         } catch {
             setMessage({ text: t('generalSettings.networkError'), type: 'error' });
@@ -107,23 +117,12 @@ const GeneralSettings = () => {
                         </p>
                     </div>
 
-                    <div>
-                        <label className="form-label">{t('generalSettings.defaultCurrency')}</label>
-                        <div className="relative">
-                            <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[var(--color-text-muted)] pointer-events-none" />
-                            <select
-                                name="currency"
-                                value={settings.currency || 'USD'}
-                                onChange={handleChange}
-                                className="form-select pl-12"
-                            >
-                                <option value="USD">USD</option>
-                                <option value="EUR">EUR</option>
-                                <option value="RUB">RUB</option>
-                                <option value="UAH">UAH</option>
-                            </select>
-                        </div>
-                    </div>
+                    <CurrencySettings
+                        currency={settings.currency}
+                        saved={savedCurrency}
+                        ratesJson={settings.fx_rates_manual_json}
+                        onChange={(patch) => setSettings(prev => ({ ...prev, ...patch }))}
+                    />
                 </div>
 
                 {/* PHP landings run uploaded code in the web root, so the switch

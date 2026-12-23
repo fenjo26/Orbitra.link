@@ -3282,6 +3282,16 @@ export default {
         "minutes": "分钟"
     },
     "generalSettings": {
+        "currencyTitle": "跟踪器货币",
+        "currencyHint": "所有报告均以此货币显示。以其他货币到账的佣金和支出按下方汇率换算。",
+        "currencySearch": "搜索：名称或代码",
+        "currencyOther": "其他货币（自定义代码）",
+        "currencyCode": "代码，3–6 位拉丁字母或数字",
+        "rateTitle": "汇率：1 美元等于多少",
+        "rateAuto": "每天自动更新两次。当前：1 USD = {rate}。如需使用自定义汇率请在此填写，清空则恢复自动。",
+        "rateNone": "该代码没有自动汇率。请填写 1 美元等于多少，否则无法换算金额。",
+        "rateSource": "汇率来源：{source}",
+        "currencyWarning": "已记录的金额不会换算：100 {from} 会显示为 100 {to}。只有新的金额才准确。最好在开始使用前选定货币。",
         "allowPhpLandings": "允许 PHP 落地页",
         "allowPhpLandingsHint": "默认关闭。PHP 落地页会在追踪器内部、网站根目录中执行上传的代码。上传时会扫描 shell 与 eval 调用，但源码扫描不是沙箱——只在你信任其代码的落地页上开启。开启后，本地落地页或优惠中的任意 .php 文件都会在其自身地址（/lander/<slug>/form.php）运行，并可在文件编辑器中创建；index.php 仅在真实点击中运行，预览中不显示。",
         "phpLandingTimeout": "执行超时（秒）",
@@ -3291,7 +3301,6 @@ export default {
         "title": "常规设置",
         "postbackKey": "回传键",
         "postbackKeyHint": "用于生成唯一的 S2S 回发 URL。",
-        "defaultCurrency": "默认货币（S2S）",
         "saveSuccess": "设置成功保存",
         "saveError": "错误",
         "networkError": "网络错误"

@@ -82,8 +82,13 @@ function orbitraCampaignCostMigrate(PDO $pdo): void
     $columns = array_column($pdo->query('PRAGMA table_info(campaigns)')->fetchAll(PDO::FETCH_ASSOC), 'name');
     if (!in_array('cost_apply', $columns, true)) {
         $pdo->exec('ALTER TABLE campaigns ADD COLUMN cost_apply INTEGER DEFAULT 1');
-        $currency = strtoupper((string) $pdo->query("SELECT value FROM settings WHERE key = 'currency'")->fetchColumn());
-        $tooMuch = in_array($currency, ['', 'USD', 'EUR', 'GBP', 'CHF', 'CAD', 'AUD', 'NZD', 'SGD'], true) ? 5 : 500;
+        // Too large for any click: over 5 dollars, in the tracker's currency.
+        // Stored rates only, a migration must not wait for the network; the
+        // figures are for the currencies the panel offered before this version.
+        require_once __DIR__ . '/CurrencyRates.php';
+        $currency = CurrencyRates::trackerCurrency($pdo);
+        $rate = CurrencyRates::storedRate($pdo, $currency) ?? ['EUR' => 0.93, 'RUB' => 83, 'UAH' => 45][$currency] ?? null;
+        $tooMuch = $rate !== null ? 5 * $rate : INF;
         $hold = $pdo->prepare('UPDATE campaigns SET cost_apply = 0 WHERE id = ?');
         $payout = $pdo->prepare('SELECT AVG(payout) FROM conversions WHERE campaign_id = ? AND payout > 0');
         $spend = $pdo->prepare("SELECT 1 FROM clicks WHERE campaign_id = ? AND created_at >= datetime('now', '-30 days') AND cost > 0 LIMIT 1");

@@ -3282,6 +3282,16 @@ export default {
         "minutes": "min"
     },
     "generalSettings": {
+        "currencyTitle": "Devise du tracker",
+        "currencyHint": "Tous les rapports sont affichés dans cette devise. Les gains et dépenses dans une autre devise sont convertis au taux ci-dessous.",
+        "currencySearch": "Recherche : nom ou code",
+        "currencyOther": "Autre devise (code personnel)",
+        "currencyCode": "Code, 3 à 6 lettres latines ou chiffres",
+        "rateTitle": "Taux : combien vaut 1 dollar américain",
+        "rateAuto": "Mis à jour automatiquement deux fois par jour. Actuellement : 1 USD = {rate}. Pour un taux personnel, saisissez-le ici ; videz le champ pour revenir à l'automatique.",
+        "rateNone": "Aucun taux automatique pour ce code. Indiquez combien vaut 1 dollar, sinon les montants ne peuvent pas être convertis.",
+        "rateSource": "Taux : {source}",
+        "currencyWarning": "Les montants déjà enregistrés ne seront pas convertis : 100 {from} s'afficheront comme 100 {to}. Seuls les nouveaux seront justes. Mieux vaut choisir la devise avant de commencer.",
         "allowPhpLandings": "Autoriser les landings en PHP",
         "allowPhpLandingsHint": "Désactivé par défaut. Un landing PHP exécute du code téléversé dans le tracker, à la racine web. Les envois sont analysés à la recherche d'appels shell et eval, mais une analyse de source n'est pas un bac à sable : n'activez ceci que pour des landings dont vous connaissez le code. Une fois activé, tout fichier .php d'un landing ou d'une offre locale s'exécute à sa propre adresse (/lander/<slug>/form.php) et peut être créé dans l'éditeur de fichiers ; index.php ne s'exécute que lors d'un vrai clic et n'apparaît pas dans l'aperçu.",
         "phpLandingTimeout": "Délai d'exécution, secondes",
@@ -3291,7 +3301,6 @@ export default {
         "title": "Paramètres généraux",
         "postbackKey": "Clé de publication",
         "postbackKeyHint": "Utilisée pour générer des URL de publication S2S uniques.",
-        "defaultCurrency": "Devise par défaut (S2S)",
         "saveSuccess": "Paramètres enregistrés avec succès",
         "saveError": "Erreur",
         "networkError": "Erreur réseau"

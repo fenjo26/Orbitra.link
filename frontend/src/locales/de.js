@@ -3282,6 +3282,16 @@ export default {
         "minutes": "min"
     },
     "generalSettings": {
+        "currencyTitle": "Währung des Trackers",
+        "currencyHint": "Alle Berichte werden in dieser Währung angezeigt. Auszahlungen und Kosten in anderen Währungen werden zum Kurs unten umgerechnet.",
+        "currencySearch": "Suche: Name oder Code",
+        "currencyOther": "Andere Währung (eigener Code)",
+        "currencyCode": "Code, 3–6 lateinische Buchstaben oder Ziffern",
+        "rateTitle": "Kurs: Wie viel ist 1 US-Dollar",
+        "rateAuto": "Wird zweimal täglich automatisch aktualisiert. Aktuell: 1 USD = {rate}. Für einen eigenen Kurs hier eintragen; Feld leeren für den automatischen.",
+        "rateNone": "Für diesen Code gibt es keinen automatischen Kurs. Tragen Sie ein, wie viel 1 Dollar ist, sonst ist keine Umrechnung möglich.",
+        "rateSource": "Kurse: {source}",
+        "currencyWarning": "Bereits erfasste Beträge werden nicht umgerechnet: 100 {from} erscheinen als 100 {to}. Nur neue Beträge stimmen. Wählen Sie die Währung am besten vor dem Start.",
         "allowPhpLandings": "PHP-Landings erlauben",
         "allowPhpLandingsHint": "Standardmäßig aus. Ein PHP-Landing führt hochgeladenen Code im Tracker aus, im Web-Root. Uploads werden auf Shell- und eval-Aufrufe geprüft, aber eine Quelltextprüfung ist keine Sandbox — schalte das nur für Landings ein, deren Code du kennst. Wenn aktiv, läuft jede .php-Datei eines lokalen Landings oder Offers unter ihrer eigenen Adresse (/lander/<slug>/form.php) und kann im Datei-Editor angelegt werden; index.php läuft nur innerhalb eines echten Klicks und erscheint nicht in der Vorschau.",
         "phpLandingTimeout": "Ausführungs-Timeout, Sekunden",
@@ -3291,7 +3301,6 @@ export default {
         "title": "Allgemeine Einstellungen",
         "postbackKey": "Postback-Schlüssel",
         "postbackKeyHint": "Wird zum Generieren eindeutiger S2S-Postback-URLs verwendet.",
-        "defaultCurrency": "Standardwährung (S2S)",
         "saveSuccess": "Einstellungen erfolgreich gespeichert",
         "saveError": "Fehler",
         "networkError": "Netzwerkfehler"

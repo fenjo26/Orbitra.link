@@ -3282,6 +3282,16 @@ export default {
         "minutes": "mín."
     },
     "generalSettings": {
+        "currencyTitle": "Moneda del tracker",
+        "currencyHint": "Todos los informes se muestran en esta moneda. Los pagos y gastos en otra moneda se convierten al tipo de abajo.",
+        "currencySearch": "Buscar: nombre o código",
+        "currencyOther": "Otra moneda (código propio)",
+        "currencyCode": "Código, 3–6 letras latinas o cifras",
+        "rateTitle": "Tipo de cambio: cuánto vale 1 dólar",
+        "rateAuto": "Se actualiza solo dos veces al día. Ahora: 1 USD = {rate}. Para usar su propio tipo, escríbalo aquí; vacíe el campo para volver al automático.",
+        "rateNone": "No hay tipo automático para este código. Escriba cuánto vale 1 dólar; si no, los importes no se pueden convertir.",
+        "rateSource": "Tipos: {source}",
+        "currencyWarning": "Los importes ya guardados no se convertirán: 100 {from} pasarán a verse como 100 {to}. Solo los nuevos serán correctos. Es mejor elegir la moneda antes de empezar.",
         "allowPhpLandings": "Permitir landings en PHP",
         "allowPhpLandingsHint": "Desactivado por defecto. Un landing PHP ejecuta código subido dentro del tracker, en la raíz web. Las subidas se analizan en busca de llamadas a shell y eval, pero un análisis del código no es un sandbox: actívalo solo para landings cuyo código sea de confianza. Cuando está activado, cualquier archivo .php de un landing u oferta local se ejecuta en su propia dirección (/lander/<slug>/form.php) y puede crearse en el editor de archivos; index.php solo se ejecuta dentro de un clic real y no aparece en la vista previa.",
         "phpLandingTimeout": "Tiempo límite de ejecución, segundos",
@@ -3291,7 +3301,6 @@ export default {
         "title": "Configuraciones generales",
         "postbackKey": "Clave de devolución de datos",
         "postbackKeyHint": "Se utiliza para generar URL de devolución de datos S2S únicas.",
-        "defaultCurrency": "Moneda predeterminada (S2S)",
         "saveSuccess": "Configuración guardada exitosamente",
         "saveError": "error",
         "networkError": "Error de red"

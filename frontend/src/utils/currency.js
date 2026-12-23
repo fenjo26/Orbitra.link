@@ -29,23 +29,46 @@ const CURRENCY_SYMBOLS = {
     SEK: 'kr', NOK: 'kr', DKK: 'kr', ISK: 'kr', CHF: 'CHF',
 };
 
-// Default when the configured code is not in the map: keep "$" — it is the
-// de-facto fallback for unknown codes and matches the old hard-coded output.
-const DEFAULT_SYMBOL = '$';
-
 // The symbol the panel currently shows. Set from the global_settings.currency
 // code once per session (see App.jsx). Defaults to USD so nothing renders
 // empty before settings load.
 let currentSymbol = '$';
+let currentDecimals = 2;
+
+// Yen, won and dong have no small change; Intl knows which currencies do.
+const decimalsOf = (code) => {
+    try {
+        return Math.min(2, new Intl.NumberFormat('en-US', { style: 'currency', currency: code }).resolvedOptions().maximumFractionDigits);
+    } catch {
+        return 2; // an own code (USDT)
+    }
+};
 
 /** Make the whole panel format amounts in the given ISO-4217 code. */
 export const setCurrencySymbol = (isoCode) => {
     const code = String(isoCode || '').trim().toUpperCase();
-    currentSymbol = CURRENCY_SYMBOLS[code] || DEFAULT_SYMBOL;
+    // A code without a sign is shown by its letters: "USDT 12.00" is true,
+    // "$12.00" would not be.
+    currentSymbol = !code ? '$' : CURRENCY_SYMBOLS[code] || `${code}\u00a0`;
+    currentDecimals = decimalsOf(code || 'USD');
 };
 
 /** The currency symbol for the configured currency (default '$'). */
 export const currencySymbol = () => currentSymbol;
+
+/** How many decimals the tracker's currency is shown with: 0 or 2. */
+export const currencyDecimals = () => currentDecimals;
+
+/**
+ * The number after currencySymbol(), with as many decimals as the currency
+ * has: 12.50, or 250,000 for dong — such amounts are long, hence the commas.
+ */
+export const moneyAmount = (value) => {
+    const n = Number(value) || 0;
+    return currentDecimals === 0
+        ? n.toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) > 0 && Math.abs(n) < 10 ? 2 : 0 })
+        : n.toFixed(currentDecimals);
+};
 
 /**
  * The symbol of one amount's own currency, for rows that are not in the

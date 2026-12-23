@@ -14,7 +14,7 @@ import {
     Title, Tooltip, Legend, Filler
 } from 'chart.js';
 import { useLanguage } from '../contexts/LanguageContext';
-import { currencySymbol } from '../utils/currency';
+import { currencySymbol, moneyAmount } from '../utils/currency';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
@@ -58,7 +58,7 @@ const formatCohortLabel = (label, granularity, lang) => {
 const formatCellValue = (metric, value, lang) => {
     const n = Number(value || 0);
     if (['revenue', 'real_revenue', 'cost', 'profit'].includes(metric)) {
-        return `${currencySymbol()}${n.toFixed(2)}`;
+        return `${currencySymbol()}${moneyAmount(n)}`;
     }
     if (['roi', 'real_roi', 'cr'].includes(metric)) {
         return `${n.toFixed(2)}%`;
@@ -644,9 +644,9 @@ const CohortView = () => {
                                         <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{s.campaignsActive}</td>
                                         <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{s.clicks.toLocaleString(LOCALE_TAGS[language] || 'en-US')}</td>
                                         <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{s.conversions}</td>
-                                        <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{currencySymbol()}{s.revenue.toFixed(2)}</td>
+                                        <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{currencySymbol()}{moneyAmount(s.revenue)}</td>
                                         <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: s.profit > 0 ? 'var(--color-success)' : s.profit < 0 ? 'var(--color-danger)' : 'var(--color-text-secondary)' }}>
-                                            {s.profit > 0 ? '+' : s.profit < 0 ? '-' : ''}{currencySymbol()}{Math.abs(s.profit).toFixed(2)}
+                                            {s.profit > 0 ? '+' : s.profit < 0 ? '-' : ''}{currencySymbol()}{moneyAmount(Math.abs(s.profit))}
                                         </td>
                                         <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: s.roi > 0 ? 'var(--color-success)' : s.roi < 0 ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
                                             {s.roi > 0 ? '+' : ''}{s.roi.toFixed(2)}%
@@ -668,9 +668,9 @@ const CohortView = () => {
                                         <td style={{ textAlign: 'right' }}>{summaryTotals.campaignsActive}</td>
                                         <td style={{ textAlign: 'right' }}>{summaryTotals.clicks.toLocaleString(LOCALE_TAGS[language] || 'en-US')}</td>
                                         <td style={{ textAlign: 'right' }}>{summaryTotals.conversions}</td>
-                                        <td style={{ textAlign: 'right' }}>{currencySymbol()}{summaryTotals.revenue.toFixed(2)}</td>
+                                        <td style={{ textAlign: 'right' }}>{currencySymbol()}{moneyAmount(summaryTotals.revenue)}</td>
                                         <td style={{ textAlign: 'right', color: summaryTotals.profit > 0 ? 'var(--color-success)' : summaryTotals.profit < 0 ? 'var(--color-danger)' : undefined }}>
-                                            {summaryTotals.profit > 0 ? '+' : summaryTotals.profit < 0 ? '-' : ''}{currencySymbol()}{Math.abs(summaryTotals.profit).toFixed(2)}
+                                            {summaryTotals.profit > 0 ? '+' : summaryTotals.profit < 0 ? '-' : ''}{currencySymbol()}{moneyAmount(Math.abs(summaryTotals.profit))}
                                         </td>
                                         <td style={{ textAlign: 'right', color: summaryTotals.roi > 0 ? 'var(--color-success)' : summaryTotals.roi < 0 ? 'var(--color-danger)' : undefined }}>
                                             {summaryTotals.roi > 0 ? '+' : ''}{summaryTotals.roi.toFixed(2)}%

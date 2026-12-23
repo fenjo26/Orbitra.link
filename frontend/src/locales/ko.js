@@ -3282,6 +3282,16 @@ export default {
         "minutes": "분"
     },
     "generalSettings": {
+        "currencyTitle": "트래커 통화",
+        "currencyHint": "모든 보고서가 이 통화로 표시됩니다. 다른 통화로 들어온 지급액과 지출은 아래 환율로 환산됩니다.",
+        "currencySearch": "검색: 이름 또는 코드",
+        "currencyOther": "다른 통화(직접 입력)",
+        "currencyCode": "코드, 영문자 또는 숫자 3~6자",
+        "rateTitle": "환율: 1 미국 달러의 값",
+        "rateAuto": "하루 두 번 자동으로 갱신됩니다. 현재: 1 USD = {rate}. 직접 정하려면 여기에 입력하고, 자동으로 되돌리려면 비워 두세요.",
+        "rateNone": "이 코드의 자동 환율이 없습니다. 1달러의 값을 입력해야 금액을 환산할 수 있습니다.",
+        "rateSource": "환율 출처: {source}",
+        "currencyWarning": "이미 기록된 금액은 환산되지 않습니다. 100 {from}이 100 {to}로 표시됩니다. 새 금액만 정확합니다. 사용을 시작하기 전에 통화를 정하는 것이 좋습니다.",
         "allowPhpLandings": "PHP 랜딩 허용",
         "allowPhpLandingsHint": "기본값은 꺼짐이에요. PHP 랜딩은 웹 루트의 트래커 안에서 업로드된 코드를 실행해요. 업로드 파일은 shell 및 eval 호출을 검사하지만, 소스 검사는 샌드박스가 아니에요. 코드를 신뢰하는 랜딩에만 켜세요. 켜면 로컬 랜딩이나 오퍼의 모든 .php 파일이 자체 주소(/lander/<slug>/form.php)에서 실행되고 파일 편집기에서 만들 수 있어요. index.php는 실제 클릭 안에서만 실행되며 미리보기에는 표시되지 않아요.",
         "phpLandingTimeout": "실행 제한 시간(초)",
@@ -3291,7 +3301,6 @@ export default {
         "title": "일반 설정",
         "postbackKey": "포스트백 키",
         "postbackKeyHint": "고유한 S2S 포스트백 URL을 만드는 데 사용해요.",
-        "defaultCurrency": "기본 통화 (S2S)",
         "saveSuccess": "설정을 저장했어요",
         "saveError": "오류",
         "networkError": "네트워크 오류"

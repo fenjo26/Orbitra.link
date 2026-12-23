@@ -17,7 +17,7 @@ If the source sends the click price in the link (`cost={cost}`, the "Cost" param
    2. `adset_id` / `adgroup_id` (also `adgroup`, `adgroupid`, `ad_group_id`);
    3. `campaign_id` (also `campaign`, `campaignid`, `ad_campaign_id`).
 4. The day's spend is divided evenly among the matched clicks.
-5. Spend is converted to the tracker's currency (rates from `open.er-api.com`, cached for 12 hours; custom rates via the `fx_rates_manual_json` setting, units per 1 USD).
+5. Spend is converted to the tracker's currency (rates from ExchangeRate-API with currency-api on jsDelivr as a spare, refreshed every 12 hours; the currency and your own rate are in **⚙ → Settings → General**).
 
 **The main requirement:** the ad's link must pass the ad, group or campaign ID into the tracker. The easiest way is to pick a template traffic source (Facebook, TikTok, Google Ads) in the campaign — the template adds the needed macros itself.
 

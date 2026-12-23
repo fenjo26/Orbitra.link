@@ -3,7 +3,7 @@
 // cache and loads nothing itself; whatever is still missing goes into
 // `wants`, and the chat loads it (useEntityCache) and renders again.
 
-import { currencySymbol } from '../../utils/currency';
+import { currencySymbol, moneyAmount } from '../../utils/currency';
 
 const OPS = { gt: '>', gte: '≥', lt: '<', lte: '≤', eq: '=' };
 const PERCENT_METRICS = new Set(['roi', 'cr']);
@@ -293,7 +293,7 @@ const crmUpdateLeadCard = (a, t) => {
         { key: 'status', label: t('crm.status', 'Status'), to: String(a.status || '') },
     ];
     if (a.payout !== undefined && a.payout !== null) {
-        rows.push({ key: 'payout', label: t('crm.payout', 'Payout'), to: `${currencySymbol()}${Number(a.payout).toFixed(2)}` });
+        rows.push({ key: 'payout', label: t('crm.payout', 'Payout'), to: `${currencySymbol()}${moneyAmount(Number(a.payout))}` });
     }
     return {
         kind: 'crmLead',

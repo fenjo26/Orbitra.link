@@ -17,7 +17,7 @@ import CampaignReplayCard from './replay/CampaignReplayCard';
 import StreamFlowDiagram from './StreamFlowDiagram';
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
-import { currencySymbol } from '../utils/currency';
+import { currencySymbol, moneyAmount } from '../utils/currency';
 import { cachedGet, cachedPost, invalidateCache } from '../utils/apiCache';
 import { buildSnippet, COUNTDOWN_THEMES, EXIT_BUTTON_COLORS, METHOD_INSTALL_HINTS,
          KCLIENT_PHP_DOCS_URL, kclientPhpSecondary, kclientPhpOfferLink, kclientPhpGetOffer } from '../utils/integrationSnippets';
@@ -5291,8 +5291,8 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                                     </div>
                                                                                 </td>
                                                                                 <td>{c.campaign_clicks}</td>
-                                                                                <td>{currencySymbol()}{Number(c.spend_total || 0).toFixed(2)}</td>
-                                                                                <td>{currencySymbol()}{Number(c.revenue || 0).toFixed(2)}</td>
+                                                                                <td>{currencySymbol()}{moneyAmount(Number(c.spend_total || 0))}</td>
+                                                                                <td>{currencySymbol()}{moneyAmount(Number(c.revenue || 0))}</td>
                                                                                 <td style={{ color: roiColor, fontWeight: 600 }}>
                                                                                     {c.roi === null ? '—' : `${c.roi > 0 ? '+' : ''}${Number(c.roi).toFixed(1)}%`}
                                                                                 </td>

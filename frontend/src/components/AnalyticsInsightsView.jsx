@@ -14,7 +14,7 @@ import { useTimezone } from '../utils/useTimezone';
 import { getPresetDates } from '../utils/dateRange';
 import { getDimensionLabel } from '../utils/reportMetrics';
 import { localizedCountryName } from '../utils/countryNames';
-import { currencySymbol } from '../utils/currency';
+import { currencyDecimals, currencySymbol } from '../utils/currency';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, LineController, Tooltip, Filler);
 
@@ -241,7 +241,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
 
     const num = useCallback((v, digits = 0) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { maximumFractionDigits: digits })), [locale]);
     const money = useCallback((v) => (v === null || v === undefined ? '—'
-        : `${v < 0 ? '−' : ''}${currencySymbol()}${Math.abs(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`), [locale]);
+        : `${v < 0 ? '−' : ''}${currencySymbol()}${Math.abs(v).toLocaleString(locale, { minimumFractionDigits: currencyDecimals(), maximumFractionDigits: currencyDecimals() })}`), [locale]);
     const pct = useCallback((v, digits = 2) => (v === null || v === undefined ? '—' : `${num(v, digits)}%`), [num]);
     const byMetric = useCallback((m, v) => (MONEY.has(m) ? money(v) : m === 'cr' || m === 'roi' ? pct(v) : num(v)), [money, pct, num]);
     const metricLabel = (m) => t(`metrics.${m}`);

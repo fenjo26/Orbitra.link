@@ -4,6 +4,7 @@ import { X, Loader, PlayCircle } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import ClickDirection from './ClickDirection';
 import { useLanguage } from '../contexts/LanguageContext';
+import { currencySymbol, moneyAmount } from '../utils/currency';
 import { localizedCountryName, localizedLanguageName } from '../utils/countryNames';
 import { useTimezone } from '../utils/useTimezone';
 import ReplayPlayerModal from './replay/ReplayPlayerModal';
@@ -202,7 +203,8 @@ const ClickDetailsModal = ({ clickId, onClose }) => {
     }
 
     const formatMoney = (amount) => {
-        return parseFloat(amount || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+        const n = parseFloat(amount || 0);
+        return `${n < 0 ? '-' : ''}${currencySymbol()}${moneyAmount(Math.abs(n))}`;
     };
 
     const profit = (parseFloat(data.revenue || 0) - parseFloat(data.cost || 0)).toFixed(2);

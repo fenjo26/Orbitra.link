@@ -18985,7 +18985,7 @@ try {
 
         case 'global_settings':
             if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-                $stmt = $pdo->query("SELECT key, value FROM settings WHERE key IN ('postback_key', 'currency', 'maxmind_license_key', 'maxmind_account_id', 'ip2location_token', 'allow_php_landings', 'php_landing_timeout', 'admin_path', 'stats_enabled', 'stats_raw_retention_days', 'stats_converted_retention_days', 'archive_retention_days', 'admin_ip_access', 'ignore_prefetch', 'click_debounce_seconds', 'bot_isp_list', 'server_ip_override', 'privacy_enabled', 'privacy_action', 'privacy_redirect_url', 'update_notify', 'bot_vpn_asn_signal', 'bot_iprange_hard_signal', 'bot_tiktok_review_hard_signal', 'bot_search_verify_money', 'prefetch_proxy_traffic', 'crm_ingest_secret', 'popup_enabled', 'popup_vertical', 'popup_delay', 'popup_require_activity', 'popup_frequency_hours', 'popup_scroll_depth', 'popup_exit_intent', 'popup_designs', 'popup_image', 'popup_amount', 'popup_languages', 'popup_animation', 'popup_position', 'popup_accent', 'popup_lang_mode', 'popup_lang', 'popup_custom_texts')");
+                $stmt = $pdo->query("SELECT key, value FROM settings WHERE key IN ('postback_key', 'currency', 'fx_rates_manual_json', 'maxmind_license_key', 'maxmind_account_id', 'ip2location_token', 'allow_php_landings', 'php_landing_timeout', 'admin_path', 'stats_enabled', 'stats_raw_retention_days', 'stats_converted_retention_days', 'archive_retention_days', 'admin_ip_access', 'ignore_prefetch', 'click_debounce_seconds', 'bot_isp_list', 'server_ip_override', 'privacy_enabled', 'privacy_action', 'privacy_redirect_url', 'update_notify', 'bot_vpn_asn_signal', 'bot_iprange_hard_signal', 'bot_tiktok_review_hard_signal', 'bot_search_verify_money', 'prefetch_proxy_traffic', 'crm_ingest_secret', 'popup_enabled', 'popup_vertical', 'popup_delay', 'popup_require_activity', 'popup_frequency_hours', 'popup_scroll_depth', 'popup_exit_intent', 'popup_designs', 'popup_image', 'popup_amount', 'popup_languages', 'popup_animation', 'popup_position', 'popup_accent', 'popup_lang_mode', 'popup_lang', 'popup_custom_texts')");
                 $data = [];
                 while ($row = $stmt->fetch()) {
                     $data[$row['key']] = $row['value'];
@@ -19186,7 +19186,7 @@ try {
                     $prevPostbackKey = isset($settings['postback_key'])
                         ? (string) $pdo->query("SELECT value FROM settings WHERE key = 'postback_key'")->fetchColumn()
                         : null;
-                    $whitelist = ['postback_key', 'currency', 'maxmind_license_key', 'maxmind_account_id', 'ip2location_token',
+                    $whitelist = ['postback_key', 'currency', 'fx_rates_manual_json', 'maxmind_license_key', 'maxmind_account_id', 'ip2location_token',
                               'allow_php_landings', 'php_landing_timeout', 'admin_path',
                               'stats_enabled', 'stats_raw_retention_days', 'stats_converted_retention_days', 'archive_retention_days',
                               'admin_ip_access', 'ignore_prefetch', 'click_debounce_seconds', 'bot_isp_list', 'server_ip_override',
@@ -19198,6 +19198,38 @@ try {
                               'popup_designs', 'popup_image', 'popup_amount', 'popup_languages',
                               'popup_animation', 'popup_position', 'popup_accent',
                               'popup_lang_mode', 'popup_lang', 'popup_custom_texts'];
+                    // Currency and own rates belong together: a currency nobody
+                    // has a rate for would leave every amount unconverted.
+                    require_once __DIR__ . '/core/CurrencyRates.php';
+                    if (isset($settings['fx_rates_manual_json'])) {
+                        $ownRates = $settings['fx_rates_manual_json'];
+                        $ownRates = is_array($ownRates) ? $ownRates : json_decode((string) $ownRates, true);
+                        $cleanRates = [];
+                        foreach (is_array($ownRates) ? $ownRates : [] as $code => $rate) {
+                            $code = strtoupper(trim((string) $code));
+                            if (CurrencyRates::isCode($code) && $code !== 'USD' && is_numeric($rate) && (float) $rate > 0) {
+                                $cleanRates[$code] = (float) $rate;
+                            }
+                        }
+                        $settings['fx_rates_manual_json'] = $cleanRates ? json_encode($cleanRates) : '';
+                    }
+                    if (isset($settings['currency'])) {
+                        $newCurrency = strtoupper(trim((string) $settings['currency']));
+                        $newCurrency = $newCurrency === '' ? 'USD' : $newCurrency;
+                        $ownRates = json_decode((string) ($settings['fx_rates_manual_json'] ?? ''), true) ?: [];
+                        if (!CurrencyRates::isCode($newCurrency)) {
+                            echo json_encode(['status' => 'error', 'code' => 'invalid_currency', 'message' => 'Currency code: 3 to 6 Latin letters or digits, e.g. UAH or USDT']);
+                            break;
+                        }
+                        // Codes with a sign of their own are real currencies: accepted
+                        // even while the rate sources are unreachable.
+                        if ($newCurrency !== CurrencyRates::trackerCurrency($pdo) && !isset($ownRates[$newCurrency])
+                            && CurrencyRates::symbol($newCurrency) === $newCurrency && !isset(CurrencyRates::table($pdo)[$newCurrency])) {
+                            echo json_encode(['status' => 'error', 'code' => 'currency_rate_required', 'message' => "No rate for $newCurrency: enter how many $newCurrency are in 1 USD"]);
+                            break;
+                        }
+                        $settings['currency'] = $newCurrency;
+                    }
                     foreach ($whitelist as $key) {
                         if (!isset($settings[$key])) {
                             continue;
@@ -22731,6 +22763,20 @@ try {
                 ['code' => 'ZW', 'name' => 'Zimbabwe'],
             ];
             echo json_encode(['status' => 'success', 'data' => $countries]);
+            break;
+
+        case 'currency_rates':
+            // Settings → General: the currencies the tracker can count in, with
+            // the rate it would use (units per 1 USD) and when it was fetched.
+            require_once __DIR__ . '/core/CurrencyRates.php';
+            $fxTable = CurrencyRates::table($pdo);
+            ksort($fxTable);
+            $fxUpdated = (int) $pdo->query("SELECT value FROM settings WHERE key = 'fx_rates_updated_at'")->fetchColumn();
+            echo json_encode(['status' => 'success', 'data' => [
+                'rates' => $fxTable,
+                'crypto' => CurrencyRates::CRYPTO,
+                'updated_at' => $fxUpdated > 0 ? gmdate('Y-m-d H:i:s', $fxUpdated) : null,
+            ]]);
             break;
 
         case 'conversion_types':

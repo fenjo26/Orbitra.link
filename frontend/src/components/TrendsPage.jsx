@@ -20,6 +20,7 @@ import { useDemoMode } from './common/useDemoMode';
 import { buildTrendsDemo } from '../utils/analyticsDemo';
 import { canAccessTab, isAdminUser } from '../utils/permissions';
 import { useTimezone } from '../utils/useTimezone';
+import { currencySymbol, moneyAmount } from '../utils/currency';
 import { formatDate, getPresetDates } from '../utils/dateRange';
 import { getDimensionLabel } from '../utils/reportMetrics';
 import { shiftedPeriod, metricDelta, nowInTimezone } from '../utils/periodCompare';
@@ -569,7 +570,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
                     maximumFractionDigits: Math.abs(n) < 1 ? 4 : 2,
                 }).format(n);
             } catch {
-                return `$${n.toFixed(Math.abs(n) < 1 ? 4 : 2)}`;
+                return `${currencySymbol()}${n.toFixed(Math.abs(n) < 1 ? 4 : 2)}`;
             }
         }
         if (MONEY_METRICS.includes(m)) {
@@ -579,7 +580,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
                     maximumFractionDigits: 2,
                 }).format(n);
             } catch {
-                return `$${n.toFixed(2)}`;
+                return `${currencySymbol()}${moneyAmount(n)}`;
             }
         }
         if (PERCENT_METRICS.includes(m)) return `${n.toFixed(2)}%`;

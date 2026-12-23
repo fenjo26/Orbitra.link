@@ -99,6 +99,8 @@ function orbitraPostbackTransaction(PDO $pdo, callable $write): array
 function orbitraPostbackEnqueueCapi(PDO $pdo, array $pixel, array $click, array $context, int $conversionId): bool
 {
     orbitraPostbackAssertTransactionActive($pdo);
+    require_once __DIR__ . '/CurrencyRates.php';
+    [$context['payout'], $context['currency']] = CurrencyRates::forAdPlatform($pdo, (float) ($context['payout'] ?? 0), (string) ($context['currency'] ?? ''));
     if (($pixel['type'] ?? '') === 'google_ads') {
         return orbitraPostbackEnqueueGoogleAds($pdo, $pixel, $click, $context, $conversionId);
     }

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { localizedCountryName } from '../utils/countryNames';
 import { financeHiddenMetric, financeVisibility } from '../utils/permissions';
-import { currencySymbol } from '../utils/currency';
+import { currencyDecimals, currencySymbol } from '../utils/currency';
 import { DEFAULT_BLOCK_COLUMNS } from './dashboardBlockColumns';
 import { orderedTableBlocks, spansFullRow } from '../utils/dashboardLayout';
 
@@ -105,14 +105,13 @@ const isEmptyRow = (row, keys) => keys.every((key) => !(Number(row[key]) || 0));
 // than the clicks column of a half-width card): "123K", "1.2M".
 const COMPACT_FROM = 100000;
 const compactFormat = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const moneyFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatCount = (value, language) => {
     const num = Number(value) || 0;
     return Math.abs(num) >= COMPACT_FROM ? compactFormat.format(num) : num.toLocaleString(language || undefined);
 };
 const formatMoney = (value) => {
     const num = Number(value) || 0;
-    const body = Math.abs(num) >= COMPACT_FROM ? compactFormat.format(Math.abs(num)) : moneyFormat.format(Math.abs(num));
+    const body = Math.abs(num) >= COMPACT_FROM ? compactFormat.format(Math.abs(num)) : Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: currencyDecimals(), maximumFractionDigits: currencyDecimals() });
     // The panel's money convention: the sign stands before the currency symbol.
     return `${num < 0 ? '-' : ''}${currencySymbol()}${body}`;
 };

@@ -3282,6 +3282,16 @@ export default {
         "minutes": "phút"
     },
     "generalSettings": {
+        "currencyTitle": "Tiền tệ của tracker",
+        "currencyHint": "Mọi báo cáo hiển thị bằng tiền tệ này. Tiền hoa hồng và chi phí bằng tiền tệ khác được quy đổi theo tỷ giá bên dưới.",
+        "currencySearch": "Tìm: tên hoặc mã",
+        "currencyOther": "Tiền tệ khác (mã riêng)",
+        "currencyCode": "Mã, 3–6 chữ cái Latinh hoặc số",
+        "rateTitle": "Tỷ giá: 1 đô la Mỹ bằng bao nhiêu",
+        "rateAuto": "Tự cập nhật hai lần mỗi ngày. Hiện tại: 1 USD = {rate}. Muốn dùng tỷ giá riêng, hãy nhập vào đây; xóa trống để quay lại tự động.",
+        "rateNone": "Không có tỷ giá tự động cho mã này. Hãy nhập 1 đô la bằng bao nhiêu, nếu không sẽ không quy đổi được.",
+        "rateSource": "Nguồn tỷ giá: {source}",
+        "currencyWarning": "Số tiền đã ghi sẽ không được quy đổi: 100 {from} sẽ hiển thị thành 100 {to}. Chỉ số tiền mới là đúng. Tốt nhất nên chọn tiền tệ trước khi bắt đầu.",
         "allowPhpLandings": "Cho phép landing PHP",
         "allowPhpLandingsHint": "Mặc định tắt. Landing PHP chạy mã tải lên ngay trong tracker, ở thư mục gốc web. File tải lên được quét tìm lệnh shell và eval, nhưng quét mã nguồn không phải là sandbox — chỉ bật khi bạn tin tưởng mã của landing. Khi bật, mọi file .php trong landing hoặc offer cục bộ sẽ chạy tại địa chỉ riêng của nó (/lander/<slug>/form.php) và có thể tạo trong trình chỉnh sửa file; index.php chỉ chạy trong một lượt click thật và không hiển thị ở chế độ xem trước.",
         "phpLandingTimeout": "Thời gian chờ thực thi (giây)",
@@ -3291,7 +3301,6 @@ export default {
         "title": "Cài đặt chung",
         "postbackKey": "Postback Key",
         "postbackKeyHint": "Dùng để tạo URL postback S2S duy nhất.",
-        "defaultCurrency": "Tiền tệ mặc định (S2S)",
         "saveSuccess": "Đã lưu cài đặt",
         "saveError": "Lỗi",
         "networkError": "Lỗi mạng"

@@ -4,7 +4,7 @@ import {
     AlertTriangle, Download, Film, Image as ImageIcon, Play, Search, Table, LayoutGrid, X
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { currencySymbol } from '../utils/currency';
+import { currencySymbol, moneyAmount } from '../utils/currency';
 
 const API_URL = '/api.php';
 
@@ -39,7 +39,7 @@ const CreativeLibraryTab = () => {
     const [detailLoading, setDetailLoading] = useState(false);
     const [tagDraft, setTagDraft] = useState('');
 
-    const fmtMoney = (v) => (v === null || v === undefined) ? '—' : `${currencySymbol()}${Number(v).toFixed(2)}`;
+    const fmtMoney = (v) => (v === null || v === undefined) ? '—' : `${currencySymbol()}${moneyAmount(Number(v))}`;
     const fmtPct = (v) => (v === null || v === undefined) ? '—' : `${Number(v) > 0 ? '+' : ''}${Number(v).toFixed(1)}%`;
     const roiColor = (v) => {
         if (v === null || v === undefined) return 'var(--color-text-muted)';

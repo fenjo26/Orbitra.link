@@ -6,7 +6,9 @@
 // mixes EUR spend with USD revenue and makes ROI wrong by whatever the pair happens
 // to be that week. Everything that lands in cost_records goes through here first.
 //
-// Rates are fetched once and cached in `settings` (open.er-api.com, no key required).
+// Rates are fetched twice a day and cached in `settings`: open.er-api.com
+// (ExchangeRate-API, 160+ currencies) and, for what it lacks (USDT) or when it
+// does not answer, currency-api on the jsDelivr CDN. Neither needs a key.
 // A manual override is honoured first so an operator can pin rates on an air-gapped
 // install or when the upstream is unreachable:
 //
@@ -20,7 +22,13 @@ class CurrencyRates
 {
     private const ENDPOINT = 'https://open.er-api.com/v6/latest/USD';
     private const TTL_SECONDS = 43200; // 12h — FX moves slower than ad spend syncs
-    private const HTTP_TIMEOUT = 8;
+    private const FALLBACK_ENDPOINT = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json';
+    private const HTTP_TIMEOUT = 5;
+    // After a failure wait before asking again: a postback must not hang on a
+    // dead rate source every time.
+    private const RETRY_SECONDS = 600;
+    /** Crypto codes that look like ISO ones or that people count in. */
+    public const CRYPTO = ['USDT', 'USDC', 'BTC', 'ETH', 'TON', 'TRX', 'BNB', 'SOL', 'LTC'];
 
     /** @var array<string,float>|null in-process memo, keyed by currency, per 1 USD */
     private static $memo = null;
@@ -122,7 +130,11 @@ class CurrencyRates
                 $rates = array_merge($rates, self::sanitize($decoded));
             }
         } else {
-            $fetched = self::fetchRemote();
+            $wait = (int) self::getSetting($pdo, 'fx_rates_retry_at');
+            $fetched = $wait > time() ? null : self::fetchRemote();
+            if ($fetched === null && $wait <= time()) {
+                self::setSetting($pdo, 'fx_rates_retry_at', (string) (time() + self::RETRY_SECONDS));
+            }
             if ($fetched !== null) {
                 $rates = array_merge($rates, $fetched);
                 self::setSetting($pdo, 'fx_rates_json', json_encode($rates));
@@ -154,17 +166,72 @@ class CurrencyRates
         self::$memo = null;
     }
 
-    /** @return array<string,float>|null */
+    /**
+     * Both sources at once; the main one wins where both know a currency.
+     *
+     * @return array<string,float>|null null when neither answers
+     */
     private static function fetchRemote(): ?array
+    {
+        $main = self::fetchTable(self::ENDPOINT, 'rates');
+        $spare = self::fetchTable(self::FALLBACK_ENDPOINT, 'usd');
+        return $main === null && $spare === null ? null : array_merge($spare ?? [], $main ?? []);
+    }
+
+    /**
+     * Rate of a code from what is already stored — never goes to the network.
+     * Units per 1 USD, null when nothing is stored for it.
+     */
+    public static function storedRate(PDO $pdo, string $code): ?float
+    {
+        $code = strtoupper(trim($code));
+        if ($code === 'USD') {
+            return 1.0;
+        }
+        foreach (['fx_rates_manual_json', 'fx_rates_json'] as $key) {
+            $table = json_decode((string) self::getSetting($pdo, $key), true);
+            $table = is_array($table) ? self::sanitize($table) : [];
+            if (isset($table[$code])) {
+                return $table[$code];
+            }
+        }
+        return null;
+    }
+
+    /** A code the tracker can count in: ISO (UAH) or one's own (USDT). */
+    public static function isCode(string $code): bool
+    {
+        return preg_match('/^[A-Z][A-Z0-9]{2,5}$/', $code) === 1;
+    }
+
+    /**
+     * Amount and currency as ad platforms accept them: Meta, TikTok and Google
+     * reject a code outside ISO 4217, so crypto and own codes go as dollars.
+     *
+     * @return array{0: float, 1: string}
+     */
+    public static function forAdPlatform(PDO $pdo, float $amount, string $code): array
+    {
+        $code = strtoupper(trim($code));
+        if (preg_match('/^[A-Z]{3}$/', $code) && !in_array($code, self::CRYPTO, true)) {
+            return [$amount, $code];
+        }
+        // Stored rates only: the caller holds the database's write lock.
+        $rate = self::storedRate($pdo, $code);
+        return $rate === null ? [$amount, $code] : [round($amount / $rate, 2), 'USD'];
+    }
+
+    /** @return array<string,float>|null */
+    private static function fetchTable(string $url, string $field): ?array
     {
         if (!function_exists('curl_init')) {
             return null;
         }
 
-        $ch = curl_init(self::ENDPOINT);
+        $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, self::HTTP_TIMEOUT);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 4);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
         curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
         // A host with a broken IPv6 route burns the whole timeout budget on a
         // stalled AAAA connect before IPv4 is ever reached.
@@ -178,7 +245,7 @@ class CurrencyRates
         }
 
         $decoded = json_decode($body, true);
-        $rates = $decoded['rates'] ?? null;
+        $rates = $decoded[$field] ?? null;
         if (!is_array($rates) || empty($rates)) {
             return null;
         }
@@ -191,12 +258,13 @@ class CurrencyRates
     {
         $clean = [];
         foreach ($raw as $code => $rate) {
-            if (!is_string($code) || !preg_match('/^[A-Za-z]{3}$/', $code)) {
+            $code = strtoupper((string) $code);
+            if (!self::isCode($code)) {
                 continue;
             }
             $rate = (float) $rate;
             if ($rate > 0) {
-                $clean[strtoupper($code)] = $rate;
+                $clean[$code] = $rate;
             }
         }
         return $clean;

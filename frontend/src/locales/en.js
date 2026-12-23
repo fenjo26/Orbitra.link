@@ -3282,6 +3282,16 @@ export default {
         "minutes": "min"
     },
     "generalSettings": {
+        "currencyTitle": "Tracker currency",
+        "currencyHint": "All reports are shown in this currency. Payouts and ad spend that arrive in another one are converted at the rate below.",
+        "currencySearch": "Search: name or code",
+        "currencyOther": "Another currency (own code)",
+        "currencyCode": "Code, 3–6 Latin letters or digits",
+        "rateTitle": "Rate: how much is 1 US dollar",
+        "rateAuto": "Updated by itself twice a day. Now: 1 USD = {rate}. To use your own rate, enter it here; clear the field to return to the automatic one.",
+        "rateNone": "There is no automatic rate for this code. Enter how much 1 dollar is, otherwise amounts cannot be converted.",
+        "rateSource": "Rates: {source}",
+        "currencyWarning": "Amounts already recorded will not be converted: 100 {from} will be shown as 100 {to}. Only new amounts will be right. It is best to choose the currency before you start.",
         "allowPhpLandings": "Allow PHP landings",
         "allowPhpLandingsHint": "Off by default. A PHP landing runs uploaded code inside the tracker, in the web root. Uploads are scanned for shell and eval calls, but a source scan is not a sandbox — only turn this on for landings whose code you trust. When on, any .php file in a local landing or offer runs at its own address (/lander/<slug>/form.php) and can be created in the file editor; index.php runs only inside a real click and is not shown in preview.",
         "phpLandingTimeout": "Execution timeout, seconds",
@@ -3291,7 +3301,6 @@ export default {
         "title": "General Settings",
         "postbackKey": "Postback Key",
         "postbackKeyHint": "Used to generate unique S2S postback URLs.",
-        "defaultCurrency": "Default Currency (S2S)",
         "saveSuccess": "Settings successfully saved",
         "saveError": "Error",
         "networkError": "Network Error"

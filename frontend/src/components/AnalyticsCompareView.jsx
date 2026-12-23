@@ -10,6 +10,7 @@ import { DeltaBadge } from './common/PeriodCompare';
 import SeriesStylePopover, { StyleSwatch } from './common/SeriesStylePopover';
 import { useEntityList } from '../utils/useEntityList';
 import { useTimezone } from '../utils/useTimezone';
+import { currencySymbol, moneyAmount } from '../utils/currency';
 import { formatDate, getPresetDates } from '../utils/dateRange';
 import { shiftedPeriod, metricDelta, shiftIsoDate } from '../utils/periodCompare';
 import {
@@ -421,12 +422,12 @@ const AnalyticsCompareView = ({ currency = 'USD' }) => {
         if (UNIT_MONEY_METRICS.has(m)) {
             try {
                 return new Intl.NumberFormat(localeTag, { style: 'currency', currency: currencyCode, maximumFractionDigits: Math.abs(n) < 1 ? 4 : 2 }).format(n);
-            } catch { return `$${n.toFixed(Math.abs(n) < 1 ? 4 : 2)}`; }
+            } catch { return `${currencySymbol()}${n.toFixed(Math.abs(n) < 1 ? 4 : 2)}`; }
         }
         if (MONEY_METRICS.has(m)) {
             try {
                 return new Intl.NumberFormat(localeTag, { style: 'currency', currency: currencyCode, maximumFractionDigits: 2 }).format(n);
-            } catch { return `$${n.toFixed(2)}`; }
+            } catch { return `${currencySymbol()}${moneyAmount(n)}`; }
         }
         if (PERCENT_METRICS.has(m)) return `${n.toFixed(2)}%`;
         return n.toLocaleString(localeTag);
