@@ -24,6 +24,14 @@ function orbitraReferrerPage(?string $referrer): ?string
 /** The site: host in lower case, without port and "www.". */
 function orbitraReferrerDomain(?string $referrer): ?string
 {
+    // The same few referrers repeat on every click of a report.
+    static $seen = [];
+    if ($referrer !== null && isset($seen[$referrer])) {
+        return $seen[$referrer];
+    }
+    if (count($seen) > 5000) {
+        $seen = [];
+    }
     $page = orbitraReferrerPage($referrer);
     if ($page === null || preg_match('~^[a-z][a-z0-9+.\-]*://(?:[^/@]*@)?(\[[^\]]+\]|[^/:]+)~', $page, $m) !== 1) {
         return null;
@@ -32,7 +40,10 @@ function orbitraReferrerDomain(?string $referrer): ?string
     if (strncmp($host, 'www.', 4) === 0) {
         $host = substr($host, 4);
     }
-    return $host !== '' ? $host : null;
+    if ($host === '') {
+        return null;
+    }
+    return $seen[$referrer] = $host;
 }
 
 /** Makes both available to SQL on this connection. */
@@ -43,7 +54,7 @@ function orbitraRegisterReferrerSql(PDO $pdo): void
     } else {
         $pdo->sqliteCreateFunction('orbitra_internal_move', 'orbitraIsInternalMove', 2);
     }
-    foreach (['orbitra_referrer_page' => 'orbitraReferrerPage', 'orbitra_referrer_domain' => 'orbitraReferrerDomain'] as $name => $fn) {
+    foreach (['orbitra_channel' => 'orbitraReferrerChannel', 'orbitra_referrer_page' => 'orbitraReferrerPage', 'orbitra_referrer_domain' => 'orbitraReferrerDomain'] as $name => $fn) {
         if (method_exists($pdo, 'createFunction')) {
             $pdo->createFunction($name, $fn, 1);
         } else {

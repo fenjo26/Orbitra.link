@@ -727,31 +727,52 @@ if (!function_exists('orbitraAnalyticsInsights')) {
     }
 
     /**
-     * Visits per value of a dimension: moves between the site's own pages are
-     * not visits, but their conversions count for the visit they belong to.
+     * Visits per value of a dimension and per kind of source, in one pass over
+     * the period. Moves between the site's own pages are not visits, but their
+     * conversions ($moved) count for the visit they belong to.
+     *
+     * @return array{by: array, channels: array}
      */
-    function orbitraInsightVisitRows(PDO $pdo, array $ctx, string $dim, string $from, string $to, ?string $asOf, array $moved): array
+    function orbitraInsightVisits(PDO $pdo, array $ctx, string $dim, string $from, string $to, ?string $asOf, array $moved): array
     {
-        $entries = $ctx;
-        $entries['clauses'][] = 'NOT (' . orbitraInsightInternalSql($pdo) . ')';
-        $by = [];
-        foreach (orbitraInsightGroupRows($pdo, $entries, $dim, $from, $to, 5000, $asOf) as $r) {
-            $by[(string) $r['id']] = $r;
-        }
         $expr = orbitraInsightDimensionSql($pdo, $dim);
+        $channel = 'orbitra_channel(' . orbitraInsightDimensionSql($pdo, 'referrer_or_tag') . ')';
+        [$where, $params] = orbitraInsightWhere($ctx, $from, $to, $asOf);
+        $net = orbitraInsightNetRevenueSql($pdo, $asOf);
+        $conv = orbitraInsightConvertedSql($asOf);
+        $st = $pdo->prepare("
+            WITH x AS MATERIALIZED (
+                SELECT $expr AS dim, $channel AS channel, CASE WHEN $conv THEN 1 ELSE 0 END AS conv,
+                       CASE WHEN cl.is_conversion = 1 THEN $net ELSE 0 END AS net
+                FROM clicks cl WHERE $where AND NOT (" . orbitraInsightInternalSql($pdo) . ")
+            )
+            SELECT dim, channel, COUNT(*), SUM(conv), SUM(net) FROM x GROUP BY dim, channel");
+        $st->execute($params);
+        $out = ['by' => [], 'channels' => []];
+        $add = static function (?string $id, string $channel, int $clicks, int $conversions, float $revenue) use (&$out): void {
+            foreach (['by' => (string) $id, 'channels' => $channel] as $set => $key) {
+                $out[$set][$key] ??= ['id' => $key === '' ? null : $key, 'clicks' => 0, 'conversions' => 0, 'revenue' => 0.0];
+                $out[$set][$key]['clicks'] += $clicks;
+                $out[$set][$key]['conversions'] += $conversions;
+                $out[$set][$key]['revenue'] += $revenue;
+            }
+        };
+        while ($r = $st->fetch(PDO::FETCH_NUM)) {
+            $add($r[0] === null ? null : (string) $r[0], (string) $r[1], (int) $r[2], (int) $r[3], (float) $r[4]);
+        }
         $values = [];
         foreach (array_chunk(array_values(array_unique(array_filter(array_column($moved, 0), 'is_string'))), 500) as $chunk) {
-            $st = $pdo->prepare("SELECT cl.id, $expr FROM clicks cl WHERE cl.id IN (" . implode(',', array_fill(0, count($chunk), '?')) . ')');
+            $st = $pdo->prepare("SELECT cl.id, $expr, $channel FROM clicks cl WHERE cl.id IN (" . implode(',', array_fill(0, count($chunk), '?')) . ')');
             $st->execute($chunk);
-            $values += $st->fetchAll(PDO::FETCH_KEY_PAIR);
+            foreach ($st->fetchAll(PDO::FETCH_NUM) as $r) {
+                $values[$r[0]] = [$r[1] === null ? null : (string) $r[1], (string) $r[2]];
+            }
         }
-        foreach ($moved as [$entryId, $net]) {
-            $id = (string) ($values[$entryId ?? ''] ?? '');
-            $by[$id] ??= ['id' => $id === '' ? null : $id, 'clicks' => 0, 'conversions' => 0, 'revenue' => 0.0];
-            $by[$id]['conversions']++;
-            $by[$id]['revenue'] += $net;
+        foreach ($moved as [$entryId, $revenue]) {
+            [$id, $channel] = $values[$entryId ?? ''] ?? [null, 'direct'];
+            $add($id, $channel, 0, 1, $revenue);
         }
-        return $by;
+        return $out;
     }
 
     /** Free traffic: volume against the previous period, by page, referrer, link tag… */
@@ -771,21 +792,15 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         };
         $movedNow = orbitraInsightMovedConversions($pdo, $ctx, $ctx['from'], $ctx['to']);
         $movedWas = orbitraInsightMovedConversions($pdo, $ctx, $ctx['prev_from'], $ctx['prev_to'], $ctx['prev_as_of']);
-        $load = static function (string $dim) use ($pdo, $ctx, $movedNow, $movedWas): array {
-            $by = [];
-            foreach ([
-                'now' => orbitraInsightVisitRows($pdo, $ctx, $dim, $ctx['from'], $ctx['to'], null, $movedNow),
-                'was' => orbitraInsightVisitRows($pdo, $ctx, $dim, $ctx['prev_from'], $ctx['prev_to'], $ctx['prev_as_of'], $movedWas),
-            ] as $when => $rows) {
-                foreach ($rows as $id => $r) {
-                    $by[(string) $id][$when] = $r;
-                }
-            }
-            return $by;
-        };
-
         $dim = $ctx['dimension'];
-        $by = $load($dim);
+        $visitsNow = orbitraInsightVisits($pdo, $ctx, $dim, $ctx['from'], $ctx['to'], null, $movedNow);
+        $visitsWas = orbitraInsightVisits($pdo, $ctx, $dim, $ctx['prev_from'], $ctx['prev_to'], $ctx['prev_as_of'], $movedWas);
+        $by = [];
+        foreach (['now' => $visitsNow['by'], 'was' => $visitsWas['by']] as $when => $rows) {
+            foreach ($rows as $id => $r) {
+                $by[(string) $id][$when] = $r;
+            }
+        }
         $unknown = (int) ($by['']['now']['clicks'] ?? 0);
         unset($by['']);
         $names = orbitraInsightNames($pdo, $dim, array_keys($by));
@@ -822,14 +837,13 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             $channels[$key] = ['key' => $key, 'clicks' => 0, 'prev_clicks' => 0, 'conversions' => 0, 'revenue' => 0.0];
         }
         $totals = ['clicks' => 0, 'prev_clicks' => 0, 'conversions' => 0, 'prev_conversions' => 0, 'revenue' => 0.0];
-        foreach ($load('referrer_or_tag') as $domain => $pair) {
-            $key = orbitraReferrerChannel((string) $domain);
-            $channels[$key]['clicks'] += (int) ($pair['now']['clicks'] ?? 0);
-            $channels[$key]['prev_clicks'] += (int) ($pair['was']['clicks'] ?? 0);
-            $channels[$key]['conversions'] += (int) ($pair['now']['conversions'] ?? 0);
-            $channels[$key]['revenue'] += (float) ($pair['now']['revenue'] ?? 0);
-            $totals['prev_conversions'] += (int) ($pair['was']['conversions'] ?? 0);
+        foreach ($channels as $key => &$c) {
+            $n = $visitsNow['channels'][$key] ?? ['clicks' => 0, 'conversions' => 0, 'revenue' => 0.0];
+            $w = $visitsWas['channels'][$key] ?? ['clicks' => 0, 'conversions' => 0];
+            $c = ['key' => $key, 'clicks' => $n['clicks'], 'prev_clicks' => $w['clicks'], 'conversions' => $n['conversions'], 'revenue' => $n['revenue']];
+            $totals['prev_conversions'] += $w['conversions'];
         }
+        unset($c);
         foreach ($channels as &$c) {
             foreach (['clicks', 'prev_clicks', 'conversions', 'revenue'] as $k) {
                 $totals[$k] += $c[$k];
