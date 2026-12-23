@@ -65,6 +65,8 @@ try {
     $harness->setSetting('telegram_bot_token', 'TESTTOKEN');
     $harness->setSetting('telegram_notify_conversions', '1');
     $pdo->exec("INSERT OR IGNORE INTO telegram_bot_chats (chat_id, username, first_name, notify_conversions, is_active) VALUES ('111', 't', 't', 1, 1)");
+    // The digests go out on the first cron run after midnight: not what is tested here.
+    $pdo->exec('UPDATE telegram_bot_chats SET notify_daily = 0, notify_weekly = 0, notify_monthly = 0');
 
     $cron = static function () use ($dir): void {
         exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($dir . '/telegram_poll_cron.php') . ' --once 2>&1');
