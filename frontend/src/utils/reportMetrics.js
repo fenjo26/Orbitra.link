@@ -181,6 +181,12 @@ export const REPORT_DIMENSIONS = [
     { id: 'param_campaign_name', label: 'Campaign Name', i18n: 'campaignName' },
     { id: 'param_adset_name', label: 'AdSet Name', i18n: 'adsetName' },
     { id: 'param_ad_name', label: 'Ad Name', i18n: 'adName' },
+    // utm_* are shown under the name the link carries, in every language.
+    { id: 'param_utm_source', label: 'utm_source' },
+    { id: 'param_utm_medium', label: 'utm_medium' },
+    { id: 'param_utm_campaign', label: 'utm_campaign' },
+    { id: 'param_utm_content', label: 'utm_content' },
+    { id: 'param_utm_term', label: 'utm_term' },
     { id: 'param_utm_placement', label: 'UTM Placement', i18n: 'utmPlacement' },
     { id: 'param_source', label: 'Source', i18n: 'paramSource' },
 

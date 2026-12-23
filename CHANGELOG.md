@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Ad names and UTM tags are easier to reach in Reports and Trends.** Reports: quick buttons for campaign, adset and ad name, a ready-made "Facebook Names (Campaign → AdSet → Ad)" preset, and `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` in the grouping and filter lists. Trends: the same names and UTM tags can now be used as filters. Works on clicks already recorded with these parameters.
+
 ## [2.5.11] — 2026-12-23
 
 Lead notifications that no longer get lost, M1.top details found in reworked landings, and reports by referrer.

@@ -26,6 +26,7 @@ const REPORT_SORT_STORAGE_KEY = 'orbitra_report_sort';
 const DEFAULT_REPORT_SORT = { key: null, dir: 'desc' };
 const REPORT_LAYER_PRESETS = [
     { id: 'facebook_hierarchy', label: 'Facebook Hierarchy', layers: FB_HIERARCHY_LAYERS },
+    { id: 'facebook_names', label: 'Facebook Names (Campaign → AdSet → Ad)', layers: ['param_campaign_name', 'param_adset_name', 'param_ad_name'] },
     { id: 'domains', label: 'Domains (Domain → Campaign)', layers: ['domain', 'campaign_id'] },
     { id: 'referrers', label: 'Referrers (Domain → Page)', layers: ['referrer_domain', 'referrer'] },
     { id: 'geo', label: 'Geo (Country → City)', layers: ['country', 'region', 'city'] },
@@ -38,7 +39,7 @@ const REPORT_LAYER_PRESETS = [
 // One-click groupings above the table — the everyday cuts (Keitaro shows
 // them as tabs over its campaign report). Multi-level grouping and presets
 // stay in the Columns window.
-const QUICK_GROUP_DIMENSIONS = ['source_id', 'stream_id', 'offer_id', 'landing_id', 'country', 'device_type', 'os', 'sub_id_1', 'sub_id_2', 'sub_id_3', 'creative_id', 'ad_campaign_id', 'day'];
+const QUICK_GROUP_DIMENSIONS = ['source_id', 'stream_id', 'offer_id', 'landing_id', 'country', 'device_type', 'os', 'sub_id_1', 'sub_id_2', 'sub_id_3', 'creative_id', 'ad_campaign_id', 'param_campaign_name', 'param_adset_name', 'param_ad_name', 'day'];
 
 const ENTITY_TYPE_BY_DIMENSION = {
     campaign_id: 'tracker_campaign',

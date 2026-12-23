@@ -19,6 +19,7 @@ import { buildTrendsDemo } from '../utils/analyticsDemo';
 import { canAccessTab } from '../utils/permissions';
 import { useTimezone } from '../utils/useTimezone';
 import { formatDate, getPresetDates } from '../utils/dateRange';
+import { getDimensionLabel } from '../utils/reportMetrics';
 import { shiftedPeriod, metricDelta, nowInTimezone } from '../utils/periodCompare';
 import {
     clearMetricColorCache,
@@ -390,6 +391,9 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
         { value: 'browser', label: t('trends.browser') },
         { value: 'os', label: t('trends.os') },
         { value: 'source', label: t('trends.source') },
+        // Ad names and UTM tags from the click's URL, named as in Reports.
+        ...['campaign_name', 'adset_name', 'ad_name', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_placement']
+            .map((name) => ({ value: `param_${name}`, label: getDimensionLabel(`param_${name}`, t) })),
     ];
 
     const filterOperators = [

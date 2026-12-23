@@ -159,6 +159,17 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
                 continue;
             }
 
+            // A click's URL parameter (param_ad_name, param_utm_campaign…), read
+            // the way the campaign report reads it. A click without it counts
+            // as empty, so "not equals" / "not contains" keep it.
+            if (!isset($allowedTrendFields[$field]) && preg_match('/^param_([A-Za-z0-9_-]{1,64})$/', $field, $pm)) {
+                require_once __DIR__ . '/ClickParams.php';
+                $paramSql = orbitraParamJsonSql($pdo, $pm[1], 'cl.parameters_json');
+                if ($paramSql !== null) {
+                    $allowedTrendFields[$field] = "COALESCE($paramSql, '')";
+                }
+            }
+
             if (!isset($allowedTrendFields[$field])) {
                 continue;
             }

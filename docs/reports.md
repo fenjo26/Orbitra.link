@@ -30,7 +30,7 @@ The report opens from **Reports** in the main menu — over every campaign, or o
 
 Click a column header to sort; click again to reverse. Rows are ordered inside their own level of the grouping, so a sorted child never leaves its parent. Numbers start from the largest, names from A. Empty cells (a dash) go last in both directions. The sorting is remembered, and a first click on **Clicks** goes straight to ascending: the report already opens sorted by clicks.
 
-**Dimensions:** campaign, domain, referrer domain, referrer (page), stream, landing, offer, source; country, region, city; device type, OS, browser, language; day, hour; time to offer (buckets), time on landing (buckets); first and last PWA screen; campaign / ad group / ad ID, keyword, creative ID, external ID, `sub_id_1` … `sub_id_5`; campaign, adset and ad names; UTM placement; ISP, ASN, carrier and connection type; popup variant (design × text).
+**Dimensions:** campaign, domain, referrer domain, referrer (page), stream, landing, offer, source; country, region, city; device type, OS, browser, language; day, hour; time to offer (buckets), time on landing (buckets); first and last PWA screen; campaign / ad group / ad ID, keyword, creative ID, external ID, `sub_id_1` … `sub_id_5`; campaign, adset and ad names; `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, UTM placement; ISP, ASN, carrier and connection type; popup variant (design × text).
 
 **Where the click came from:** *Referrer domain* is the site, *Referrer* the page on it (ready-made preset *Referrers (Domain → Page)*). `www.` and everything after `?` are dropped so one page does not split into hundreds of rows; the full address stays in the click details. Clicks without a referrer go to Unknown. Browsers often send only the site's home page, and apps send nothing, so the page is not always visible.
 
@@ -42,7 +42,7 @@ Streams deleted before the version with stable IDs show up as "Deleted stream #N
 
 ## Trends and cohorts
 
-**Trends** — metric charts by day, week, month, hour or day of week with filters by campaign, offer, source and parameters. Multi-select of campaigns and offers. **Cohorts** — campaigns are grouped by launch month or quarter, and you can see how each cohort behaves over its months of life (M0, M1…).
+**Trends** — metric charts by day, week, month, hour or day of week with filters by campaign, offer, source, ad names and UTM tags. Multi-select of campaigns and offers. **Cohorts** — campaigns are grouped by launch month or quarter, and you can see how each cohort behaves over its months of life (M0, M1…).
 
 ## Logs
 

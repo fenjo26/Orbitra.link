@@ -159,6 +159,24 @@ try {
         'metrics' => 'clicks,unique_clicks', 'timezone' => 'Europe/Moscow',
         'filters' => json_encode([['field' => 'campaign_id', 'operator' => 'equals', 'value' => (string) $campaignB]])]);
     assertEquals(2, (int) ($rowOf($withB)['unique_clicks'] ?? -1), 'Uniq mode: rows sum uniq_campaign under a campaign filter');
+
+    // 7: filters by a click's URL parameters (ad names, UTM tags).
+    $insP = $pdo->prepare("INSERT INTO clicks (id, campaign_id, ip, created_at, is_safe_page, parameters_json) VALUES (?, ?, ?, '2026-11-20 09:00:00', 0, ?)");
+    foreach (['{"ad_name":"New Leads Ad 6","utm_campaign":"x"}', '{"ad_name":"New Leads Ad 6"}', '{"ad_name":"Other"}', '{}'] as $i => $json) {
+        $insP->execute(['trend_param_' . $i . '_' . bin2hex(random_bytes(4)), $campaignB, '10.9.1.' . $i, $json]);
+    }
+    foreach ([
+        ['param_ad_name', 'equals', 'New Leads Ad 6', 2],
+        ['param_ad_name', 'contains', 'Leads', 2],
+        ['param_ad_name', 'not_equals', 'Other', 3],
+        ['param_ad_name', 'regexp', '^Oth', 1],
+        ['param_utm_campaign', 'in', 'x,y', 1],
+    ] as [$field, $op, $value, $expected]) {
+        $byParam = $api(['action' => 'trends', 'group_by' => 'day', 'date_from' => '2026-11-20', 'date_to' => '2026-11-20',
+            'metrics' => 'clicks', 'timezone' => 'Europe/Moscow',
+            'filters' => json_encode([['field' => $field, 'operator' => $op, 'value' => $value]])]);
+        assertEquals($expected, (int) ($byParam['totals']['clicks'] ?? -1), "Param filter: $field $op $value");
+    }
 } catch (Throwable $e) {
     fwrite(STDERR, "FAILED: " . $e->getMessage() . "\n");
     $testPassed = false;
