@@ -1,4 +1,4 @@
-# Orbitra v2.5.11 Tracker
+# Orbitra v2.6.0 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,18 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.5.11
+## 🆕 What's New in v2.6.0
 
-- 🔔 **Lead notifications no longer get lost** — leads from LeadForge landings with CRM on now reach Telegram, and a message Telegram did not take is retried for up to a day
-- ✅ **Status buttons in Telegram notifications** — switching Trash off switches off only Trash; check the marks under your chat after updating
-- 🧩 **LeadForge and M1.top** — the webmaster ID, API key and product ID are found in reworked landings too, shown before the build and editable per bundle
-- 🌐 **Reports by referrer** — group and filter by the referring site and page
+- 💡 **Analytics → Insights** — plain-word answers: what to stop, what to scale, best hours, where people drop off, worn-out ads, payback and a forecast with a range
+- 🌱 **Free traffic mode** — for search, social networks, mailings and offline links: where people come from, which pages grew and which fell, without reports about spend
+- 🧭 **Reports say what they lack** — which data is missing, how much there is and a button to the page where it is set up
+- 💸 **Campaign price works** — the amount on the Finance tab becomes the spend of new clicks. After updating, check the campaigns marked ⚠
+- 💱 **Any currency** — 160+ currencies, USDT, your own code and rate; rates update by themselves
+- 🏷 **Ad names and UTM tags** — quick grouping in Reports, filters in Trends, creatives with previews
+- 🤖 **MCP and the AI assistant** — cover all of Analytics
+- ⚙️ **Settings** — tabs on top, comfortable on a phone
 
-Previous release — v2.5.10: click cost from the traffic source, affiliate network macros, archive download and fewer duplicate clicks.
+Previous release — v2.5.11: lead notifications, M1.top details in LeadForge and reports by referrer.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

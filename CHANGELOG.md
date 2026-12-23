@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.6.0] — 2026-12-23
+
+Answers instead of tables in Analytics, for paid and free traffic alike, any currency for the tracker, and a campaign price that works.
+
+Migration 102 runs by itself. **After updating:** open the campaigns marked ⚠ in the list and check the amount on the Finance tab. New clicks of other campaigns with an amount there will start to show spend. Update a local copy of the MCP server too: the remote one needs nothing.
+
 ### Added
 
 - **Analytics → Insights: reports that answer a question.** *Overview* puts the main points in plain words. *Stop or scale* separates real losses and real winners from chance, by campaign, offer, ad and other groupings. *Hours and days* is an hour × weekday map. *Funnel* names the step that got worse. *Ad fatigue* finds ads whose CTR or CR fell. *Is it proven?* tells whether the best variant is really better and how many more clicks are needed. *Conversion delay* shows how long conversions take to arrive. *Payback* shows the share of spend returned by day 0, 1, 3, 7, 14, 30, 60 and 90. *Forecast* continues the last 8 weeks for up to 30 days, with a range, a reliability mark and how wrong the same method would have been last week. When data is short the reports say so instead of guessing. Users without access to amounts do not get the money verdicts. Tables export to CSV.
