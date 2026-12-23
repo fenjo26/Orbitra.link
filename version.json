@@ -1,6 +1,6 @@
 {
-    "version": "2.6.0",
-    "release_notes": "Orbitra 2.6.0. Added: Analytics → Insights, plain-word answers about your traffic (what to stop or scale, best hours, funnel, ad fatigue, payback, forecast) with a mode for free traffic; reports say which data they lack and where to set it up; 160+ currencies, own code and rate; ad names and UTM tags in quick grouping and filters; all of Analytics over MCP. Changed: the amount on a campaign's Finance tab now counts as spend of new clicks. After updating, check campaigns marked with a warning sign: their amount waits for your confirmation. Settings tabs are on top.",
+    "version": "2.6.1",
+    "release_notes": "Orbitra 2.6.1. Any URL parameter in analytics: a link with ?asdfg=556 is enough, nothing has to be added to the campaign. Parameters found in clicks appear by themselves in grouping and filters of Reports, in Trends, Compare, Cohort and Insights, and can be pinned as your own buttons. Undeclared parameters are now also kept for sites with tracking.js / kclient and for click.php.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-23"
+    "released_at": "2026-12-24"
 }

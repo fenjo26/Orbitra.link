@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.6.1] — 2026-12-24
+
+Any URL parameter can be analysed on every analytics screen, without adding it to the campaign.
+
+No migrations.
+
 ### Added
 
 - **Any URL parameter in every analytics screen.** A link with `?asdfg=556` is enough: nothing has to be added to the campaign or the source. Parameters found in the clicks of the last 30 days are listed with an example and the number of clicks, and any other name can be typed. They work for grouping and filtering in Reports, as filters in Trends, Compare and Cohort, and as filters and groupings in Insights. In Reports any field or parameter can be pinned as a button of one's own in the *Quick* row.

@@ -1,4 +1,4 @@
-# Orbitra v2.6.0 Tracker
+# Orbitra v2.6.1 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,18 +11,14 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.6.0
+## 🆕 What's New in v2.6.1
 
-- 💡 **Analytics → Insights** — plain-word answers: what to stop, what to scale, best hours, where people drop off, worn-out ads, payback and a forecast with a range
-- 🌱 **Free traffic mode** — for search, social networks, mailings and offline links: where people come from, which pages grew and which fell, without reports about spend
-- 🧭 **Reports say what they lack** — which data is missing, how much there is and a button to the page where it is set up
-- 💸 **Campaign price works** — the amount on the Finance tab becomes the spend of new clicks. After updating, check the campaigns marked ⚠
-- 💱 **Any currency** — 160+ currencies, USDT, your own code and rate; rates update by themselves
-- 🏷 **Ad names and UTM tags** — quick grouping in Reports, filters in Trends, creatives with previews
-- 🤖 **MCP and the AI assistant** — cover all of Analytics
-- ⚙️ **Settings** — tabs on top, comfortable on a phone
+- 🔗 **Any URL parameter in analytics** — a link with `?asdfg=556` is enough: `asdfg` appears in grouping and filters by itself, nothing to add to the campaign
+- 🧭 **On every screen** — grouping and filters in Reports and Insights, filters in Trends, Compare and Cohort
+- 📌 **Your own buttons** — pin any field or parameter in the *Quick* row of Reports
+- 💾 **Parameters are no longer lost** — undeclared ones are kept for sites with `tracking.js` / `kclient` and for `click.php` too
 
-Previous release — v2.5.11: lead notifications, M1.top details in LeadForge and reports by referrer.
+Previous release — v2.6.0: Insights with a free-traffic mode, 160+ currencies and the campaign price as spend. When updating from an older version, check the campaigns marked ⚠: their amount waits for your confirmation.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

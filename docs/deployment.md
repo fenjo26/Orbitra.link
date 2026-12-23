@@ -97,7 +97,7 @@ Then open `http://<server-ip>/admin.php` and create the first administrator, as 
 - **Domains and SSL** work as on a bare server: park a domain in the panel, the container rewrites its nginx config and issues the certificate itself.
 - **Visitor IPs**: the compose file uses host networking (`network_mode: host`), so the tracker sees the real visitor IP. Published ports instead of host networking can make every click look like it comes from the Docker gateway (`172.17.0.1`) — then geo, cloaking and uniqueness stop working. On Docker Desktop (macOS / Windows), for a look around only, swap `network_mode` for the commented `ports:` block.
 - **Backup**: stop the container and copy the volume, e.g. `docker run --rm -v orbitra_orbitra-data:/data -v "$PWD":/b debian tar czf /b/orbitra-data.tgz -C /data .`
-- **Tags**: `latest` and the version (`2.6.0`, `2.6`) follow releases; `main` follows every push to the main branch.
+- **Tags**: `latest` and the version (`2.6.1`, `2.6`) follow releases; `main` follows every push to the main branch.
 - Build it yourself from the repository: `docker build -t orbitra .`
 
 ## Updating PHP
