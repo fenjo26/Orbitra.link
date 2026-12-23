@@ -86,54 +86,36 @@ const Settings = () => {
     }, []);
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'row', gap: '24px' }}>
-            {/* Sidebar */}
-            <div style={{ width: '240px', flexShrink: 0 }}>
-                <div className="page-card" style={{ padding: 0 }}>
-                    <nav style={{ display: 'flex', flexDirection: 'column' }}>
-                        {tabs.map(tab => {
-                            const Icon = tab.icon;
-                            const isActive = activeTab === tab.id;
-                            return (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '12px',
-                                        padding: '14px 16px',
-                                        textAlign: 'left',
-                                        background: isActive ? 'var(--color-primary-light)' : 'transparent',
-                                        color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-                                        fontWeight: isActive ? 500 : 400,
-                                        border: 'none',
-                                        borderLeft: isActive ? '3px solid var(--color-primary)' : '3px solid transparent',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.2s ease',
-                                        fontSize: '14px'
-                                    }}
-                                >
-                                    <Icon size={18} style={{ color: isActive ? 'var(--color-primary)' : 'var(--color-text-muted)' }} />
-                                    <span>{tab.title}</span>
-                                </button>
-                            );
-                        })}
-                    </nav>
-                </div>
+        <div className="space-y-4">
+            {/* The same tab strip as in Analytics; every tab titles itself. */}
+            <div
+                role="tablist"
+                aria-label={t('admin.settings')}
+                className="flex flex-wrap items-center gap-1 p-1 rounded-2xl"
+                style={{ background: 'var(--color-bg-soft)', width: 'fit-content', maxWidth: '100%' }}
+            >
+                {tabs.map(tab => {
+                    const isActive = activeTabObj.id === tab.id;
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            onClick={() => setActiveTab(tab.id)}
+                            className="btn btn-sm"
+                            style={isActive
+                                ? { backgroundColor: 'var(--color-primary)', color: 'var(--color-text-inverse)' }
+                                : { background: 'transparent', color: 'var(--color-text-secondary)', boxShadow: 'none' }}
+                        >
+                            {React.createElement(tab.icon, { className: 'w-4 h-4' })}{tab.title}
+                        </button>
+                    );
+                })}
             </div>
-
-            {/* Content Area */}
-            <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ marginBottom: '16px' }}>
-                    <h2 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                        {activeTabObj.title}
-                    </h2>
-                </div>
-                <TabErrorBoundary tabKey={activeTab}>
-                    <ActiveComponent />
-                </TabErrorBoundary>
-            </div>
+            <TabErrorBoundary tabKey={activeTab}>
+                <ActiveComponent />
+            </TabErrorBoundary>
         </div>
     );
 };

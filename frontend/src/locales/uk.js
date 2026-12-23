@@ -3156,7 +3156,7 @@ export default {
         "profile": "Профіль",
         "bots": "Боти",
         "conversionTypes": "Типи перетворення",
-        "customMetrics": "Спеціальні показники",
+        "customMetrics": "Свої метрики",
         "automation": "автоматизація",
         "system": "система",
         "privacy": "Конфіденційність"

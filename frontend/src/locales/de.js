@@ -3156,7 +3156,7 @@ export default {
         "profile": "Profil",
         "bots": "Bots",
         "conversionTypes": "Konvertierungstypen",
-        "customMetrics": "Benutzerdefinierte Metriken",
+        "customMetrics": "Eigene Metriken",
         "automation": "Automatisierung",
         "system": "System",
         "privacy": "Datenschutz"

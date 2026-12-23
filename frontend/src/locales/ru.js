@@ -3111,7 +3111,7 @@ export default {
         "profile": "Профиль",
         "bots": "Боты",
         "conversionTypes": "Типы конверсий",
-        "customMetrics": "Пользовательские метрики",
+        "customMetrics": "Свои метрики",
         "automation": "Автоматизация",
         "system": "Система",
         "privacy": "Приватность"

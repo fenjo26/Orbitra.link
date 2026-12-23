@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Settings: tabs on top, as in Analytics.** The side menu stood out of line with the page and took more than half of a phone screen. The content now has the full width.
 - **The campaign's price now counts as spend.** The amount on the Finance tab was saved but never used, so spend and ROI stayed empty. Now it is written to every new click (CPC, CPuC, CPM) or when a conversion arrives (CPA, CPS, RevShare). Past clicks do not change. A price in the link wins; "Update costs" replaces it, and a cost import switches it off so nothing is counted twice. **After updating, check the Finance tab** of campaigns with an amount: those where it looks like a payout, or where spend already arrives another way, are held back, marked ⚠ in the list, and ask for a confirmation. The labels are now "What you pay for" and "How much you pay". Migration 102.
 
 ### Fixed
