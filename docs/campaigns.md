@@ -26,16 +26,16 @@ The **Finance** tab: what you pay for and how much. This is your spend on traffi
 
 | Model | Spend of a click |
 |---|---|
-| CPC, CPV | the amount for every click |
+| CPC (and CPV after a Keitaro import) | the amount for every click |
 | CPuC | the amount for a click unique to the campaign |
 | CPM | a thousandth of the amount for every click: the tracker sees visits, not impressions |
 | CPA | the amount for every conversion except rejected and trash |
 | CPS | the amount for every approved sale or deposit |
 | RevShare | a percent of the click's revenue |
 
-A price in the link (`cost={cost}`) wins over the campaign's. Cost import and "Update costs" replace the stored value ([Costs](costs.md)). Leave 0 if spend comes from an ad account or the traffic is free.
+A price in the link (`cost={cost}`) wins over the campaign's. RevShare is counted from the payouts of conversions other than rejected and trash. "Update costs" replaces the spend of the whole period. When spend arrives from an ad account or a cost service, the campaign's price switches itself off, and on those days it is taken off the clicks the import did not reach, so nothing is counted twice ([Costs](costs.md)). Leave 0 if spend comes from an ad account or the traffic is free.
 
-Before this version the field was saved but did nothing. After the update it starts to work by itself, except for amounts that look like a mistake: a click price not below the average payout or too large, a CPA / CPS / RevShare model, or a campaign that already has spend. Such a campaign asks you to confirm the amount on its Finance tab.
+Before this version the field was saved but did nothing. After the update it starts to work by itself, except for amounts that look like a mistake: a click price not below the average payout or too large, a CPA / CPS / RevShare model, or a campaign that already has spend. Such campaigns carry a ⚠ mark in the list and ask you to confirm the amount on the Finance tab.
 
 ### Uniqueness
 

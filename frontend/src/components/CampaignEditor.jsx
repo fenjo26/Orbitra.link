@@ -3594,7 +3594,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                         <div ref={tabStripRef} className="flex flex-wrap content-end px-2 pt-2 gap-x-0.5" style={{ borderBottom: '1px solid var(--color-border)', minHeight: splitBarH ?? undefined }}>
                             {[
                                 { key: 'general', label: t('editor.general') },
-                                { key: 'finance', label: t('editor.finance') },
+                                { key: 'finance', label: t('editor.finance') + (Number(formData.cost_apply) === 0 && Number(formData.cost_value) > 0 ? ' ⚠' : '') },
                                 { key: 'params', label: t('editor.params') },
                                 { key: 'integrations', label: t('editor.integrations') },
                                 { key: 'popup', label: t('popup.tabTitle') + (formData.popup_mode === 'on' ? ' ●' : '') },
@@ -4174,7 +4174,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                             <div>
                                                 <label className="form-label">{t('editor.costValue')}</label>
                                                 <input
-                                                    type="number" step="0.01"
+                                                    type="number" step="any" min="0"
                                                     value={formData.cost_value}
                                                     onChange={e => setFormData({ ...formData, cost_value: e.target.value, cost_apply: 1 })}
                                                     className="form-input"

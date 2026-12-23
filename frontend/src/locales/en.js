@@ -3347,7 +3347,7 @@ export default {
         "trendsBannerTitle": "How to Use Analytics",
         "trendsBanner": "Select metrics to display, set the date range and grouping. Use filters to narrow down by any click field. The chart and table update in real-time. Compare metrics to find patterns — e.g., high clicks but low CR may indicate landing page issues.",
         "aliasTooltip": "Unique short identifier for the campaign URL. Auto-generated, but can be changed. Used in the tracking link.",
-        "costModelTooltip": "CPC — pay per click. CPA — pay per conversion. CPM — pay per 1000 impressions. RevShare — percentage of revenue. CPuC — per unique click. CPS — per sale.",
+        "costModelTooltip": "CPC — pay per click. CPA — pay per conversion. CPM — per 1000 visits: a thousandth of the amount for each click. RevShare — percentage of revenue. CPuC — per unique click. CPS — per sale.",
         "uniquenessTooltip": "How to identify unique visitors. IP — by IP address only. IP+UA — by IP and User-Agent (more precise). Cookies — browser cookies (most precise but can be blocked).",
         "rotationTooltip": "Weight — distributes traffic proportionally by weight values. Position — sends all traffic to the first active stream, uses others as fallback.",
         "redirectTypeTooltip": "Redirect — standard 302 redirect (fast, universal). iFrame — loads in an invisible frame (good for cloaking). Local — serve a locally hosted page (best for complex funnels).",

@@ -3347,7 +3347,7 @@ export default {
         "trendsBannerTitle": "So verwenden Sie Analytics",
         "trendsBanner": "Wählen Sie die anzuzeigenden Metriken aus, legen Sie den Datumsbereich und die Gruppierung fest. Verwenden Sie Filter, um die Auswahl nach einem beliebigen Klickfeld einzugrenzen. Das Diagramm und die Tabelle werden in Echtzeit aktualisiert. Vergleichen Sie Messwerte, um Muster zu finden – z. B. hohe Klicks, aber niedrige CR können auf Probleme mit der Zielseite hinweisen.",
         "aliasTooltip": "Eindeutige Kurzkennung für die Kampagnen-URL. Automatisch generiert, kann aber geändert werden. Wird im Tracking-Link verwendet.",
-        "costModelTooltip": "CPC – Pay-per-Click. CPA – Pay-per-Conversion. CPM – Bezahlung pro 1000 Impressionen. RevShare – Prozentsatz des Umsatzes. CPuC – pro einzelnem Klick. CPS – pro Verkauf.",
+        "costModelTooltip": "CPC – Pay-per-Click. CPA – Pay-per-Conversion. CPM – pro 1000 Besuche: ein Tausendstel des Betrags je Klick. RevShare – Prozentsatz des Umsatzes. CPuC – pro einzelnem Klick. CPS – pro Verkauf.",
         "uniquenessTooltip": "So identifizieren Sie einzelne Besucher. IP – nur nach IP-Adresse. IP+UA – nach IP und User-Agent (genauer). Cookies – Browser-Cookies (am genauesten, können aber blockiert werden).",
         "rotationTooltip": "Gewicht – verteilt den Datenverkehr proportional nach Gewichtswerten. Position – sendet den gesamten Datenverkehr an den ersten aktiven Stream, verwendet andere als Fallback.",
         "redirectTypeTooltip": "Umleitung – Standard-302-Umleitung (schnell, universell). iFrame – lädt in einem unsichtbaren Frame (gut zum Tarnen). Lokal – Bereitstellung einer lokal gehosteten Seite (am besten für komplexe Trichter).",

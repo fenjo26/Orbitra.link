@@ -95,6 +95,8 @@ These services can only send spend to Keitaro via its Admin API. Orbitra accepts
 
 ## Manual spend
 
+A standing price is set in the campaign, **Finance** tab: it is written to new clicks by itself ([Cost models](campaigns.md#cost-models)).
+
 The **Refresh costs** button in the campaign menu sets spend for a period manually (action `update_costs`).
 
 ## Revenue aggregator

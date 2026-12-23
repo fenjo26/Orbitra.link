@@ -201,6 +201,9 @@ if (!empty($clickIds) && $amount > 0) {
     foreach ($clickIds as $clickId) {
         $setCost->execute([$cpc, $clickId]);
     }
+    // The campaign's own price would double what the service reports.
+    require_once __DIR__ . '/core/CampaignCost.php';
+    orbitraCampaignCostYield($pdo, $clickIds);
     echo json_encode([
         'success'      => true,
         'campaign_id'  => $campaignId,

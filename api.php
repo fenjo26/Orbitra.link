@@ -5757,13 +5757,20 @@ try {
                 $sourceId = !empty($data['source_id']) ? (int) $data['source_id'] : null;
                 $costModel = $data['cost_model'] ?? 'CPC';
                 $costValue = !empty($data['cost_value']) ? (float) $data['cost_value'] : 0.00;
-                $costConfirmed = !empty($data['cost_apply']);
-                if ($id && !$costConfirmed) {
+                // Who may not see spend changes nothing about it, whatever the
+                // request says or leaves out.
+                $costHidden = !orbitraRequestFinanceFlags()['costs'];
+                $costConfirmed = !empty($data['cost_apply']) && !$costHidden;
+                if ($id) {
                     $stCost = $pdo->prepare('SELECT cost_model, cost_value FROM campaigns WHERE id = ?');
                     $stCost->execute([$id]);
-                    $wasCost = $stCost->fetch(PDO::FETCH_ASSOC) ?: ['cost_model' => $costModel, 'cost_value' => $costValue];
-                    $costConfirmed = strcasecmp((string) $wasCost['cost_model'], (string) $costModel) !== 0
-                        || abs((float) $wasCost['cost_value'] - $costValue) > 0.0000001;
+                    $wasCost = $stCost->fetch(PDO::FETCH_ASSOC);
+                    if ($wasCost && $costHidden) {
+                        [$costModel, $costValue] = [(string) $wasCost['cost_model'], (float) $wasCost['cost_value']];
+                    } elseif ($wasCost && !$costConfirmed) {
+                        $costConfirmed = strcasecmp((string) $wasCost['cost_model'], (string) $costModel) !== 0
+                            || abs((float) $wasCost['cost_value'] - $costValue) > 0.0000001;
+                    }
                 }
                 $uniquenessMethod = $data['uniqueness_method'] ?? 'IP';
                 $uniquenessHours = !empty($data['uniqueness_hours']) ? (int) $data['uniqueness_hours'] : 24;
@@ -6511,6 +6518,8 @@ try {
                         $copyOwner
                     ]);
                     $newCampaignId = $pdo->lastInsertId();
+                    // A held price stays held in the copy (core/CampaignCost.php).
+                    $pdo->prepare('UPDATE campaigns SET cost_apply = ? WHERE id = ?')->execute([(int) ($campaign['cost_apply'] ?? 1), (int) $newCampaignId]);
 
                     // The popup travels with the copy (switch + its own config).
                     try {
@@ -17112,6 +17121,10 @@ try {
                     $clicks = $stmt->fetchAll();
 
                     if (count($clicks) > 0) {
+                        // The amount is the whole spend of the period: clicks it is
+                        // not spread over (repeat ones) must not keep their own.
+                        $pdo->prepare('UPDATE clicks SET cost = 0 WHERE campaign_id = ? AND created_at >= ? AND created_at <= ?')
+                            ->execute([$campaignId, $startDate . ' 00:00:00', $endDate . ' 23:59:59']);
                         $cpc = $totalCost / count($clicks);
                         $clickIds = array_column($clicks, 'id');
 

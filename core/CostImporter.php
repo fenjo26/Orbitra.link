@@ -116,6 +116,7 @@ class CostImporter
         $lookup = self::clickLookupFactory($pdo);
         $zoneLookup = self::zoneLookupFactory($pdo);
 
+        $reached = []; // click ids the account's spend landed on
         $keys = self::resolveKeys($fieldMapping);
         $zoneKeys = self::resolveZoneKeys($fieldMapping);
         $trackerCurrency = CurrencyRates::trackerCurrency($pdo);
@@ -231,6 +232,7 @@ class CostImporter
                 // once after the loop, so sibling zones do not overwrite
                 // each other's spend on the same clicks.
                 self::addSharedCost($sharedSets, $clickIds, $amountWithFee, $fee);
+                $reached[] = $clickIds;
                 $isMatched = 1;
                 $stats['matched']++;
                 $stats['fee'] += $fee;
@@ -244,6 +246,7 @@ class CostImporter
                 foreach ($clickIds as $cid) {
                     $setClickCost->execute([$cpc, $feePerClick, $cid]);
                 }
+                $reached[] = $clickIds;
                 $isMatched = 1;
                 $stats['matched']++;
                 $stats['fee'] += $fee;
@@ -267,6 +270,9 @@ class CostImporter
         }
 
         self::flushSharedCost($sharedSets, $setClickCost);
+        // The campaign's own price would double what the account reports.
+        require_once __DIR__ . '/CampaignCost.php';
+        orbitraCampaignCostYield($pdo, array_merge([], ...$reached));
 
         // Flush the ad_entities upserts. A rename wins, an empty name never
         // erases a stored one; status is owned by the hourly refresher.

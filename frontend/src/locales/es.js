@@ -3347,7 +3347,7 @@ export default {
         "trendsBannerTitle": "Cómo utilizar análisis",
         "trendsBanner": "Seleccione las métricas para mostrar, establezca el rango de fechas y la agrupación. Utilice filtros para limitar por cualquier campo de clic. El gráfico y la tabla se actualizan en tiempo real. Compare métricas para encontrar patrones; por ejemplo, muchos clics pero un CR bajo pueden indicar problemas en la página de destino.",
         "aliasTooltip": "Identificador corto único para la URL de la campaña. Generado automáticamente, pero se puede cambiar. Utilizado en el enlace de seguimiento.",
-        "costModelTooltip": "CPC: pago por clic. CPA: pago por conversión. CPM: pago por 1000 impresiones. RevShare: porcentaje de ingresos. CPuC: por clic único. CPS: por venta.",
+        "costModelTooltip": "CPC: pago por clic. CPA: pago por conversión. CPM: por 1000 visitas, una milésima del importe por clic. RevShare: porcentaje de ingresos. CPuC: por clic único. CPS: por venta.",
         "uniquenessTooltip": "Cómo identificar visitantes únicos. IP: solo por dirección IP. IP+UA — por IP y User-Agent (más preciso). Cookies: cookies del navegador (las más precisas, pero se pueden bloquear).",
         "rotationTooltip": "Peso: distribuye el tráfico proporcionalmente según los valores de peso. Posición: envía todo el tráfico al primer flujo activo y utiliza otros como respaldo.",
         "redirectTypeTooltip": "Redireccionamiento: redireccionamiento 302 estándar (rápido, universal). iFrame: se carga en un marco invisible (bueno para ocultar). Local: ofrece una página alojada localmente (mejor para embudos complejos).",

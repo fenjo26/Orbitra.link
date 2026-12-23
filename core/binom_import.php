@@ -835,10 +835,14 @@ function orbitraBinomImport(PDO $pdo, string $baseUrl, string $apiKey, array $op
                 $cost = is_array($c['cost'] ?? null) ? $c['cost'] : [];
                 $money = is_array($cost['money'] ?? null) ? $cost['money'] : [];
                 $costModel = strtoupper(trim((string) ($cost['model'] ?? 'CPC')));
-                if (!in_array($costModel, ['CPC', 'CPM', 'CPA'], true)) {
-                    $costModel = 'CPC';
-                }
                 $costValue = (float) ($money['amount'] ?? 0);
+                $known = ['CPC' => 'CPC', 'CPUC' => 'CPuC', 'CPM' => 'CPM', 'CPA' => 'CPA', 'CPS' => 'CPS', 'REVSHARE' => 'RevShare'];
+                if (!isset($known[$costModel])) {
+                    // AUTO and the like take the price from the link: an amount
+                    // left beside them is not a price per click.
+                    $costValue = 0.0;
+                }
+                $costModel = $known[$costModel] ?? 'CPC';
 
                 $deletedAt = trim((string) ($c['deletedAt'] ?? ''));
                 $state = $deletedAt !== '' ? 'disabled' : 'active';

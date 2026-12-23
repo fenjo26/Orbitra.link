@@ -479,10 +479,11 @@ if (!function_exists('orbitraRotationAutoDefaults')) {
      */
     function orbitraRotationCostAvailable(PDO $pdo, int $campaignId): bool
     {
-        $stmt = $pdo->prepare("SELECT cost_value FROM campaigns WHERE id = ? LIMIT 1");
+        $stmt = $pdo->prepare("SELECT * FROM campaigns WHERE id = ? LIMIT 1");
         $stmt->execute([$campaignId]);
-        $costValue = (float) ($stmt->fetchColumn() ?: 0);
-        if ($costValue > 0) {
+        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        // A held price (cost_apply = 0) is not spend yet.
+        if ((float) ($row['cost_value'] ?? 0) > 0 && (int) ($row['cost_apply'] ?? 1) === 1) {
             return true;
         }
         $stmt = $pdo->prepare("

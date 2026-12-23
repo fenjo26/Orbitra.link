@@ -162,7 +162,7 @@ function orbitraBuildClickRow(array $ctx): array
     // manually entered spend overwrites it later. "Only when set" again.
     // Without one, the campaign's own price (core/CampaignCost.php).
     $cost = orbitraClickCost((string) ($ctx['parameters_json'] ?? ''));
-    if ($cost <= 0 && !empty($ctx['campaign'])) {
+    if ($cost <= 0 && (float) ($ctx['campaign']['cost_value'] ?? 0) > 0) {
         require_once __DIR__ . '/CampaignCost.php';
         $cost = orbitraCampaignClickCost($ctx['campaign'], isset($ctx['uniq_campaign']) ? (int) $ctx['uniq_campaign'] : null);
     }

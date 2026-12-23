@@ -68,7 +68,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             'ad_ref'       => 'cl.ad_ref',
             // Keitaro's "source" (site / placement): the traffic-source
             // templates write the site or zone macro into it.
-            'source'       => "json_extract(cl.parameters_json, '\$.source')",
+            'source'       => "CASE WHEN json_valid(cl.parameters_json) THEN json_extract(cl.parameters_json, '\$.source') END",
         ];
 
         $entityClauses = [];

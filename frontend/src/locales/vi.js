@@ -3347,7 +3347,7 @@ export default {
         "trendsBannerTitle": "Cách sử dụng phân tích",
         "trendsBanner": "Chọn chỉ số cần hiển thị, khoảng ngày và cách nhóm. Dùng bộ lọc để thu hẹp dữ liệu theo bất kỳ trường nào của click. Biểu đồ và bảng cập nhật theo thời gian thực. So sánh các chỉ số để tìm quy luật — ví dụ: click nhiều nhưng CR thấp có thể cho thấy landing đang có vấn đề.",
         "aliasTooltip": "Mã định danh ngắn, duy nhất cho URL chiến dịch. Tự động tạo nhưng có thể thay đổi. Dùng trong liên kết tracking.",
-        "costModelTooltip": "CPC — trả theo click. CPA — trả theo chuyển đổi. CPM — trả theo 1000 lượt hiển thị. RevShare — phần trăm doanh thu. CPuC — theo click duy nhất. CPS — theo đơn hàng.",
+        "costModelTooltip": "CPC — trả theo click. CPA — trả theo chuyển đổi. CPM — theo 1000 lượt ghé thăm: mỗi lượt nhấp tính 1/1000 số tiền. RevShare — phần trăm doanh thu. CPuC — theo click duy nhất. CPS — theo đơn hàng.",
         "uniquenessTooltip": "Cách xác định khách duy nhất. IP — chỉ theo địa chỉ IP. IP+UA — theo IP và User-Agent (chính xác hơn). Cookies — cookie trình duyệt (chính xác nhất nhưng có thể bị chặn).",
         "rotationTooltip": "Trọng số — chia traffic theo tỷ lệ trọng số. Vị trí — gửi toàn bộ traffic tới luồng đang hoạt động đầu tiên, các luồng còn lại làm dự phòng.",
         "redirectTypeTooltip": "Redirect — chuyển hướng 302 tiêu chuẩn (nhanh, phổ biến). iFrame — tải trong khung ẩn (phù hợp cho cloak). Local — trả về trang lưu trữ cục bộ (tốt nhất cho phễu phức tạp).",

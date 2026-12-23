@@ -3347,7 +3347,7 @@ export default {
         "trendsBannerTitle": "如何使用分析",
         "trendsBanner": "选择要显示的指标，设置日期范围和分组。使用过滤器按任何点击字段缩小范围。图表和表格实时更新。比较指标以发现模式 - 例如，点击量高但 CR 低可能表明着陆页存在问题。",
         "aliasTooltip": "活动 URL 的唯一短标识符。自动生成，但可以更改。用于跟踪链接。",
-        "costModelTooltip": "CPC——按点击付费。 CPA——按转化付费。 CPM——每 1000 次展示付费。 RevShare——收入百分比。 CPUC — 每次唯一点击。 CPS——每次销售。",
+        "costModelTooltip": "CPC——按点击付费。 CPA——按转化付费。 CPM——每 1000 次访问付费：每次点击计金额的千分之一。 RevShare——收入百分比。 CPUC — 每次唯一点击。 CPS——每次销售。",
         "uniquenessTooltip": "如何识别唯一访客。 IP — 仅通过 IP 地址。 IP+UA——通过IP和用户代理（更精确）。 Cookie — 浏览器 Cookie（最精确，但可以被阻止）。",
         "rotationTooltip": "权重 — 按权重值按比例分配流量。位置 — 将所有流量发送到第一个活动流，使用其他流作为后备。",
         "redirectTypeTooltip": "重定向 — 标准 302 重定向（快速、通用）。 iFrame — 加载到一个不可见的框架中（有利于隐藏）。本地 — 提供本地托管页面（最适合复杂的渠道）。",

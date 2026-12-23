@@ -499,6 +499,51 @@ try {
         }
     }
 
+    if (!function_exists('orbitraStatsRowKeys')) {
+        /**
+         * The rollup row a conversion belongs to, as SQL by row alias (NEW/OLD):
+         * [place key, device key, "its hour is frozen"]. Shared by the
+         * conversion counters and the campaign's price (core/CampaignCost.php).
+         *
+         * @return array{0: callable, 1: callable, 2: callable}
+         */
+        function orbitraStatsRowKeys(): array
+        {
+            // Key expressions per row alias and stats table.
+            $placeKey = static function (string $r): string {
+                return "hour_utc = CAST(strftime('%s', COALESCE({$r}.click_created_at,
+                            (SELECT created_at FROM clicks WHERE id = {$r}.click_id))) / 3600 AS INTEGER)
+                    AND campaign_id = COALESCE({$r}.campaign_id, (SELECT campaign_id FROM clicks WHERE id = {$r}.click_id))
+                    AND stream_id = COALESCE(COALESCE({$r}.stream_id, (SELECT stream_id FROM clicks WHERE id = {$r}.click_id)), 0)
+                    AND offer_id = COALESCE(COALESCE({$r}.offer_id, (SELECT offer_id FROM clicks WHERE id = {$r}.click_id)), 0)
+                    AND landing_id = COALESCE(COALESCE({$r}.landing_id, (SELECT landing_id FROM clicks WHERE id = {$r}.click_id)), 0)
+                    AND source_id = COALESCE(COALESCE({$r}.source_id, (SELECT source_id FROM clicks WHERE id = {$r}.click_id)), 0)
+                    AND country_id = COALESCE((SELECT id FROM stat_dim_country
+                            WHERE value = COALESCE({$r}.country_code, (SELECT country_code FROM clicks WHERE id = {$r}.click_id))), 0)
+                    AND is_safe = COALESCE((SELECT is_safe_page FROM clicks WHERE id = {$r}.click_id), 0)";
+            };
+            $deviceKey = static function (string $r): string {
+                return "hour_utc = CAST(strftime('%s', COALESCE({$r}.click_created_at,
+                            (SELECT created_at FROM clicks WHERE id = {$r}.click_id))) / 3600 AS INTEGER)
+                    AND campaign_id = COALESCE({$r}.campaign_id, (SELECT campaign_id FROM clicks WHERE id = {$r}.click_id))
+                    AND device_id = COALESCE((SELECT id FROM stat_dim_device
+                            WHERE value = COALESCE({$r}.device_type, (SELECT device_type FROM clicks WHERE id = {$r}.click_id))), 0)
+                    AND os_id = COALESCE((SELECT id FROM stat_dim_os
+                            WHERE value = COALESCE({$r}.os, (SELECT os FROM clicks WHERE id = {$r}.click_id))), 0)
+                    AND browser_id = COALESCE((SELECT id FROM stat_dim_browser
+                            WHERE value = COALESCE({$r}.browser, (SELECT browser FROM clicks WHERE id = {$r}.click_id))), 0)
+                    AND is_safe = COALESCE((SELECT is_safe_page FROM clicks WHERE id = {$r}.click_id), 0)";
+            };
+            $gate = static function (string $r): string {
+                return "(SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'stats_frozen_through_hour')
+                    >= CAST(strftime('%s', COALESCE({$r}.click_created_at,
+                        (SELECT created_at FROM clicks WHERE id = {$r}.click_id))) / 3600 AS INTEGER)";
+            };
+
+            return [$placeKey, $deviceKey, $gate];
+        }
+    }
+
     if (!function_exists('orbitraStatsTriggerDdl')) {
         /**
          * The late-conversion increment triggers. A conversion that lands
@@ -534,36 +579,7 @@ try {
                 $match[$g] = "LOWER(%s.status) IN ($list)";
             }
 
-            // Key expressions per row alias and stats table.
-            $placeKey = static function (string $r): string {
-                return "hour_utc = CAST(strftime('%s', COALESCE({$r}.click_created_at,
-                            (SELECT created_at FROM clicks WHERE id = {$r}.click_id))) / 3600 AS INTEGER)
-                    AND campaign_id = COALESCE({$r}.campaign_id, (SELECT campaign_id FROM clicks WHERE id = {$r}.click_id))
-                    AND stream_id = COALESCE(COALESCE({$r}.stream_id, (SELECT stream_id FROM clicks WHERE id = {$r}.click_id)), 0)
-                    AND offer_id = COALESCE(COALESCE({$r}.offer_id, (SELECT offer_id FROM clicks WHERE id = {$r}.click_id)), 0)
-                    AND landing_id = COALESCE(COALESCE({$r}.landing_id, (SELECT landing_id FROM clicks WHERE id = {$r}.click_id)), 0)
-                    AND source_id = COALESCE(COALESCE({$r}.source_id, (SELECT source_id FROM clicks WHERE id = {$r}.click_id)), 0)
-                    AND country_id = COALESCE((SELECT id FROM stat_dim_country
-                            WHERE value = COALESCE({$r}.country_code, (SELECT country_code FROM clicks WHERE id = {$r}.click_id))), 0)
-                    AND is_safe = COALESCE((SELECT is_safe_page FROM clicks WHERE id = {$r}.click_id), 0)";
-            };
-            $deviceKey = static function (string $r): string {
-                return "hour_utc = CAST(strftime('%s', COALESCE({$r}.click_created_at,
-                            (SELECT created_at FROM clicks WHERE id = {$r}.click_id))) / 3600 AS INTEGER)
-                    AND campaign_id = COALESCE({$r}.campaign_id, (SELECT campaign_id FROM clicks WHERE id = {$r}.click_id))
-                    AND device_id = COALESCE((SELECT id FROM stat_dim_device
-                            WHERE value = COALESCE({$r}.device_type, (SELECT device_type FROM clicks WHERE id = {$r}.click_id))), 0)
-                    AND os_id = COALESCE((SELECT id FROM stat_dim_os
-                            WHERE value = COALESCE({$r}.os, (SELECT os FROM clicks WHERE id = {$r}.click_id))), 0)
-                    AND browser_id = COALESCE((SELECT id FROM stat_dim_browser
-                            WHERE value = COALESCE({$r}.browser, (SELECT browser FROM clicks WHERE id = {$r}.click_id))), 0)
-                    AND is_safe = COALESCE((SELECT is_safe_page FROM clicks WHERE id = {$r}.click_id), 0)";
-            };
-            $gate = static function (string $r): string {
-                return "(SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'stats_frozen_through_hour')
-                    >= CAST(strftime('%s', COALESCE({$r}.click_created_at,
-                        (SELECT created_at FROM clicks WHERE id = {$r}.click_id))) / 3600 AS INTEGER)";
-            };
+            [$placeKey, $deviceKey, $gate] = orbitraStatsRowKeys();
 
             // SET clauses: sign ±1, row alias substituted into the baked
             // group matches. Money: micro units, ROUND before CAST so float

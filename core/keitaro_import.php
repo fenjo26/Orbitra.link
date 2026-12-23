@@ -370,8 +370,8 @@ function orbitraKeitaroMapCostModel(string $v): string
 {
     $v = strtoupper(trim($v));
     if ($v === '') return 'CPC';
-    // Orbitra does not enforce a strict enum here; keep Keitaro value if set.
-    return $v;
+    // The spelling the campaign editor offers; anything else is kept as is.
+    return ['CPUC' => 'CPuC', 'REVS' => 'RevShare', 'REVSHARE' => 'RevShare'][$v] ?? $v;
 }
 
 /**
@@ -1947,7 +1947,9 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
                 }
 
                 $costModel = orbitraKeitaroMapCostModel((string) ($r['cost_type'] ?? 'CPC'));
-                $costValue = (float) ($r['cost_value'] ?? 0.0);
+                // cost_auto: Keitaro took the price from the link, the amount
+                // beside it is a leftover.
+                $costValue = !empty($r['cost_auto']) ? 0.0 : (float) ($r['cost_value'] ?? 0.0);
                 $uniquenessMethod = orbitraKeitaroMapUniquenessMethod((string) ($r['uniqueness_method'] ?? 'ip'));
                 $uniquenessHours = (int) ($r['cookies_ttl'] ?? 24);
                 if ($uniquenessHours <= 0) $uniquenessHours = 24;

@@ -3652,6 +3652,12 @@ if ($uriPath === '/pixel.gif') {
                 $pxRow,
                 orbitraComputeClickFlags($pdo, $pxIp, $pxUa, $orbitraPixelCampaign ?? [], 0, is_array($pxGeo ?? null) ? $pxGeo : [])
             );
+            // The same spend a click through the link would carry.
+            require_once __DIR__ . '/core/CampaignCost.php';
+            $pxCost = orbitraClickCost($pxParamsJson) ?: orbitraCampaignClickCost($orbitraPixelCampaign, isset($pxRow['uniq_campaign']) ? (int) $pxRow['uniq_campaign'] : null);
+            if ($pxCost > 0) {
+                $pxRow['cost'] = $pxCost;
+            }
             $stmtPxIns = $pdo->prepare(
                 'INSERT INTO clicks (' . implode(', ', array_keys($pxRow)) . ')
                  VALUES (' . implode(', ', array_fill(0, count($pxRow), '?')) . ')'

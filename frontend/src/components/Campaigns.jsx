@@ -1499,6 +1499,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                                                                 title={camp.name}
                                                             >
                                                                 {String(camp.name || '').trim() || `#${camp.id}`}
+                                                                {Number(camp.cost_apply) === 0 && Number(camp.cost_value) > 0 && <span title={t('editor.costHeld')} style={{ color: 'var(--color-warning)' }}> ⚠</span>}
                                                             </a>
                                                             {renderAutomationBadges(camp)}
                                                         </span>
