@@ -5149,7 +5149,7 @@ export default {
         "subId3": "Sub ID 3",
         "subId4": "Sub ID 4",
         "subId5": "Sub ID 5",
-        "campaignName": "Назва кампанії",
+        "campaignName": "Назва рекламної кампанії",
         "adsetName": "Назва групи оголошень",
         "adName": "Назва оголошення",
         "utmPlacement": "UTM-майданчик",

@@ -5149,7 +5149,7 @@ export default {
         "subId3": "Sub ID 3",
         "subId4": "Sub ID 4",
         "subId5": "Sub ID 5",
-        "campaignName": "Tên chiến dịch",
+        "campaignName": "Tên chiến dịch quảng cáo",
         "adsetName": "Tên AdSet",
         "adName": "Tên quảng cáo",
         "utmPlacement": "UTM Placement",

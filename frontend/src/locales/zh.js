@@ -5149,7 +5149,7 @@ export default {
         "subId3": "Sub ID 3",
         "subId4": "Sub ID 4",
         "subId5": "Sub ID 5",
-        "campaignName": "广告系列名称",
+        "campaignName": "广告活动名称",
         "adsetName": "广告组名称",
         "adName": "广告名称",
         "utmPlacement": "UTM 版位",

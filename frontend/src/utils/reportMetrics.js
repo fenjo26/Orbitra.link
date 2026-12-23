@@ -178,7 +178,7 @@ export const REPORT_DIMENSIONS = [
     { id: 'external_id', label: 'External ID', i18n: 'externalId' },
 
     // Human-readable names and labels from parameters_json
-    { id: 'param_campaign_name', label: 'Campaign Name', i18n: 'campaignName' },
+    { id: 'param_campaign_name', label: 'Ad Campaign Name', i18n: 'campaignName' },
     { id: 'param_adset_name', label: 'AdSet Name', i18n: 'adsetName' },
     { id: 'param_ad_name', label: 'Ad Name', i18n: 'adName' },
     // utm_* are shown under the name the link carries, in every language.
