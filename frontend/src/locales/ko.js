@@ -644,6 +644,7 @@ export default {
         "partnerCliproxyDesc": "CliProxy는 195개 이상 국가 및 지역의 최신 IP 풀을 제공합니다: 무료 체험, 전용 프라이빗 라인, 영구 요금제, 합리적인 가격의 깨끗한 고품질 리소스.",
         "partnerLyraproxyDesc": "LyraProxy는 미디어 바잉, 멀티 계정 운영, 웹 스크래핑을 위한 리지덴셜·모바일·ISP 프록시를 제공합니다: 국가 및 도시 타겟팅, 로테이팅 또는 스티키 세션, HTTP와 SOCKS5를 지원하고 안티디텍트 브라우저와 호환됩니다. 트래픽 요금만 지불하며, 크립토 충전과 Telegram 로그인을 지원합니다. 코드 ORBITRA10으로 첫 트래픽 구매 시 10% 할인.",
         "partnerGooproxyDesc": "Gooproxy는 GB당 $0.35부터 프리미엄 프록시를 제공하며, 신규 사용자에게 무료 테스트 트래픽을 제공합니다.",
+        "partnerDidglobalDesc": "DID Global는 150개 이상의 국가에서 가상 번호, SIP 트렁크, 클라우드 PBX, SMS 서비스를 제공합니다 — 콜센터와 빠르게 성장하는 팀을 위한 VoIP입니다. 코드 Orbita10으로 첫 달 10% 할인.",
     },
     "profile": {
         "title": "프로필 설정",

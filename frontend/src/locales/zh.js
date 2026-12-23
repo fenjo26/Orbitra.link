@@ -644,6 +644,7 @@ export default {
         "partnerCliproxyDesc": "CliProxy 提供 195+ 国家和地区的新鲜 IP 池：免费试用、专属私有线路、永久套餐，以及干净优质的资源，性价比出色。",
         "partnerLyraproxyDesc": "LyraProxy 提供用于广告投放、多账号运营和网页采集的住宅、移动与 ISP 代理：国家与城市定向，轮换或粘性会话，HTTP 与 SOCKS5，兼容指纹浏览器。只为流量付费，加密货币充值，Telegram 登录。首次购买流量使用代码 ORBITRA10 立减 10%。",
         "partnerGooproxyDesc": "Gooproxy 提供优质代理，低至 $0.35/GB，新用户可免费领取测试流量。",
+        "partnerDidglobalDesc": "DID Global 提供虚拟号码、SIP 中继、云电话交换机和短信服务，覆盖 150+ 个国家——面向呼叫中心和快速成长团队的 VoIP。首月使用代码 Orbita10 立减 10%。",
     },
     "profile": {
         "title": "配置文件设置",

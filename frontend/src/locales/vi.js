@@ -644,6 +644,7 @@ export default {
         "partnerCliproxyDesc": "CliProxy cung cấp pool IP mới nhất từ 195+ quốc gia và khu vực: dùng thử miễn phí, đường truyền riêng, gói vĩnh viễn và tài nguyên sạch, chất lượng với giá hợp lý.",
         "partnerLyraproxyDesc": "LyraProxy cung cấp proxy residential, mobile và ISP cho media buying, chạy đa tài khoản và thu thập dữ liệu web: nhắm theo quốc gia và thành phố, phiên xoay hoặc sticky, HTTP và SOCKS5, hoạt động với trình duyệt antidetect. Chỉ trả tiền cho lưu lượng, nạp bằng crypto, đăng nhập qua Telegram. Giảm 10% cho lần mua lưu lượng đầu tiên với mã ORBITRA10.",
         "partnerGooproxyDesc": "Gooproxy cung cấp proxy cao cấp từ $0.35/GB, kèm lưu lượng thử nghiệm miễn phí cho người dùng mới.",
+        "partnerDidglobalDesc": "DID Global cung cấp số ảo, SIP trunk, tổng đài đám mây và dịch vụ SMS tại hơn 150 quốc gia — giải pháp VoIP cho tổng đài và các đội ngũ đang phát triển nhanh. Giảm 10% tháng đầu tiên với mã Orbita10.",
     },
     "profile": {
         "title": "Cài đặt hồ sơ",

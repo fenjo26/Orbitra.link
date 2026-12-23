@@ -644,6 +644,7 @@ export default {
         "partnerCliproxyDesc": "CliProxy ofrece un pool de IP frescas de 195+ países y regiones: prueba gratis, líneas privadas dedicadas, planes permanentes y recursos limpios y de calidad a buen precio.",
         "partnerLyraproxyDesc": "LyraProxy ofrece proxies residenciales, móviles e ISP para media buying, multicuenta y scraping: segmentación por país y ciudad, sesiones rotativas o sticky, HTTP y SOCKS5, funciona con navegadores antidetect. Paga solo por tráfico, recarga con cripto, acceso por Telegram. 10 % de descuento en la primera compra de tráfico con el código ORBITRA10.",
         "partnerGooproxyDesc": "Gooproxy ofrece proxies premium desde 0,35 $/GB, con tráfico de prueba gratis para nuevos usuarios.",
+        "partnerDidglobalDesc": "DID Global ofrece números virtuales, SIP trunk, PBX en la nube y servicios SMS en más de 150 países: VoIP para call centers y equipos en crecimiento. 10 % de descuento en el primer mes con el código Orbita10.",
     },
     "profile": {
         "title": "Configuración de perfil",

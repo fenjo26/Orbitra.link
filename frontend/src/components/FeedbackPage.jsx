@@ -231,6 +231,14 @@ const partners = [
         descKey: 'feedback.partnerGooproxyDesc',
         logoChip: '#FFFFFF',
     },
+    {
+        name: 'DID Global',
+        // Homepage until DG Partners issues the referral link — swap url then.
+        url: 'https://didglobal.biz/?utm_source=orbitra',
+        logo: '/partners/didglobal-logo.svg',
+        descKey: 'feedback.partnerDidglobalDesc',
+        logoChip: '#0F172A',
+    },
 ];
 
 const FeedbackPage = () => {
