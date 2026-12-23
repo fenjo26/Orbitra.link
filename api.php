@@ -5761,6 +5761,9 @@ try {
                 // request says or leaves out.
                 $costHidden = !orbitraRequestFinanceFlags()['costs'];
                 $costConfirmed = !empty($data['cost_apply']) && !$costHidden;
+                if (!$id && $costHidden) {
+                    [$costModel, $costValue] = ['CPC', 0.0];
+                }
                 if ($id) {
                     $stCost = $pdo->prepare('SELECT cost_model, cost_value FROM campaigns WHERE id = ?');
                     $stCost->execute([$id]);
@@ -17123,13 +17126,13 @@ try {
                     if (count($clicks) > 0) {
                         // The amount is the whole spend of the period: clicks it is
                         // not spread over (repeat ones) must not keep their own.
-                        $pdo->prepare('UPDATE clicks SET cost = 0 WHERE campaign_id = ? AND created_at >= ? AND created_at <= ?')
-                            ->execute([$campaignId, $startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+                        $zeroPeriod = $pdo->prepare('UPDATE clicks SET cost = 0 WHERE campaign_id = ? AND created_at >= ? AND created_at <= ?');
                         $cpc = $totalCost / count($clicks);
                         $clickIds = array_column($clicks, 'id');
 
                         $updateStmt = $pdo->prepare("UPDATE clicks SET cost = ? WHERE id = ?");
                         $pdo->beginTransaction();
+                        $zeroPeriod->execute([$campaignId, $startDate . ' 00:00:00', $endDate . ' 23:59:59']);
                         foreach ($clickIds as $cid) {
                             $updateStmt->execute([$cpc, $cid]);
                         }
@@ -19211,37 +19214,11 @@ try {
                               'popup_designs', 'popup_image', 'popup_amount', 'popup_languages',
                               'popup_animation', 'popup_position', 'popup_accent',
                               'popup_lang_mode', 'popup_lang', 'popup_custom_texts'];
-                    // Currency and own rates belong together: a currency nobody
-                    // has a rate for would leave every amount unconverted.
                     require_once __DIR__ . '/core/CurrencyRates.php';
-                    if (isset($settings['fx_rates_manual_json'])) {
-                        $ownRates = $settings['fx_rates_manual_json'];
-                        $ownRates = is_array($ownRates) ? $ownRates : json_decode((string) $ownRates, true);
-                        $cleanRates = [];
-                        foreach (is_array($ownRates) ? $ownRates : [] as $code => $rate) {
-                            $code = strtoupper(trim((string) $code));
-                            if (CurrencyRates::isCode($code) && $code !== 'USD' && is_numeric($rate) && (float) $rate > 0) {
-                                $cleanRates[$code] = (float) $rate;
-                            }
-                        }
-                        $settings['fx_rates_manual_json'] = $cleanRates ? json_encode($cleanRates) : '';
-                    }
-                    if (isset($settings['currency'])) {
-                        $newCurrency = strtoupper(trim((string) $settings['currency']));
-                        $newCurrency = $newCurrency === '' ? 'USD' : $newCurrency;
-                        $ownRates = json_decode((string) ($settings['fx_rates_manual_json'] ?? ''), true) ?: [];
-                        if (!CurrencyRates::isCode($newCurrency)) {
-                            echo json_encode(['status' => 'error', 'code' => 'invalid_currency', 'message' => 'Currency code: 3 to 6 Latin letters or digits, e.g. UAH or USDT']);
-                            break;
-                        }
-                        // Codes with a sign of their own are real currencies: accepted
-                        // even while the rate sources are unreachable.
-                        if ($newCurrency !== CurrencyRates::trackerCurrency($pdo) && !isset($ownRates[$newCurrency])
-                            && CurrencyRates::symbol($newCurrency) === $newCurrency && !isset(CurrencyRates::table($pdo)[$newCurrency])) {
-                            echo json_encode(['status' => 'error', 'code' => 'currency_rate_required', 'message' => "No rate for $newCurrency: enter how many $newCurrency are in 1 USD"]);
-                            break;
-                        }
-                        $settings['currency'] = $newCurrency;
+                    $currencyError = CurrencyRates::checkSettings($pdo, $settings);
+                    if ($currencyError !== null) {
+                        echo json_encode(['status' => 'error'] + $currencyError);
+                        break;
                     }
                     foreach ($whitelist as $key) {
                         if (!isset($settings[$key])) {
@@ -19515,6 +19492,13 @@ try {
                             break;
                         }
                         $data['postback_key'] = $orbitraKeyCheck['value'];
+                    }
+
+                    require_once __DIR__ . '/core/CurrencyRates.php';
+                    $currencyError = CurrencyRates::checkSettings($pdo, $data);
+                    if ($currencyError !== null) {
+                        echo json_encode(['status' => 'error'] + $currencyError);
+                        break;
                     }
 
                     $stmt = $pdo->prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))");
@@ -22782,12 +22766,15 @@ try {
             // Settings → General: the currencies the tracker can count in, with
             // the rate it would use (units per 1 USD) and when it was fetched.
             require_once __DIR__ . '/core/CurrencyRates.php';
-            $fxTable = CurrencyRates::table($pdo);
+            // Own rates apart from the automatic ones: clearing one must show
+            // what comes back.
+            $fxTable = CurrencyRates::automatic($pdo);
             ksort($fxTable);
             $fxUpdated = (int) $pdo->query("SELECT value FROM settings WHERE key = 'fx_rates_updated_at'")->fetchColumn();
             echo json_encode(['status' => 'success', 'data' => [
                 'rates' => $fxTable,
                 'crypto' => CurrencyRates::CRYPTO,
+                'min_rate' => CurrencyRates::MIN_TRACKER_RATE,
                 'updated_at' => $fxUpdated > 0 ? gmdate('Y-m-d H:i:s', $fxUpdated) : null,
             ]]);
             break;

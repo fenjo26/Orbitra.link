@@ -203,7 +203,8 @@ if (!empty($clickIds) && $amount > 0) {
     }
     // The campaign's own price would double what the service reports.
     require_once __DIR__ . '/core/CampaignCost.php';
-    orbitraCampaignCostYield($pdo, $clickIds);
+    orbitraCampaignCostYield($pdo, [['ids' => $clickIds, 'from' => $startDate . ' 00:00:00',
+        'to' => gmdate('Y-m-d', strtotime($endDate . ' UTC') + 86400) . ' 00:00:00']]);
     echo json_encode([
         'success'      => true,
         'campaign_id'  => $campaignId,

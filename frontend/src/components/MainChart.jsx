@@ -17,6 +17,7 @@ import { Chart } from 'react-chartjs-2';
 import { AlertCircle, NotebookPen } from 'lucide-react';
 import { changeMarkersPlugin, formatChangeLine, openChangeFromChart, useChangeMarkers, useShowChangeMarkers } from '../utils/campaignChanges';
 import { useLanguage } from '../contexts/LanguageContext';
+import { currencyDecimals } from '../utils/currency';
 import {
     CHART_METRIC_META,
     clearMetricColorCache,
@@ -197,7 +198,7 @@ const MainChart = ({ chartData, activeMetrics = [], currency = 'USD', chartPrefs
         const kind = metricValueKind(metricId);
         // Money below 0.01 (crypto payouts) needs 4 digits or a real value
         // would read as 0.00 in the tooltip.
-        if (kind === 'money') return formatMoney(value, Math.abs(Number(value)) < 0.01 ? 4 : 2);
+        if (kind === 'money') return formatMoney(value, Math.abs(Number(value)) < 0.01 ? 4 : Math.abs(Number(value)) < 10 ? 2 : currencyDecimals());
         // CPC/EPC live in fractions of a cent — two digits would round them to 0.
         if (kind === 'unit') return formatMoney(value, Math.abs(Number(value)) < 1 ? 4 : 2);
         if (kind === 'percent') return `${formatNumber(value, 2)}%`;

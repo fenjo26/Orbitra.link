@@ -90,9 +90,42 @@ try {
     for ($i = 1; $i <= 5; $i++) {
         $pdo->exec("INSERT INTO clicks (id, campaign_id, ip, created_at, cost) VALUES ('i$i', 760020, '1.1.1.1', datetime('now', '+1 minute'), " . ($i <= 3 ? 1 : 0.5) . ")");
     }
-    orbitraCampaignCostYield($pdo, ['i1', 'i2', 'i3']);
+    $day = [gmdate('Y-m-d H:i:s', time() - 3600), gmdate('Y-m-d H:i:s', time() + 3600)];
+    $pdo->exec("INSERT INTO clicks (id, campaign_id, ip, created_at, cost, parameters_json) VALUES ('ilink', 760020, '1.1.1.1', datetime('now', '+1 minute'), 0.5, '{\"cost\":\"0.5\"}'), ('ilater', 760020, '1.1.1.1', datetime('now', '+1 day'), 0.5, '{}')");
+    orbitraCampaignCostYield($pdo, [['ids' => ['i1', 'i2', 'i3'], 'from' => $day[0], 'to' => $day[1]]]);
+    check($costOf('ilink') === 0.5 && $costOf('ilater') === 0.5, 'import: a price from the link and days it does not cover stay');
+    $pdo->exec("DELETE FROM clicks WHERE id IN ('ilink', 'ilater')");
     check((float) $pdo->query('SELECT SUM(cost) FROM clicks WHERE campaign_id = 760020')->fetchColumn() === 3.0
         && (int) $pdo->query('SELECT cost_apply FROM campaigns WHERE id = 760020')->fetchColumn() === 0, 'import: the campaign shows the account\'s 3.00, not 4.00');
+
+    // Paid by result: unmatched clicks give up what conversions added.
+    $pdo->exec("INSERT INTO campaigns (id, name, alias, token, state, is_archived, cost_model, cost_value) VALUES (760022, 'ImpA', 'cc22', 't22', 'active', 0, 'CPA', 5)");
+    $pdo->exec("INSERT INTO clicks (id, campaign_id, ip, created_at) VALUES ('ca', 760022, '1.1.1.1', datetime('now', '+1 minute')), ('cb', 760022, '1.1.1.1', datetime('now', '+1 minute')), ('cc', 760022, '1.1.1.1', datetime('now', '+2 day'))");
+    $pdo->exec("INSERT INTO conversions (click_id, tid, status, payout) VALUES ('ca', 'q', 'sale', 9), ('cb', 'q', 'sale', 9), ('cc', 'q', 'sale', 9)");
+    $pdo->exec("UPDATE clicks SET cost = 3 WHERE id = 'ca'");
+    orbitraCampaignCostYield($pdo, [['ids' => ['ca'], 'from' => $day[0], 'to' => $day[1]]]);
+    check([$costOf('ca'), $costOf('cb'), $costOf('cc')] === [3.0, 0.0, 5.0], 'import: conversion prices step back too');
+    $pdo->exec("UPDATE conversions SET status = 'rejected' WHERE click_id IN ('ca', 'cb', 'cc')");
+    check([$costOf('ca'), $costOf('cb'), $costOf('cc')] === [3.0, 0.0, 0.0], 'a rejected conversion gives its part back after the price is off');
+
+    // --- a conversion between the two steps of freezing an hour
+    require_once dirname(__DIR__) . '/core/ReportMetrics.php';
+    require_once dirname(__DIR__) . '/core/stats_freeze.php';
+    $pdo->exec("INSERT INTO campaigns (id, name, alias, token, state, is_archived, cost_model, cost_value) VALUES (760023, 'Race', 'cc23', 't23', 'active', 0, 'CPA', 4)");
+    $pdo->exec("INSERT INTO clicks (id, campaign_id, ip, created_at, cost) VALUES ('race', 760023, '1.1.1.1', datetime('now', '+3 hour'), 0), ('race2', 760023, '1.1.1.1', datetime('now', '+3 hour'), 0)");
+    $pdo->exec("INSERT INTO conversions (click_id, tid, status, payout) VALUES ('race2', 'r', 'sale', 9)");
+    $hour = intdiv(time() + 3 * 3600, 3600);
+    $read = orbitraStatsReadHourMetrics($pdo, $hour);
+    $pdo->exec("INSERT INTO conversions (click_id, tid, status, payout) VALUES ('race', 'r', 'sale', 9)");
+    orbitraStatsCommitFrozenHour($pdo, $hour, $read);
+    $sum = static fn(string $t) => (int) $pdo->query("SELECT SUM(cost_micro) FROM $t WHERE campaign_id = 760023")->fetchColumn();
+    $frozen = [$sum('stats_place_country'), $sum('stats_device')];
+    $pdo->exec("UPDATE conversions SET status = 'rejected' WHERE click_id = 'race'");
+    check($frozen === [8000000, 8000000] && $sum('stats_place_country') === 4000000 && $sum('stats_device') === 4000000, 'freezing: nothing lost, nothing below zero ' . json_encode($frozen));
+    $pdo->exec("UPDATE settings SET value = '0' WHERE key = 'stats_frozen_through_hour'");
+    foreach (['stats_place_country', 'stats_device'] as $t) {
+        $pdo->exec("DELETE FROM $t");
+    }
 
     // --- the pixel path
     $pdo->exec("INSERT INTO campaigns (id, name, alias, token, state, is_archived, cost_model, cost_value) VALUES (760021, 'Px', 'cc21', 't21', 'active', 0, 'CPC', 0.35)");
@@ -140,6 +173,10 @@ try {
         ['Content-Type: application/json', 'Authorization: Bearer cclim_1234567890']);
     $c = $pdo->query('SELECT name, cost_model, cost_value, cost_apply FROM campaigns WHERE id = 760012')->fetch(PDO::FETCH_NUM);
     check($c[0] === 'renamed' && $c[1] === 'CPC' && (float) $c[2] === 25.0 && (int) $c[3] === 0, 'hidden spend: the price stays as it was ' . json_encode($c));
+
+    $harness->postWithHeaders('/api.php?action=save_campaign', json_encode(['name' => 'by limited', 'alias' => 'cclimnew', 'cost_model' => 'CPC', 'cost_value' => 12.5, 'streams' => []]),
+        ['Content-Type: application/json', 'Authorization: Bearer cclim_1234567890']);
+    check((float) $pdo->query("SELECT cost_value FROM campaigns WHERE alias = 'cclimnew'")->fetchColumn() === 0.0, 'hidden spend: no price on a new campaign either');
 
     // --- a copy keeps the price held
     $harness->postWithHeaders('/api.php?action=copy_campaign', json_encode(['id' => 760012]), ['Content-Type: application/json', 'Authorization: Bearer cckey_1234567890']);

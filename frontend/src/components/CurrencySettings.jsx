@@ -21,7 +21,7 @@ const readRates = (json) => {
  * The tracker's currency and its rate. `saved` is the currency in force, so
  * the warning about past amounts shows only while a change is pending.
  */
-const CurrencySettings = ({ currency, saved, ratesJson, onChange }) => {
+const CurrencySettings = ({ currency, saved, ratesJson, onChange, onValid }) => {
     const { t, language } = useLanguage();
     const [auto, setAuto] = useState(null);
     const [own, setOwn] = useState(false);
@@ -36,9 +36,8 @@ const CurrencySettings = ({ currency, saved, ratesJson, onChange }) => {
     const code = String(currency || 'USD').toUpperCase();
     const ownRates = readRates(ratesJson);
     const ownRate = ownRates[code];
-    // The table answers with the own rate where one is set, so show it as automatic only without one.
     // Five significant digits: 26072 dong, 0.93437 euro, 0.000021278 bitcoin.
-    const autoRate = ownRate === undefined && auto?.rates?.[code] ? Number(Number(auto.rates[code]).toPrecision(5)) : undefined;
+    const autoRate = auto?.rates?.[code] ? Number(Number(auto.rates[code]).toPrecision(5)) : undefined;
 
     const options = useMemo(() => {
         let names = null;
@@ -46,6 +45,7 @@ const CurrencySettings = ({ currency, saved, ratesJson, onChange }) => {
         const crypto = auto?.crypto || [];
         const codes = [...new Set([...COMMON, code, ...Object.keys(auto?.rates || {})])]
             // The spare source lists hundreds of tokens; keep real currencies and the crypto people count in.
+            .filter((c) => c === code || !auto?.rates?.[c] || auto.rates[c] >= (auto.min_rate || 0))
             .filter((c) => c === code || crypto.includes(c) || (/^[A-Z]{3}$/.test(c) && names?.of(c) !== c));
         const rank = (c) => (COMMON.includes(c) ? COMMON.indexOf(c) : COMMON.length);
         codes.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
@@ -66,6 +66,8 @@ const CurrencySettings = ({ currency, saved, ratesJson, onChange }) => {
     };
     const [rateDraft, setRateDraft] = useState(null);
     const rateText = rateDraft?.code === code ? rateDraft.text : ownRate ?? '';
+    const badRate = rateText !== '' && !(Number(String(rateText).replace(',', '.')) > 0);
+    useEffect(() => { onValid?.(!badRate); }, [badRate, onValid]);
 
     return (
         <div className="space-y-3">
@@ -108,11 +110,11 @@ const CurrencySettings = ({ currency, saved, ratesJson, onChange }) => {
                             setRate(text);
                         }}
                     />
-                    <p className="text-xs mt-1.5" style={{ color: autoRate || ownRate ? 'var(--color-text-muted)' : 'var(--color-danger)' }}>
-                        {autoRate ? t('generalSettings.rateAuto', { rate: `${autoRate.toLocaleString(language, { maximumSignificantDigits: 5 })} ${code}` }) : !ownRate && t('generalSettings.rateNone')}
+                    <p className="text-xs mt-1.5" style={{ color: !badRate && (autoRate || ownRate) ? 'var(--color-text-muted)' : 'var(--color-danger)' }}>
+                        {badRate ? t('generalSettings.rateBad') : autoRate ? t('generalSettings.rateAuto', { rate: `${autoRate.toLocaleString(language, { maximumSignificantDigits: 5 })} ${code}` }) : !ownRate && t('generalSettings.rateNone')}
                     </p>
                     <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>
-                        <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="underline">{t('generalSettings.rateSource', { source: 'Exchange Rate API' })}</a>
+                        <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="underline">{t('generalSettings.rateSource', { source: 'Exchange Rate API, currency-api' })}</a>
                     </p>
                 </div>
             )}

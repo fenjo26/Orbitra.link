@@ -13,9 +13,12 @@ const formatDecimal = (num) => new Intl.NumberFormat('en-US', {
     maximumFractionDigits: 2
 }).format(Number(num) || 0);
 
-const formatCurrency = (num) => `${currencySymbol()}${(Number(num) || 0).toLocaleString('en-US', {
-    minimumFractionDigits: currencyDecimals(), maximumFractionDigits: currencyDecimals()
-})}`;
+const formatCurrency = (num) => {
+    const n = Number(num) || 0;
+    // A price per click below ten yen still has to show: ¥0.4, not ¥0.
+    const small = currencyDecimals() === 0 && Math.abs(n) > 0 && Math.abs(n) < 10;
+    return `${currencySymbol()}${n.toLocaleString('en-US', { minimumFractionDigits: currencyDecimals(), maximumFractionDigits: small ? 2 : currencyDecimals() })}`;
+};
 const formatPercent = (num) => `${formatDecimal(num)}%`;
 
 const StatCards = ({ metrics, preferences, activeMetrics = [], setActiveMetrics, chartMetrics = null, chartPrefs = null, user }) => {

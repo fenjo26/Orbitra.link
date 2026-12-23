@@ -3282,6 +3282,8 @@ export default {
         "minutes": "min"
     },
     "generalSettings": {
+        "rateBad": "The rate must be a number above zero, for example 41.5.",
+        "unitTooLarge": "One unit of this currency is worth over 10 dollars, so small payouts would be saved as zero. Choose a smaller one, for example USDT.",
         "currencyTitle": "Tracker currency",
         "currencyHint": "All reports are shown in this currency. Payouts and ad spend that arrive in another one are converted at the rate below.",
         "currencySearch": "Search: name or code",

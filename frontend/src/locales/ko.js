@@ -3282,6 +3282,8 @@ export default {
         "minutes": "분"
     },
     "generalSettings": {
+        "rateBad": "환율은 0보다 큰 숫자여야 합니다. 예: 41.5.",
+        "unitTooLarge": "이 통화 한 단위가 10달러를 넘어 작은 지급액이 0으로 저장됩니다. USDT처럼 더 작은 통화를 선택하세요.",
         "currencyTitle": "트래커 통화",
         "currencyHint": "모든 보고서가 이 통화로 표시됩니다. 다른 통화로 들어온 지급액과 지출은 아래 환율로 환산됩니다.",
         "currencySearch": "검색: 이름 또는 코드",

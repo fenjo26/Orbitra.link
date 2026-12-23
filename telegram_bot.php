@@ -1747,9 +1747,9 @@ function handleStats($pdo, $token, $chatId, $lang, $period, ?int $now = null)
     $clicks = (int)$data['clicks'];
     $unique = (int)$data['unique_clicks'];
     $conv = (int)$data['conversions'];
-    $rev = number_format((float)$data['revenue'], 2);
-    $costVal = number_format((float)$data['cost'], 2);
-    $profit = number_format((float)$data['revenue'] - (float)$data['cost'], 2);
+    $rev = CurrencyRates::amount((float)$data['revenue'], CurrencyRates::trackerCurrency($pdo));
+    $costVal = CurrencyRates::amount((float)$data['cost'], CurrencyRates::trackerCurrency($pdo));
+    $profit = CurrencyRates::amount((float)$data['revenue'] - (float)$data['cost'], CurrencyRates::trackerCurrency($pdo));
     $cr = $clicks > 0 ? number_format(($conv / $clicks) * 100, 2) : '0.00';
     $roi = (float)$data['cost'] > 0 ? number_format((((float)$data['revenue'] - (float)$data['cost']) / (float)$data['cost']) * 100, 1) : '∞';
 
@@ -1793,7 +1793,7 @@ function handleCampaigns($pdo, $token, $chatId, $lang, ?int $now = null)
     $msg = botText($lang, 'campaigns_title') . "\n\n";
     foreach ($campaigns as $i => $c) {
         $clicks = (int)$c['clicks'];
-        $rev = number_format((float)($c['revenue'] ?? 0), 2);
+        $rev = CurrencyRates::amount((float)($c['revenue'] ?? 0), CurrencyRates::trackerCurrency($pdo));
         $conv = (int)($c['conv'] ?? 0);
         $num = $i + 1;
         $msg .= "*{$num}.* `[{$c['id']}]` " . orbitraTelegramEscape($c['name']) . "\n";
@@ -1847,9 +1847,9 @@ function handleCampaignDetail($pdo, $token, $chatId, $lang, $campaignId, ?int $n
     $clicks = (int)$data['clicks'];
     $unique = (int)$data['unique_clicks'];
     $conv = (int)$data['conversions'];
-    $rev = number_format((float)$data['revenue'], 2);
-    $costVal = number_format((float)$data['cost'], 2);
-    $profit = number_format((float)$data['revenue'] - (float)$data['cost'], 2);
+    $rev = CurrencyRates::amount((float)$data['revenue'], CurrencyRates::trackerCurrency($pdo));
+    $costVal = CurrencyRates::amount((float)$data['cost'], CurrencyRates::trackerCurrency($pdo));
+    $profit = CurrencyRates::amount((float)$data['revenue'] - (float)$data['cost'], CurrencyRates::trackerCurrency($pdo));
     $cr = $clicks > 0 ? number_format(($conv / $clicks) * 100, 2) : '0.00';
 
     $sym = CurrencyRates::trackerSymbol($pdo);
@@ -1895,7 +1895,7 @@ function handleTop($pdo, $token, $chatId, $lang, ?int $now = null)
     $sym = CurrencyRates::trackerSymbol($pdo);
     $msg = botText($lang, 'top_title') . "\n\n";
     foreach ($rows as $i => $r) {
-        $rev = number_format((float)$r['revenue'], 2);
+        $rev = CurrencyRates::amount((float)$r['revenue'], CurrencyRates::trackerCurrency($pdo));
         $conv = (int)($r['conv'] ?? 0);
         $msg .= "{$medals[$i]} *" . orbitraTelegramEscape($r['name']) . "*\n";
         $msg .= "   💰 {$sym}{$rev} | 🎯 {$conv} | 👆 {$r['clicks']}\n\n";
@@ -1927,7 +1927,7 @@ function handleConversions($pdo, $token, $chatId, $lang)
     foreach ($rows as $r) {
         // Stored in UTC; shown on the panel's clock, like the panel's own log.
         $time = AdminPushNotify::panelClock($pdo, (string) $r['created_at'])->format('H:i');
-        $payout = number_format((float)$r['payout'], 2);
+        $payout = CurrencyRates::amount((float)$r['payout'], (string)($r['currency'] ?? ''));
         // Each conversion carries the currency its payout was stored in.
         $sym = CurrencyRates::symbol((string)($r['currency'] ?? ''));
         $flag = getCountryFlag($r['country'] ?? '');

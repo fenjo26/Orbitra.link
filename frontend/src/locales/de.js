@@ -3282,6 +3282,8 @@ export default {
         "minutes": "min"
     },
     "generalSettings": {
+        "rateBad": "Der Kurs muss eine Zahl über null sein, z. B. 41.5.",
+        "unitTooLarge": "Eine Einheit dieser Währung ist mehr als 10 Dollar wert, kleine Auszahlungen würden als null gespeichert. Wählen Sie eine kleinere, z. B. USDT.",
         "currencyTitle": "Währung des Trackers",
         "currencyHint": "Alle Berichte werden in dieser Währung angezeigt. Auszahlungen und Kosten in anderen Währungen werden zum Kurs unten umgerechnet.",
         "currencySearch": "Suche: Name oder Code",

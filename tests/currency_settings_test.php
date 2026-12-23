@@ -49,9 +49,22 @@ try {
     CurrencyRates::flush();
     check(CurrencyRates::convert($pdo, 10, 'USD', 'COIN') === 40.0 && CurrencyRates::convert($pdo, 100, 'USDT', 'USD') < 100, 'conversion by the own rate and from USDT');
     check(CurrencyRates::forAdPlatform($pdo, 40, 'COIN') === [10.0, 'USD'] && CurrencyRates::forAdPlatform($pdo, 5, 'uah') === [5.0, 'UAH'], 'ad platforms get dollars instead of an own code');
+    check(CurrencyRates::forAdPlatform($pdo, 100, 'PTS')[1] === 'PTS' && CurrencyRates::forAdPlatform($pdo, 1.001, 'USDT') === [1.0, 'USD'], 'three letters are not yet a currency: converted when a rate is known');
+    $put('fx_rates_manual_json', '{"COIN":4,"PTS":10}');
+    check(CurrencyRates::forAdPlatform($pdo, 100, 'PTS') === [10.0, 'USD'], 'an own three-letter code goes to ad platforms in dollars');
+    $put('fx_rates_manual_json', '{"COIN":4}');
+    check(CurrencyRates::sanitize(['USD' => 500, 'EUR' => 1e309, 'GBP' => true, 'JPY' => [1], 'UAH' => '40abc', 'PLN' => '3.9', 'x' => 1]) === ['PLN' => 3.9], 'rubbish rates are dropped, the dollar cannot be redefined');
+    check(($save(['currency' => 'COIN', 'fx_rates_manual_json' => ''])['code'] ?? '') === 'currency_rate_required'
+        && ($save(['fx_rates_manual_json' => ''])['code'] ?? '') === 'currency_rate_required' && $get('fx_rates_manual_json') === '{"COIN":4}', 'the rate of the currency in use cannot be erased');
+    $put('fx_rates_json', json_encode(['USD' => 1, 'EUR' => 0.9, 'UAH' => 45, 'VND' => 26000, 'USDT' => 1.001, 'BTC' => 0.00002]));
+    check(($save(['currency' => 'BTC'])['code'] ?? '') === 'currency_unit_too_large', 'bitcoin is refused: cents of it are thousands of dollars');
+    $other = json_decode($harness->postWithHeaders('/api.php?action=save_settings', json_encode(['currency' => 'BAD!CODE', 'fx_rates_manual_json' => 'x']),
+        ['Content-Type: application/json', 'Authorization: Bearer curkey_1234567890'])['body'], true);
+    check(($other['code'] ?? '') === 'invalid_currency' && $get('currency') === 'COIN', 'save_settings checks the same');
+    check(CurrencyRates::amount(250000.4, 'vnd') === '250,000' && CurrencyRates::amount(12.5, 'UAH') === '12.50', 'amounts in messages');
     check(CurrencyRates::storedRate($pdo, 'VND') === 26000.0 && CurrencyRates::storedRate($pdo, 'QQQ') === null, 'stored rate');
     $r = json_decode($harness->getWithHeaders('/api.php?action=currency_rates', ['Authorization: Bearer curkey_1234567890'])['body'], true);
-    check(($r['data']['rates']['VND'] ?? 0) == 26000 && ($r['data']['rates']['COIN'] ?? 0) == 4 && !empty($r['data']['updated_at']), 'the list of rates for the panel');
+    check(($r['data']['rates']['VND'] ?? 0) == 26000 && !isset($r['data']['rates']['COIN']) && !empty($r['data']['updated_at']), 'the list of rates for the panel');
 } catch (\Throwable $e) {
     check(false, 'unexpected exception: ' . $e->getMessage() . ' @' . $e->getLine());
 } finally {

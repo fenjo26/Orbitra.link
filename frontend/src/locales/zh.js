@@ -3282,6 +3282,8 @@ export default {
         "minutes": "分钟"
     },
     "generalSettings": {
+        "rateBad": "汇率必须是大于零的数字，例如 41.5。",
+        "unitTooLarge": "该货币一个单位价值超过 10 美元，小额佣金会被存为零。请选择更小的单位，例如 USDT。",
         "currencyTitle": "跟踪器货币",
         "currencyHint": "所有报告均以此货币显示。以其他货币到账的佣金和支出按下方汇率换算。",
         "currencySearch": "搜索：名称或代码",

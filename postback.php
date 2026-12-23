@@ -277,7 +277,8 @@ $orbitraFxRateUsed = null;
 $orbitraTrackerCurrency = CurrencyRates::trackerCurrency($pdo);
 $orbitraPostbackCurrency = strtoupper((string) $currency);
 if ($orbitraPostbackCurrency !== $orbitraTrackerCurrency) {
-    $orbitraFxRates = CurrencyRates::table($pdo);
+    // Stored rates: a network must not hang on someone's rate server.
+    $orbitraFxRates = CurrencyRates::table($pdo, CurrencyRates::HOT_PATH_AGE);
     if (isset($orbitraFxRates[$orbitraPostbackCurrency], $orbitraFxRates[$orbitraTrackerCurrency])) {
         $orbitraConvertedPayout = CurrencyRates::convert($pdo, (float) $payout, $orbitraPostbackCurrency, $orbitraTrackerCurrency);
         $orbitraFxRateUsed = ((float) $payout) > 0 ? $orbitraConvertedPayout / ((float) $payout) : null;

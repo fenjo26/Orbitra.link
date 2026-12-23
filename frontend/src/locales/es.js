@@ -3282,6 +3282,8 @@ export default {
         "minutes": "mín."
     },
     "generalSettings": {
+        "rateBad": "El tipo debe ser un número mayor que cero, por ejemplo 41.5.",
+        "unitTooLarge": "Una unidad de esta moneda vale más de 10 dólares y los pagos pequeños se guardarían como cero. Elija una menor, por ejemplo USDT.",
         "currencyTitle": "Moneda del tracker",
         "currencyHint": "Todos los informes se muestran en esta moneda. Los pagos y gastos en otra moneda se convierten al tipo de abajo.",
         "currencySearch": "Buscar: nombre o código",

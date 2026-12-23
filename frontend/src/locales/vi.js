@@ -3282,6 +3282,8 @@ export default {
         "minutes": "phút"
     },
     "generalSettings": {
+        "rateBad": "Tỷ giá phải là số lớn hơn 0, ví dụ 41.5.",
+        "unitTooLarge": "Một đơn vị của tiền tệ này trị giá trên 10 đô la, nên khoản nhỏ sẽ bị lưu thành 0. Hãy chọn loại nhỏ hơn, ví dụ USDT.",
         "currencyTitle": "Tiền tệ của tracker",
         "currencyHint": "Mọi báo cáo hiển thị bằng tiền tệ này. Tiền hoa hồng và chi phí bằng tiền tệ khác được quy đổi theo tỷ giá bên dưới.",
         "currencySearch": "Tìm: tên hoặc mã",

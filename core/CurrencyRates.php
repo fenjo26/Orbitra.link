@@ -30,6 +30,17 @@ class CurrencyRates
     /** Crypto codes that look like ISO ones or that people count in. */
     public const CRYPTO = ['USDT', 'USDC', 'BTC', 'ETH', 'TON', 'TRX', 'BNB', 'SOL', 'LTC'];
 
+    /** A postback takes stored rates up to this old before it goes to the network itself. */
+    public const HOT_PATH_AGE = 7 * 86400;
+    /**
+     * The tracker keeps money to a cent (and reports to a millionth), so it
+     * cannot count in a unit worth more than ten dollars: in bitcoin a $100
+     * payout would be stored as 0.00.
+     */
+    public const MIN_TRACKER_RATE = 0.1;
+    /** ISO 4217 codes ad platforms may accept. */
+    private const ISO = 'AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWG';
+
     /** @var array<string,float>|null in-process memo, keyed by currency, per 1 USD */
     private static $memo = null;
 
@@ -103,16 +114,29 @@ class CurrencyRates
     /** symbol() for the tracker's own reporting currency. */
     public static function trackerSymbol(PDO $pdo): string
     {
-        return self::symbol(self::trackerCurrency($pdo));
+        $code = self::trackerCurrency($pdo);
+        $sign = self::symbol($code);
+        return $sign === $code ? $code . "\u{00A0}" : $sign;
+    }
+
+    /** An amount as messages print it: "1,250.50", or "250,000" for dong. */
+    public static function amount(float $value, string $code): string
+    {
+        $whole = in_array(strtoupper(trim($code)), ['VND', 'JPY', 'KRW', 'CLP', 'ISK', 'PYG', 'UGX', 'RWF', 'XAF', 'XOF', 'XPF'], true);
+        return number_format($value, $whole ? 0 : 2);
     }
 
     /**
      * USD-based rate table. Manual overrides win over the cached remote table so a
      * pinned rate is never silently replaced by the next refresh.
      *
+     * $maxAge: how old stored rates may be before the network is asked. The
+     * cron and the settings page keep them within the default; the postback
+     * path passes HOT_PATH_AGE and practically never waits for anyone.
+     *
      * @return array<string,float>
      */
-    public static function table(PDO $pdo): array
+    public static function table(PDO $pdo, int $maxAge = self::TTL_SECONDS): array
     {
         if (self::$memo !== null) {
             return self::$memo;
@@ -122,7 +146,7 @@ class CurrencyRates
 
         $cached = self::getSetting($pdo, 'fx_rates_json');
         $updatedAt = (int) self::getSetting($pdo, 'fx_rates_updated_at');
-        $isStale = (time() - $updatedAt) > self::TTL_SECONDS;
+        $isStale = (time() - $updatedAt) > $maxAge;
 
         if (is_string($cached) && $cached !== '' && !$isStale) {
             $decoded = json_decode($cached, true);
@@ -131,9 +155,11 @@ class CurrencyRates
             }
         } else {
             $wait = (int) self::getSetting($pdo, 'fx_rates_retry_at');
-            $fetched = $wait > time() ? null : self::fetchRemote();
-            if ($fetched === null && $wait <= time()) {
+            $fetched = null;
+            if ($wait <= time()) {
+                // Marked before asking: requests arriving meanwhile use what is stored.
                 self::setSetting($pdo, 'fx_rates_retry_at', (string) (time() + self::RETRY_SECONDS));
+                $fetched = self::fetchRemote($maxAge === self::TTL_SECONDS);
             }
             if ($fetched !== null) {
                 $rates = array_merge($rates, $fetched);
@@ -167,14 +193,15 @@ class CurrencyRates
     }
 
     /**
-     * Both sources at once; the main one wins where both know a currency.
+     * Both sources; the main one wins where both know a currency. With
+     * $complete = false the spare is asked only when the main one is silent.
      *
      * @return array<string,float>|null null when neither answers
      */
-    private static function fetchRemote(): ?array
+    private static function fetchRemote(bool $complete): ?array
     {
         $main = self::fetchTable(self::ENDPOINT, 'rates');
-        $spare = self::fetchTable(self::FALLBACK_ENDPOINT, 'usd');
+        $spare = $complete || $main === null ? self::fetchTable(self::FALLBACK_ENDPOINT, 'usd') : null;
         return $main === null && $spare === null ? null : array_merge($spare ?? [], $main ?? []);
     }
 
@@ -213,7 +240,7 @@ class CurrencyRates
     public static function forAdPlatform(PDO $pdo, float $amount, string $code): array
     {
         $code = strtoupper(trim($code));
-        if (preg_match('/^[A-Z]{3}$/', $code) && !in_array($code, self::CRYPTO, true)) {
+        if (in_array($code, explode(' ', self::ISO), true)) {
             return [$amount, $code];
         }
         // Stored rates only: the caller holds the database's write lock.
@@ -233,6 +260,7 @@ class CurrencyRates
         curl_setopt($ch, CURLOPT_TIMEOUT, self::HTTP_TIMEOUT);
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
         curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+        curl_setopt($ch, CURLOPT_MAXFILESIZE, 1048576);
         // A host with a broken IPv6 route burns the whole timeout budget on a
         // stalled AAAA connect before IPv4 is ever reached.
         curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
@@ -253,21 +281,74 @@ class CurrencyRates
         return self::sanitize($rates);
     }
 
-    /** @return array<string,float> */
-    private static function sanitize(array $raw): array
+    /**
+     * Rates fit to use, whoever sent them: known shape of code, a finite
+     * positive number, and never the dollar itself, which everything is
+     * counted against.
+     *
+     * @return array<string,float>
+     */
+    public static function sanitize(array $raw): array
     {
         $clean = [];
         foreach ($raw as $code => $rate) {
-            $code = strtoupper((string) $code);
-            if (!self::isCode($code)) {
+            $code = strtoupper(trim((string) $code));
+            if ($code === 'USD' || !self::isCode($code) || is_bool($rate) || !is_numeric($rate)) {
                 continue;
             }
             $rate = (float) $rate;
-            if ($rate > 0) {
+            if (is_finite($rate) && $rate > 1e-12 && $rate < 1e12) {
                 $clean[$code] = $rate;
             }
         }
         return $clean;
+    }
+
+    /**
+     * Checks a change of the currency and/or own rates before it is saved.
+     * Both are looked at as they will be together, whichever of them is sent.
+     *
+     * @param array $settings keys to save; 'currency' and 'fx_rates_manual_json' come back normalised
+     * @return array{code: string, message: string}|null the refusal, null when fine
+     */
+    public static function checkSettings(PDO $pdo, array &$settings): ?array
+    {
+        if (!array_key_exists('currency', $settings) && !array_key_exists('fx_rates_manual_json', $settings)) {
+            return null;
+        }
+        $was = self::trackerCurrency($pdo);
+        $own = $settings['fx_rates_manual_json'] ?? self::getSetting($pdo, 'fx_rates_manual_json');
+        $own = self::sanitize(is_array($own) ? $own : (json_decode((string) $own, true) ?: []));
+        if (array_key_exists('fx_rates_manual_json', $settings)) {
+            $settings['fx_rates_manual_json'] = $own ? json_encode($own) : '';
+        }
+        $code = $was;
+        if (array_key_exists('currency', $settings)) {
+            $code = strtoupper(trim((string) $settings['currency'])) ?: 'USD';
+            if (!self::isCode($code)) {
+                return ['code' => 'invalid_currency', 'message' => 'Currency code: 3 to 6 Latin letters or digits, e.g. UAH or USDT'];
+            }
+            $settings['currency'] = $code;
+        }
+        if ($code === 'USD') {
+            return null;
+        }
+        $rate = $own[$code] ?? self::automatic($pdo)[$code] ?? null;
+        if ($rate === null) {
+            // A real currency is accepted while the rate sources are silent.
+            return in_array($code, explode(' ', self::ISO), true) ? null
+                : ['code' => 'currency_rate_required', 'message' => "No rate for $code: enter how many $code are in 1 USD"];
+        }
+        return $rate >= self::MIN_TRACKER_RATE ? null
+            : ['code' => 'currency_unit_too_large', 'message' => "One $code is worth over 10 USD: small payouts would be stored as zero. Choose a smaller unit"];
+    }
+
+    /** Rates from the sources alone, without own ones on top. @return array<string,float> */
+    public static function automatic(PDO $pdo): array
+    {
+        self::table($pdo); // refreshes the stored copy when it is due
+        $stored = json_decode((string) self::getSetting($pdo, 'fx_rates_json'), true);
+        return ['USD' => 1.0] + (is_array($stored) ? self::sanitize($stored) : []);
     }
 
     private static function getSetting(PDO $pdo, string $key)

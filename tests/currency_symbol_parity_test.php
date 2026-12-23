@@ -88,7 +88,7 @@ check('no sign is a Telegram Markdown character', !$markdown, implode(',', $mark
 preg_match_all('/export const (\w+)/', $js, $exports);
 sort($exports[1]);
 check('the panel module exports exactly what the components use',
-    $exports[1] === ['currencyDecimals', 'currencySymbol', 'currencySymbolOf', 'moneyAmount', 'setCurrencySymbol'], implode(',', $exports[1]));
+    $exports[1] === ['currencyDecimals', 'currencySymbol', 'currencySymbolOf', 'moneyAmount', 'moneyOf', 'setCurrencySymbol'], implode(',', $exports[1]));
 
 echo "\n$passed passed, $failed failed\n";
 exit($failed > 0 ? 1 : 0);

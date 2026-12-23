@@ -104,6 +104,10 @@ if ($isRematch) {
 $dateFrom = date('Y-m-d', strtotime("-{$daysPeriod} days"));
 $dateTo = date('Y-m-d');
 
+// Курсы валют обновляет крон, чтобы постбек никогда не ждал чужой сервер.
+require_once __DIR__ . '/core/CurrencyRates.php';
+CurrencyRates::table($pdo);
+
 // Получаем все активные подключения (или одно конкретное)
 if ($onlyConnectionId) {
     $stmt = $pdo->prepare("SELECT * FROM aggregator_connections WHERE id = ? AND is_active = 1");

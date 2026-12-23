@@ -3282,6 +3282,8 @@ export default {
         "minutes": "min"
     },
     "generalSettings": {
+        "rateBad": "Le taux doit être un nombre supérieur à zéro, par exemple 41.5.",
+        "unitTooLarge": "Une unité de cette devise vaut plus de 10 dollars : les petits gains seraient enregistrés à zéro. Choisissez-en une plus petite, par exemple USDT.",
         "currencyTitle": "Devise du tracker",
         "currencyHint": "Tous les rapports sont affichés dans cette devise. Les gains et dépenses dans une autre devise sont convertis au taux ci-dessous.",
         "currencySearch": "Recherche : nom ou code",

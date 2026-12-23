@@ -117,6 +117,8 @@ try {
     $runFreeze('0');
     $state1 = $pdo->query("SELECT value FROM settings WHERE key='conversions_rebuild_state'")->fetchColumn();
     check($state1 === 'copying', 'first tick started the batched copy (state=' . $state1 . ')');
+    // An update in the middle of the copy adds a column to the old table only.
+    $pdo->exec('ALTER TABLE conversions ADD COLUMN added_meanwhile REAL');
     $runFreeze();
     $runFreeze();
     $state3 = $pdo->query("SELECT value FROM settings WHERE key='conversions_rebuild_state'")->fetchColumn();

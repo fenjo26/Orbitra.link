@@ -81,3 +81,12 @@ export const currencySymbolOf = (isoCode) => {
     const code = String(isoCode || '').trim().toUpperCase();
     return CURRENCY_SYMBOLS[code] || code;
 };
+
+/** An amount in a currency of its own: "₫250,000", "USDT 12.50". */
+export const moneyOf = (value, isoCode) => {
+    const code = String(isoCode || '').trim().toUpperCase();
+    const digits = decimalsOf(code || 'USD');
+    const sign = currencySymbolOf(code);
+    const n = Number(value) || 0;
+    return `${sign}${sign === code && code ? '\u00a0' : ''}${digits === 0 ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : n.toFixed(digits)}`;
+};

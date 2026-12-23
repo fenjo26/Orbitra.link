@@ -21,6 +21,7 @@ const GeneralSettings = () => {
     });
 
     const [savedCurrency, setSavedCurrency] = useState('USD');
+    const [rateValid, setRateValid] = useState(true);
 
     useEffect(() => {
         fetch(`${API_URL}?action=global_settings`)
@@ -67,7 +68,8 @@ const GeneralSettings = () => {
                 setMessage({ text: t('generalSettings.saveSuccess'), type: 'success' });
             } else {
                 setMessage({
-                    text: data.code === 'currency_rate_required' ? t('generalSettings.rateNone') : data.message || t('generalSettings.saveError'),
+                    text: data.code === 'currency_rate_required' ? t('generalSettings.rateNone')
+                        : data.code === 'currency_unit_too_large' ? t('generalSettings.unitTooLarge') : data.message || t('generalSettings.saveError'),
                     type: 'error'
                 });
             }
@@ -122,6 +124,7 @@ const GeneralSettings = () => {
                         saved={savedCurrency}
                         ratesJson={settings.fx_rates_manual_json}
                         onChange={(patch) => setSettings(prev => ({ ...prev, ...patch }))}
+                        onValid={setRateValid}
                     />
                 </div>
 
@@ -183,7 +186,7 @@ const GeneralSettings = () => {
             <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end' }}>
                 <button
                     onClick={handleSave}
-                    disabled={saving}
+                    disabled={saving || !rateValid}
                     className="btn btn-primary"
                 >
                     <Save size={18} />

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
-import { currencySymbol, currencySymbolOf, moneyAmount } from '../utils/currency';
+import { currencySymbol, moneyAmount, moneyOf } from '../utils/currency';
 import { Database, Plus, Trash2, RefreshCw, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Zap, Link2, AlertTriangle, BarChart3, FileText, Download, Building2, Pencil, EyeOff } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import CommentCleanerPage from './CommentCleanerPage';
@@ -393,7 +393,7 @@ export default function AggregatorPage({ user }) {
                                         <td style={{ fontSize: '0.8rem' }}>{rec.player_id || '—'}</td>
                                         <td><span className="badge badge-secondary">{rec.event_type}</span></td>
                                         {/* A record keeps the currency it arrived in (no conversion at ingest), so it carries its own symbol, not the tracker's. */}
-                                        <td style={{ fontWeight: 600, color: 'var(--success, #10b981)' }}>{currencySymbolOf(rec.currency)}{parseFloat(rec.amount).toFixed(2)}</td>
+                                        <td style={{ fontWeight: 600, color: 'var(--success, #10b981)' }}>{moneyOf(rec.amount, rec.currency)}</td>
                                         <td>{rec.country || '—'}</td>
                                         <td>{rec.is_matched ? <CheckCircle size={16} style={{ color: 'var(--success, #10b981)' }} /> : <XCircle size={16} style={{ color: 'var(--text-secondary)', opacity: 0.4 }} />}</td>
                                     </tr>

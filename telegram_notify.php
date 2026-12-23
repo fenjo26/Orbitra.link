@@ -208,9 +208,9 @@ function sendDailySummary($pdo)
 
     $clicks = (int)$data['clicks'];
     $conv = (int)$data['conversions'];
-    $rev = number_format((float)$data['revenue'], 2);
-    $costVal = number_format((float)$data['cost'], 2);
-    $profit = number_format((float)$data['revenue'] - (float)$data['cost'], 2);
+    $rev = CurrencyRates::amount((float)$data['revenue'], CurrencyRates::trackerCurrency($pdo));
+    $costVal = CurrencyRates::amount((float)$data['cost'], CurrencyRates::trackerCurrency($pdo));
+    $profit = CurrencyRates::amount((float)$data['revenue'] - (float)$data['cost'], CurrencyRates::trackerCurrency($pdo));
     $sym = CurrencyRates::trackerSymbol($pdo);
 
     // Get all chats with daily enabled
@@ -231,7 +231,7 @@ function sendDailySummary($pdo)
             $msg .= "\n" . botText($lang, 'daily_top') . "\n";
             $medals = ['🥇', '🥈', '🥉'];
             foreach ($topCampaigns as $i => $tc) {
-                $tcRev = number_format((float)$tc['revenue'], 2);
+                $tcRev = CurrencyRates::amount((float)$tc['revenue'], CurrencyRates::trackerCurrency($pdo));
                 $msg .= "{$medals[$i]} " . orbitraTelegramEscape($tc['name']) . " — {$sym}{$tcRev}\n";
             }
         }
@@ -260,14 +260,14 @@ function sendDailySummary($pdo)
             if (!empty($topCreatives)) {
                 $msg .= "\n" . botText($lang, 'daily_top_creatives') . "\n";
                 foreach ($topCreatives as $i => $c) {
-                    $profit = number_format((float)$c['profit'], 2);
+                    $profit = CurrencyRates::amount((float)$c['profit'], CurrencyRates::trackerCurrency($pdo));
                     $msg .= ($i + 1) . ". " . orbitraTelegramEscape($c['name']) . " — {$sym}{$profit}\n";
                 }
             }
             if (!empty($worstCreatives)) {
                 $msg .= "\n" . botText($lang, 'daily_worst_creatives') . "\n";
                 foreach ($worstCreatives as $i => $c) {
-                    $profit = number_format((float)$c['profit'], 2);
+                    $profit = CurrencyRates::amount((float)$c['profit'], CurrencyRates::trackerCurrency($pdo));
                     $msg .= ($i + 1) . ". " . orbitraTelegramEscape($c['name']) . " — {$sym}{$profit}\n";
                 }
             }
@@ -410,9 +410,9 @@ function sendPeriodicSummary($pdo, string $period, ?array $onlyChats = null, ?in
     $stats = AdminPushNotify::windowStats($pdo, $window['from'], $window['to']);
     $clicks = (int)$stats['clicks'];
     $conv = (int)$stats['conversions'];
-    $rev = number_format((float)$stats['revenue'], 2);
-    $costVal = number_format((float)$stats['cost'], 2);
-    $profit = number_format((float)$stats['revenue'] - (float)$stats['cost'], 2);
+    $rev = CurrencyRates::amount((float)$stats['revenue'], CurrencyRates::trackerCurrency($pdo));
+    $costVal = CurrencyRates::amount((float)$stats['cost'], CurrencyRates::trackerCurrency($pdo));
+    $profit = CurrencyRates::amount((float)$stats['revenue'] - (float)$stats['cost'], CurrencyRates::trackerCurrency($pdo));
     $sym = CurrencyRates::trackerSymbol($pdo);
 
     $topCampaigns = [];
@@ -454,7 +454,7 @@ function sendPeriodicSummary($pdo, string $period, ?array $onlyChats = null, ?in
             $msg .= "\n" . botText($lang, 'daily_top') . "\n";
             $medals = ['🥇', '🥈', '🥉'];
             foreach ($topCampaigns as $i => $tc) {
-                $tcRev = number_format((float)$tc['revenue'], 2);
+                $tcRev = CurrencyRates::amount((float)$tc['revenue'], CurrencyRates::trackerCurrency($pdo));
                 $msg .= "{$medals[$i]} " . orbitraTelegramEscape($tc['name']) . " — {$sym}{$tcRev}\n";
             }
         }

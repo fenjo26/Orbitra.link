@@ -20,7 +20,7 @@ import { useDemoMode } from './common/useDemoMode';
 import { buildTrendsDemo } from '../utils/analyticsDemo';
 import { canAccessTab, isAdminUser } from '../utils/permissions';
 import { useTimezone } from '../utils/useTimezone';
-import { currencySymbol, moneyAmount } from '../utils/currency';
+import { currencyDecimals, currencySymbol, moneyAmount } from '../utils/currency';
 import { formatDate, getPresetDates } from '../utils/dateRange';
 import { getDimensionLabel } from '../utils/reportMetrics';
 import { shiftedPeriod, metricDelta, nowInTimezone } from '../utils/periodCompare';
@@ -577,7 +577,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
             try {
                 return new Intl.NumberFormat(localeTag, {
                     style: 'currency', currency: currencyCode,
-                    maximumFractionDigits: 2,
+                    maximumFractionDigits: currencyDecimals(),
                 }).format(n);
             } catch {
                 return `${currencySymbol()}${moneyAmount(n)}`;

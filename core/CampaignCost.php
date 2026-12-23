@@ -88,14 +88,22 @@ function orbitraCampaignCostTriggers(PDO $pdo): void
               AND typeof(c.cost_value) IN ('integer', 'real') AND c.cost_value > 0
               AND $model IN ('CPA', 'CPS', 'REVSHARE') AND {$own('NEW')}$extraCondition);";
     $now = '(SELECT COALESCE(campaign_cost, 0) FROM conversions WHERE id = NEW.id)';
+    // A rejected conversion gives its part back even if the price has been
+    // switched off or changed since, or the click itself is long deleted.
+    $bad = orbitraConversionStatusMatchSql('NEW.status', 'rejected') . ' OR ' . orbitraConversionStatusMatchSql('NEW.status', 'trash');
+    $refund = "
+        UPDATE conversions SET campaign_cost = 0 WHERE id = NEW.id AND ($bad) AND COALESCE(campaign_cost, 0) <> 0
+          AND (NOT EXISTS (SELECT 1 FROM clicks k WHERE k.id = NEW.click_id)
+               OR EXISTS (SELECT 1 FROM clicks k WHERE k.id = NEW.click_id AND {$own('NEW')}));";
 
     $ddl = [
         'ins' => ['INSERT', $set('') . $move('NEW', $now, "$now <> 0")],
         // Changed by as much as the conversion's own part changed: 0 when the
         // click's spend is not ours.
-        'upd' => ['UPDATE OF status, payout', $set('') . $move('NEW', "$now - COALESCE(OLD.campaign_cost, 0)", "$now <> COALESCE(OLD.campaign_cost, 0)")],
+        'upd' => ['UPDATE OF status, payout', $refund . $set('') . $move('NEW', "$now - COALESCE(OLD.campaign_cost, 0)", "$now <> COALESCE(OLD.campaign_cost, 0)")],
         'del' => ['DELETE', $move('OLD', '-OLD.campaign_cost',
-            "COALESCE(OLD.campaign_cost, 0) <> 0 AND EXISTS (SELECT 1 FROM clicks k WHERE k.id = OLD.click_id AND {$own('OLD', 'OLD.campaign_cost')})")],
+            "COALESCE(OLD.campaign_cost, 0) <> 0 AND (NOT EXISTS (SELECT 1 FROM clicks k WHERE k.id = OLD.click_id)
+                OR EXISTS (SELECT 1 FROM clicks k WHERE k.id = OLD.click_id AND {$own('OLD', 'OLD.campaign_cost')}))")],
     ];
     foreach ($ddl as $name => [$event, $body]) {
         $pdo->exec("DROP TRIGGER IF EXISTS conv_campaign_cost_$name");
@@ -103,54 +111,90 @@ function orbitraCampaignCostTriggers(PDO $pdo): void
     }
 }
 
-/**
- * Real spend has arrived for these clicks from an ad account or a cost service.
- * The campaign's own price steps back: it is held (cost_apply = 0), and on the
- * days the spend covers it is taken off the clicks the spend did not reach —
- * otherwise the campaign would show both.
- */
-function orbitraCampaignCostYield(PDO $pdo, array $clickIds): void
+/** Campaigns whose own price is in use, by id. */
+function orbitraCampaignCostPriced(PDO $pdo): array
 {
-    if (!$clickIds) {
+    try {
+        return array_column($pdo->query("SELECT id, cost_model, cost_value, cost_apply FROM campaigns
+            WHERE cost_apply = 1 AND typeof(cost_value) IN ('integer', 'real') AND cost_value > 0")->fetchAll(PDO::FETCH_ASSOC), null, 'id');
+    } catch (\Throwable $e) {
+        return []; // a database without the column yet
+    }
+}
+
+/**
+ * Real spend has arrived from an ad account or a cost service. The campaign's
+ * own price steps back: it is held (cost_apply = 0), and within the time the
+ * spend covers it is taken off the clicks the spend did not reach — otherwise
+ * the campaign would show both.
+ *
+ * @param array<array{ids: array, from: string, to: string}> $spans click ids
+ *        that got spend, with the UTC bounds [from, to) of the day it was for
+ */
+function orbitraCampaignCostYield(PDO $pdo, array $spans): void
+{
+    $priced = $spans ? orbitraCampaignCostPriced($pdo) : [];
+    if (!$priced) {
         return;
     }
-    try {
-        $priced = $pdo->query('SELECT id, cost_model, cost_value, cost_apply FROM campaigns WHERE cost_apply = 1 AND cost_value > 0')->fetchAll(PDO::FETCH_ASSOC);
-        if (!$priced) {
-            return;
-        }
-        $priced = array_column($priced, null, 'id');
-        $reached = array_fill_keys(array_map('strval', $clickIds), true);
-        $days = [];
-        foreach (array_chunk(array_map('strval', array_keys($reached)), 500) as $chunk) {
-            $st = $pdo->prepare('SELECT campaign_id, MIN(date(created_at)), MAX(date(created_at)) FROM clicks
-                                 WHERE id IN (' . implode(',', array_fill(0, count($chunk), '?')) . ') GROUP BY campaign_id');
+    $reached = [];
+    $times = [];
+    foreach ($spans as $span) {
+        foreach (array_chunk($span['ids'], 500) as $chunk) {
+            $st = $pdo->prepare('SELECT id, campaign_id FROM clicks WHERE id IN (' . implode(',', array_fill(0, count($chunk), '?')) . ')');
             $st->execute($chunk);
-            foreach ($st->fetchAll(PDO::FETCH_NUM) as [$campaign, $from, $to]) {
-                if (isset($priced[$campaign])) {
-                    $days[$campaign] = [min($days[$campaign][0] ?? $from, $from), max($days[$campaign][1] ?? $to, $to)];
+            while ($r = $st->fetch(PDO::FETCH_NUM)) {
+                if (isset($priced[$r[1]])) {
+                    $reached[$r[1]][(string) $r[0]] = true;
+                    $times[$r[1]][$span['from'] . '|' . $span['to']] = [$span['from'], $span['to']];
                 }
             }
         }
-        $find = $pdo->prepare("SELECT id FROM clicks WHERE campaign_id = ? AND created_at >= ? AND created_at < date(?, '+1 day')
-                               AND created_at >= COALESCE((SELECT value FROM settings WHERE key = 'campaign_cost_since'), '9999')
-                               AND COALESCE(fee, 0) = 0 AND ABS(COALESCE(cost, 0) - ?) < 0.0000001");
-        $clear = $pdo->prepare('UPDATE clicks SET cost = 0 WHERE id = ?');
-        $hold = $pdo->prepare('UPDATE campaigns SET cost_apply = 0 WHERE id = ?');
-        foreach ($days as $campaign => [$from, $to]) {
+    }
+    if (!$reached) {
+        return;
+    }
+    require_once __DIR__ . '/click_logger.php';
+    $ownTransaction = !$pdo->inTransaction();
+    if ($ownTransaction) {
+        $pdo->beginTransaction();
+    }
+    try {
+        $since = "created_at >= COALESCE((SELECT value FROM settings WHERE key = 'campaign_cost_since'), '9999')";
+        foreach ($times as $campaign => $intervals) {
             $price = orbitraCampaignClickCost($priced[$campaign], 1);
-            if ($price > 0) {
-                $find->execute([$campaign, $from, $to, $price]);
-                foreach ($find->fetchAll(PDO::FETCH_COLUMN) as $id) {
-                    if (!isset($reached[(string) $id])) {
-                        $clear->execute([$id]);
+            $find = $price > 0
+                ? $pdo->prepare("SELECT id, parameters_json FROM clicks WHERE campaign_id = ? AND created_at >= ? AND created_at < ? AND $since
+                                 AND COALESCE(fee, 0) = 0 AND ABS(COALESCE(cost, 0) - $price) < 0.0000001")
+                // Paid by result: the click's spend is what its conversions added.
+                : $pdo->prepare("SELECT id, NULL FROM clicks WHERE campaign_id = ? AND created_at >= ? AND created_at < ? AND $since AND cost > 0
+                                 AND ABS(cost - (SELECT COALESCE(SUM(campaign_cost), 0) FROM conversions WHERE click_id = clicks.id)) < 0.000001");
+            $drop = [];
+            foreach ($intervals as [$from, $to]) {
+                $find->execute([$campaign, $from, $to]);
+                while ($r = $find->fetch(PDO::FETCH_NUM)) {
+                    // The same amount in the link is the source's word, not ours.
+                    if (!isset($reached[$campaign][(string) $r[0]]) && ($r[1] === null || orbitraClickCost((string) $r[1]) <= 0)) {
+                        $drop[] = (string) $r[0];
                     }
                 }
             }
-            $hold->execute([$campaign]);
+            foreach (array_chunk($drop, 500) as $chunk) {
+                $in = implode(',', array_fill(0, count($chunk), '?'));
+                $pdo->prepare("UPDATE clicks SET cost = 0 WHERE id IN ($in)")->execute($chunk);
+                $pdo->prepare("UPDATE conversions SET campaign_cost = 0 WHERE campaign_cost <> 0 AND click_id IN ($in)")->execute($chunk);
+            }
+            $pdo->prepare('UPDATE campaigns SET cost_apply = 0 WHERE id = ?')->execute([$campaign]);
+        }
+        if ($ownTransaction) {
+            $pdo->commit();
         }
     } catch (\Throwable $e) {
-        // A database without these columns yet: the import itself is what matters.
+        if ($ownTransaction) {
+            $pdo->rollBack();
+        }
+        // The import itself is what matters; leave a trace.
+        error_log('Orbitra campaign price did not step back: ' . $e->getMessage());
     }
 }
 

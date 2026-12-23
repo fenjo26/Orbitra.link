@@ -272,7 +272,10 @@ if (!function_exists('orbitraStatsFreezeMetrics')) {
             'scroll_cnt' => "COALESCE(SUM(CASE WHEN cl.lp_scroll IS NOT NULL THEN 1 ELSE 0 END), 0)",
             'scroll_sum' => "COALESCE(SUM(cl.lp_scroll), 0)",
             'conv_clicks' => "COALESCE(SUM(COALESCE(cl.is_conversion, 0)), 0)",
-            'cost_micro' => "CAST(ROUND(COALESCE(SUM(cl.cost), 0) * 1000000, 0) AS INTEGER)",
+            // Without what conversions added by the campaign's price: that part
+            // may still change before the commit, which adds it (campaign_cost_micro).
+            'cost_micro' => "CAST(ROUND(COALESCE(SUM(COALESCE(cl.cost, 0) - COALESCE((SELECT SUM(pc.campaign_cost)
+                               FROM conversions pc WHERE pc.click_id = cl.id), 0)), 0) * 1000000, 0) AS INTEGER)",
             'fee_micro' => "CAST(ROUND(COALESCE(SUM(cl.fee), 0) * 1000000, 0) AS INTEGER)",
         ];
     }
@@ -454,6 +457,7 @@ if (!function_exists('orbitraStatsFreezeMetrics')) {
         foreach (orbitraStatsFreezeConvExprs() as $alias => $expr) {
             $convSelects[] = "{$expr} AS {$alias}";
         }
+        $convSelects[] = 'CAST(ROUND(COALESCE(SUM(cv.campaign_cost), 0) * 1000000, 0) AS INTEGER) AS campaign_cost_micro';
         $convSelectSql = implode(', ', $convSelects);
 
         $pdo->exec('BEGIN IMMEDIATE');
@@ -505,6 +509,7 @@ if (!function_exists('orbitraStatsFreezeMetrics')) {
                     foreach ($convMetrics as $alias => $_) {
                         $base[$alias] = (int) $row[$alias];
                     }
+                    $base['cost_micro'] += (int) $row['campaign_cost_micro'];
                     $read[$slot][$key] = $base;
                 }
 
@@ -615,6 +620,14 @@ if (!function_exists('orbitraStatsConversionsRebuildStep')) {
             $lastId = 0;
         } else {
             $lastId = $getLastId();
+        }
+
+        // An update may have added a column since the copy began.
+        $newCols = array_column($pdo->query('PRAGMA table_info(conversions_new)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+        foreach ($pdo->query('PRAGMA table_info(conversions)')->fetchAll(PDO::FETCH_ASSOC) as $c) {
+            if (!in_array($c['name'], $newCols, true)) {
+                $pdo->exec('ALTER TABLE conversions_new ADD COLUMN "' . $c['name'] . '" ' . $c['type']);
+            }
         }
 
         // Shared column list: what the old table has, denorm appended.
