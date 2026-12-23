@@ -89,7 +89,10 @@ The **Comparison Summary** marks the leader in each column and shows every serie
 Good to know:
 
 - Revenue here leaves out rejected and trash conversions, so it can be lower than in Reports. The forecast uses the same revenue as Trends.
-- *Stop or scale* and *Payback* need spend: connect [cost import](costs.md) or set a click cost.
+- **What kind of traffic do you have?** Choose "Free" (search, social networks, mailings, app stores, a link on a flyer) or "Paid ads" at the top. For free traffic the spend reports are hidden and **Where people come from** appears: pages, sites and link tags, what grew and what fell.
+- **Mailings and offline.** Add `?utm_source=newsletter&utm_campaign=may-sale` or `?utm_source=wall-metro` to the campaign link: each name becomes a row in *Where people come from*.
+- **Empty report?** It tells you which data is missing, how much there is now and where to set it up.
+- *Stop or scale* and *Payback* need spend: connect [cost import](costs.md) or enter the total through **Campaigns → campaign menu → Update costs**.
 - When two periods are compared, conversions get the same time to arrive, so recent days do not look like a failure. *Stop or scale* has no such correction: if conversions take more than a day, the report warns you.
 - The forecast is an estimate from your own traffic, not a promise. It holds while budgets and ads stay the same, and needs at least two weeks of history.
 

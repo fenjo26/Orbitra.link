@@ -978,7 +978,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
         return (
             <div className="space-y-4">
                 {viewSwitcher}
-                {effectiveView === 'insights' ? <AnalyticsInsightsView /> : <CreativeLibraryTab />}
+                {effectiveView === 'insights' ? <AnalyticsInsightsView user={user} onOpenTrend={() => handleSetView('trend')} /> : <CreativeLibraryTab />}
             </div>
         );
     }
@@ -1094,6 +1094,15 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
                     </button>
                     <button onClick={exportCSV} className="btn btn-secondary btn-sm" disabled={demo.active}>
                         <Download className="w-4 h-4" />{t('trends.exportCsv')}
+                    </button>
+                    <button
+                        type="button" className="btn btn-secondary btn-sm" disabled={demo.active} title={t('insights.openForecastHint')}
+                        onClick={() => {
+                            try { localStorage.setItem('orbitra_insights_report', 'forecast'); } catch { /* storage unavailable */ }
+                            handleSetView('insights');
+                        }}
+                    >
+                        <TrendingUp className="w-4 h-4" />{t('insights.tab_forecast')}
                     </button>
                 </div>
 

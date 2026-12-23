@@ -23681,6 +23681,7 @@ try {
                     'dimension'    => $_GET['dimension'] ?? '',
                     'goal'         => $_GET['goal'] ?? 'conversion',
                     'horizon'      => $_GET['horizon'] ?? 14,
+                    'traffic'      => $_GET['traffic'] ?? '',
                     'db_tz_offset' => $dbTzOffset,
                     'finance'      => $insFlags['costs'] && $insFlags['revenue'],
                 ]);

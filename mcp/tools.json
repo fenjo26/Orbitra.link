@@ -1688,7 +1688,7 @@
     },
     {
       "name": "orbitra_insights",
-      "description": "Ready answers about traffic (Analytics → Insights), with the statistics already done. Start with report=summary for \"how is my traffic doing\", \"what should I do\". Reports: summary = all of the below in short; advice = what to stop (loses money beyond chance) and what to scale; heatmap = hour × weekday, best and worst hours; funnel = click → offer → conversion → sale against the previous period; fatigue = ads whose CTR/CR fell; significance = is the best variant really better or lucky, how many more clicks are needed; delay = how long conversions take to arrive; payback = % of spend returned by day 0/1/3/7/14/30/60/90; forecast = next days with a range. Read-only. When explaining: forecast is an estimate, give the low–high range and reliability; verdict \"wait\"/\"unclear\"/\"little_data\" means there is not enough data, do not turn it into advice. Revenue excludes rejected and trash conversions, except in forecast.",
+      "description": "Ready answers about traffic (Analytics → Insights), with the statistics already done. Start with report=summary for \"how is my traffic doing\", \"what should I do\". Reports: summary = all of the below in short; advice = what to stop (loses money beyond chance) and what to scale; heatmap = hour × weekday, best and worst hours; funnel = click → offer → conversion → sale against the previous period; fatigue = ads whose CTR/CR fell; organic = free traffic (search, AI chats, social, email, tagged links): pages, referrers or link tags with change against the previous period; significance = is the best variant really better or lucky, how many more clicks are needed; delay = how long conversions take to arrive; payback = % of spend returned by day 0/1/3/7/14/30/60/90; forecast = next days with a range. Read-only. data.needs lists what the report lacks (key, have, need; blocked = nothing to show yet): tell the user what to set up instead of calling it an error. No spend is normal for free traffic. When explaining: forecast is an estimate, give the low–high range and reliability; verdict \"wait\"/\"unclear\"/\"little_data\" means there is not enough data, do not turn it into advice. Revenue excludes rejected and trash conversions, except in forecast.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1696,6 +1696,7 @@
             "type": "string",
             "enum": [
               "summary",
+              "organic",
               "advice",
               "heatmap",
               "funnel",
@@ -1725,7 +1726,7 @@
           },
           "dimension": {
             "type": "string",
-            "description": "What to judge, for advice, significance, fatigue and summary: campaign_id, offer_id, landing_id, source_id, stream_id, country, device_type, os, browser, creative, sub_id_N or param_<name> (param_ad_name). Defaults: campaign_id; offer_id for significance; creative for fatigue."
+            "description": "What to judge, for advice, significance, fatigue and summary: campaign_id, offer_id, landing_id, source_id, stream_id, country, device_type, os, browser, creative, sub_id_N or param_<name> (param_ad_name). For organic also entry_page, referrer_domain, param_utm_source, param_utm_campaign. Defaults: campaign_id; offer_id for significance; creative for fatigue; the best available for organic."
           },
           "goal": {
             "type": "string",
@@ -1734,6 +1735,14 @@
               "sale"
             ],
             "description": "significance only: any conversion, or approved sales and deposits."
+          },
+          "traffic": {
+            "type": "string",
+            "enum": [
+              "free",
+              "paid"
+            ],
+            "description": "summary only: free adds pages and sources, paid is about spend. Default: free when no spend is recorded."
           },
           "horizon": {
             "type": "integer",

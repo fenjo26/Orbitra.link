@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    Ban, CalendarClock, Clock3, Download, Filter as FunnelIcon, Flame, Lightbulb, PiggyBank, Rocket, Scale, Timer, TrendingUp, AlertTriangle, CheckCircle2, HelpCircle, Eye,
+    Ban, CalendarClock, Clock3, Download, Filter as FunnelIcon, Flame, Lightbulb, PiggyBank, Rocket, Scale, Timer, TrendingUp, AlertTriangle, CheckCircle2, HelpCircle, Eye, Sprout, ArrowUp, ArrowDown, Minus, CircleDashed,
 } from 'lucide-react';
 import {
     Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, LineController, Tooltip, Filler,
@@ -8,6 +8,7 @@ import {
 import { Line } from 'react-chartjs-2';
 import DateRangePicker from './DateRangePicker';
 import AnalyticsEntityFilters from './common/AnalyticsEntityFilters';
+import { canAccessTab } from '../utils/permissions';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTimezone } from '../utils/useTimezone';
 import { getPresetDates } from '../utils/dateRange';
@@ -22,14 +23,20 @@ const LOCALE_TAGS = {
     zh: 'zh-CN', fr: 'fr-FR', de: 'de-DE', ko: 'ko-KR', vi: 'vi-VN',
 };
 const REPORTS = [
-    ['summary', Lightbulb], ['advice', Scale], ['heatmap', Clock3], ['funnel', FunnelIcon], ['fatigue', Flame],
+    ['summary', Lightbulb], ['organic', Sprout], ['advice', Scale], ['heatmap', Clock3], ['funnel', FunnelIcon], ['fatigue', Flame],
     ['significance', CheckCircle2], ['delay', Timer], ['payback', PiggyBank], ['forecast', TrendingUp],
 ];
+// Reports about spend make no sense without it, and the page report is about
+// traffic nobody pays for: each kind of traffic shows its own set.
+const HIDDEN = { free: ['advice', 'fatigue', 'payback'], paid: ['organic'] };
+const PAID_METRICS = new Set(['cost', 'profit', 'roi']);
+const TRAFFIC_KEY = 'orbitra_insights_traffic';
 const AD_DIMENSIONS = ['creative', 'param_ad_name', 'param_adset_name', 'param_campaign_name', 'param_utm_content', 'param_utm_campaign'];
 const DIMENSIONS = {
     advice: ['campaign_id', 'offer_id', 'landing_id', 'source_id', 'stream_id', 'country', 'device_type', 'os', 'browser', ...AD_DIMENSIONS, 'sub_id_1', 'sub_id_2', 'sub_id_3', 'param_utm_placement'],
     significance: ['offer_id', 'landing_id', 'stream_id', 'campaign_id', 'source_id', 'country', 'device_type', 'os', ...AD_DIMENSIONS, 'sub_id_1', 'sub_id_2', 'sub_id_3'],
     fatigue: AD_DIMENSIONS,
+    organic: ['entry_page', 'referrer_domain', 'param_utm_source', 'param_utm_campaign', 'campaign_id', 'landing_id', 'country', 'device_type', 'sub_id_1'],
 };
 // Verdict → icon and status colour. The word always stands next to the colour.
 const VERDICTS = {
@@ -37,6 +44,7 @@ const VERDICTS = {
     leader: [CheckCircle2, 'var(--color-success)'], worse: [Ban, 'var(--color-danger)'], unclear: [HelpCircle, 'var(--color-warning)'],
     tired: [Flame, 'var(--color-danger)'], watch: [Eye, 'var(--color-warning)'], ok: [CheckCircle2, 'var(--color-success)'],
     little_data: [HelpCircle, 'var(--color-text-muted)'],
+    grew: [ArrowUp, 'var(--color-success)'], new: [ArrowUp, 'var(--color-success)'], fell: [ArrowDown, 'var(--color-danger)'], steady: [Minus, 'var(--color-text-muted)'],
 };
 const VIEW_KEY = 'orbitra_insights_report';
 const API_URL = '/api.php';
@@ -80,6 +88,51 @@ const Note = ({ children, tone = 'info' }) => (
     </div>
 );
 
+// What to do about each missing thing: where the button leads.
+const NEED_TARGETS = {
+    clicks: ['campaigns'], site: ['campaigns'], tag: ['campaigns'], variants: ['campaigns'], recent: ['campaigns'], history: [], dimension: [],
+    conversions: ['postback'], paid: ['postback'], cost: ['admin_integrations', 'campaigns'], ad_id: ['sources'],
+};
+const TARGET_LABELS = { campaigns: 'app.campaigns', postback: 'app.postback', admin_integrations: 'adminMenu.integrations', sources: 'app.sources' };
+const SHARE_NEEDS = new Set(['cost', 'ad_id', 'dimension', 'site', 'tag']);
+
+const SetupCard = ({ needs, user, t, onWiden }) => (
+    <div className="page-card space-y-4">
+        <div>
+            <h3 className="page-title" style={{ fontSize: 15 }}>{t(needs.blocked ? 'insights.setupBlocked' : 'insights.setupPartial')}</h3>
+            <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>{t(needs.blocked ? 'insights.setupBlockedText' : 'insights.setupPartialText')}</p>
+        </div>
+        {needs.items.map((n) => {
+            const targets = NEED_TARGETS[n.key].filter((tab) => canAccessTab(user, tab));
+            // More days help only where there is too little, not where there is nothing to count.
+            const widen = onWiden && ['clicks', 'conversions'].includes(n.key);
+            return (
+                <div key={n.key} className="flex items-start gap-3">
+                    <CircleDashed className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: n.state === 'missing' ? 'var(--color-danger)' : 'var(--color-warning)' }} />
+                    <div className="space-y-1.5 min-w-0">
+                        <div className="text-sm font-medium">
+                            {t(`insights.need_${n.key}`)}
+                            <span className="font-normal" style={{ color: 'var(--color-text-muted)' }}> · {SHARE_NEEDS.has(n.key)
+                                ? t('insights.haveShare', { have: n.have }) : t('insights.haveCount', { have: n.have, need: n.need })}</span>
+                        </div>
+                        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{t(`insights.how_${n.key}`)}</p>
+                        {(targets.length > 0 || widen) && (
+                            <div className="flex flex-wrap gap-2">
+                                {widen && <button type="button" className="btn btn-secondary btn-sm" onClick={onWiden}>{t('insights.widen')}</button>}
+                                {targets.map((tab) => (
+                                    <button key={tab} type="button" className="btn btn-secondary btn-sm" onClick={() => window.dispatchEvent(new CustomEvent('orbitra:navigate', { detail: { tab } }))}>
+                                        {t('insights.openPage')}: {t(TARGET_LABELS[tab])}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        })}
+    </div>
+);
+
 const Card = ({ title, children, onOpen, openLabel }) => (
     <div className="page-card space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -96,28 +149,42 @@ const Bar = ({ share, color = 'var(--color-primary)' }) => (
     </div>
 );
 
-const AnalyticsInsightsView = () => {
+const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
     const { t, language } = useLanguage();
     const locale = LOCALE_TAGS[language] || 'en-US';
     const [timezone, setTimezone] = useTimezone();
-    const [report, setReport] = useState(() => {
+    // 'free' | 'paid' as chosen; until then guessed once from the first answer.
+    const [chosenTraffic, setChosenTraffic] = useState(() => {
+        const saved = localStorage.getItem(TRAFFIC_KEY);
+        return saved === 'free' || saved === 'paid' ? saved : null;
+    });
+    const [guessedTraffic, setGuessedTraffic] = useState(null);
+    const traffic = chosenTraffic || guessedTraffic || 'paid';
+    const free = traffic === 'free';
+    const [pickedReport, setReport] = useState(() => {
         const saved = localStorage.getItem(VIEW_KEY);
         return REPORTS.some(([id]) => id === saved) ? saved : 'summary';
     });
+    const report = HIDDEN[traffic].includes(pickedReport) ? 'summary' : pickedReport;
     const [range, setRange] = useState(() => ({ ...getPresetDates('last30Days'), preset: 'last30Days' }));
     const [campaignIds, setCampaignIds] = useState([]);
     const [offerIds, setOfferIds] = useState([]);
     const [landingIds, setLandingIds] = useState([]);
-    const [dims, setDims] = useState({ advice: 'campaign_id', significance: 'offer_id', fatigue: 'creative' });
+    const [dims, setDims] = useState({ advice: 'campaign_id', significance: 'offer_id', fatigue: 'creative', organic: '' });
     const [goal, setGoal] = useState('conversion');
     const [horizon, setHorizon] = useState(14);
     const [heatMetric, setHeatMetric] = useState('conversions');
-    const [fcMetric, setFcMetric] = useState('profit');
+    const [fcMetric, setFcMetric] = useState(null);
     const [state, setState] = useState({ key: null, data: null, seam: null, error: '' });
 
     const openReport = (id) => {
         setReport(id);
         try { localStorage.setItem(VIEW_KEY, id); } catch { /* storage unavailable */ }
+    };
+
+    const chooseTraffic = (kind) => {
+        setChosenTraffic(kind);
+        try { localStorage.setItem(TRAFFIC_KEY, kind); } catch { /* storage unavailable */ }
     };
 
     const query = useMemo(() => {
@@ -130,18 +197,27 @@ const AnalyticsInsightsView = () => {
         });
         if (timezone) q.set('timezone', timezone);
         if (dims[report]) q.set('dimension', dims[report]);
+        if (chosenTraffic) q.set('traffic', chosenTraffic);
         if (report === 'significance') q.set('goal', goal);
         if (report === 'forecast') q.set('horizon', String(horizon));
         return q.toString();
-    }, [report, range.from, range.to, campaignIds, offerIds, landingIds, timezone, dims, goal, horizon]);
+    }, [report, range.from, range.to, campaignIds, offerIds, landingIds, timezone, dims, goal, horizon, chosenTraffic]);
 
     useEffect(() => {
         const ctrl = new AbortController();
         fetch(`${API_URL}?${query}`, { signal: ctrl.signal })
             .then((r) => r.json())
-            .then((j) => setState(j.status === 'success'
-                ? { key: query, data: j.data.data, seam: j.stats_seam, error: '' }
-                : { key: query, data: null, seam: null, error: j.message || t('insights.loadError') }))
+            .then((j) => {
+                if (j.status !== 'success') {
+                    setState({ key: query, data: null, seam: null, error: j.message || t('insights.loadError') });
+                    return;
+                }
+                setState({ key: query, data: j.data.data, needs: j.data.needs, seam: j.stats_seam, error: '' });
+                // Guess only from an answer that saw traffic.
+                if (j.data.needs && !j.data.needs.items.some((n) => n.key === 'clicks') && report !== 'forecast') {
+                    setGuessedTraffic((was) => was || (j.data.needs.no_spend ? 'free' : 'paid'));
+                }
+            })
             .catch((e) => { if (e.name !== 'AbortError') setState({ key: query, data: null, seam: null, error: t('insights.loadError') }); });
         return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -156,6 +232,15 @@ const AnalyticsInsightsView = () => {
     const pct = useCallback((v, digits = 2) => (v === null || v === undefined ? '—' : `${num(v, digits)}%`), [num]);
     const byMetric = useCallback((m, v) => (MONEY.has(m) ? money(v) : m === 'cr' || m === 'roi' ? pct(v) : num(v)), [money, pct, num]);
     const metricLabel = (m) => t(`metrics.${m}`);
+    // Spend and ad ids are not something free traffic lacks.
+    const needs = !loading && state.needs
+        ? { ...state.needs, items: state.needs.items.filter((n) => !(free && ['cost', 'ad_id'].includes(n.key))) } : null;
+    const widen = () => {
+        const from = new Date(`${range.to}T00:00:00Z`);
+        from.setUTCDate(from.getUTCDate() - 89);
+        setRange({ from: from.toISOString().slice(0, 10), to: range.to, preset: 'custom' });
+    };
+    const rangeDays = Math.round((new Date(range.to) - new Date(range.from)) / 86400000) + 1;
     const duration = (minutes) => {
         if (minutes === null || minutes === undefined) return '—';
         const [v, unit] = minutes < 60 ? [minutes, 'minute'] : minutes < 2880 ? [minutes / 60, 'hour'] : [minutes / 1440, 'day'];
@@ -189,7 +274,7 @@ const AnalyticsInsightsView = () => {
         return (
             <>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    {[['cost', totals.cost], ['revenue', totals.revenue], ['profit', totals.profit], ['roi', totals.roi]].map(([m, v]) => (
+                    {(free ? ['clicks', 'conversions', 'cr', 'revenue'] : ['cost', 'revenue', 'profit', 'roi']).map((m) => [m, m === 'profit' && !totals.cost ? null : totals[m]]).map(([m, v]) => (
                         <div key={m} className="page-card">
                             <div className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{metricLabel(m)}</div>
                             <div className="text-xl font-semibold" style={{ color: m === 'profit' ? profitColor(v) : 'var(--color-text-primary)' }}>{byMetric(m, v)}</div>
@@ -197,7 +282,21 @@ const AnalyticsInsightsView = () => {
                     ))}
                 </div>
                 <div className="grid lg:grid-cols-2 gap-4">
-                    <Card title={t('insights.tab_advice')} onOpen={() => openReport('advice')} openLabel={open}>
+                    {free && data.organic && (
+                        <Card title={t('insights.tab_organic')} onOpen={() => openReport('organic')} openLabel={open}>
+                            <p>{organicText(data.organic)}</p>
+                            {[...data.organic.grew.slice(0, 3), ...data.organic.fell.slice(0, 3)].map((r) => (
+                                <div key={r.id} className="flex items-center justify-between gap-3">
+                                    <span className="truncate" style={{ color: 'var(--color-text-primary)' }} title={r.name}>{shortUrl(rowName(r, data.organic.dimension))}</span>
+                                    <span className="flex items-center gap-3"><Verdict code={r.verdict} t={t} /><b>{num(r.prev_clicks)} → {num(r.clicks)}</b></span>
+                                </div>
+                            ))}
+                        </Card>
+                    )}
+                    {free && data.organic && (
+                        <Card title={t('insights.channelsTitle')} onOpen={() => openReport('organic')} openLabel={open}>{channelRows(data.organic.channels)}</Card>
+                    )}
+                    {!free && <Card title={t('insights.tab_advice')} onOpen={() => openReport('advice')} openLabel={open}>
                         {!advice.has_cost ? <p>{t('insights.noCost')}</p> : (
                             <>
                                 {advice.stop.length === 0 && advice.scale.length === 0 && <p>{t('insights.adviceNone')}</p>}
@@ -209,19 +308,30 @@ const AnalyticsInsightsView = () => {
                                 ))}
                             </>
                         )}
-                    </Card>
+                    </Card>}
                     <Card title={t('insights.tab_heatmap')} onOpen={() => openReport('heatmap')} openLabel={open}>{hoursText(h.best, h.worst)}</Card>
                     <Card title={t('insights.tab_funnel')} onOpen={() => openReport('funnel')} openLabel={open}><p>{funnelText(funnel)}</p></Card>
-                    <Card title={t('insights.tab_fatigue')} onOpen={() => openReport('fatigue')} openLabel={open}>
+                    {!free && <Card title={t('insights.tab_fatigue')} onOpen={() => openReport('fatigue')} openLabel={open}>
                         {fatigue.tired.length ? fatigue.tired.map((r) => <div key={r.id} className="flex justify-between gap-3"><span className="truncate" style={{ color: 'var(--color-text-primary)' }}>{r.name}</span><Verdict code="tired" t={t} /></div>)
                             : <p>{t(fatigue.counts.ok + fatigue.counts.watch > 0 ? 'insights.fatigueNone' : 'insights.littleData')}</p>}
-                    </Card>
+                    </Card>}
                     <Card title={t('insights.tab_delay')} onOpen={() => openReport('delay')} openLabel={open}><p>{delayText(delay)}</p></Card>
                     <Card title={t('insights.tab_forecast')} onOpen={() => openReport('forecast')} openLabel={open}><p>{forecastText(forecast)}</p></Card>
                 </div>
             </>
         );
     };
+
+    const shortUrl = (v) => String(v).replace(/^https?:\/\/(www\.)?/, '');
+    const organicText = (o) => (o.totals.verdict === 'little_data' ? t('insights.littleData')
+        : t(`insights.organic_${o.totals.verdict === 'new' ? 'grew' : o.totals.verdict}`, { now: num(o.totals.clicks), was: num(o.totals.prev_clicks) }));
+    const channelRows = (channels) => channels.filter((c) => c.clicks + c.prev_clicks > 0).map((c) => (
+        <div key={c.key} className="grid items-center gap-3" style={{ gridTemplateColumns: 'minmax(110px, 190px) 1fr minmax(90px, auto)' }}>
+            <span style={{ color: 'var(--color-text-primary)' }}>{t(`insights.channel_${c.key}`)}</span>
+            <Bar share={c.share} />
+            <span style={NUM}><b>{num(c.clicks)}</b> · {pct(c.share, 1)}</span>
+        </div>
+    ));
 
     const hoursText = (best, worst) => (best.length || worst.length ? (
         <>
@@ -237,21 +347,59 @@ const AnalyticsInsightsView = () => {
     };
     const delayText = (d) => (d.conversions === 0 ? t('insights.noData')
         : t('insights.delayText', { half: duration(d.minutes.p50), most: duration(d.minutes.p90) }));
-    const forecastText = (f) => (f.enough_data
+    const forecastMetric = (totals) => {
+        const wanted = fcMetric && !(free && PAID_METRICS.has(fcMetric)) ? fcMetric : free ? (totals.revenue > 0 ? 'revenue' : 'clicks') : 'profit';
+        return totals[wanted] === null ? 'clicks' : wanted;
+    };
+    const forecastText = (f) => {
+        // Without spend "profit" would just be the income under a better name.
+        if (!f.enough_data || (!free && f.totals.cost !== 0)) return paidForecastText(f);
+        const m = f.totals.revenue > 0 ? 'revenue' : 'clicks';
+        const value = byMetric(m, f.totals[m]);
+        const low = byMetric(m, f.totals[`low_${m}`]);
+        const high = byMetric(m, f.totals[`high_${m}`]);
+        return t('insights.forecastFree', { metric: metricLabel(m), days: f.horizon, value, low, high });
+    };
+    const paidForecastText = (f) => (f.enough_data
         ? t('insights.forecastText', { days: f.horizon, value: money(f.totals.profit), low: money(f.totals.low_profit), high: money(f.totals.high_profit) })
-        : t(`insights.forecast_${f.reason}`));
+        : t(f.reason === 'no_recent_traffic' ? 'insights.how_recent' : 'insights.how_history'));
 
+    const dimName = (d) => ({ creative: t('insights.dimCreative'), entry_page: t('insights.dimPage'), param_utm_source: t('insights.dimTag') }[d] || getDimensionLabel(d, t));
     const dimSelect = DIMENSIONS[report] && (
         <select
             className="form-select" style={{ width: 'auto', padding: '7px 36px 7px 12px' }} aria-label={t('insights.groupBy')}
-            value={dims[report]} onChange={(e) => setDims({ ...dims, [report]: e.target.value })}
+            value={dims[report] || data?.dimension || 'entry_page'} onChange={(e) => setDims({ ...dims, [report]: e.target.value })}
         >
-            {DIMENSIONS[report].map((d) => <option key={d} value={d}>{d === 'creative' ? t('insights.dimCreative') : getDimensionLabel(d, t)}</option>)}
+            {DIMENSIONS[report].filter((d) => !(free && AD_DIMENSIONS.includes(d))).map((d) => <option key={d} value={d}>{dimName(d)}</option>)}
         </select>
     );
 
+    const renderOrganic = () => (
+        <>
+            <Note>{organicText(data)}</Note>
+            <div className="page-card space-y-3 text-sm">
+                <h3 className="page-title" style={{ fontSize: 15 }}>{t('insights.channelsTitle')}</h3>
+                {channelRows(data.channels)}
+            </div>
+            <div className="flex justify-end">{csvButton(() => saveCsv(fileName,
+                ['name', 'verdict', 'clicks', 'prev_clicks', 'change_pct', 'conversions', 'cr', 'revenue', 'epc'],
+                data.rows.map((r) => [rowName(r, data.dimension), r.verdict, r.clicks, r.prev_clicks, r.change_pct, r.conversions, r.cr, r.revenue, r.epc])))}</div>
+            {table([
+                { label: dimName(data.dimension) }, { label: t('insights.verdict') }, { label: metricLabel('clicks'), num: 1 }, { label: t('insights.was'), num: 1 }, { label: t('insights.changeCol'), num: 1 },
+                { label: metricLabel('conversions'), num: 1 }, { label: 'CR', num: 1 }, { label: metricLabel('revenue'), num: 1 },
+            ], data.rows.map((r) => (
+                <tr key={r.id}>
+                    <td style={{ fontWeight: 500, maxWidth: 420, overflowWrap: 'anywhere' }}>{shortUrl(rowName(r, data.dimension))}</td><td><Verdict code={r.verdict} t={t} /></td>
+                    <td style={NUM}>{num(r.clicks)}</td><td style={{ ...NUM, color: 'var(--color-text-muted)' }}>{num(r.prev_clicks)}</td>
+                    <td style={NUM}>{r.change_pct === null ? '—' : `${r.change_pct > 0 ? '+' : ''}${pct(r.change_pct, 1)}`}</td>
+                    <td style={NUM}>{num(r.conversions)}</td><td style={NUM}>{pct(r.cr)}</td><td style={NUM}>{money(r.revenue)}</td>
+                </tr>
+            )))}
+            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{t('insights.comparedWith', { from: day(data.prev_from), to: day(data.prev_to) })}</p>
+        </>
+    );
+
     const renderAdvice = () => {
-        if (!data.has_cost) return <Note tone="warn">{t('insights.noCost')}</Note>;
         const late = data.conversions_arrive_minutes >= 1440;
         return (
             <>
@@ -261,7 +409,7 @@ const AnalyticsInsightsView = () => {
                     ['name', 'verdict', 'clicks', 'paid_conversions', 'break_even_conversions', 'cost', 'revenue', 'profit', 'roi'],
                     data.rows.map((r) => [rowName(r, data.dimension), r.verdict, r.clicks, r.paid_conversions, r.break_even_conversions, r.cost, r.revenue, r.profit, r.roi])))}</div>
                 {table([
-                    { label: getDimensionLabel(data.dimension, t) }, { label: t('insights.verdict') }, { label: t('insights.why') },
+                    { label: dimName(data.dimension) }, { label: t('insights.verdict') }, { label: t('insights.why') },
                     { label: metricLabel('clicks'), num: 1 }, { label: t('insights.paid'), num: 1 }, { label: t('insights.breakEven'), num: 1 },
                     { label: metricLabel('cost'), num: 1 }, { label: metricLabel('revenue'), num: 1 }, { label: metricLabel('profit'), num: 1 }, { label: 'ROI', num: 1 },
                 ], data.rows.map((r) => (
@@ -296,11 +444,10 @@ const AnalyticsInsightsView = () => {
         };
         const show = (v) => (v === null ? '—' : MONEY.has(heatMetric) ? money(v) : heatMetric === 'cr' || heatMetric === 'roi' ? pct(v) : num(v, 1));
         const order = [1, 2, 3, 4, 5, 6, 0];
-        const visible = HEAT_METRICS.filter((m) => m === heatMetric || data.cells.some((c) => c[m] !== null));
+        const visible = HEAT_METRICS.filter((m) => !(free && PAID_METRICS.has(m))).filter((m) => m === heatMetric || data.cells.some((c) => c[m] !== null));
         return (
             <>
                 <Note>{hoursText(data.best_hours, data.worst_hours)}</Note>
-                {!data.enough_data && <Note tone="warn">{t('insights.littleData')}</Note>}
                 <div className="page-card space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <select className="form-select" style={{ width: 'auto', padding: '7px 36px 7px 12px' }} aria-label={t('insights.metric')} value={heatMetric} onChange={(e) => setHeatMetric(e.target.value)}>
@@ -406,7 +553,7 @@ const AnalyticsInsightsView = () => {
                     ['name', 'verdict', 'clicks', 'conversions', 'cr', 'cr_low', 'cr_high', 'confidence', 'epc'],
                     data.rows.map((r) => [rowName(r, data.dimension), r.verdict, r.clicks, r.conversions, r.cr, r.cr_low, r.cr_high, r.confidence, r.epc])))}</div>
                 {table([
-                    { label: getDimensionLabel(data.dimension, t) }, { label: t('insights.verdict') }, { label: metricLabel('clicks'), num: 1 }, { label: metricLabel('conversions'), num: 1 },
+                    { label: dimName(data.dimension) }, { label: t('insights.verdict') }, { label: metricLabel('clicks'), num: 1 }, { label: metricLabel('conversions'), num: 1 },
                     { label: 'CR', num: 1 }, { label: t('insights.crRange') }, { label: t('insights.confidence'), num: 1 }, { label: 'EPC', num: 1 },
                 ], data.rows.map((r) => (
                     <tr key={r.id}>
@@ -430,7 +577,6 @@ const AnalyticsInsightsView = () => {
     const renderDelay = () => (
         <>
             <Note>{delayText(data)}</Note>
-            {data.conversions > 0 && !data.enough_data && <Note tone="warn">{t('insights.littleData')}</Note>}
             {data.conversions > 0 && (
                 <div className="page-card space-y-3">
                     {data.buckets.map((b) => (
@@ -447,7 +593,6 @@ const AnalyticsInsightsView = () => {
     );
 
     const renderPayback = () => {
-        if (!data.has_cost) return <Note tone="warn">{t('insights.noCost')}</Note>;
         const last = [...data.points].reverse().find((p) => p.returned_pct !== null);
         const cell = (p) => (
             <td key={p.day} style={{ ...NUM, background: p.returned_pct === null ? undefined : `color-mix(in srgb, ${p.returned_pct >= 100 ? 'var(--color-success)' : 'var(--color-primary)'} ${Math.round(Math.min(35, p.returned_pct / 5))}%, transparent)` }}>
@@ -478,8 +623,7 @@ const AnalyticsInsightsView = () => {
     };
 
     const renderForecast = () => {
-        if (!data.enough_data) return <Note tone="warn">{t(`insights.forecast_${data.reason}`)}</Note>;
-        const metric = data.totals[fcMetric] === null ? 'clicks' : fcMetric;
+        const metric = forecastMetric(data.totals);
         const css = getComputedStyle(document.documentElement);
         const primary = css.getPropertyValue('--color-primary').trim() || '#f05a3c';
         const muted = css.getPropertyValue('--color-text-muted').trim() || '#888';
@@ -521,7 +665,7 @@ const AnalyticsInsightsView = () => {
                 <div className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>{t('insights.rangeText', { low: byMetric(metric, s[lowKey]), high: byMetric(metric, s[highKey]) })}</div>
             </div>
         );
-        const shown = ['profit', 'revenue', 'cost', 'conversions', 'clicks'].filter((m) => data.totals[m] !== null);
+        const shown = ['profit', 'revenue', 'cost', 'conversions', 'clicks'].filter((m) => data.totals[m] !== null && !(free && PAID_METRICS.has(m)));
         return (
             <>
                 <Note tone="warn">
@@ -547,22 +691,38 @@ const AnalyticsInsightsView = () => {
         );
     };
 
+    const setup = needs?.items.length > 0 && <SetupCard needs={needs} user={user} t={t} onWiden={rangeDays < 90 && report !== 'forecast' ? widen : null} />;
     const render = {
-        summary: renderSummary, advice: renderAdvice, heatmap: renderHeatmap, funnel: renderFunnel, fatigue: renderFatigue,
+        summary: renderSummary, organic: renderOrganic, advice: renderAdvice, heatmap: renderHeatmap, funnel: renderFunnel, fatigue: renderFatigue,
         significance: renderSignificance, delay: renderDelay, payback: renderPayback, forecast: renderForecast,
     }[report];
 
     return (
         <div className="space-y-4">
+            <div className="page-card flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div className="text-sm font-medium">{t('insights.trafficQuestion')}</div>
+                    <div className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{t(free ? 'insights.trafficFreeText' : 'insights.trafficPaidText')}</div>
+                </div>
+                <div className="flex gap-1.5">
+                    {['free', 'paid'].map((kind) => (
+                        <button key={kind} type="button" aria-pressed={traffic === kind} onClick={() => chooseTraffic(kind)} className={`btn btn-sm ${traffic === kind ? 'btn-primary' : 'btn-secondary'}`}>
+                            {t(`insights.traffic_${kind}`)}
+                        </button>
+                    ))}
+                </div>
+            </div>
             <div className="flex flex-wrap gap-1.5" role="tablist">
-                {REPORTS.map(([id, Icon]) => (
+                {REPORTS.filter(([id]) => !HIDDEN[traffic].includes(id)).map(([id, Icon]) => (
                     <button key={id} type="button" role="tab" aria-selected={report === id} onClick={() => openReport(id)} className={`btn btn-sm ${report === id ? 'btn-primary' : 'btn-secondary'}`}>
                         {React.createElement(Icon, { className: 'w-4 h-4' })}{t(`insights.tab_${id}`)}
                     </button>
                 ))}
             </div>
             <div className="page-card space-y-3">
-                <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{t(`insights.about_${report}`)}</p>
+                <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{t(`insights.about_${report}`)}
+                    {report === 'forecast' && onOpenTrend && <> <button type="button" className="underline" style={{ color: 'var(--color-primary)' }} onClick={onOpenTrend}>{t('insights.openTrend')}</button></>}
+                </p>
                 <div className="flex flex-wrap items-center gap-3">
                     {report !== 'forecast' ? (
                         <DateRangePicker
@@ -595,7 +755,13 @@ const AnalyticsInsightsView = () => {
                 <div className="flex justify-center items-center h-64"><div className="animate-spin rounded-full h-10 w-10 border-b-2" style={{ borderColor: 'var(--color-primary)' }} /></div>
             ) : state.error ? <div className="alert alert-error text-sm">{state.error}</div>
                 : data?.finance_hidden ? <Note tone="warn">{t('insights.financeHidden')}</Note>
-                    : render()}
+                    : (
+                        <>
+                            {(needs?.blocked || report === 'summary') && setup}
+                            {!needs?.blocked && render()}
+                            {!needs?.blocked && report !== 'summary' && setup}
+                        </>
+                    )}
         </div>
     );
 };

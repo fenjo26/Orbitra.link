@@ -186,10 +186,65 @@ try {
     $a = $get(['report' => 'advice', 'dimension' => 'param_ad_name'] + $range, [750001]);
     check(($a['rows'][0]['name'] ?? '') === 'New Leads Ad 6' && $a['rows'][0]['verdict'] === 'stop' && $a['rows'][0]['reason'] === 'spend_no_sales', 'advice: by ad name, spend without a sale');
 
+    // --- organic: page A grew, page B fell, C is steady; channels by referrer
+    $pdo->beginTransaction();
+    foreach ([['A', 100, 40], ['B', 30, 90], ['C', 50, 52]] as [$page, $now, $was]) {
+        foreach ([[$now, 15], [$was, 5]] as [$count, $d0]) {
+            for ($i = 0; $i < $count; $i++) {
+                $ref = $i % 5 === 0 ? 'https://chatgpt.com/' : ($i % 5 === 1 ? '' : 'https://www.google.de/');
+                $click(750005, sprintf('2026-01-%02d 12:00:00', $d0 + $i % 10), ['params' => ['entry_url' => "https://site.com/$page?utm=$i", 'se_referrer' => $ref]] + ($i < 5 && $d0 === 15 ? ['pay' => 2] : []));
+            }
+        }
+    }
+    $pdo->commit();
+    $o = $get(['report' => 'organic', 'date_from' => '2026-01-15', 'date_to' => '2026-01-24'], [750005]);
+    $ob = array_column($o['rows'] ?? [], null, 'id');
+    check(array_map(static fn($p) => $ob["https://site.com/$p"]['verdict'] ?? null, ['A', 'B', 'C']) === ['grew', 'fell', 'steady'], 'organic: pages that grew, fell and stayed');
+    check(($ob['https://site.com/A']['change_pct'] ?? 0) == 150 && $o['fell'][0]['id'] === 'https://site.com/B', 'organic: change in percent, query string dropped');
+    $ch = array_column($o['channels'] ?? [], 'clicks', 'key');
+    check($ch === ['search' => 108, 'ai' => 36, 'social' => 0, 'email' => 0, 'site' => 0, 'tagged' => 0, 'direct' => 36] && $o['totals']['clicks'] === 180 && $o['totals']['prev_clicks'] === 182, 'organic: search, AI and direct visits ' . json_encode($ch));
+    $o2 = $get(['report' => 'organic', 'dimension' => 'referrer_domain', 'date_from' => '2026-01-15', 'date_to' => '2026-01-24'], [750005]);
+    check(array_column($o2['channels'], 'clicks', 'key') === $ch && $o2['unknown_clicks'] === 36 && $o2['rows'][0]['id'] === 'google.de', 'organic: by referrer, same channels');
+    $sm = $get(['report' => 'summary', 'date_from' => '2026-01-15', 'date_to' => '2026-01-24'], [750005]);
+    check(($sm['traffic'] ?? '') === 'free' && $sm['organic']['grew'][0]['id'] === 'https://site.com/A', 'summary: free traffic recognised, pages included');
+    // A tagged link in the real world: no referrer, no page, only the tag.
+    for ($i = 0; $i < 30; $i++) {
+        $click(750004, '2026-02-05 12:00:00', ['params' => ['utm_source' => $i < 25 ? 'wall by the metro' : 'flyer']]);
+    }
+    for ($i = 0; $i < 5; $i++) {
+        $click(750004, '2026-02-06 12:00:00', ['params' => ['utm_source' => 'may', 'utm_medium' => 'email']]);
+    }
+    $tag = $get(['report' => 'organic', 'date_from' => '2026-02-01', 'date_to' => '2026-02-10'], [750004]);
+    check($tag['dimension'] === 'param_utm_source' && $tag['rows'][0]['id'] === 'wall by the metro' && $tag['rows'][0]['clicks'] === 25
+        && array_column($tag['channels'], 'clicks', 'key')['tagged'] === 30 && array_column($tag['channels'], 'clicks', 'key')['email'] === 5, 'organic: links with a tag, no site needed');
+    require_once dirname(__DIR__) . '/core/AnalyticsInsights.php';
+    $kinds = [];
+    foreach (['google.com', 'google.co.uk', 'yandex.ru', 'ya.ru', 'mail.google.com', 'gemini.google.com', 't.me', 'some-site.com', 'notgoogle.com', ''] as $host) {
+        $kinds[] = orbitraReferrerChannel($host);
+    }
+    check($kinds === ['search', 'search', 'search', 'search', 'email', 'ai', 'social', 'site', 'site', 'direct'], 'organic: referrer kinds ' . json_encode($kinds));
+
+    // --- what is missing: said in words the panel can act on
+    $needs = static function (array $q, int $cid) use ($raw, $admin): array {
+        $n = $raw($admin, $q + ['filters' => json_encode([['field' => 'campaign_id', 'operator' => 'equals', 'value' => (string) $cid]])])['data']['needs'] ?? [];
+        return [array_column($n['items'] ?? [], 'state', 'key'), $n['blocked'] ?? null, $n['no_spend'] ?? null];
+    };
+    check($needs(['report' => 'advice'] + $range, 750001) === [[], false, false], 'needs: nothing to set up when all is there');
+    check($needs(['report' => 'advice'] + $range, 750004) === [['clicks' => 'missing'], true, false], 'needs: no clicks → only that');
+    for ($i = 0; $i < 20; $i++) {
+        $click(750004, '2026-06-05 10:00:00', ['offer' => 1] + ($i < 3 ? ['pay' => 5] : []));
+    }
+    check($needs(['report' => 'advice'] + $range, 750004) === [['cost' => 'missing'], true, true], 'needs: free traffic has no spend, the money report is blocked');
+    check($needs(['report' => 'funnel'] + $range, 750004) === [[], false, true], 'needs: the funnel does not ask for spend');
+    check($needs(['report' => 'fatigue'] + $range, 750004) === [['ad_id' => 'missing', 'conversions' => 'partial'], true, true], 'needs: fatigue asks for ad ids');
+    check($needs(['report' => 'significance'] + $range, 750004) === [['variants' => 'missing', 'conversions' => 'partial'], true, true], 'needs: one offer is nothing to compare');
+    check($needs(['report' => 'delay'] + $range, 750004) === [['conversions' => 'partial'], false, true], 'needs: few conversions are shown with a warning');
+    check($needs(['report' => 'forecast'], 750004)[1] === true, 'needs: forecast without history is blocked');
+
     // --- bad input
     check(($raw($admin, ['report' => 'nope'])['code'] ?? '') === 'bad_report', 'unknown report is refused');
     check(($raw($admin, ['report' => 'advice', 'dimension' => 'x);--'])['code'] ?? '') === 'bad_dimension', 'unknown dimension is refused');
-    foreach (['summary', 'advice', 'heatmap', 'funnel', 'fatigue', 'significance', 'delay', 'payback', 'forecast'] as $r) {
+    foreach (['summary', 'organic', 'advice', 'heatmap', 'funnel', 'fatigue', 'significance', 'delay', 'payback', 'forecast'] as $r) {
         $e = $raw($admin, ['report' => $r, 'date_from' => '2020-01-01', 'date_to' => '2020-01-02', 'filters' => '[{"field":"campaign_id","operator":"equals","value":"1"}]']);
         check(($e['status'] ?? '') === 'success', "$r: no data is not an error" . (($e['status'] ?? '') === 'success' ? '' : ' ' . json_encode($e)));
     }
