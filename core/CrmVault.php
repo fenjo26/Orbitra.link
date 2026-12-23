@@ -333,9 +333,11 @@ function orbitraCrmRecordLead(PDO $pdo, array $lead, bool $allowCreateClick = fa
                     $campaignId = (int) $clickRow['campaign_id'];
                 }
 
-                $stmt = $pdo->prepare("SELECT id FROM conversions WHERE click_id = ? AND tid IS NULL");
+                $stmt = $pdo->prepare("SELECT id, status FROM conversions WHERE click_id = ? AND tid IS NULL");
                 $stmt->execute([$clickId]);
-                $existing = $stmt->fetchColumn();
+                $existingRow = $stmt->fetch(PDO::FETCH_ASSOC);
+                $stmt->closeCursor();
+                $existing = $existingRow['id'] ?? false;
 
                 if ($existing) {
                     $pdo->prepare("UPDATE conversions SET status = ?, payout = ?, currency = ?, updated_at = datetime('now') WHERE id = ?")
@@ -346,6 +348,16 @@ function orbitraCrmRecordLead(PDO $pdo, array $lead, bool $allowCreateClick = fa
                                    VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))")
                         ->execute([$clickId, $status, $payout, $currency, $campaignId, substr((string) ($lead['ip'] ?? ''), 0, 45)]);
                     $madeConversion = true;
+                }
+
+                // Announce it, by postback.php's rule: a new conversion or a
+                // status change. Nobody else will — the postback that follows
+                // finds this row with the same status and takes it for a
+                // repeat, so these leads used to stay silent. A lead typed in
+                // by hand in the panel is no news to the operator.
+                if ($statusSource !== 'manual' && (!$existingRow || (string) $existingRow['status'] !== $status)) {
+                    require_once __DIR__ . '/NotifyOutbox.php';
+                    NotifyOutbox::queueConversion($pdo, $clickId, $status, $payout, $currency, $campaignId);
                 }
             }
         } catch (\Throwable $e) {

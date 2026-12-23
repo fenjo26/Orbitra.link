@@ -67,6 +67,16 @@ function tgPollApi(string $token, string $method, array $params = [], int $timeo
     return is_array($decoded) ? $decoded : null;
 }
 
+// --- Queued conversion alerts ----------------------------------------------
+// LeadForge/CRM leads and messages Telegram did not take the first time. In
+// every mode, and before the token check: panel push needs no bot.
+require_once __DIR__ . '/core/NotifyOutbox.php';
+try {
+    NotifyOutbox::flush($pdo);
+} catch (Throwable $e) {
+    tgPollLog('alert queue: ' . $e->getMessage());
+}
+
 // --- Mode gate -------------------------------------------------------------
 // 'webhook' is the default so an install that already works keeps working; the
 // panel writes 'polling' when setWebhook could not be used.

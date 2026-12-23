@@ -25,8 +25,10 @@ if (!function_exists('botText')) {
 require_once __DIR__ . '/core/AdminPushNotify.php';
 // Which lost postbacks get an alert and how often (no side effects on load).
 require_once __DIR__ . '/core/PostbackAlertGate.php';
+// Delivery with retries for conversion alerts.
+require_once __DIR__ . '/core/NotifyOutbox.php';
 
-function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $currency = 'USD')
+function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $currency = 'USD', ?int $eventTs = null)
 {
     // Check if notifications are enabled globally
     $stmt = $pdo->query("SELECT value FROM settings WHERE key = 'telegram_notify_conversions'");
@@ -58,8 +60,10 @@ function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $curren
     }
 
     // The panel's clock, not the server's: this runs from postback.php and
-    // the poller cron, which never set PHP's timezone.
-    $time = AdminPushNotify::panelClock($pdo)->format('H:i:s');
+    // the poller cron, which never set PHP's timezone. A queued alert shows
+    // when the conversion happened, not when the cron got to it.
+    $clock = AdminPushNotify::panelClock($pdo);
+    $time = ($eventTs !== null ? $clock->setTimestamp($eventTs) : $clock)->format('H:i:s');
 
     // Get all chats with notifications enabled
     // notify_statuses: the chat's own status filter (panel or /notify in the
@@ -85,7 +89,7 @@ function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $curren
             'country' => trim($flag . ' ' . $country),
             'time' => $time,
         ]);
-        sendTelegramNotification($token, $chat['chat_id'], $msg);
+        NotifyOutbox::sendMessage($pdo, (string) $token, (string) $chat['chat_id'], $msg);
     }
 }
 

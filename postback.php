@@ -7,6 +7,7 @@ require_once __DIR__ . '/core/ConversionAttribution.php';
 require_once __DIR__ . '/core/PostbackDelivery.php';
 require_once __DIR__ . '/core/PostbackPending.php';
 require_once __DIR__ . '/core/PostbackAliases.php';
+require_once __DIR__ . '/core/NotifyOutbox.php';
 
 // Set only by cli/postback_replay.php: this run re-processes a postback that
 // was parked because its click was still in the spool (core/PostbackPending.php).
@@ -787,30 +788,8 @@ try {
     // must not ping the operator a second time. Every alert used to fire on
     // every postback, which is how one conversion arrived in Telegram twice.
     if ($conversionStatusChanged) {
-        // Telegram bot notification
-        try {
-            notifyConversion($pdo, $clickId, $internalStatus, $payout, $campaignId, $currency);
-        }
-        catch (\Throwable $e) {
-        // Don't break postback flow on notification error
-        }
-
-        // Channel alerts (Integrations → Telegram → conversion alerts): rule-based,
-        // per chat / status / campaign, HTML template. Independent of the per-chat
-        // toggle above; never breaks the postback.
-        try {
-            require_once __DIR__ . '/core/TelegramNotifyRules.php';
-            TelegramNotifyRules::dispatch($pdo, (string) $clickId, (string) $internalStatus, (float) $payout, (string) $currency, (int) $campaignId);
-        } catch (\Throwable $e) {
-        }
-
-        // The same event to the operator's own devices (panel PWA web push) —
-        // same filters, different transport. Never breaks the postback either.
-        try {
-            require_once __DIR__ . '/core/AdminPushNotify.php';
-            AdminPushNotify::dispatch($pdo, (string) $clickId, (string) $internalStatus, (float) $payout, (string) $currency, (int) $campaignId);
-        } catch (\Throwable $e) {
-        }
+        // Telegram bot, channel alert rules and panel push. Never throws.
+        NotifyOutbox::announce($pdo, (string) $clickId, (string) $internalStatus, (float) $payout, (string) $currency, (int) $campaignId);
     }
 
     // Обработка S2S Postbacks для кампании — постановка в очередь надёжной доставки.
