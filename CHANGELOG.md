@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.5.11] — 2026-12-23
+
+Lead notifications that no longer get lost, M1.top details found in reworked landings, and reports by referrer.
+
+No migrations. After updating, check the status marks under your chat in the Telegram notifications: saved filters are kept.
+
 ### Added
 
 - **Reports: group and filter by referrer.** Two new dimensions, "Referrer domain" (the site) and "Referrer" (the page on it), plus a ready-made "Referrers (Domain → Page)" preset. They work on clicks already recorded. `www.` and the query string are dropped so one page is one row; clicks without a referrer are shown as Unknown.

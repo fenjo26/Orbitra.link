@@ -1,6 +1,6 @@
 {
-    "version": "2.5.10",
-    "release_notes": "Orbitra 2.5.10. Fixed: the click cost sent by the traffic source (cost=...) now reaches reports, analytics and the dashboard; {creative}, {ad_campaign}, {user_agent} and {device} in affiliate network parameters carry a value; Download archive starts at once and only once; the duplicate-click window covers tracking.js / kclient landings; kclient.php no longer counts Facebook page preloads as clicks (re-download kclient.php to your landing).",
+    "version": "2.5.11",
+    "release_notes": "Orbitra 2.5.11. Fixed: leads from LeadForge landings with CRM on now trigger Telegram, channel and push notifications; a bot message Telegram did not take is retried for up to a day; switching one status off in Telegram notifications keeps the others arriving (check the marks under your chat after updating). Added: LeadForge finds M1.top details in reworked landings and shows them per bundle; reports by referrer domain and page.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-22"
+    "released_at": "2026-12-23"
 }
