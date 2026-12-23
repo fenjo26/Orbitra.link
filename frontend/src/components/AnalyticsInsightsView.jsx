@@ -90,11 +90,11 @@ const Note = ({ children, tone = 'info' }) => (
 
 // What to do about each missing thing: where the button leads.
 const NEED_TARGETS = {
-    clicks: ['campaigns'], site: ['campaigns'], tag: ['campaigns'], variants: ['campaigns'], recent: ['campaigns'], history: [], dimension: [],
+    clicks: ['campaigns'], site: ['campaigns'], tag: ['campaigns'], one_visit: ['campaigns'], variants: ['campaigns'], recent: ['campaigns'], history: [], dimension: [],
     conversions: ['postback'], paid: ['postback'], cost: ['admin_integrations', 'campaigns'], ad_id: ['sources'],
 };
 const TARGET_LABELS = { campaigns: 'app.campaigns', postback: 'app.postback', admin_integrations: 'adminMenu.integrations', sources: 'app.sources' };
-const SHARE_NEEDS = new Set(['cost', 'ad_id', 'dimension', 'site', 'tag']);
+const SHARE_NEEDS = new Set(['cost', 'ad_id', 'dimension', 'site', 'tag', 'one_visit']);
 
 const SetupCard = ({ needs, user, t, onWiden }) => (
     <div className="page-card space-y-4">
@@ -115,7 +115,7 @@ const SetupCard = ({ needs, user, t, onWiden }) => (
                             <span className="font-normal" style={{ color: 'var(--color-text-muted)' }}> · {SHARE_NEEDS.has(n.key)
                                 ? t('insights.haveShare', { have: n.have }) : t('insights.haveCount', { have: n.have, need: n.need })}</span>
                         </div>
-                        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{t(`insights.how_${n.key}`)}</p>
+                        <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{t(`insights.how_${n.key}`, { label: t('replay.sessionContinueLabel') })}</p>
                         {(targets.length > 0 || widen) && (
                             <div className="flex flex-wrap gap-2">
                                 {widen && <button type="button" className="btn btn-secondary btn-sm" onClick={onWiden}>{t('insights.widen')}</button>}
@@ -385,7 +385,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
                 ['name', 'verdict', 'clicks', 'prev_clicks', 'change_pct', 'conversions', 'cr', 'revenue', 'epc'],
                 data.rows.map((r) => [rowName(r, data.dimension), r.verdict, r.clicks, r.prev_clicks, r.change_pct, r.conversions, r.cr, r.revenue, r.epc])))}</div>
             {table([
-                { label: dimName(data.dimension) }, { label: t('insights.verdict') }, { label: metricLabel('clicks'), num: 1 }, { label: t('insights.was'), num: 1 }, { label: t('insights.changeCol'), num: 1 },
+                { label: dimName(data.dimension) }, { label: t('insights.verdict') }, { label: t('insights.visits'), num: 1 }, { label: t('insights.was'), num: 1 }, { label: t('insights.changeCol'), num: 1 },
                 { label: metricLabel('conversions'), num: 1 }, { label: 'CR', num: 1 }, { label: metricLabel('revenue'), num: 1 },
             ], data.rows.map((r) => (
                 <tr key={r.id}>

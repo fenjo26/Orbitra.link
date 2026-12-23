@@ -6888,7 +6888,7 @@ export default {
         "need_dimension": "Das gewählte Merkmal in den Klicks",
         "how_dimension": "Einem Teil der Klicks fehlt dieser Wert, sie sind nicht im Bericht. Wählen Sie oben eine andere Gruppierung.",
         "need_site": "Tracker-Skript auf Ihrer Website",
-        "how_site": "Um Seiten zu sehen, setzen Sie das Tracker-Skript auf Ihre Website: Kampagne öffnen, Tab Integrationen, Code kopieren und auf jeder Seite einfügen. Keine Website? Wählen Sie oben „Link-Markierung“.",
+        "how_site": "Um Seiten zu sehen, setzen Sie das Tracker-Skript auf Ihre Website: Kampagne öffnen, Tab Tracking, Code kopieren und auf jeder Seite zwischen <head> und </head> einfügen. Läuft dort schon die Sitzungsaufzeichnung, ist das Skript vorhanden. Keine Website? Wählen Sie oben „Link-Markierung“.",
         "need_variants": "Mindestens zwei Varianten",
         "how_variants": "Hier gibt es nur eine, kein Vergleich möglich. Wählen Sie oben eine andere Gruppierung oder fügen Sie der Kampagne ein zweites Angebot oder eine zweite Landingpage hinzu.",
         "need_history": "Tage mit Traffic",
@@ -6897,6 +6897,9 @@ export default {
         "how_recent": "Seit drei Tagen gibt es keinen Traffic, also nichts fortzuschreiben. Prüfen Sie, ob Ihre Links funktionieren.",
         "channel_email": "E-Mail",
         "need_tag": "Eine Markierung im Link",
-        "how_tag": "Um Orte und Mailings zu unterscheiden, hängen Sie einen Namen an den Kampagnenlink: ?utm_source=wand-metro oder ?utm_source=newsletter&utm_campaign=may-sale. Jeder Name wird eine Zeile im Bericht."
+        "how_tag": "Um Orte und Mailings zu unterscheiden, hängen Sie einen Namen an den Kampagnenlink: ?utm_source=wand-metro oder ?utm_source=newsletter&utm_campaign=may-sale. Jeder Name wird eine Zeile im Bericht.",
+        "need_one_visit": "Ein Klick pro Besuch",
+        "how_one_visit": "Ein Teil der Klicks sind Wechsel zwischen Seiten Ihrer eigenen Website: Jede geöffnete Seite zählt als eigener Klick, das verzerrt Summen und CR. Öffnen Sie Kampagne → Integrationen → Sitzungsaufzeichnungen und aktivieren Sie „{label}“. Die Aufzeichnung selbst kann aus bleiben. Es betrifft nur neue Besuche.",
+        "visits": "Besuche"
     }
 };

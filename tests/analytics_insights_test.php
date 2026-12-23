@@ -207,6 +207,26 @@ try {
     check(array_column($o2['channels'], 'clicks', 'key') === $ch && $o2['unknown_clicks'] === 36 && $o2['rows'][0]['id'] === 'google.de', 'organic: by referrer, same channels');
     $sm = $get(['report' => 'summary', 'date_from' => '2026-01-15', 'date_to' => '2026-01-24'], [750005]);
     check(($sm['traffic'] ?? '') === 'free' && $sm['organic']['grew'][0]['id'] === 'https://site.com/A', 'summary: free traffic recognised, pages included');
+    // One visit = several page clicks: search → page 1 → page 2 (converts there);
+    // and a visitor who typed the address, where the header names the site itself.
+    $visit = static function (string $ip, string $at, string $page, string $entry, ?string $ref, bool $pay = false) use ($pdo, $click): void {
+        $params = ['page_url' => "https://www.shop.com/$page", 'entry_url' => "https://www.shop.com/$entry"] + ($ref !== null ? ['se_referrer' => $ref] : []);
+        $id = $click(750005, $at, ['params' => $params] + ($pay ? ['pay' => 7] : []));
+        $pdo->prepare("UPDATE clicks SET ip = ?, referer = 'https://www.shop.com/' WHERE id = ?")->execute([$ip, $id]);
+    };
+    for ($i = 0; $i < 10; $i++) {
+        $visit("10.7.0.$i", '2025-11-05 10:00:00', 'one', 'one', 'https://www.google.com/');
+        $visit("10.7.0.$i", '2025-11-05 10:05:00', 'two', 'one', 'https://shop.com/one', $i < 4);
+        $visit("10.8.0.$i", '2025-11-05 11:00:00', 'one', 'one', null);
+    }
+    $vq = ['report' => 'organic', 'date_from' => '2025-11-01', 'date_to' => '2025-11-10'];
+    $vr = $get($vq, [750005]);
+    $vc = array_column($vr['channels'], null, 'key');
+    check($vr['totals']['clicks'] === 20 && $vc['search']['clicks'] === 10 && $vc['direct']['clicks'] === 10 && $vc['site']['clicks'] === 0, 'organic: pages of one visit are one visit, typed-in visits are direct');
+    check($vc['search']['conversions'] === 4 && $vc['search']['revenue'] == 28 && $vr['rows'][0]['conversions'] === 4 && count($vr['rows']) === 1, 'organic: a conversion on page two belongs to the search visit');
+    $vn = $raw($admin, $vq + ['filters' => '[{"field":"campaign_id","operator":"equals","value":"750005"}]'])['data']['needs']['items'];
+    check(in_array('one_visit', array_column($vn, 'key'), true), 'needs: advises one click per visit');
+
     // A tagged link in the real world: no referrer, no page, only the tag.
     for ($i = 0; $i < 30; $i++) {
         $click(750004, '2026-02-05 12:00:00', ['params' => ['utm_source' => $i < 25 ? 'wall by the metro' : 'flyer']]);

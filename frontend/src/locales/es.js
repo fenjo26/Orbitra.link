@@ -6888,7 +6888,7 @@ export default {
         "need_dimension": "El dato elegido en los clics",
         "how_dimension": "A parte de los clics les falta este dato y no entran en el informe. Elija otro criterio en la lista de arriba.",
         "need_site": "El script del tracker en su sitio",
-        "how_site": "Para ver páginas, ponga el script en su sitio: abra la campaña, pestaña Integraciones, copie el código y péguelo en todas las páginas. ¿Sin sitio? Elija «Etiqueta del enlace» arriba.",
+        "how_site": "Para ver páginas, ponga el script en su sitio: abra la campaña, pestaña Tracking, copie el código y péguelo en todas las páginas entre <head> y </head>. Si ya funciona la grabación de sesiones, el script está puesto. ¿Sin sitio? Elija «Etiqueta del enlace» arriba.",
         "need_variants": "Al menos dos variantes",
         "how_variants": "Aquí solo hay una, no hay con qué comparar. Elija otro criterio arriba o añada a la campaña una segunda oferta o landing.",
         "need_history": "Días con tráfico",
@@ -6897,6 +6897,9 @@ export default {
         "how_recent": "Lleva tres días sin tráfico, no hay nada que proyectar. Compruebe que sus enlaces funcionan.",
         "channel_email": "Correo electrónico",
         "need_tag": "Una etiqueta en el enlace",
-        "how_tag": "Para distinguir lugares y envíos, añada un nombre al final del enlace de la campaña: ?utm_source=pared-metro o ?utm_source=newsletter&utm_campaign=may-sale. Cada nombre será una fila del informe."
+        "how_tag": "Para distinguir lugares y envíos, añada un nombre al final del enlace de la campaña: ?utm_source=pared-metro o ?utm_source=newsletter&utm_campaign=may-sale. Cada nombre será una fila del informe.",
+        "need_one_visit": "Un clic por visita",
+        "how_one_visit": "Parte de los clics son pasos entre páginas de su propio sitio: cada página abierta cuenta como un clic, y eso distorsiona los totales y el CR. Abra la campaña → Integraciones → grabaciones de sesiones y marque «{label}». No hace falta activar la grabación. Solo cambian las visitas nuevas.",
+        "visits": "Visitas"
     }
 };

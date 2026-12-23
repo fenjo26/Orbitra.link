@@ -50,6 +50,8 @@ try {
         ['https://site-b.com/', 'not json'],
         // kclient / tracking.js: the header is the landing, se_referrer the source
         ['https://my-landing.com/', '{"se_referrer":"https://site-b.com/x"}'],
+        // the script saw no referrer: the header is the site itself → Unknown
+        ['https://my-landing.com/', '{"page_url":"https://my-landing.com/a"}'],
         ['', '{}'],
         [null, null],
     ] as $i => [$ref, $json]) {
@@ -69,7 +71,7 @@ try {
         return $rows;
     };
     $got = $report('referrer_domain');
-    check($got === ['Unknown' => 2, 'site-a.com' => 4, 'site-b.com' => 2], 'by domain ' . json_encode($got));
+    check($got === ['Unknown' => 3, 'site-a.com' => 4, 'site-b.com' => 2], 'by domain ' . json_encode($got));
     $got = $report('referrer_domain,referrer', [['field' => 'referrer_domain', 'op' => 'eq', 'value' => 'https://www.Site-A.com/any']]);
     check($got === ['site-a.com > https://site-a.com/' => 1, 'site-a.com > https://site-a.com/post.html' => 2, 'site-a.com > https://www.site-a.com/' => 1], 'domain → page, filtered by a pasted URL ' . json_encode($got, JSON_UNESCAPED_SLASHES));
     $got = $report('referrer', [['field' => 'referrer', 'op' => 'in', 'value' => 'https://site-b.com/x?y=1']]);

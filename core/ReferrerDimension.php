@@ -38,6 +38,11 @@ function orbitraReferrerDomain(?string $referrer): ?string
 /** Makes both available to SQL on this connection. */
 function orbitraRegisterReferrerSql(PDO $pdo): void
 {
+    if (method_exists($pdo, 'createFunction')) {
+        $pdo->createFunction('orbitra_internal_move', 'orbitraIsInternalMove', 2);
+    } else {
+        $pdo->sqliteCreateFunction('orbitra_internal_move', 'orbitraIsInternalMove', 2);
+    }
     foreach (['orbitra_referrer_page' => 'orbitraReferrerPage', 'orbitra_referrer_domain' => 'orbitraReferrerDomain'] as $name => $fn) {
         if (method_exists($pdo, 'createFunction')) {
             $pdo->createFunction($name, $fn, 1);
@@ -51,8 +56,27 @@ function orbitraRegisterReferrerSql(PDO $pdo): void
  * The click's referrer, as {referrer} resolves it: the page a site integration
  * (kclient, tracking.js) saw comes first, because the request header of such a
  * click is the landing itself; the header is the source for campaign links.
+ *
+ * A click with page_url came from such a script. If the script saw no referrer,
+ * there was none (typed in, an app): the header names the site's own page and
+ * must not stand in for it.
  */
 function orbitraReferrerSql(string $table = 'clicks'): string
 {
-    return "COALESCE(CASE WHEN json_valid($table.parameters_json) THEN NULLIF(json_extract($table.parameters_json, '\$.se_referrer'), '') END, NULLIF($table.referer, ''))";
+    $param = static fn(string $key): string => "CASE WHEN json_valid($table.parameters_json) THEN NULLIF(json_extract($table.parameters_json, '\$.$key'), '') END";
+    return 'COALESCE(' . $param('se_referrer') . ', CASE WHEN (' . $param('page_url') . ") IS NULL THEN NULLIF($table.referer, '') END)";
+}
+
+/**
+ * 1 (an int: SQLite would get a PHP bool as text) when the click is a move between pages of one site: without "one click
+ * per visit" the script registers every opened page as a click of its own.
+ */
+function orbitraIsInternalMove(?string $referrer, ?string $page): int
+{
+    $from = orbitraReferrerDomain($referrer);
+    $to = orbitraReferrerDomain($page);
+    if ($from === null || $to === null) {
+        return 0;
+    }
+    return $from === $to || str_ends_with($from, '.' . $to) ? 1 : 0;
 }

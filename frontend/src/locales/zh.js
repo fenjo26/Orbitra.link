@@ -6888,7 +6888,7 @@ export default {
         "need_dimension": "点击中的所选维度",
         "how_dimension": "部分点击没有该值，因此未计入报告。请在上方列表选择其他维度。",
         "need_site": "网站上的跟踪脚本",
-        "how_site": "要查看页面，请在网站安装脚本：打开广告活动的集成标签页，复制代码并粘贴到所有页面。没有网站？请在上方选择“链接标签”。",
+        "how_site": "要查看页面，请在网站安装脚本：打开广告活动的 Tracking 标签页，复制代码并粘贴到所有页面的 <head> 与 </head> 之间。若会话录制已在运行，说明脚本已安装。没有网站？请在上方选择“链接标签”。",
         "need_variants": "至少两个方案",
         "how_variants": "这里只有一个，无从比较。请在上方选择其他维度，或在广告活动中添加第二个 Offer 或落地页。",
         "need_history": "有流量的天数",
@@ -6897,6 +6897,9 @@ export default {
         "how_recent": "已三天没有流量，无法推算。请检查链接是否正常。",
         "channel_email": "电子邮件",
         "need_tag": "链接中的标签",
-        "how_tag": "要区分位置和邮件群发，请在广告活动链接末尾加上名称：?utm_source=wall-metro 或 ?utm_source=newsletter&utm_campaign=may-sale。每个名称在报告中显示为一行。"
+        "how_tag": "要区分位置和邮件群发，请在广告活动链接末尾加上名称：?utm_source=wall-metro 或 ?utm_source=newsletter&utm_campaign=may-sale。每个名称在报告中显示为一行。",
+        "need_one_visit": "每次访问计一次点击",
+        "how_one_visit": "部分点击是在您自己网站页面之间的跳转：每打开一页都算一次点击，因此总数和 CR 会失真。请打开广告活动 → 集成 → 会话录制，勾选“{label}”。录制本身可以不开启。仅影响新的访问。",
+        "visits": "访问"
     }
 };

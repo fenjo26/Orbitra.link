@@ -90,6 +90,7 @@ Good to know:
 
 - Revenue here leaves out rejected and trash conversions, so it can be lower than in Reports. The forecast uses the same revenue as Trends.
 - **What kind of traffic do you have?** Choose "Free" (search, social networks, mailings, app stores, a link on a flyer) or "Paid ads" at the top. For free traffic the spend reports are hidden and **Where people come from** appears: pages, sites and link tags, what grew and what fell.
+- **How does the tracker know?** On your own site, from the `tracking.js` script (campaign → **Tracking** tab), the same one session recording needs; recording itself may stay off. It reports the page and the address the visitor came from. Search engines do not pass the query, and apps and messengers often hide the source: put a tag in those links. On a multi-page site turn on [one click per visit](session-recordings.md).
 - **Mailings and offline.** Add `?utm_source=newsletter&utm_campaign=may-sale` or `?utm_source=wall-metro` to the campaign link: each name becomes a row in *Where people come from*.
 - **Empty report?** It tells you which data is missing, how much there is now and where to set it up.
 - *Stop or scale* and *Payback* need spend: connect [cost import](costs.md) or enter the total through **Campaigns → campaign menu → Update costs**.

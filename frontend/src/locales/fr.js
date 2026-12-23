@@ -6888,7 +6888,7 @@ export default {
         "need_dimension": "Le critère choisi dans les clics",
         "how_dimension": "Une partie des clics n'a pas cette valeur et n'apparaît pas. Choisissez un autre critère dans la liste ci-dessus.",
         "need_site": "Le script du tracker sur votre site",
-        "how_site": "Pour voir les pages, installez le script : ouvrez la campagne, onglet Intégrations, copiez le code et collez-le sur chaque page. Pas de site ? Choisissez « Étiquette du lien » ci-dessus.",
+        "how_site": "Pour voir les pages, installez le script : ouvrez la campagne, onglet Tracking, copiez le code et collez-le sur chaque page entre <head> et </head>. Si l'enregistrement de sessions fonctionne déjà, le script est en place. Pas de site ? Choisissez « Étiquette du lien » ci-dessus.",
         "need_variants": "Au moins deux variantes",
         "how_variants": "Il n'y en a qu'une, rien à comparer. Choisissez un autre critère ci-dessus ou ajoutez une deuxième offre ou landing à la campagne.",
         "need_history": "Jours de trafic",
@@ -6897,6 +6897,9 @@ export default {
         "how_recent": "Aucun trafic depuis trois jours, rien à prolonger. Vérifiez que vos liens fonctionnent.",
         "channel_email": "E-mails",
         "need_tag": "Une étiquette dans le lien",
-        "how_tag": "Pour distinguer les endroits et les envois, ajoutez un nom à la fin du lien de campagne : ?utm_source=mur-metro ou ?utm_source=newsletter&utm_campaign=may-sale. Chaque nom devient une ligne du rapport."
+        "how_tag": "Pour distinguer les endroits et les envois, ajoutez un nom à la fin du lien de campagne : ?utm_source=mur-metro ou ?utm_source=newsletter&utm_campaign=may-sale. Chaque nom devient une ligne du rapport.",
+        "need_one_visit": "Un clic par visite",
+        "how_one_visit": "Une partie des clics sont des passages entre pages de votre propre site : chaque page ouverte compte comme un clic, ce qui fausse les totaux et le CR. Ouvrez la campagne → Intégrations → enregistrements de sessions et cochez « {label} ». L'enregistrement peut rester désactivé. Seules les nouvelles visites changent.",
+        "visits": "Visites"
     }
 };

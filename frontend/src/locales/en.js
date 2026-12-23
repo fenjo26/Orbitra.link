@@ -6888,7 +6888,7 @@ export default {
         "need_dimension": "The chosen grouping in clicks",
         "how_dimension": "A part of your clicks does not carry this value, so they are not in the report. Choose another grouping in the list above.",
         "need_site": "The tracker script on your site",
-        "how_site": "To see pages, put the tracker script on your site: open the campaign, the Integrations tab, copy the code and paste it on every page. No site? Choose “Link tag” in the list above.",
+        "how_site": "To see pages, put the tracker script on your site: open the campaign, the Tracking tab, copy the code and paste it on every page between <head> and </head>. If session recording already works on the site, the script is there. No site? Choose “Link tag” in the list above.",
         "need_variants": "At least two variants",
         "how_variants": "There is only one here, nothing to compare with. Choose another grouping above, or add a second offer or landing page to the campaign.",
         "need_history": "Days of traffic",
@@ -6897,6 +6897,9 @@ export default {
         "how_recent": "There has been no traffic for three days, so there is nothing to continue. Check that your links are live.",
         "channel_email": "Email",
         "need_tag": "A tag in the link",
-        "how_tag": "To tell places and mailings apart, add a name to the end of the campaign link: ?utm_source=wall-metro or ?utm_source=newsletter&utm_campaign=may-sale. Each name becomes a row in this report."
+        "how_tag": "To tell places and mailings apart, add a name to the end of the campaign link: ?utm_source=wall-metro or ?utm_source=newsletter&utm_campaign=may-sale. Each name becomes a row in this report.",
+        "need_one_visit": "One click per visit",
+        "how_one_visit": "A part of the clicks are moves between pages of your own site: every opened page counts as a separate click, so totals and CR are distorted. Open the campaign → Integrations → session recordings and tick “{label}”. Recording itself may stay off. Only new visits are affected.",
+        "visits": "Visits"
     }
 };

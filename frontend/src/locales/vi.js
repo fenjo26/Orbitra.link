@@ -6888,7 +6888,7 @@ export default {
         "need_dimension": "Tiêu chí đã chọn trong lượt nhấp",
         "how_dimension": "Một phần lượt nhấp không có giá trị này nên không có trong báo cáo. Hãy chọn tiêu chí khác ở trên.",
         "need_site": "Mã theo dõi trên website",
-        "how_site": "Để xem trang, hãy cài mã trên website: mở chiến dịch, tab Tích hợp, sao chép mã và dán vào mọi trang. Không có website? Chọn “Nhãn liên kết” ở trên.",
+        "how_site": "Để xem trang, hãy cài mã trên website: mở chiến dịch, tab Tracking, sao chép mã và dán vào mọi trang giữa <head> và </head>. Nếu ghi phiên đã hoạt động thì mã đã có sẵn. Không có website? Chọn “Nhãn liên kết” ở trên.",
         "need_variants": "Ít nhất hai biến thể",
         "how_variants": "Chỉ có một, không có gì để so sánh. Chọn tiêu chí khác ở trên hoặc thêm offer hay landing thứ hai vào chiến dịch.",
         "need_history": "Số ngày có traffic",
@@ -6897,6 +6897,9 @@ export default {
         "how_recent": "Ba ngày qua không có traffic nên không có gì để dự báo. Hãy kiểm tra liên kết còn hoạt động.",
         "channel_email": "Email",
         "need_tag": "Nhãn trong liên kết",
-        "how_tag": "Để phân biệt địa điểm và đợt gửi thư, thêm tên vào cuối liên kết chiến dịch: ?utm_source=tuong-metro hoặc ?utm_source=newsletter&utm_campaign=may-sale. Mỗi tên là một dòng trong báo cáo."
+        "how_tag": "Để phân biệt địa điểm và đợt gửi thư, thêm tên vào cuối liên kết chiến dịch: ?utm_source=tuong-metro hoặc ?utm_source=newsletter&utm_campaign=may-sale. Mỗi tên là một dòng trong báo cáo.",
+        "need_one_visit": "Một lượt nhấp mỗi lần ghé thăm",
+        "how_one_visit": "Một phần lượt nhấp là chuyển giữa các trang trên chính website của bạn: mỗi trang mở ra được tính là một lượt nhấp nên tổng số và CR bị lệch. Mở chiến dịch → Tích hợp → ghi phiên và chọn “{label}”. Không cần bật ghi phiên. Chỉ ảnh hưởng lượt ghé thăm mới.",
+        "visits": "Lượt ghé thăm"
     }
 };

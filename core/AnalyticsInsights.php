@@ -662,6 +662,56 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             : ($tags > 0 && $tags >= $all * 0.2 ? 'param_utm_source' : 'campaign_id');
     }
 
+    /** Condition: the click is only the next page of a visit already counted. */
+    function orbitraInsightInternalSql(PDO $pdo, string $table = 'cl'): string
+    {
+        orbitraRegisterReferrerSql($pdo);
+        return 'orbitra_internal_move(' . orbitraReferrerSql($table) . ", CASE WHEN json_valid($table.parameters_json) THEN json_extract($table.parameters_json, '\$.page_url') END) = 1";
+    }
+
+    /**
+     * Visits per value of a dimension: moves between the site's own pages are
+     * not visits. Their conversions still count, for the visit they belong to —
+     * the same visitor's latest entry within a day before.
+     */
+    function orbitraInsightVisitRows(PDO $pdo, array $ctx, string $dim, string $from, string $to, ?string $asOf = null): array
+    {
+        $internal = orbitraInsightInternalSql($pdo);
+        $entries = $ctx;
+        $entries['clauses'][] = "NOT ($internal)";
+        $by = [];
+        foreach (orbitraInsightGroupRows($pdo, $entries, $dim, $from, $to, 5000, $asOf) as $r) {
+            $by[(string) $r['id']] = $r;
+        }
+
+        [$where, $params] = orbitraInsightWhere($ctx, $from, $to, $asOf);
+        $net = orbitraInsightNetRevenueSql($pdo, $asOf);
+        $conv = orbitraInsightConvertedSql($asOf);
+        $expr = orbitraInsightDimensionSql($pdo, $dim);
+        $entry = orbitraInsightInternalSql($pdo, 'e');
+        $st = $pdo->prepare("
+            WITH moved AS MATERIALIZED (
+                SELECT $net AS net,
+                       (SELECT e.id FROM clicks e
+                         WHERE e.campaign_id = cl.campaign_id AND e.created_at <= cl.created_at
+                           AND e.created_at >= datetime(cl.created_at, '-1 day')
+                           AND e.ip = cl.ip AND COALESCE(e.user_agent, '') = COALESCE(cl.user_agent, '')
+                           AND e.id <> cl.id AND NOT ($entry)
+                         ORDER BY e.created_at DESC LIMIT 1) AS entry_id
+                FROM clicks cl WHERE $where AND $conv AND $internal
+            )
+            SELECT $expr AS dim, COUNT(*) AS conversions, SUM(moved.net) AS revenue
+            FROM moved LEFT JOIN clicks cl ON cl.id = moved.entry_id GROUP BY dim");
+        $st->execute($params);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $id = (string) $r['dim'];
+            $by[$id] ??= ['id' => $r['dim'], 'clicks' => 0, 'conversions' => 0, 'revenue' => 0.0];
+            $by[$id]['conversions'] += (int) $r['conversions'];
+            $by[$id]['revenue'] += (float) $r['revenue'];
+        }
+        return $by;
+    }
+
     /** Kind of site a visitor came from. */
     function orbitraReferrerChannel(?string $domain): string
     {
@@ -709,11 +759,11 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         $load = static function (string $dim) use ($pdo, $ctx): array {
             $by = [];
             foreach ([
-                'now' => orbitraInsightGroupRows($pdo, $ctx, $dim, $ctx['from'], $ctx['to'], 5000),
-                'was' => orbitraInsightGroupRows($pdo, $ctx, $dim, $ctx['prev_from'], $ctx['prev_to'], 5000, $ctx['prev_as_of']),
+                'now' => orbitraInsightVisitRows($pdo, $ctx, $dim, $ctx['from'], $ctx['to']),
+                'was' => orbitraInsightVisitRows($pdo, $ctx, $dim, $ctx['prev_from'], $ctx['prev_to'], $ctx['prev_as_of']),
             ] as $when => $rows) {
-                foreach ($rows as $r) {
-                    $by[(string) $r['id']][$when] = $r;
+                foreach ($rows as $id => $r) {
+                    $by[(string) $id][$when] = $r;
                 }
             }
             return $by;
@@ -1111,6 +1161,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
                    SUM(COALESCE(cl.is_conversion, 0)) AS conversions,
                    SUM(CASE WHEN cl.is_conversion = 1 AND $net > 0 THEN 1 ELSE 0 END) AS paid,
                    SUM(CASE WHEN COALESCE(cl.ad_ref, '') <> '' THEN 1 ELSE 0 END) AS ad_id,
+                   SUM(CASE WHEN " . orbitraInsightInternalSql($pdo) . " THEN 1 ELSE 0 END) AS internal,
                    COUNT($dim) AS dimension, COUNT(DISTINCT $dim) AS variants
             FROM clicks cl WHERE $where");
         $st->execute($params);
@@ -1162,6 +1213,11 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             }
             $items[] = ['key' => $key, 'state' => $empty ? 'missing' : 'partial', 'have' => $have, 'need' => $need];
             $blocked = $blocked || ($empty && $blocks);
+        }
+        // Page views registered as clicks distort every rate, whatever the report.
+        $moves = (int) floor($f['internal'] / $f['clicks'] * 100);
+        if ($moves >= 5) {
+            $items[] = ['key' => 'one_visit', 'state' => 'partial', 'have' => 100 - $moves, 'need' => 100];
         }
         return ['items' => $items, 'blocked' => $blocked, 'no_spend' => $noSpend];
     }
