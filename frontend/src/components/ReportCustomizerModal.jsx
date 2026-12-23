@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { X, GripVertical, ChevronUp, ChevronDown, Plus, Trash2, Search, SlidersHorizontal, Layers, Filter as FilterIcon, RotateCcw, Star, Pencil, Save, MoveHorizontal } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import FieldSelect from './common/FieldSelect';
+import { cleanParamName, extraParams, useUrlParams } from '../utils/urlParams';
 import { ALL_REPORT_METRICS, normalizeReportMetricIds, PRESETS, DEFAULT_METRIC_ORDER, getReportMetricTooltip, REPORT_DIMENSIONS, getDimensionLabel, GROUP_TEMPLATES_KEY, DEFAULT_REPORT_LAYERS, arraysEqual, loadColumnTemplates, persistColumnTemplates, loadDefaultTemplateId, persistDefaultTemplateId, loadDefaultGroupId, persistDefaultGroupId, loadGroupTemplates, clearLastAppliedGroupBy } from '../utils/reportMetrics';
 
 // Template ids only need to be unique per browser — seeded once at module load
@@ -17,6 +19,7 @@ const SYSTEM_PRESETS = [
 ];
 
 const ReportCustomizerModal = ({
+    campaignId = 0,
     isOpen,
     onClose,
     selectedColumns = [],
@@ -47,9 +50,8 @@ const ReportCustomizerModal = ({
     // actually carry (the same list as the click log's column picker), so a
     // source alias such as "Creative" is offered under the name the log shows.
     // The report resolves both that alias and the URL name ("creo").
-    const [urlParamOpen, setUrlParamOpen] = useState(false);
-    const [urlParamDraft, setUrlParamDraft] = useState('');
-    const [urlParamKeys, setUrlParamKeys] = useState(null);
+    const [dimSearch, setDimSearch] = useState('');
+    const urlParams = useUrlParams(campaignId, isOpen && mode === 'report');
 
     // User-saved grouping combos (localStorage). System presets arrive via the
     // layerPresets prop; these are the user's own hierarchies.
@@ -114,11 +116,7 @@ const ReportCustomizerModal = ({
             if (currentLayers) setLayers([...currentLayers]);
             if (currentFilters) setFilters([...currentFilters]);
             setSearchQuery('');
-            setUrlParamOpen(false);
-            setUrlParamDraft('');
-            // Re-read the parameter keys on the next open: new traffic may
-            // carry keys the last list did not have.
-            setUrlParamKeys(null);
+            setDimSearch('');
 
             setTemplates(loadColumnTemplates());
             setDefaultTemplateId(loadDefaultTemplateId());
@@ -343,42 +341,47 @@ const ReportCustomizerModal = ({
     // Early return goes AFTER every hook
     if (!isOpen) return null;
 
-    const cleanUrlParam = (raw) => String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
-
-    const handleToggleUrlParam = () => {
-        const next = !urlParamOpen;
-        setUrlParamOpen(next);
-        setUrlParamDraft('');
-        if (next && urlParamKeys === null) {
-            setUrlParamKeys([]);
-            fetch('/api.php?action=logs_param_keys')
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status === 'success' && Array.isArray(data.data)) {
-                        setUrlParamKeys(data.data.filter(p => /^[A-Za-z0-9_-]{1,64}$/.test(p.key)));
-                    }
-                })
-                .catch(() => { /* free input still works */ });
-        }
+    // Grouping: the built-in fields and whatever parameters the clicks carry,
+    // narrowed by one search; a name nobody has seen yet can be typed in.
+    const dimQuery = dimSearch.trim().toLowerCase();
+    const shownDims = REPORT_DIMENSIONS.filter(({ id }) => !dimQuery || `${getDimensionLabel(id, t)} ${id.replace(/^param_/, '')}`.toLowerCase().includes(dimQuery));
+    const foundParams = [
+        ...extraParams(urlParams),
+        // Chosen earlier, absent from recent clicks: must stay visible to be removed.
+        ...layers.filter(l => l.startsWith('param_') && !REPORT_DIMENSIONS.some(d => d.id === l) && !urlParams.some(p => `param_${p.key}` === l))
+            .map(l => ({ key: l.slice(6), clicks: null, example: '' })),
+    ].filter(p => !dimQuery || `${p.key} ${p.example}`.toLowerCase().includes(dimQuery));
+    const typedParam = cleanParamName(dimSearch);
+    const canType = typedParam !== '' && !foundParams.some(p => p.key === typedParam) && !REPORT_DIMENSIONS.some(d => d.id === typedParam || d.id === `param_${typedParam}`);
+    const toggleLayer = (dim) => {
+        if (layers.includes(dim)) setLayers(layers.filter(l => l !== dim));
+        else if (layers.length < 5) setLayers([...layers, dim]);
     };
-
-    const handleAddUrlParam = (raw) => {
-        const clean = cleanUrlParam(raw);
-        if (!clean) return;
-        if (!layers.includes(`param_${clean}`) && layers.length < 5) {
-            setLayers([...layers, `param_${clean}`]);
-        }
-        setUrlParamDraft('');
-        setUrlParamOpen(false);
+    const dimButton = (dim, label, note) => {
+        const isChosen = layers.includes(dim);
+        return (
+            <button
+                key={dim}
+                type="button"
+                onClick={() => toggleLayer(dim)}
+                className="p-2.5 rounded-xl border text-xs text-left flex items-center justify-between gap-2 transition-all min-w-0"
+                style={{
+                    backgroundColor: isChosen ? 'var(--color-primary-light)' : 'var(--color-bg-soft)',
+                    borderColor: isChosen ? 'var(--color-primary)' : 'var(--color-border)',
+                    color: isChosen ? 'var(--color-primary)' : 'var(--color-text-primary)',
+                    fontWeight: isChosen ? 600 : 400
+                }}
+            >
+                <span className="truncate">
+                    {label}
+                    {note && <span className="block truncate font-normal" style={{ color: 'var(--color-text-muted)' }}>{note}</span>}
+                </span>
+                {isChosen && (
+                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500 text-white font-bold">{layers.indexOf(dim) + 1}</span>
+                )}
+            </button>
+        );
     };
-
-    const urlParamSuggestions = (() => {
-        const q = urlParamDraft.trim().toLowerCase();
-        return (urlParamKeys || [])
-            .filter(p => !layers.includes(`param_${p.key}`))
-            .filter(p => !q || p.key.toLowerCase().includes(q))
-            .slice(0, 24);
-    })();
 
     const handleAddFilter = () => {
         setFilters([...filters, { field: 'country', op: 'eq', value: '' }]);
@@ -778,75 +781,31 @@ const ReportCustomizerModal = ({
                 {/* Tab: Group By (Layers) */}
                 {activeTab === 'layers' && (
                     <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                                {t('reportCustomizer.groupByHint', 'Select up to 5 dimensions for multi-level hierarchical breakdown')}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={handleToggleUrlParam}
-                                className="btn btn-secondary text-xs py-1.5 px-3 rounded-xl flex items-center gap-1 font-medium"
-                            >
-                                <Plus className="w-3 h-3" />
-                                {t('reportCustomizer.addUrlParam', '+ URL Param')}
-                            </button>
+                        <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>{t('urlParams.groupHint')}</p>
+                        <div className="flex gap-2">
+                            <input
+                                type="text"
+                                value={dimSearch}
+                                onChange={(e) => setDimSearch(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && canType && layers.length < 5) { e.preventDefault(); toggleLayer(`param_${typedParam}`); setDimSearch(''); }
+                                }}
+                                className="form-input text-sm py-1.5 flex-1 min-w-0"
+                                placeholder={t('urlParams.search')}
+                                aria-label={t('urlParams.search')}
+                            />
+                            {canType && (
+                                <button
+                                    type="button"
+                                    disabled={layers.length >= 5}
+                                    onClick={() => { toggleLayer(`param_${typedParam}`); setDimSearch(''); }}
+                                    className="btn btn-primary text-xs py-1.5 px-3 rounded-xl font-medium disabled:opacity-50"
+                                >
+                                    {t('urlParams.use', { name: typedParam })}
+                                </button>
+                            )}
                         </div>
 
-                        {urlParamOpen && (
-                            <div
-                                className="rounded-xl border p-3 space-y-2"
-                                style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-bg-soft)' }}
-                            >
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        autoFocus
-                                        value={urlParamDraft}
-                                        onChange={(e) => setUrlParamDraft(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') { e.preventDefault(); handleAddUrlParam(urlParamDraft); }
-                                            if (e.key === 'Escape') { e.stopPropagation(); setUrlParamOpen(false); }
-                                        }}
-                                        className="form-input text-sm py-1.5 flex-1 min-w-0"
-                                        placeholder={t('reportCustomizer.urlParamPlaceholder', 'Parameter name, e.g. adset_id')}
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => handleAddUrlParam(urlParamDraft)}
-                                        disabled={!cleanUrlParam(urlParamDraft) || layers.length >= 5}
-                                        className="btn btn-primary text-xs py-1.5 px-3 rounded-xl font-medium disabled:opacity-50"
-                                    >
-                                        {t('reportCustomizer.urlParamAdd', 'Add')}
-                                    </button>
-                                </div>
-                                <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                                    {t('reportCustomizer.urlParamHint', 'Use the name from the URL (creo) or the alias set in the traffic source (Creative) — both work.')}
-                                </p>
-                                {urlParamSuggestions.length > 0 && (
-                                    <div className="space-y-1.5">
-                                        <div className="text-xs font-semibold uppercase" style={{ color: 'var(--color-text-muted)' }}>
-                                            {t('reportCustomizer.urlParamRecent', 'In recent clicks')}
-                                        </div>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {urlParamSuggestions.map(p => (
-                                                <button
-                                                    key={p.key}
-                                                    type="button"
-                                                    onClick={() => handleAddUrlParam(p.key)}
-                                                    className="text-xs px-2.5 py-1 rounded-lg border transition-colors hover:border-[var(--color-primary)]"
-                                                    style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-primary)', backgroundColor: 'var(--color-bg-card)' }}
-                                                >
-                                                    <span className="font-mono">{p.key}</span>
-                                                    {Number.isFinite(p.clicks) && (
-                                                        <span className="ml-1" style={{ color: 'var(--color-text-muted)' }}>{p.clicks}</span>
-                                                    )}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
 
                         {(layerPresets.length > 0 || customGroupTemplates.length > 0) && (
                             <div className="flex flex-wrap items-center gap-2">
@@ -981,40 +940,22 @@ const ReportCustomizerModal = ({
                             </div>
                         )}
 
-                        <div className="grid grid-cols-2 gap-2">
-                            {REPORT_DIMENSIONS.map(({ id: dim }) => {
-                                const isChosen = layers.includes(dim);
-                                const layerIndex = layers.indexOf(dim);
-
-                                return (
-                                    <button
-                                        key={dim}
-                                        type="button"
-                                        onClick={() => {
-                                            if (isChosen) {
-                                                setLayers(layers.filter(l => l !== dim));
-                                            } else if (layers.length < 5) {
-                                                setLayers([...layers, dim]);
-                                            }
-                                        }}
-                                        className="p-2.5 rounded-xl border text-xs text-left flex items-center justify-between transition-all"
-                                        style={{
-                                            backgroundColor: isChosen ? 'var(--color-primary-light)' : 'var(--color-bg-soft)',
-                                            borderColor: isChosen ? 'var(--color-primary)' : 'var(--color-border)',
-                                            color: isChosen ? 'var(--color-primary)' : 'var(--color-text-primary)',
-                                            fontWeight: isChosen ? 600 : 400
-                                        }}
-                                    >
-                                        <span className="truncate">{getDimensionLabel(dim, t)}</span>
-                                        {isChosen && (
-                                            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500 text-white font-bold">
-                                                {layerIndex + 1}
-                                            </span>
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        {foundParams.length > 0 && (
+                            <div className="space-y-2">
+                                <div className="text-xs font-semibold uppercase" style={{ color: 'var(--color-text-muted)' }}>{t('urlParams.title')}</div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {foundParams.map(p => dimButton(`param_${p.key}`, p.key, p.example ? t('urlParams.example', { value: p.example, clicks: p.clicks }) : ''))}
+                                </div>
+                            </div>
+                        )}
+                        {shownDims.length > 0 && (
+                            <div className="space-y-2">
+                                <div className="text-xs font-semibold uppercase" style={{ color: 'var(--color-text-muted)' }}>{t('urlParams.builtIn')}</div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {shownDims.map(({ id }) => dimButton(id, getDimensionLabel(id, t)))}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -1042,22 +983,17 @@ const ReportCustomizerModal = ({
                         )}
 
                         {filters.map((f, fIdx) => {
-                            const hasCurrentField = REPORT_DIMENSIONS.some(d => d.id === f.field);
                             const isMultiOp = f.op === 'in' || f.op === 'not_in';
                             return (
-                            <div key={fIdx} className="flex items-center gap-2 p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--color-bg-soft)', borderColor: 'var(--color-border)' }}>
-                                <select
-                                    value={f.field}
-                                    onChange={(e) => handleUpdateFilter(fIdx, 'field', e.target.value)}
-                                    className="form-select text-xs py-1.5 rounded-xl w-36"
-                                >
-                                    {!hasCurrentField && f.field && (
-                                        <option value={f.field}>{getDimensionLabel(f.field, t)}</option>
-                                    )}
-                                    {REPORT_DIMENSIONS.map(({ id: dim }) => (
-                                        <option key={dim} value={dim}>{getDimensionLabel(dim, t)}</option>
-                                    ))}
-                                </select>
+                            <div key={fIdx} className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--color-bg-soft)', borderColor: 'var(--color-border)' }}>
+                                <div style={{ width: 190, flexShrink: 0 }}>
+                                    <FieldSelect
+                                        value={f.field}
+                                        onChange={(v) => handleUpdateFilter(fIdx, 'field', v)}
+                                        fields={REPORT_DIMENSIONS.map(({ id }) => ({ value: id, label: getDimensionLabel(id, t) }))}
+                                        params={urlParams}
+                                    />
+                                </div>
                                 <select
                                     value={f.op}
                                     onChange={(e) => handleUpdateFilter(fIdx, 'op', e.target.value)}

@@ -160,7 +160,7 @@ Total actions in `api.php`: **403**.
 Not tied to a resource; allowed explicitly for non-admins (`orbitraUnmappedAllowedActions()`). Actions marked "GET only" answer 403 on POST for non-admins.
 
 - **GET and POST:** `admin_push_settings_save`, `admin_push_state`, `admin_push_subscribe`, `admin_push_test`, `admin_push_unsubscribe`, `ai_chat_confirm`, `ai_chat_delete`, `ai_chat_send`, `ai_chat_step`, `analytics_compare`, `chart`, `check_update`, `cohort`, `dashboard_chart_prefs`, `extension_ads_stats`, `extension_credentials`, `extension_deep_stats`, `metrics`, `profile_settings`, `save_pixel_profile`, `totp_disable`, `totp_enable`, `totp_setup`, `trends`, `worker_health`
-- **GET only:** `ai_chat`, `ai_chats`, `ai_greeting`, `ai_status`, `analytics_insights`, `conversion_types`, `countries_list`, `creatives_simple`, `global_settings`, `link_checks_list`, `link_checks_log`, `link_checks_summary`, `pixel_profiles_list`, `pwa_funnel_stats`, `top_countries`
+- **GET only:** `ai_chat`, `ai_chats`, `ai_greeting`, `ai_status`, `analytics_insights`, `conversion_types`, `countries_list`, `creatives_simple`, `global_settings`, `link_checks_list`, `link_checks_log`, `link_checks_summary`, `pixel_profiles_list`, `pwa_funnel_stats`, `report_params`, `top_countries`
 
 ### Archive
 

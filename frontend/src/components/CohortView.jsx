@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Calendar, Download, Grid3x3, Table2, BarChart3, TrendingUp } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import AnalyticsEntityFilters from './common/AnalyticsEntityFilters';
+import ParamFilter from './common/ParamFilter';
 import { PageSortTh } from './common/PageTableSort';
 import { usePageTableSort } from './common/usePageTableSort';
 import { DemoTour, DemoBar } from './common/DemoTour';
@@ -80,6 +81,7 @@ const CohortView = () => {
     const [selectedCampaignIds, setSelectedCampaignIds] = useState([]);
     const [selectedOfferIds, setSelectedOfferIds] = useState([]);
     const [selectedLandingIds, setSelectedLandingIds] = useState([]);
+    const [paramFilters, setParamFilters] = useState([]);
     const [loading, setLoading] = useState(true);
     const [serverData, setData] = useState(null); // { rows: [...], launched: {label: n}, max_period }
     // null, or { detail } / { network: true } once a load has failed. The
@@ -110,7 +112,7 @@ const CohortView = () => {
         setError(null);
         try {
             // Build filters array from campaign/offer selections
-            const cohortFilters = [];
+            const cohortFilters = [...paramFilters];
 
             if (selectedCampaignIds.length === 1) {
                 cohortFilters.push({ field: 'campaign_id', operator: 'equals', value: String(selectedCampaignIds[0]) });
@@ -154,7 +156,7 @@ const CohortView = () => {
         } finally {
             setLoading(false);
         }
-    }, [demo.active, granularity, debouncedDateFrom, debouncedDateTo, selectedCampaignIds, selectedOfferIds, selectedLandingIds]);
+    }, [demo.active, granularity, debouncedDateFrom, debouncedDateTo, selectedCampaignIds, selectedOfferIds, selectedLandingIds, paramFilters]);
 
     // What the page shows: the server's cohorts, or the example in demo mode.
     const demoData = useMemo(() => (demo.active ? buildCohortDemo(granularity) : null), [demo.active, granularity]);
@@ -440,6 +442,7 @@ const CohortView = () => {
                         landingIds={selectedLandingIds}
                         onLandingChange={setSelectedLandingIds}
                     />
+                    <ParamFilter value={paramFilters} onChange={setParamFilters} />
                     <button onClick={exportCSV} className="btn btn-secondary btn-sm" disabled={!hasData || demo.active}>
                         <Download className="w-4 h-4" />{t('cohort.exportCsv')}
                     </button>

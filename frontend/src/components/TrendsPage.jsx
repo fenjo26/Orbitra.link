@@ -4,6 +4,8 @@ import {
     FileChartColumn, GitCompareArrows, Palette, Sparkles, AlertTriangle, Bookmark, Check, X
 } from 'lucide-react';
 import InfoBanner from './InfoBanner';
+import FieldSelect from './common/FieldSelect';
+import { useUrlParams } from '../utils/urlParams';
 import CohortView from './CohortView';
 import ReportsPage from './ReportsPage';
 import AnalyticsCompareView from './AnalyticsCompareView';
@@ -388,6 +390,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
         { key: 'cpa', label: t('metrics.cpa', 'CPA') },
     ], [t]);
 
+    const urlParams = useUrlParams();
     const filterFields = [
         { value: 'country_code', label: t('trends.country') },
         { value: 'device_type', label: t('trends.device') },
@@ -1195,7 +1198,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
                     <div className="flex flex-wrap gap-2">
                         {filters.map((f) => (
                             <span key={f.id} className="status-badge" style={{ background: 'var(--color-info-bg)', color: 'var(--color-info)' }}>
-                                {filterFields.find((ff) => ff.value === f.field)?.label} · {filterOperators.find((o) => o.value === f.operator)?.label}: {f.value}
+                                {filterFields.find((ff) => ff.value === f.field)?.label || getDimensionLabel(f.field, t)} · {filterOperators.find((o) => o.value === f.operator)?.label}: {f.value}
                                 <button onClick={() => removeFilter(f.id)} style={{ marginLeft: '4px', cursor: 'pointer' }}>×</button>
                             </span>
                         ))}
@@ -1638,9 +1641,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
                         <div className="space-y-4">
                             <div>
                                 <label className="form-label">{t('trends.field')}</label>
-                                <select value={newFilter.field} onChange={(e) => setNewFilter({ ...newFilter, field: e.target.value })} className="form-select">
-                                    {filterFields.map((f) => (<option key={f.value} value={f.value}>{f.label}</option>))}
-                                </select>
+                                <FieldSelect asParam fields={filterFields} params={urlParams} value={newFilter.field} onChange={(field) => setNewFilter({ ...newFilter, field })} />
                             </div>
                             <div>
                                 <label className="form-label">{t('trends.condition')}</label>

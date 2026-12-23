@@ -24,7 +24,7 @@ Each parameter is a triple:
 
 When a source is selected for a campaign, these parameters are automatically added to its URL. They are what gives the cost import IDs to match on ([Costs](costs.md)) and the "URL parameter" filter its values.
 
-The click keeps the value under both names — the alias and the URL name (since 2.4.4). So both `{Creative}` and `{creo}` work in the offer URL, and the report's "+ URL Param" accepts either. Other link parameters the source does not declare are kept under their own names too (up to 30 per click).
+The click keeps the value under both names — the alias and the URL name (since 2.4.4). So both `{Creative}` and `{creo}` work in the offer URL, and the report's grouping and filters accept either. Other link parameters the source does not declare are kept under their own names too (up to 30 per click).
 
 A macro without braces (`creative_name_or_id` instead of `{{ad.name}}`) is not substituted by the source: every click carries that text as is. The editor points this out under the row.
 

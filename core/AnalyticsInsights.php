@@ -573,7 +573,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
 
     function orbitraInsightFatigue(PDO $pdo, array $ctx): array
     {
-        $dim = in_array($ctx['dimension'], ['creative', 'param_ad_name', 'param_adset_name', 'param_campaign_name', 'param_utm_content', 'param_utm_campaign'], true)
+        $dim = $ctx['dimension'] === 'creative' || str_starts_with($ctx['dimension'], 'param_') || str_starts_with($ctx['dimension'], 'sub_id_')
             ? $ctx['dimension'] : 'creative';
         $index = static function (array $rows): array {
             $by = [];

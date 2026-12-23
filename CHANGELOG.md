@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Any URL parameter in every analytics screen.** A link with `?asdfg=556` is enough: nothing has to be added to the campaign or the source. Parameters found in the clicks of the last 30 days are listed with an example and the number of clicks, and any other name can be typed. They work for grouping and filtering in Reports, as filters in Trends, Compare and Cohort, and as filters and groupings in Insights. In Reports any field or parameter can be pinned as a button of one's own in the *Quick* row.
+- **Undeclared parameters are kept for every kind of click.** Until now only campaign links kept them; now also sites with `tracking.js` / `kclient` (read from the page's address) and `click.php`. Names that look like passwords or access tokens are not kept. Older clicks of such sites can be filled in with the traffic source's "recover parameters" action.
+- **MCP:** `orbitra_report_params` lists the parameters; `param_<name>` works in reports, trends, compare, cohort and insights.
+
 ## [2.6.0] — 2026-12-23
 
 Answers instead of tables in Analytics, for paid and free traffic alike, any currency for the tracker, and a campaign price that works.

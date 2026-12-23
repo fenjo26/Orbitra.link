@@ -36,6 +36,8 @@ Click a column header to sort; click again to reverse. Rows are ordered inside t
 
 **Domain attribution:** the `Domain` dimension groups clicks by the historical tracking hostname recorded in `clicks.domain` when the click occurred (case-normalized), not the domain currently assigned to the campaign. Rotating a campaign to a new domain preserves historical performance under each domain separately, and older rows without a recorded domain appear under `Unknown`. Like `City`, `ISP`, `ASN`, and `sub_id_*`, `Domain` queries raw click rows (within `stats_raw_retention_days`); periods reaching past the freeze seam fall back to raw-only and display the available-from banner.
 
+**Any link parameter:** once a click arrives with `?asdfg=556`, `asdfg` appears in grouping and filters by itself; there is no need to add it to the campaign. The list shows parameters of the last 30 days with an example value, and any other name can be typed. The same works in Trends, Compare, Cohort and Insights. **Your button** in the *Quick* row pins any field or parameter (remembered in the browser).
+
 **Filters:** every report dimension supports `=`, `!=`, `contains`, `not contains`, `in list (a, b)` and `not in list` (comma- or newline-separated values). Active filters are shown as removable pills in the report toolbar.
 
 Streams deleted before the version with stable IDs show up as "Deleted stream #N", and unnamed streams as "Untitled stream".

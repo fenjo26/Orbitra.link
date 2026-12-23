@@ -18220,6 +18220,13 @@ try {
                 break;
             }
 
+        case 'report_params':
+            // URL parameters found in recent clicks, for the grouping and filter
+            // pickers of every analytics screen (core/ReportParams.php).
+            require_once __DIR__ . '/core/ReportParams.php';
+            echo json_encode(['status' => 'success', 'data' => orbitraReportParams($pdo, (int) ($_GET['campaign_id'] ?? 0))]);
+            break;
+
         case 'campaign_report':
             // Layered reporting: up to 3 group-by dimensions ("Country → Campaign
             // → adset_id"), Keitaro-style. campaign_id = 0 means "all campaigns".
@@ -23892,6 +23899,17 @@ try {
                 'domain'       => 'cl.domain',
                 'ip'           => 'cl.ip',
             ];
+            // Any URL parameter of the click (param_<name>), as in Trends.
+            foreach (is_array($filters) ? $filters : [] as $cohortFilter) {
+                $cohortField = (string) ($cohortFilter['field'] ?? '');
+                if (preg_match('/^param_([A-Za-z0-9_-]{1,64})$/', $cohortField, $cohortParam)) {
+                    require_once __DIR__ . '/core/ClickParams.php';
+                    $cohortParamSql = orbitraParamJsonSql($pdo, $cohortParam[1], 'cl.parameters_json');
+                    if ($cohortParamSql !== null) {
+                        $allowedFilterFields[$cohortField] = "COALESCE($cohortParamSql, '')";
+                    }
+                }
+            }
             $allowedOperators = ['contains', 'not_contains', 'equals', 'not_equals', 'starts_with', 'ends_with', 'in'];
 
             // Period expressions. cohort_label is the row key (human label);

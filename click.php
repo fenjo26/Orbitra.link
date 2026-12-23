@@ -267,7 +267,9 @@ $clickId = clickGenerateUuid();
 // import and Conversions API silently skip every click that came in this way.
 // (ClickParams.php is already required and $_GET healed at the top of the file,
 // before campaign routing — see the orbitraHealQueryString call there.)
-$clickParams = orbitraCollectClickParams($pdo, array_merge($_GET, $_POST), $_COOKIE, $campaign['source_id'] ?? null, true, (int) $campaignId);
+// Any other parameter of the link is kept too, except this endpoint's own.
+$clickIncoming = array_diff_key(array_merge($_GET, $_POST), array_flip(['url', 'ip', 'ua', 'user_agent', 'x_purpose', 'log', 'info']));
+$clickParams = orbitraCollectClickParams($pdo, $clickIncoming, $_COOKIE, $campaign['source_id'] ?? null, true, (int) $campaignId, true);
 $parametersJson = json_encode($clickParams, JSON_UNESCAPED_UNICODE);
 
 // Check stats_enabled setting. The statement is consumed in one expression

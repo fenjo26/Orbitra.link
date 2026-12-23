@@ -255,6 +255,13 @@ tool(
 );
 
 tool(
+  'orbitra_report_params',
+  'URL parameters found in recent clicks (name, number of clicks, example value). Any of them works as param_<name> for grouping in orbitra_campaign_report, as a dimension in orbitra_insights and as a filter field everywhere. Nothing has to be declared in the campaign.',
+  { campaign_id: z.number().int().optional().describe('Only this campaign.') },
+  async (a) => asText(await apiGet('report_params', a))
+);
+
+tool(
   'orbitra_trends',
   'Metrics over time (Analytics → Trends) by day, hour, month or weekday, with totals, optionally against a second period. Use for "how did it change", "today vs yesterday".',
   {
@@ -285,7 +292,7 @@ tool(
   {
     granularity: z.enum(['month', 'quarter']).default('month'),
     ...periodShape,
-    filters: z.string().optional().describe('JSON array of {"field","operator","value"}. field: campaign_id, offer_id, landing_id, source_id, stream_id, country_code, device_type, os, browser, language, domain, ip. operator: equals|not_equals|contains|not_contains|starts_with|ends_with|in.'),
+    filters: z.string().optional().describe('JSON array of {"field","operator","value"}. field: campaign_id, offer_id, landing_id, source_id, stream_id, country_code, device_type, os, browser, language, domain, ip, or a URL parameter as param_<name>. operator: equals|not_equals|contains|not_contains|starts_with|ends_with|in.'),
     max_periods: z.number().int().optional().describe('Months or quarters of life to return, up to 36 (default 12).'),
   },
   async (a) => asText(await apiGet('cohort', a))

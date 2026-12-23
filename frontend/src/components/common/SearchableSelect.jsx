@@ -17,8 +17,11 @@ const SearchableSelect = ({
     className = '',
     disabled = false,
     testId,
+    // (query) => option | null: lets a name that is not in the list be used.
+    createOption,
+    defaultOpen = false,
 }) => {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(defaultOpen);
     const [query, setQuery] = useState('');
     const [activeIndex, setActiveIndex] = useState(0);
     const [pos, setPos] = useState(null);
@@ -49,8 +52,9 @@ const SearchableSelect = ({
         if (tokens.length === 0 && emptyLabel) {
             return [{ value: '', label: emptyLabel, isEmpty: true }, ...matched];
         }
-        return matched;
-    }, [options, query, emptyLabel]);
+        const created = trimmed && createOption ? createOption(query) : null;
+        return created ? [...matched, created] : matched;
+    }, [options, query, emptyLabel, createOption]);
 
     const updatePosition = useCallback(() => {
         if (!triggerRef.current) return;
@@ -192,7 +196,7 @@ const SearchableSelect = ({
                 className="form-select w-full text-left flex items-center justify-between gap-2"
                 style={{
                     backgroundImage: 'none',
-                    paddingRight: hasValue && !disabled ? '54px' : '34px',
+                    paddingRight: hasValue && emptyLabel && !disabled ? '54px' : '34px',
                     minWidth: 0,
                 }}
             >
@@ -217,7 +221,7 @@ const SearchableSelect = ({
 
             {/* Clear & chevron icons sit outside the trigger button to avoid nested buttons */}
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
-                {hasValue && !disabled && (
+                {hasValue && emptyLabel && !disabled && (
                     <button
                         type="button"
                         tabIndex={-1}

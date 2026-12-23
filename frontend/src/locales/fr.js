@@ -4749,7 +4749,6 @@ export default {
         "dimHour": "Heure",
         "dimCreative": "Créatif",
         "dimExternal": "External ID",
-        "groupByHint": "Jusqu’à 5 niveaux de regroupement ; les dimensions « paramètre URL » viennent de ce que votre source capture.",
         "filtersHint": "Restreignez le rapport avant le regroupement — les conditions s’appliquent aux lignes de clics brutes.",
         "addFilter": "Ajouter un filtre",
         "noFilters": "Aucun filtre. Cliquez sur « + Ajouter un filtre » pour créer une condition.",
@@ -4783,11 +4782,6 @@ export default {
         "filters": "Filtres",
         "groupBy": "Grouper par",
         "addDimension": "+ Dimension",
-        "addUrlParam": "Paramètre URL",
-        "urlParamPlaceholder": "Nom du paramètre, ex. adset_id",
-        "urlParamAdd": "Ajouter",
-        "urlParamHint": "Le nom dans l’URL (creo) ou l’alias de la source de trafic (Creative) : les deux fonctionnent.",
-        "urlParamRecent": "Dans les clics récents",
         "dragReorderHint": "Glissez les éléments ou les en-têtes du tableau pour réorganiser",
         "catTraffic": "Trafic",
         "catConversions": "Conversions & Statuts",
@@ -6916,5 +6910,18 @@ export default {
         "how_one_visit": "Une partie des clics sont des passages entre pages de votre propre site : chaque page ouverte compte comme un clic, ce qui fausse les totaux et le CR. Ouvrez la campagne → Intégrations → enregistrements de sessions et cochez « {label} ». L'enregistrement peut rester désactivé. Seules les nouvelles visites changent.",
         "visits": "Visites",
         "haveMoves": "{have}% des clics sont des passages internes au site"
+    },
+    "urlParams": {
+        "title": "Paramètres de vos liens",
+        "builtIn": "Standard",
+        "search": "Chercher ou saisir un paramètre",
+        "none": "Aucun résultat",
+        "pick": "Choisissez un paramètre",
+        "use": "Utiliser « {name} »",
+        "filter": "Paramètre du lien",
+        "example": "ex. {value} · clics : {clicks}",
+        "pin": "Votre bouton",
+        "unpin": "Retirer le bouton « {name} »",
+        "groupHint": "Jusqu'à 5 niveaux. Tout paramètre de vos liens convient, sans l'ajouter à la campagne : la liste montre ce qui est arrivé avec les clics des 30 derniers jours."
     }
 };

@@ -227,9 +227,19 @@ if (!function_exists('orbitraClickParamKeys')) {
                 'token', 'api_token', 'campaign', 'campaign_alias', 'c', 'action', 'offer_id',
                 'fallback_campaign_id', 'redirect', 'force_redirect_offer', 'orbitra_debug_assets',
                 'fbclid', 'fbc', 'fbp', 'meta_external_id', 'landing_page_url', 'meta_matching',
+                // Secrets a site may carry in its own address.
+                'password', 'passwd', 'pwd', 'access_token', 'refresh_token', 'id_token', 'auth_token',
+                'client_secret', 'sessid', 'phpsessid',
             ]);
         }
         return !isset($service[strtolower($key)]);
+    }
+
+    /** Query parameters of the page a site script reported, [] when there are none. */
+    function orbitraPageUrlParams($pageUrl): array
+    {
+        $query = is_string($pageUrl) ? (string) (parse_url($pageUrl, PHP_URL_QUERY) ?? '') : '';
+        return $query === '' ? [] : orbitraNormalizeQueryString($query);
     }
 
     /**
@@ -239,8 +249,11 @@ if (!function_exists('orbitraClickParamKeys')) {
      * @param array $cookies   $_COOKIE
      * @param mixed $sourceId  campaigns.source_id, or null
      * @param bool  $keepUndeclared  also keep URL parameters that neither the
-     *        baseline list nor the source declares (the browser redirect flow
-     *        only — see orbitraUndeclaredParamAllowed for what is left out)
+     *        baseline list nor the source declares (flows where the request IS
+     *        the visitor's link — see orbitraUndeclaredParamAllowed for what is
+     *        left out). Elsewhere (tracking.js, kclient, the pixel) the request
+     *        also carries service fields, so undeclared parameters are read from
+     *        the address of the visitor's page (page_url) instead.
      */
     function orbitraCollectClickParams(PDO $pdo, array $incoming, array $cookies = [], $sourceId = null, bool $browserContext = true, int $campaignId = 0, bool $keepUndeclared = false): array
     {
@@ -301,9 +314,10 @@ if (!function_exists('orbitraClickParamKeys')) {
         // value was in the link, the CRM got it, the tracker had nothing to
         // report. Kept under their own name, after everything declared, within
         // a budget of their own so a junk-laden link cannot crowd out the rest.
-        if ($keepUndeclared) {
+        $undeclared = ($keepUndeclared ? $incoming : []) + orbitraPageUrlParams($incoming['page_url'] ?? null);
+        if ($undeclared) {
             $extra = 0;
-            foreach ($incoming as $key => $value) {
+            foreach ($undeclared as $key => $value) {
                 if ($extra >= ORBITRA_UNDECLARED_PARAM_MAX) {
                     break;
                 }
@@ -478,11 +492,11 @@ if (!function_exists('orbitraBackfillClickParams')) {
     function orbitraBackfillClickParams(PDO $pdo, array $stored, $sourceId): array
     {
         $url = (string) ($stored['landing_page_url'] ?? '');
-        $query = (string) (parse_url($url, PHP_URL_QUERY) ?? '');
-        if ($query === '') {
+        // Clicks of a site script keep it as page_url.
+        $incoming = orbitraPageUrlParams($url) + orbitraPageUrlParams($stored['page_url'] ?? null);
+        if (!$incoming) {
             return [];
         }
-        $incoming = orbitraNormalizeQueryString($query);
         // No Meta capture here: those keys come from the visit itself.
         $incoming['meta_matching'] = '0';
         $recovered = orbitraCollectClickParams($pdo, $incoming, [], $sourceId, false, 0, true);
@@ -533,7 +547,7 @@ if (!function_exists('orbitraBackfillClickParams')) {
                 continue;
             }
             $raw = (string) ($row['parameters_json'] ?? '');
-            if ($raw === '' || strpos($raw, 'landing_page_url') === false) {
+            if ($raw === '' || strpos($raw, 'page_url') === false) {
                 continue;
             }
             $stored = json_decode($raw, true);

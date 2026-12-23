@@ -580,6 +580,8 @@ function orbitraUnmappedAllowedActions(): array
         'analytics_compare' => true,
         // Insights: GET only, campaign-scope and finance-visibility aware.
         'analytics_insights' => false,
+        // Names of URL parameters seen in clicks: campaign-scope aware.
+        'report_params' => false,
         'creatives_simple' => false,
         // Campaign-launch cohorts (Analytics page): GET, read-only, the same
         // class as trends — outside the map it defaulted to admin-only and the

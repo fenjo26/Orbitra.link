@@ -4749,7 +4749,6 @@ export default {
         "dimHour": "Hour",
         "dimCreative": "Creative",
         "dimExternal": "External ID",
-        "groupByHint": "Stack up to 5 grouping levels; URL-param dimensions come from what your traffic source captures.",
         "filtersHint": "Narrow the report before grouping — conditions apply to the raw click rows.",
         "addFilter": "Add Filter",
         "noFilters": "No filters configured. Click \"+ Add Filter\" to add a condition.",
@@ -4783,11 +4782,6 @@ export default {
         "filters": "Filters",
         "groupBy": "Group By",
         "addDimension": "+ Dimension",
-        "addUrlParam": "URL Param",
-        "urlParamPlaceholder": "Parameter name, e.g. adset_id",
-        "urlParamAdd": "Add",
-        "urlParamHint": "Use the name from the URL (creo) or the alias set in the traffic source (Creative) — both work.",
-        "urlParamRecent": "In recent clicks",
         "dragReorderHint": "Drag items or table headers to reorder",
         "catTraffic": "Traffic",
         "catConversions": "Conversions & Statuses",
@@ -6916,5 +6910,18 @@ export default {
         "how_one_visit": "A part of the clicks are moves between pages of your own site: every opened page counts as a separate click, so totals and CR are distorted. Open the campaign → Integrations → session recordings and tick “{label}”. Recording itself may stay off. Only new visits are affected.",
         "visits": "Visits",
         "haveMoves": "{have}% of clicks are moves inside the site"
+    },
+    "urlParams": {
+        "title": "Parameters from your links",
+        "builtIn": "Standard",
+        "search": "Find, or type your own parameter",
+        "none": "Nothing found",
+        "pick": "Choose a parameter",
+        "use": "Use “{name}”",
+        "filter": "Link parameter",
+        "example": "e.g. {value} · clicks: {clicks}",
+        "pin": "Your button",
+        "unpin": "Remove the button “{name}”",
+        "groupHint": "Up to 5 levels. Any parameter of your links works, there is no need to add it to the campaign: the list shows what came with the clicks of the last 30 days."
     }
 };

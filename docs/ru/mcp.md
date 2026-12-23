@@ -110,7 +110,7 @@ https://ваш-трекер.example.com/mcp.php?k=ВАШ_КЛЮЧ
 - **Ключ или URL неверны.** Проверьте отдельно: `ORBITRA_URL=... ORBITRA_API_KEY=... npm run smoke -- --ping`.
 - **`403 API key is read-only`** на создание или изменение — нужен Write-ключ, Read-ключ отдаёт только аналитику.
 
-## Инструменты (74)
+## Инструменты (75)
 
 **Чтение:** `orbitra_ping`, `orbitra_get_metrics`, `orbitra_get_chart`, `orbitra_list_campaigns`,
 `orbitra_campaigns_stats`, `orbitra_get_campaign`, `orbitra_campaign_report`, `orbitra_list_offers`, `orbitra_get_offer`,
@@ -120,7 +120,7 @@ https://ваш-трекер.example.com/mcp.php?k=ВАШ_КЛЮЧ
 `orbitra_recent_clicks`, `orbitra_system_status`,
 `orbitra_campaign_rules`, `orbitra_text_tests`, `orbitra_text_test_candidates`,
 `orbitra_creatives_top`, `orbitra_creative_detail`,
-`orbitra_insights`, `orbitra_trends`, `orbitra_analytics_compare`, `orbitra_cohort`, `orbitra_revenue_attribution`.
+`orbitra_insights`, `orbitra_report_params`, `orbitra_trends`, `orbitra_analytics_compare`, `orbitra_cohort`, `orbitra_revenue_attribution`.
 
 **Управление (нужен write-ключ):** `orbitra_create_campaign`, `orbitra_update_campaign`,
 `orbitra_bulk_create_campaigns`, `orbitra_bulk_set_campaign_domain`, `orbitra_delete_campaign`, `orbitra_copy_campaign`,

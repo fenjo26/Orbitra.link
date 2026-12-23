@@ -4749,7 +4749,6 @@ export default {
         "dimHour": "Giờ",
         "dimCreative": "Creative",
         "dimExternal": "External ID",
-        "groupByHint": "Kết hợp tối đa 5 cấp nhóm; các chiều tham số URL lấy từ dữ liệu mà nguồn traffic thu thập được.",
         "filtersHint": "Thu hẹp báo cáo trước khi nhóm — điều kiện áp dụng cho các dòng click gốc.",
         "addFilter": "Thêm bộ lọc",
         "noFilters": "Chưa có bộ lọc nào. Nhấn \"+ Thêm bộ lọc\" để thêm điều kiện.",
@@ -4783,11 +4782,6 @@ export default {
         "filters": "Bộ lọc",
         "groupBy": "Nhóm theo",
         "addDimension": "+ Chiều",
-        "addUrlParam": "Tham số URL",
-        "urlParamPlaceholder": "Tên tham số, ví dụ adset_id",
-        "urlParamAdd": "Thêm",
-        "urlParamHint": "Dùng được cả tên trong URL (creo) và bí danh trong nguồn traffic (Creative).",
-        "urlParamRecent": "Trong các lượt click gần đây",
         "dragReorderHint": "Kéo các mục hoặc tiêu đề cột để sắp xếp lại",
         "catTraffic": "Traffic",
         "catConversions": "Chuyển đổi & trạng thái",
@@ -6916,5 +6910,18 @@ export default {
         "how_one_visit": "Một phần lượt nhấp là chuyển giữa các trang trên chính website của bạn: mỗi trang mở ra được tính là một lượt nhấp nên tổng số và CR bị lệch. Mở chiến dịch → Tích hợp → ghi phiên và chọn “{label}”. Không cần bật ghi phiên. Chỉ ảnh hưởng lượt ghé thăm mới.",
         "visits": "Lượt ghé thăm",
         "haveMoves": "{have}% lượt nhấp là chuyển trang trong website"
+    },
+    "urlParams": {
+        "title": "Tham số từ liên kết của bạn",
+        "builtIn": "Tiêu chuẩn",
+        "search": "Tìm hoặc nhập tham số của bạn",
+        "none": "Không tìm thấy",
+        "pick": "Chọn tham số",
+        "use": "Dùng “{name}”",
+        "filter": "Tham số liên kết",
+        "example": "ví dụ {value} · lượt nhấp: {clicks}",
+        "pin": "Nút của bạn",
+        "unpin": "Bỏ nút “{name}”",
+        "groupHint": "Tối đa 5 cấp. Dùng được mọi tham số trong liên kết, không cần khai báo trong chiến dịch: danh sách là những gì đi kèm lượt nhấp trong 30 ngày qua."
     }
 };

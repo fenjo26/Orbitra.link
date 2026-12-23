@@ -4749,7 +4749,6 @@ export default {
         "dimHour": "시간",
         "dimCreative": "크리에이티브",
         "dimExternal": "외부 ID",
-        "groupByHint": "그룹을 최대 5단계까지 쌓을 수 있어요. URL 파라미터 차원은 트래픽 소스가 수집하는 값에서 가져와요.",
         "filtersHint": "그룹화 전에 리포트를 좁혀요. 조건은 원본 Click 행에 적용돼요.",
         "addFilter": "필터 추가",
         "noFilters": "설정된 필터가 없어요. “+ 필터 추가”를 눌러 조건을 추가하세요.",
@@ -4783,11 +4782,6 @@ export default {
         "filters": "필터",
         "groupBy": "그룹화 기준",
         "addDimension": "+ 차원",
-        "addUrlParam": "URL 파라미터",
-        "urlParamPlaceholder": "파라미터 이름 (예: adset_id)",
-        "urlParamAdd": "추가",
-        "urlParamHint": "URL의 이름(creo)과 트래픽 소스의 별칭(Creative) 모두 사용할 수 있어요.",
-        "urlParamRecent": "최근 클릭",
         "dragReorderHint": "항목이나 테이블 헤더를 드래그해서 순서를 바꾸세요",
         "catTraffic": "트래픽",
         "catConversions": "Conversions 및 상태",
@@ -6916,5 +6910,18 @@ export default {
         "how_one_visit": "클릭 일부는 내 사이트 페이지 간 이동입니다. 열린 페이지마다 별도 클릭으로 집계되어 합계와 CR이 왜곡됩니다. 캠페인 → 통합 → 세션 녹화에서 “{label}”을 선택하세요. 녹화 자체는 꺼 두어도 됩니다. 새 방문에만 적용됩니다.",
         "visits": "방문",
         "haveMoves": "클릭의 {have}%가 사이트 내부 이동"
+    },
+    "urlParams": {
+        "title": "내 링크의 매개변수",
+        "builtIn": "기본",
+        "search": "찾거나 매개변수 직접 입력",
+        "none": "결과 없음",
+        "pick": "매개변수 선택",
+        "use": "“{name}” 사용",
+        "filter": "링크 매개변수",
+        "example": "예: {value} · 클릭: {clicks}",
+        "pin": "내 버튼",
+        "unpin": "“{name}” 버튼 제거",
+        "groupHint": "최대 5단계. 링크의 어떤 매개변수든 캠페인에 추가하지 않고 쓸 수 있습니다. 목록은 최근 30일 클릭에 포함된 항목입니다."
     }
 };

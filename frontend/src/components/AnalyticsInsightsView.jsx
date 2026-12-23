@@ -8,6 +8,9 @@ import {
 import { Line } from 'react-chartjs-2';
 import DateRangePicker from './DateRangePicker';
 import AnalyticsEntityFilters from './common/AnalyticsEntityFilters';
+import FieldSelect from './common/FieldSelect';
+import ParamFilter from './common/ParamFilter';
+import { useUrlParams } from '../utils/urlParams';
 import { canAccessTab } from '../utils/permissions';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTimezone } from '../utils/useTimezone';
@@ -170,6 +173,8 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
     const [campaignIds, setCampaignIds] = useState([]);
     const [offerIds, setOfferIds] = useState([]);
     const [landingIds, setLandingIds] = useState([]);
+    const [paramFilters, setParamFilters] = useState([]);
+    const urlParams = useUrlParams();
     const [dims, setDims] = useState({ advice: 'campaign_id', significance: 'offer_id', fatigue: 'creative', organic: '' });
     const [goal, setGoal] = useState('conversion');
     const [horizon, setHorizon] = useState(14);
@@ -189,7 +194,8 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
 
     // A grouping or metric picked for paid ads may be hidden for free traffic.
     const dimOptions = (DIMENSIONS[report] || []).filter((d) => !(free && AD_DIMENSIONS.includes(d) && report !== 'organic'));
-    const activeDim = dims[report] && !dimOptions.includes(dims[report]) ? dimOptions[0] : dims[report];
+    const hiddenForFree = free && report !== 'organic' && AD_DIMENSIONS.includes(dims[report]);
+    const activeDim = hiddenForFree ? dimOptions[0] : dims[report];
     const heatMetric = free && PAID_METRICS.has(pickedHeatMetric) ? 'conversions' : pickedHeatMetric;
 
     const query = useMemo(() => {
@@ -197,6 +203,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
         for (const [field, ids] of [['campaign_id', campaignIds], ['offer_id', offerIds], ['landing_id', landingIds]]) {
             if (ids.length) filters.push({ field, operator: 'in', value: ids.join(',') });
         }
+        filters.push(...paramFilters);
         const q = new URLSearchParams({
             action: 'analytics_insights', report, filters: JSON.stringify(filters),
         });
@@ -211,7 +218,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
         if (report === 'significance') q.set('goal', goal);
         if (report === 'forecast') q.set('horizon', String(horizon));
         return q.toString();
-    }, [report, range.from, range.to, campaignIds, offerIds, landingIds, timezone, dims, activeDim, goal, horizon, chosenTraffic]);
+    }, [report, range.from, range.to, campaignIds, offerIds, landingIds, paramFilters, timezone, dims, activeDim, goal, horizon, chosenTraffic]);
 
     useEffect(() => {
         const ctrl = new AbortController();
@@ -379,12 +386,15 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
 
     const dimName = (d) => ({ creative: t('insights.dimCreative'), entry_page: t('insights.dimPage'), param_utm_source: t('insights.dimTag') }[d] || getDimensionLabel(d, t));
     const dimSelect = DIMENSIONS[report] && (
-        <select
-            className="form-select" style={{ width: 'auto', padding: '7px 36px 7px 12px' }} aria-label={t('insights.groupBy')}
-            value={activeDim || data?.dimension || 'entry_page'} onChange={(e) => setDims({ ...dims, [report]: e.target.value })}
-        >
-            {dimOptions.map((d) => <option key={d} value={d}>{dimName(d)}</option>)}
-        </select>
+        <div style={{ width: 260 }}>
+            <FieldSelect
+                value={activeDim || data?.dimension || 'entry_page'}
+                onChange={(d) => setDims({ ...dims, [report]: d })}
+                fields={dimOptions.map((d) => ({ value: d, label: dimName(d) }))}
+                params={urlParams}
+                asParam
+            />
+        </div>
     );
 
     const renderOrganic = () => (
@@ -754,6 +764,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
                         campaignIds={campaignIds} onCampaignChange={setCampaignIds} offerIds={offerIds} onOfferChange={setOfferIds}
                         landingIds={landingIds} onLandingChange={setLandingIds}
                     />
+                    <ParamFilter value={paramFilters} onChange={setParamFilters} />
                     {dimSelect}
                     {report === 'significance' && (
                         <select className="form-select" style={{ width: 'auto', padding: '7px 36px 7px 12px' }} aria-label={t('insights.goal')} value={goal} onChange={(e) => setGoal(e.target.value)}>

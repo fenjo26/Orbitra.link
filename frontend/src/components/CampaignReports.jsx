@@ -8,7 +8,9 @@ import DateRangePicker from './DateRangePicker';
 import { formatDate, getPresetDates } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import ReportCustomizerModal from './ReportCustomizerModal';
-import { ALL_REPORT_METRICS, PRESETS, getDimensionLabel, getDefaultTemplateColumns, getReportMetricTooltip, normalizeReportMetricIds, resolveInitialGroupLayers, persistLastAppliedGroupBy, DEFAULT_REPORT_LAYERS } from '../utils/reportMetrics';
+import FieldSelect from './common/FieldSelect';
+import { useUrlParams } from '../utils/urlParams';
+import { ALL_REPORT_METRICS, PRESETS, REPORT_DIMENSIONS, getDimensionLabel, getDefaultTemplateColumns, getReportMetricTooltip, normalizeReportMetricIds, resolveInitialGroupLayers, persistLastAppliedGroupBy, DEFAULT_REPORT_LAYERS } from '../utils/reportMetrics';
 import { ColumnResizeHandle } from './common/ColumnResize';
 import { useIsDesktop, useResizableTableColumns } from './common/resizableColumns';
 import { SortIcon } from './common/SortableTh';
@@ -22,6 +24,7 @@ import { formatDateTime } from '../utils/timeFormat';
 
 const API_URL = '/api.php';
 const FB_HIERARCHY_LAYERS = ['ad_campaign_id', 'adset_id', 'ad_id'];
+const PINS_STORAGE_KEY = 'orbitra_report_pins';
 const REPORT_SORT_STORAGE_KEY = 'orbitra_report_sort';
 const DEFAULT_REPORT_SORT = { key: null, dir: 'desc' };
 const REPORT_LAYER_PRESETS = [
@@ -76,6 +79,19 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
     const [impactWindow, setImpactWindow] = useState(72);
     const { t, language } = useLanguage();
     const formatDimensionLabel = (dimension) => getDimensionLabel(dimension, t);
+    // Buttons of one's own in the quick row: any field or URL parameter.
+    const urlParams = useUrlParams(campaignId || 0);
+    const [pins, setPins] = useState(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(PINS_STORAGE_KEY) || '[]');
+            return Array.isArray(saved) ? saved.filter(d => typeof d === 'string') : [];
+        } catch { return []; }
+    });
+    const [pinning, setPinning] = useState(false);
+    const savePins = (next) => {
+        setPins(next);
+        try { localStorage.setItem(PINS_STORAGE_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    };
     const [loading, setLoading] = useState(true);
     const [rows, setRows] = useState([]);
     const [layerKeys, setLayerKeys] = useState([]);
@@ -1269,7 +1285,7 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
 
                         <div className="basis-full flex items-center gap-1.5 flex-wrap" data-quick-group>
                             <span className="text-xs mr-1" style={{ color: 'var(--color-text-muted)' }}>{t('campaignReports.quickGroup')}</span>
-                            {(campaignId ? QUICK_GROUP_DIMENSIONS : ['campaign_id', ...QUICK_GROUP_DIMENSIONS]).map(dim => {
+                            {[...(campaignId ? [] : ['campaign_id']), ...QUICK_GROUP_DIMENSIONS, ...pins.filter(d => !QUICK_GROUP_DIMENSIONS.includes(d) && d !== 'campaign_id')].map(dim => {
                                 const on = layers.length === 1 && layers[0] === dim;
                                 return (
                                     <button
@@ -1286,6 +1302,35 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                                     </button>
                                 );
                             })}
+                            {pinning ? (
+                                <span style={{ width: 220 }}>
+                                    <FieldSelect
+                                        defaultOpen
+                                        value=""
+                                        fields={REPORT_DIMENSIONS.map(({ id }) => ({ value: id, label: formatDimensionLabel(id) }))}
+                                        params={urlParams}
+                                        onChange={(dim) => {
+                                            if (!pins.includes(dim)) savePins([...pins, dim]);
+                                            setPinning(false);
+                                            handleSaveLayers([dim]);
+                                        }}
+                                    />
+                                </span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setPinning(true)}
+                                    className="text-xs px-2.5 py-1 rounded-full border border-dashed font-medium inline-flex items-center gap-1"
+                                    style={{ borderColor: 'var(--color-primary)', color: 'var(--color-primary)' }}
+                                >
+                                    <Plus className="w-3 h-3" />{t('urlParams.pin')}
+                                </button>
+                            )}
+                            {pins.length > 0 && !pinning && layers.length === 1 && pins.includes(layers[0]) && (
+                                <button type="button" onClick={() => savePins(pins.filter(d => d !== layers[0]))} className="text-xs underline" style={{ color: 'var(--color-text-muted)' }}>
+                                    {t('urlParams.unpin', { name: formatDimensionLabel(layers[0]) })}
+                                </button>
+                            )}
                         </div>
 
                         {filters.length > 0 && (
@@ -1658,6 +1703,7 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
 
             {/* Columns, GroupBy & Filter Customizer Modal */}
             <ReportCustomizerModal
+                campaignId={campaignId || 0}
                 isOpen={customizerOpen}
                 onClose={() => setCustomizerOpen(false)}
                 selectedColumns={chosenColumns}

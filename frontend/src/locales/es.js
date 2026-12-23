@@ -4749,7 +4749,6 @@ export default {
         "dimHour": "Hora",
         "dimCreative": "Creativo",
         "dimExternal": "External ID",
-        "groupByHint": "Hasta 5 niveles de agrupación; las dimensiones de parámetro URL vienen de lo que captura tu fuente de tráfico.",
         "filtersHint": "Acota el informe antes de agrupar: las condiciones se aplican a las filas de clics en bruto.",
         "addFilter": "Añadir filtro",
         "noFilters": "Sin filtros. Pulsa «+ Añadir filtro» para crear una condición.",
@@ -4783,11 +4782,6 @@ export default {
         "filters": "Filtros",
         "groupBy": "Agrupar por",
         "addDimension": "+ Dimensión",
-        "addUrlParam": "Parámetro URL",
-        "urlParamPlaceholder": "Nombre del parámetro, p. ej. adset_id",
-        "urlParamAdd": "Añadir",
-        "urlParamHint": "Sirve el nombre de la URL (creo) o el alias de la fuente de tráfico (Creative).",
-        "urlParamRecent": "En clics recientes",
         "dragReorderHint": "Arrastre elementos o encabezados de tabla para reordenar",
         "catTraffic": "Tráfico",
         "catConversions": "Conversiones y Estados",
@@ -6916,5 +6910,18 @@ export default {
         "how_one_visit": "Parte de los clics son pasos entre páginas de su propio sitio: cada página abierta cuenta como un clic, y eso distorsiona los totales y el CR. Abra la campaña → Integraciones → grabaciones de sesiones y marque «{label}». No hace falta activar la grabación. Solo cambian las visitas nuevas.",
         "visits": "Visitas",
         "haveMoves": "el {have}% de los clics son pasos dentro del sitio"
+    },
+    "urlParams": {
+        "title": "Parámetros de sus enlaces",
+        "builtIn": "Estándar",
+        "search": "Buscar o escribir su parámetro",
+        "none": "Sin resultados",
+        "pick": "Elija un parámetro",
+        "use": "Usar «{name}»",
+        "filter": "Parámetro del enlace",
+        "example": "p. ej. {value} · clics: {clicks}",
+        "pin": "Su botón",
+        "unpin": "Quitar el botón «{name}»",
+        "groupHint": "Hasta 5 niveles. Sirve cualquier parámetro de sus enlaces, sin añadirlo a la campaña: la lista muestra lo que llegó con los clics de los últimos 30 días."
     }
 };

@@ -110,7 +110,7 @@ Fully restart Claude Desktop (⌘Q on macOS) — the Orbitra tools will appear i
 - **Wrong key or URL.** Verify separately: `ORBITRA_URL=... ORBITRA_API_KEY=... npm run smoke -- --ping`.
 - **`403 API key is read-only`** on create or update — you need a Write key; a Read key only returns analytics.
 
-## Tools (74)
+## Tools (75)
 
 **Read:** `orbitra_ping`, `orbitra_get_metrics`, `orbitra_get_chart`, `orbitra_list_campaigns`,
 `orbitra_campaigns_stats`, `orbitra_get_campaign`, `orbitra_campaign_report`, `orbitra_list_offers`, `orbitra_get_offer`,
@@ -120,7 +120,7 @@ Fully restart Claude Desktop (⌘Q on macOS) — the Orbitra tools will appear i
 `orbitra_recent_clicks`, `orbitra_system_status`,
 `orbitra_campaign_rules`, `orbitra_text_tests`, `orbitra_text_test_candidates`,
 `orbitra_creatives_top`, `orbitra_creative_detail`,
-`orbitra_insights`, `orbitra_trends`, `orbitra_analytics_compare`, `orbitra_cohort`, `orbitra_revenue_attribution`.
+`orbitra_insights`, `orbitra_report_params`, `orbitra_trends`, `orbitra_analytics_compare`, `orbitra_cohort`, `orbitra_revenue_attribution`.
 
 **Management (requires a write key):** `orbitra_create_campaign`, `orbitra_update_campaign`,
 `orbitra_bulk_create_campaigns`, `orbitra_bulk_set_campaign_domain`, `orbitra_delete_campaign`, `orbitra_copy_campaign`,

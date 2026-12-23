@@ -4749,7 +4749,6 @@ export default {
         "dimHour": "Stunde",
         "dimCreative": "Creative",
         "dimExternal": "External ID",
-        "groupByHint": "Bis zu 5 Gruppierungsebenen; URL-Parameter-Dimensionen stammen aus dem, was deine Traffic-Quelle erfasst.",
         "filtersHint": "Den Report vor der Gruppierung einschränken — Bedingungen wirken auf die rohen Klick-Zeilen.",
         "addFilter": "Filter hinzufügen",
         "noFilters": "Keine Filter gesetzt. Klicke „+ Filter hinzufügen“, um eine Bedingung anzulegen.",
@@ -4783,11 +4782,6 @@ export default {
         "filters": "Filter",
         "groupBy": "Gruppierung",
         "addDimension": "+ Dimension",
-        "addUrlParam": "URL-Parameter",
-        "urlParamPlaceholder": "Parametername, z. B. adset_id",
-        "urlParamAdd": "Hinzufügen",
-        "urlParamHint": "Der Name aus der URL (creo) und der Alias aus der Traffic-Quelle (Creative) funktionieren beide.",
-        "urlParamRecent": "In letzten Klicks",
         "dragReorderHint": "Elemente oder Tabellenkopfzeilen ziehen, um die Reihenfolge zu ändern",
         "catTraffic": "Traffic",
         "catConversions": "Conversions & Status",
@@ -6916,5 +6910,18 @@ export default {
         "how_one_visit": "Ein Teil der Klicks sind Wechsel zwischen Seiten Ihrer eigenen Website: Jede geöffnete Seite zählt als eigener Klick, das verzerrt Summen und CR. Öffnen Sie Kampagne → Integrationen → Sitzungsaufzeichnungen und aktivieren Sie „{label}“. Die Aufzeichnung selbst kann aus bleiben. Es betrifft nur neue Besuche.",
         "visits": "Besuche",
         "haveMoves": "{have}% der Klicks sind Wechsel innerhalb der Website"
+    },
+    "urlParams": {
+        "title": "Parameter aus Ihren Links",
+        "builtIn": "Standard",
+        "search": "Suchen oder eigenen Parameter eingeben",
+        "none": "Nichts gefunden",
+        "pick": "Parameter wählen",
+        "use": "„{name}“ verwenden",
+        "filter": "Link-Parameter",
+        "example": "z. B. {value} · Klicks: {clicks}",
+        "pin": "Eigene Schaltfläche",
+        "unpin": "Schaltfläche „{name}“ entfernen",
+        "groupHint": "Bis zu 5 Ebenen. Jeder Parameter Ihrer Links ist möglich, ohne ihn in der Kampagne einzutragen: Die Liste zeigt, was mit den Klicks der letzten 30 Tage kam."
     }
 };

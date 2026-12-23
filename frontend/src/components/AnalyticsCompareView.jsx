@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import DateRangePicker from './DateRangePicker';
 import MultiSelect from './common/MultiSelect';
+import ParamFilter from './common/ParamFilter';
 import { DeltaBadge } from './common/PeriodCompare';
 import SeriesStylePopover, { StyleSwatch } from './common/SeriesStylePopover';
 import { useEntityList } from '../utils/useEntityList';
@@ -111,6 +112,7 @@ const buildFiltersFromSegment = (seg) => {
     if (seg.sourceIds?.length === 1) out.push({ field: 'source_id', operator: 'equals', value: String(seg.sourceIds[0]) });
     else if (seg.sourceIds?.length > 1) out.push({ field: 'source_id', operator: 'in', value: seg.sourceIds.join(',') });
 
+    out.push(...(seg.params || []));
     if (seg.country && seg.country.trim()) {
         out.push({ field: 'country_code', operator: 'equals', value: seg.country.trim().toUpperCase() });
     }
@@ -1177,6 +1179,7 @@ const AnalyticsCompareView = ({ currency = 'USD' }) => {
                                             <option value="desktop">Desktop</option>
                                             <option value="tablet">Tablet</option>
                                         </select>
+                                        <ParamFilter value={editingSegment.params || []} onChange={(params) => updateSegment(editingSegment.id, { params })} />
                                     </div>
                                     <div className="flex flex-wrap items-center gap-3 text-xs">
                                         <label className="inline-flex items-center gap-1.5 cursor-pointer" style={{ color: 'var(--color-text-secondary)' }}>

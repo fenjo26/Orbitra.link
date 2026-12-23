@@ -4749,7 +4749,6 @@ export default {
         "dimHour": "小时",
         "dimCreative": "素材",
         "dimExternal": "External ID",
-        "groupByHint": "最多 5 层分组；「URL 参数」维度来自流量源实际捕获的内容。",
         "filtersHint": "在分组前收窄报告 — 条件作用于原始点击行。",
         "addFilter": "添加筛选",
         "noFilters": "未设置筛选。点击「+ 添加筛选」创建条件。",
@@ -4783,11 +4782,6 @@ export default {
         "filters": "过滤器",
         "groupBy": "分组维度",
         "addDimension": "+ 维度",
-        "addUrlParam": "URL参数",
-        "urlParamPlaceholder": "参数名称，例如 adset_id",
-        "urlParamAdd": "添加",
-        "urlParamHint": "URL 中的名称（creo）和流量来源中的别名（Creative）都可以。",
-        "urlParamRecent": "最近点击中",
         "dragReorderHint": "拖动项目或表头调整顺序",
         "catTraffic": "流量",
         "catConversions": "转化与状态",
@@ -6916,5 +6910,18 @@ export default {
         "how_one_visit": "部分点击是在您自己网站页面之间的跳转：每打开一页都算一次点击，因此总数和 CR 会失真。请打开广告活动 → 集成 → 会话录制，勾选“{label}”。录制本身可以不开启。仅影响新的访问。",
         "visits": "访问",
         "haveMoves": "{have}% 的点击是站内跳转"
+    },
+    "urlParams": {
+        "title": "您链接中的参数",
+        "builtIn": "标准",
+        "search": "查找或输入自己的参数",
+        "none": "未找到",
+        "pick": "选择参数",
+        "use": "使用“{name}”",
+        "filter": "链接参数",
+        "example": "例如 {value} · 点击：{clicks}",
+        "pin": "自定义按钮",
+        "unpin": "移除按钮“{name}”",
+        "groupHint": "最多 5 级。链接中的任何参数都可使用，无需在广告活动中添加：列表显示最近 30 天点击所带的参数。"
     }
 };
