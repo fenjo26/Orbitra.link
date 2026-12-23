@@ -5757,6 +5757,14 @@ try {
                 $sourceId = !empty($data['source_id']) ? (int) $data['source_id'] : null;
                 $costModel = $data['cost_model'] ?? 'CPC';
                 $costValue = !empty($data['cost_value']) ? (float) $data['cost_value'] : 0.00;
+                $costConfirmed = !empty($data['cost_apply']);
+                if ($id && !$costConfirmed) {
+                    $stCost = $pdo->prepare('SELECT cost_model, cost_value FROM campaigns WHERE id = ?');
+                    $stCost->execute([$id]);
+                    $wasCost = $stCost->fetch(PDO::FETCH_ASSOC) ?: ['cost_model' => $costModel, 'cost_value' => $costValue];
+                    $costConfirmed = strcasecmp((string) $wasCost['cost_model'], (string) $costModel) !== 0
+                        || abs((float) $wasCost['cost_value'] - $costValue) > 0.0000001;
+                }
                 $uniquenessMethod = $data['uniqueness_method'] ?? 'IP';
                 $uniquenessHours = !empty($data['uniqueness_hours']) ? (int) $data['uniqueness_hours'] : 24;
                 $rotationType = isset($data['rotation_type']) ? trim((string) $data['rotation_type']) : '';
@@ -5922,6 +5930,12 @@ try {
                             $popupMode
                         ]);
                         $id = $pdo->lastInsertId();
+                    }
+
+                    // A price held back by the update (core/CampaignCost.php)
+                    // starts to work once someone confirms or changes it.
+                    if ($costConfirmed) {
+                        $pdo->prepare('UPDATE campaigns SET cost_apply = 1 WHERE id = ?')->execute([(int) $id]);
                     }
 
                     // Backfill token for older campaigns where it may be NULL/empty.

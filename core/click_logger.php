@@ -160,7 +160,12 @@ function orbitraBuildClickRow(array $ctx): array
     // The click's price sent by the traffic source (cost={cost} in the link).
     // Reports sum this column, not the stored parameters. An imported or
     // manually entered spend overwrites it later. "Only when set" again.
+    // Without one, the campaign's own price (core/CampaignCost.php).
     $cost = orbitraClickCost((string) ($ctx['parameters_json'] ?? ''));
+    if ($cost <= 0 && !empty($ctx['campaign'])) {
+        require_once __DIR__ . '/CampaignCost.php';
+        $cost = orbitraCampaignClickCost($ctx['campaign'], isset($ctx['uniq_campaign']) ? (int) $ctx['uniq_campaign'] : null);
+    }
     if ($cost > 0) {
         $row['cost'] = $cost;
     }

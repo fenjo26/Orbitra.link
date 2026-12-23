@@ -775,7 +775,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 101;
+    $LATEST_SCHEMA_VERSION = 102;
 
     $schemaVersion = 0;
     try {
@@ -4798,6 +4798,13 @@ try {
                 } catch (\Throwable $e) {
                     // Column already present on a half-migrated DB.
                 }
+            }
+
+            if ($schemaVersion < 102) {
+                // Migration 102: the campaign's price (Finance tab) becomes the
+                // spend of its new clicks — see core/CampaignCost.php.
+                require_once __DIR__ . '/core/CampaignCost.php';
+                orbitraCampaignCostMigrate($pdo);
             }
 
             // Mark schema as up-to-date. This must be last.

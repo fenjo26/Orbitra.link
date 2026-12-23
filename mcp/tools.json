@@ -150,14 +150,17 @@
                   "type": "string",
                   "enum": [
                     "CPC",
+                    "CPuC",
                     "CPM",
                     "CPA",
+                    "CPS",
                     "RevShare"
                   ],
-                  "description": "Default 'CPC'."
+                  "description": "What the OWNER PAYS for traffic (spend, not payout). Default 'CPC'."
                 },
                 "cost_value": {
-                  "type": "number"
+                  "type": "number",
+                  "description": "Price in the tracker currency (percent for RevShare); becomes the spend of new clicks. 0 for free traffic or when spend is imported."
                 },
                 "uniqueness_method": {
                   "type": "string",
@@ -720,14 +723,17 @@
             "type": "string",
             "enum": [
               "CPC",
+              "CPuC",
               "CPM",
               "CPA",
+              "CPS",
               "RevShare"
             ],
-            "description": "Default 'CPC'."
+            "description": "What the OWNER PAYS for traffic (spend, not payout). Default 'CPC'."
           },
           "cost_value": {
-            "type": "number"
+            "type": "number",
+            "description": "Price in the tracker currency (percent for RevShare); becomes the spend of new clicks. 0 for free traffic or when spend is imported."
           },
           "uniqueness_method": {
             "type": "string",
@@ -2834,10 +2840,13 @@
             "type": "string",
             "enum": [
               "CPC",
+              "CPuC",
               "CPM",
               "CPA",
+              "CPS",
               "RevShare"
-            ]
+            ],
+            "description": "What the owner pays for traffic (spend, not payout)."
           },
           "cost_value": {
             "type": "number"

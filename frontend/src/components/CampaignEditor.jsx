@@ -1005,6 +1005,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         domain_id: '',
         cost_model: 'CPC',
         cost_value: 0.00,
+        cost_apply: 1,
         uniqueness_method: 'IP',
         uniqueness_hours: 24,
         rotation_type: 'position',
@@ -1675,6 +1676,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                             domain_name: data.domain_name || '',
                             cost_model: data.cost_model || 'CPC',
                             cost_value: data.cost_value || 0,
+                            cost_apply: Number(data.cost_apply ?? 1),
                             uniqueness_method: data.uniqueness_method || 'IP',
                             uniqueness_hours: data.uniqueness_hours || 24,
                             rotation_type: data.rotation_type || 'position',
@@ -4161,7 +4163,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                 <label className="form-label">{t('editor.rewardModel')} <HelpTooltip textKey="help.costModelTooltip" /></label>
                                                 <select
                                                     value={formData.cost_model}
-                                                    onChange={e => setFormData({ ...formData, cost_model: e.target.value })}
+                                                    onChange={e => setFormData({ ...formData, cost_model: e.target.value, cost_apply: 1 })}
                                                     className="form-select"
                                                 >
                                                     {costModels.map(m => (
@@ -4174,10 +4176,19 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                 <input
                                                     type="number" step="0.01"
                                                     value={formData.cost_value}
-                                                    onChange={e => setFormData({ ...formData, cost_value: e.target.value })}
+                                                    onChange={e => setFormData({ ...formData, cost_value: e.target.value, cost_apply: 1 })}
                                                     className="form-input"
                                                 />
+                                                <p className="text-xs mt-1.5" style={{ color: 'var(--color-text-secondary)' }}>{t('editor.costHint')}</p>
                                             </div>
+                                            {Number(formData.cost_apply) === 0 && Number(formData.cost_value) > 0 && (
+                                                <div className="rounded-xl p-3 text-sm space-y-2" style={{ background: 'var(--color-bg-soft)', border: '1px solid var(--color-warning)' }}>
+                                                    <p>{t('editor.costHeld')}</p>
+                                                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFormData({ ...formData, cost_apply: 1 })}>
+                                                        {t('editor.costUse')}
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
 

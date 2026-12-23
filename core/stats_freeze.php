@@ -683,6 +683,8 @@ if (!function_exists('orbitraStatsConversionsRebuildStep')) {
         // DROP TABLE took the old table's triggers with it — re-arm everything
         // (idempotent: CREATE TRIGGER IF NOT EXISTS).
         orbitraStatsRollupSchema($pdo);
+        require_once __DIR__ . '/CampaignCost.php';
+        orbitraCampaignCostTriggers($pdo);
         return true;
     }
 }

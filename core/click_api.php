@@ -1146,7 +1146,7 @@ function orbitraClickApiV3(PDO $pdo): void
             // and written by the same INSERT, one commit (load ТЗ part 2).
             require_once __DIR__ . '/ClickFlags.php';
             $clickRow = orbitraBuildClickRow(orbitraMergeClickFlags(
-                $clickCtx,
+                $clickCtx + ['campaign' => $campaign], // its price is the click's spend
                 orbitraComputeClickFlags($pdo, $ip, $userAgent, $campaign, $streamId, $geoData)
             ));
 

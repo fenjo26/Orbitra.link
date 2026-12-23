@@ -22,7 +22,20 @@ The editor opens full-screen. On a wide screen (1280px and up) it is split into 
 
 ### Cost models
 
-CPC, CPV, CPuC (per unique click), CPM, CPA, CPS, RevShare. Manual cost is overwritten by cost import if it is connected ([Costs](costs.md)).
+The **Finance** tab: what you pay for and how much. This is your spend on traffic, not the partner network's payout. The price becomes the spend of **new** clicks; past reports do not change.
+
+| Model | Spend of a click |
+|---|---|
+| CPC, CPV | the amount for every click |
+| CPuC | the amount for a click unique to the campaign |
+| CPM | a thousandth of the amount for every click: the tracker sees visits, not impressions |
+| CPA | the amount for every conversion except rejected and trash |
+| CPS | the amount for every approved sale or deposit |
+| RevShare | a percent of the click's revenue |
+
+A price in the link (`cost={cost}`) wins over the campaign's. Cost import and "Update costs" replace the stored value ([Costs](costs.md)). Leave 0 if spend comes from an ad account or the traffic is free.
+
+Before this version the field was saved but did nothing. After the update it starts to work by itself, except for amounts that look like a mistake: a click price not below the average payout or too large, a CPA / CPS / RevShare model, or a campaign that already has spend. Such a campaign asks you to confirm the amount on its Finance tab.
 
 ### Uniqueness
 

@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **MCP and the AI assistant cover all of Analytics.** New read tools: `orbitra_insights`, `orbitra_trends`, `orbitra_analytics_compare`, `orbitra_cohort`, `orbitra_revenue_attribution`. `orbitra_campaign_report` now takes grouping, dates, filters and "all campaigns"; before, it could only return one campaign by country for all time.
 - **Ad names and UTM tags are easier to reach in Reports and Trends.** Reports: quick buttons for ad campaign, adset and ad name (the first was labelled "Campaign Name" and read like the Orbitra campaign), a ready-made "Facebook Names (Campaign → AdSet → Ad)" preset, and `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` in the grouping and filter lists. Trends: the same names and UTM tags can now be used as filters. Works on clicks already recorded with these parameters.
 
+### Changed
+
+- **The campaign's price now counts as spend.** The amount on the Finance tab was saved but never used, so spend and ROI stayed empty. Now it is written to every new click (CPC, CPuC, CPM) or when a conversion arrives (CPA, CPS, RevShare). Past clicks do not change. A price in the link wins; cost import and "Update costs" replace it. **After updating, check the Finance tab** of campaigns with an amount: those where it looks like a payout, or where spend already arrives another way, are held back and ask for a confirmation. The labels are now "What you pay for" and "How much you pay". Migration 102.
+
 ### Fixed
 
 - **Reports by referrer: a typed-in visit to a site with the tracker script showed the site itself as the referrer.** Such visits are now Unknown, for clicks already recorded too.

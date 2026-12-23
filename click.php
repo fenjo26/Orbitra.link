@@ -656,6 +656,7 @@ if ($statsEnabled && !$isDebounced && !$skipClickOnPrefetch && !$skipClickLoggin
         orbitraComputeClickFlags($pdo, $ip, $userAgent, $campaign ?? [], $streamId ?? 0, is_array($geoData ?? null) ? $geoData : [])
     );
 
+    $clickCtx['campaign'] = $campaign ?: []; // its price is the click's spend
     $clickRow = orbitraBuildClickRow($clickCtx);
 
     // Persist click using shared module
