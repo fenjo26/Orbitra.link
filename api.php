@@ -18671,6 +18671,9 @@ try {
                 // freshest (MAX(last_seen_at) keeps it deterministic).
                 $idList = array_keys($ids);
                 $placeholders = implode(',', array_fill(0, count($idList), '?'));
+                // 'creative' groups by the ad id, so its fallback name, status
+                // and platform counters are the ad's.
+                $adLayer = $adLayers[$layer] ?? $adLayers['ad_id'];
                 try {
                     $st = $pdo->prepare("
                         SELECT e.external_id, e.name, e.status
@@ -18681,7 +18684,7 @@ try {
                           ON latest.external_id = e.external_id AND latest.latest = e.last_seen_at
                         WHERE e.level = ?
                     ");
-                    $st->execute(array_merge([$adLayers[$layer]['level']], $idList, [$adLayers[$layer]['level']]));
+                    $st->execute(array_merge([$adLayer['level']], $idList, [$adLayer['level']]));
                     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $eRow) {
                         $adMetaMaps[$layer][(string) $eRow['external_id']] = [
                             'name'   => (string) $eRow['name'],
@@ -18693,7 +18696,7 @@ try {
                 }
 
                 try {
-                    $crCol = $adLayers[$layer]['cr_column'];
+                    $crCol = $adLayer['cr_column'];
                     $st = $pdo->prepare("
                         SELECT {$crCol} AS k, COALESCE(SUM(impressions), 0) AS impressions,
                                COALESCE(SUM(platform_clicks), 0) AS platform_clicks
@@ -23657,6 +23660,43 @@ try {
                 'data'       => $responseData,
                 'stats_seam' => $seamInfo,
             ]);
+            break;
+
+        // === ANALYTICS INSIGHTS ===
+        // Reports that answer a question (what to stop, when traffic pays, is
+        // the winner real, what the next days look like): core/AnalyticsInsights.php.
+        case 'analytics_insights':
+            require_once __DIR__ . '/core/AnalyticsInsights.php';
+            if (function_exists('set_time_limit')) {
+                @set_time_limit(120);
+            }
+            {
+                $insFilters = $_GET['filters'] ?? '[]';
+                $insFlags = orbitraRequestFinanceFlags();
+                $insRes = orbitraAnalyticsInsights($pdo, [
+                    'report'       => $_GET['report'] ?? 'summary',
+                    'date_from'    => $_GET['date_from'] ?? null,
+                    'date_to'      => $_GET['date_to'] ?? null,
+                    'filters'      => is_string($insFilters) ? json_decode($insFilters, true) : $insFilters,
+                    'dimension'    => $_GET['dimension'] ?? '',
+                    'goal'         => $_GET['goal'] ?? 'conversion',
+                    'horizon'      => $_GET['horizon'] ?? 14,
+                    'db_tz_offset' => $dbTzOffset,
+                    'finance'      => $insFlags['costs'] && $insFlags['revenue'],
+                ]);
+                if (empty($insRes['ok'])) {
+                    echo json_encode(['status' => 'error', 'code' => $insRes['code'] ?? 'error',
+                        'pattern' => $insRes['pattern'] ?? '', 'message' => $insRes['message'] ?? 'Insights query failed']);
+                    break;
+                }
+                unset($insRes['ok']);
+                if (!orbitraAllFinanceVisible($insFlags)) {
+                    $insRes = orbitraMaskFinance($insRes, $insFlags);
+                }
+                $insSeam = $insRes['stats_seam'] ?? null;
+                unset($insRes['stats_seam']);
+                echo json_encode(['status' => 'success', 'data' => $insRes, 'stats_seam' => $insSeam]);
+            }
             break;
 
         // === ANALYTICS COMPARE API ===

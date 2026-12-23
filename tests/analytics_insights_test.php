@@ -1,0 +1,213 @@
+<?php
+/**
+ * Analytics → Insights (action=analytics_insights): every report over seeded
+ * clicks with known answers, campaign scope, hidden finances, bad input.
+ *
+ * Usage: php tests/analytics_insights_test.php
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require_once __DIR__ . '/lib/http.php';
+
+$failures = 0;
+function check($condition, string $label): void
+{
+    global $failures;
+    echo ($condition ? 'PASS: ' : 'FAIL: ') . $label . "\n";
+    if (!$condition) {
+        $failures++;
+    }
+}
+
+$harness = new OrbitraTestHarness(dirname(__DIR__));
+$harness->useProductionRouter();
+$harness->start();
+try {
+    $pdo = $harness->getPdo();
+    $pdo->exec("INSERT INTO campaigns (id, name, alias, token, state, is_archived) VALUES
+        (750001, 'Winner', 'ins1', 'instok1', 'active', 0), (750002, 'Loser', 'ins2', 'instok2', 'active', 0),
+        (750003, 'Even', 'ins3', 'instok3', 'active', 0), (750004, 'Foreign', 'ins4', 'instok4', 'active', 0),
+        (750005, 'Daily', 'ins5', 'instok5', 'active', 0)");
+    $n = 0;
+    $click = static function (int $cid, string $at, array $o = []) use ($pdo, &$n): string {
+        static $st = null, $cv = null;
+        $st ??= $pdo->prepare('INSERT INTO clicks (id, campaign_id, offer_id, landing_id, offer_at, ip, created_at, is_safe_page, cost, is_conversion, ad_ref, parameters_json)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)');
+        $cv ??= $pdo->prepare('INSERT INTO conversions (click_id, tid, status, payout, campaign_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $id = 'ins-' . (++$n);
+        $st->execute([$id, $cid, $o['offer'] ?? null, $o['landing'] ?? null, $o['offer_at'] ?? null, '10.1.' . intdiv($n, 250) . '.' . ($n % 250),
+            $at, $o['cost'] ?? 0, isset($o['pay']) ? 1 : 0, $o['ad'] ?? null, json_encode($o['params'] ?? new stdClass())]);
+        if (isset($o['pay'])) {
+            $when = gmdate('Y-m-d H:i:s', strtotime($at . ' UTC') + ($o['delay'] ?? 300));
+            $cv->execute([$id, 't' . $n, $o['status'] ?? 'sale', $o['pay'], $cid, $when, $when]);
+        }
+        return $id;
+    };
+
+    $users = static function (string $name, string $role, array $perm) use ($pdo): string {
+        $pdo->prepare('INSERT INTO users (username, password, role, is_active, permissions_json) VALUES (?, ?, ?, 1, ?)')
+            ->execute([$name, password_hash('x', PASSWORD_DEFAULT), $role, json_encode($perm)]);
+        $key = 'key_' . $name . bin2hex(random_bytes(6));
+        $pdo->prepare('INSERT INTO user_api_keys (user_id, api_key, key_name, permissions) VALUES (?, ?, ?, ?)')
+            ->execute([(int) $pdo->lastInsertId(), $key, $name, 'read']);
+        return $key;
+    };
+    $admin = $users('insadmin', 'admin', []);
+    $raw = static function (string $key, array $q) use ($harness): array {
+        $r = $harness->getWithHeaders('/api.php?' . http_build_query($q + ['action' => 'analytics_insights', 'timezone' => 'UTC']), ['Authorization: Bearer ' . $key]);
+        return json_decode($r['body'], true) ?: ['status' => 'bad', 'body' => substr($r['body'], 0, 600), 'code' => $r['code']];
+    };
+    $get = static function (array $q, array $campaigns) use ($raw, $admin): array {
+        $r = $raw($admin, $q + ['filters' => json_encode([['field' => 'campaign_id', 'operator' => 'in', 'value' => implode(',', $campaigns)]])]);
+        if (($r['status'] ?? '') !== 'success') {
+            echo json_encode($r) . "\n";
+        }
+        return $r['data']['data'] ?? [];
+    };
+    $abc = [750001, 750002, 750003];
+
+    // Payout 10. Winner: 20 sales for 100; Loser: 1 sale for 100; Even: 10 for 100.
+    $pdo->beginTransaction();
+    foreach ([[750001, 20], [750002, 1], [750003, 10]] as [$cid, $sales]) {
+        for ($i = 0; $i < 200; $i++) {
+            $click($cid, sprintf('2026-06-%02d %02d:15:00', 1 + $i % 10, $i % 24), ['cost' => 0.5, 'offer' => $cid] + ($i < $sales ? ['pay' => 10, 'delay' => $i === 0 ? 200000 : 300] : []));
+        }
+    }
+    $pdo->commit();
+    $range = ['date_from' => '2026-06-01', 'date_to' => '2026-06-10'];
+
+    // --- advice
+    $a = $get(['report' => 'advice'] + $range, $abc);
+    $by = array_column($a['rows'] ?? [], null, 'name');
+    check(($by['Winner']['verdict'] ?? '') === 'scale', 'advice: 20 sales where 10 break even → scale');
+    check(($by['Loser']['verdict'] ?? '') === 'stop' && $by['Loser']['reason'] === 'loses_money', 'advice: 1 sale where 10 are needed → stop');
+    check(($by['Even']['verdict'] ?? '') === 'wait', 'advice: break-even → wait');
+    check(($a['wasted_cost'] ?? 0) == 90 && ($by['Winner']['roi'] ?? 0) == 100, 'advice: loss and ROI');
+
+    // --- rejected conversions are not income
+    $click(750003, '2026-06-02 10:00:00', ['pay' => 1000, 'status' => 'rejected']);
+    $a = $get(['report' => 'advice'] + $range, [750003]);
+    check(($a['rows'][0]['revenue'] ?? 0) == 100, 'advice: a rejected conversion brings no revenue');
+
+    // --- significance
+    $s = $get(['report' => 'significance'] + $range, $abc);
+    $sb = array_column($s['rows'] ?? [], null, 'id');
+    check(($sb['750001']['verdict'] ?? '') === 'leader' && ($sb['750002']['verdict'] ?? '') === 'worse', 'significance: 20/200 beats 1/200');
+    check(($sb['750003']['verdict'] ?? '') === 'unclear' && $s['verdict'] === 'unclear' && $s['more_clicks_needed'] > 0, 'significance: 20/200 vs 11/201 is not proven, more clicks named');
+    $s2 = $get(['report' => 'significance'] + $range, [750001, 750002]);
+    check(($s2['verdict'] ?? '') === 'winner', 'significance: a clear pair has a winner');
+
+    // --- delay
+    $d = $get(['report' => 'delay'] + $range, [750001]);
+    check(($d['conversions'] ?? 0) === 20 && $d['buckets'][0]['count'] === 19 && $d['buckets'][4]['count'] === 1, 'delay: 19 within 10 minutes, one after 2.3 days');
+    check(abs(($d['minutes']['p50'] ?? 0) - 5) < 0.2, 'delay: median 5 minutes');
+
+    // --- payback: 200 clicks for 100, 190 at once, 10 more on day 2–3
+    $p = $get(['report' => 'payback'] + $range, [750001]);
+    $pd = array_column($p['points'] ?? [], null, 'day');
+    check(($pd[0]['returned_pct'] ?? 0) == 190 && ($pd[3]['returned_pct'] ?? 0) == 200 && $p['payback_day'] === 0, 'payback: 190% on day 0, 200% by day 3');
+
+    // --- heatmap
+    $h = $get(['report' => 'heatmap', 'timezone' => 'Europe/Moscow'] + ['date_from' => '2026-06-01', 'date_to' => '2026-06-11'], [750001]);
+    check(array_sum(array_column($h['cells'] ?? [], 'clicks')) === 200 && array_sum($h['weekday_days'] ?? []) === 11, 'heatmap: every click lands in a cell');
+    $w = $get(['report' => 'heatmap'] + $range, [750001]);
+    $cell = array_values(array_filter($w['cells'] ?? [], static fn($c) => $c['weekday'] === 1 && $c['hour'] === 0));
+    check(($cell[0]['clicks'] ?? 0) > 0, 'heatmap: 2026-06-01 00:15 is Monday, hour 0');
+
+    // --- funnel: two periods of 10 days, the landing got worse
+    $pdo->beginTransaction();
+    foreach ([['2026-05', 100], ['2026-04', 200]] as [$m, $pass]) {
+        for ($i = 0; $i < 400; $i++) {
+            $day = $m === '2026-05' ? 11 + $i % 10 : 1 + $i % 10;
+            $at = sprintf('2026-05-%02d 12:00:00', $day);
+            $click(750003, $at, ['landing' => 5] + ($i < $pass ? ['offer_at' => $at] : []) + ($i < 40 ? ['pay' => 10, 'status' => $i < 10 ? 'sale' : 'lead'] : []));
+        }
+    }
+    $pdo->commit();
+    $f = $get(['report' => 'funnel', 'date_from' => '2026-05-11', 'date_to' => '2026-05-20'], [750003]);
+    $fs = array_column($f['steps'] ?? [], null, 'key');
+    check([$fs['clicks']['count'], $fs['offer']['count'], $fs['conversion']['count'], $fs['sale']['count']] === [400, 100, 40, 10], 'funnel: steps');
+    check($fs['offer']['rate'] == 25 && $fs['offer']['prev_rate'] == 50 && $f['worst_drop']['key'] === 'offer', 'funnel: the step that got worse is named');
+
+    // --- fatigue: ad A fell from 10% to 3%, ad B did not
+    $pdo->beginTransaction();
+    foreach ([['A', 7, 30], ['A', 0, 9], ['B', 7, 30], ['B', 0, 28]] as [$ad, $shift, $k]) {
+        for ($i = 0; $i < 300; $i++) {
+            $click(750002, sprintf('2026-03-%02d 12:00:00', 8 - $shift + $i % 7), ['ad' => 'ad-' . $ad, 'cost' => 0.1] + ($i < $k ? ['pay' => 5] : []));
+        }
+    }
+    $pdo->commit();
+    $pdo->exec("INSERT INTO ad_entities (platform, level, external_id, name, status, last_seen_at) VALUES ('facebook', 'ad', 'ad-A', 'Ad A', 'ACTIVE', datetime('now'))");
+    $t = $get(['report' => 'fatigue', 'date_from' => '2026-03-08', 'date_to' => '2026-03-14'], [750002]);
+    $tb = array_column($t['rows'] ?? [], null, 'id');
+    check(($tb['ad-A']['verdict'] ?? '') === 'tired' && $tb['ad-A']['reasons'] === ['cr'] && $tb['ad-A']['name'] === 'Ad A', 'fatigue: the ad that fell is tired');
+    check(($tb['ad-B']['verdict'] ?? '') === 'ok', 'fatigue: the steady ad is fine');
+
+    // --- fatigue: slow conversions. Same CR, but the recent ones have not arrived yet.
+    $pdo->beginTransaction();
+    foreach ([0, 7] as $back) {
+        for ($i = 0; $i < 400; $i++) {
+            $ts = time() - ($back + ($i % 7)) * 86400 - 3600 - $i;
+            $late = $ts + 3 * 86400 > time();
+            $click(750005, gmdate('Y-m-d H:i:s', $ts), ['ad' => 'ad-slow'] + ($i % 8 === 0 && !$late ? ['pay' => 5, 'delay' => 3 * 86400] : []));
+        }
+    }
+    $pdo->commit();
+    $slow = $get(['report' => 'fatigue', 'date_from' => gmdate('Y-m-d', time() - 6 * 86400), 'date_to' => gmdate('Y-m-d')], [750005]);
+    check(!in_array($slow['rows'][0]['verdict'] ?? '', ['tired', 'watch'], true), 'fatigue: conversions still on their way are not a drop (' . json_encode($slow['rows'][0] ?? null) . ')');
+    $pdo->exec('DELETE FROM conversions WHERE campaign_id = 750005');
+    $pdo->exec('DELETE FROM clicks WHERE campaign_id = 750005');
+
+    // --- forecast: 10 clicks a day, 20 on Saturdays, for 6 weeks
+    $pdo->beginTransaction();
+    for ($d = 42; $d >= 1; $d--) {
+        $day = gmdate('Y-m-d', time() - $d * 86400);
+        $count = gmdate('w', strtotime($day)) === '6' ? 20 : 10;
+        for ($i = 0; $i < $count; $i++) {
+            $click(750005, "$day 10:00:00", ['cost' => 1] + ($i === 0 ? ['pay' => 15] : []));
+        }
+    }
+    $pdo->commit();
+    $f = $get(['report' => 'forecast', 'horizon' => 7], [750005]);
+    check(($f['enough_data'] ?? false) === true && abs($f['totals']['clicks'] - 80) < 6, 'forecast: a week of 80 clicks (' . json_encode($f['totals']['clicks'] ?? null) . ')');
+    $sat = array_values(array_filter($f['days'] ?? [], static fn($x) => gmdate('w', strtotime($x['date'])) === '6'))[0]['clicks'] ?? 0;
+    check($sat > 16, "forecast: Saturday stays the strong day ($sat)");
+    check($f['totals']['low_clicks'] <= $f['totals']['clicks'] && $f['totals']['clicks'] <= $f['totals']['high_clicks'], 'forecast: the range contains the estimate');
+    check(abs($f['totals']['profit'] - ($f['totals']['revenue'] - $f['totals']['cost'])) < 0.05, 'forecast: profit = revenue − cost');
+    $short = $get(['report' => 'forecast'], [750001]);
+    check(($short['enough_data'] ?? null) === false, 'forecast: no recent history → no forecast');
+
+    // --- summary, dimensions by URL parameter
+    $m = $get(['report' => 'summary'] + $range, $abc);
+    check(isset($m['advice'], $m['hours'], $m['funnel'], $m['fatigue'], $m['delay'], $m['forecast']) && $m['advice']['stop'][0]['name'] === 'Loser', 'summary: all blocks');
+    $click(750001, '2026-06-03 10:00:00', ['cost' => 60, 'params' => ['ad_name' => 'New Leads Ad 6']]);
+    $a = $get(['report' => 'advice', 'dimension' => 'param_ad_name'] + $range, [750001]);
+    check(($a['rows'][0]['name'] ?? '') === 'New Leads Ad 6' && $a['rows'][0]['verdict'] === 'stop' && $a['rows'][0]['reason'] === 'spend_no_sales', 'advice: by ad name, spend without a sale');
+
+    // --- bad input
+    check(($raw($admin, ['report' => 'nope'])['code'] ?? '') === 'bad_report', 'unknown report is refused');
+    check(($raw($admin, ['report' => 'advice', 'dimension' => 'x);--'])['code'] ?? '') === 'bad_dimension', 'unknown dimension is refused');
+    foreach (['summary', 'advice', 'heatmap', 'funnel', 'fatigue', 'significance', 'delay', 'payback', 'forecast'] as $r) {
+        $e = $raw($admin, ['report' => $r, 'date_from' => '2020-01-01', 'date_to' => '2020-01-02', 'filters' => '[{"field":"campaign_id","operator":"equals","value":"1"}]']);
+        check(($e['status'] ?? '') === 'success', "$r: no data is not an error" . (($e['status'] ?? '') === 'success' ? '' : ' ' . json_encode($e)));
+    }
+
+    // --- a restricted user: own campaigns only, no money verdicts
+    $limited = $users('inslimited', 'user', ['campaigns' => ['access' => 'selected', 'items' => [750002]], 'finance' => ['show_costs' => false, 'show_revenue' => false, 'show_payout' => false]]);
+    $r = $raw($limited, ['report' => 'heatmap'] + $range);
+    check(($r['data']['data']['totals']['clicks'] ?? 0) === 200, 'scope: only the assigned campaign is counted');
+    check(array_key_exists('revenue', $r['data']['data']['totals'] ?? []) && $r['data']['data']['totals']['revenue'] === null && $r['data']['data']['cells'][0]['roi'] === null, 'finance: hidden amounts are null');
+    foreach (['summary', 'advice', 'payback'] as $name) {
+        check(($raw($limited, ['report' => $name] + $range)['data']['data'] ?? null) === ['finance_hidden' => true], "finance: $name says nothing when money is hidden");
+    }
+    $r = $raw($limited, ['report' => 'forecast', 'filters' => '[]']);
+    check(($r['status'] ?? '') === 'success', 'finance: the forecast still answers');
+} catch (\Throwable $e) {
+    check(false, 'unexpected exception: ' . $e->getMessage() . ' @' . $e->getLine());
+} finally {
+    $harness->stop();
+}
+echo $failures === 0 ? "Analytics insights tests passed\n" : "$failures check(s) FAILED\n";
+exit($failures === 0 ? 0 : 1);

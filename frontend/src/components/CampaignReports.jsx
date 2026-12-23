@@ -39,7 +39,7 @@ const REPORT_LAYER_PRESETS = [
 // One-click groupings above the table — the everyday cuts (Keitaro shows
 // them as tabs over its campaign report). Multi-level grouping and presets
 // stay in the Columns window.
-const QUICK_GROUP_DIMENSIONS = ['source_id', 'stream_id', 'offer_id', 'landing_id', 'country', 'device_type', 'os', 'sub_id_1', 'sub_id_2', 'sub_id_3', 'creative_id', 'ad_campaign_id', 'param_campaign_name', 'param_adset_name', 'param_ad_name', 'day'];
+const QUICK_GROUP_DIMENSIONS = ['source_id', 'stream_id', 'offer_id', 'landing_id', 'country', 'device_type', 'os', 'sub_id_1', 'sub_id_2', 'sub_id_3', 'creative', 'creative_id', 'ad_campaign_id', 'param_campaign_name', 'param_adset_name', 'param_ad_name', 'day'];
 
 const ENTITY_TYPE_BY_DIMENSION = {
     campaign_id: 'tracker_campaign',
@@ -79,6 +79,13 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
     const [loading, setLoading] = useState(true);
     const [rows, setRows] = useState([]);
     const [layerKeys, setLayerKeys] = useState([]);
+    // Ad id → preview from the creative library, for the ad and creative rows.
+    const thumbByAd = useMemo(() => {
+        const at = layerKeys.findIndex((k) => k === 'creative' || k === 'ad_id');
+        const map = {};
+        if (at >= 0) rows.forEach((r) => { if (r.creative_thumb) map[String(r.dim_ids?.[at])] = r.creative_thumb; });
+        return map;
+    }, [rows, layerKeys]);
 
     // Play/pause toggles (campaign_id layer = internal campaign state,
     // ad_id / adset_id / ad_campaign_id = a command to the ad network).
@@ -1551,6 +1558,9 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                                                                         </button>
                                                                     );
                                                                 })()}
+                                                                {['creative', 'ad_id'].includes((layerKeys.length ? layerKeys : layers)[r.depth]) && thumbByAd[r.dimId] && (
+                                                                    <img src={thumbByAd[r.dimId]} alt="" loading="lazy" className="w-7 h-7 rounded object-cover flex-shrink-0" />
+                                                                )}
                                                                 <span className="font-semibold text-xs text-[var(--color-text-primary)]">
                                                                     {r.name === 'Direct (No Lander)'
                                                                         ? t('dimensions.directNoLander', r.name)

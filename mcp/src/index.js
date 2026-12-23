@@ -89,6 +89,19 @@ function normalizeStreamForSave(s) {
 // READ TOOLS
 // =============================================================================
 
+const REPORT_DIMENSIONS =
+  'Dimensions: campaign_id, stream_id, offer_id, landing_id, source_id, domain, referrer_domain, referrer, country, region, city, device_type, os, browser, language, isp, carrier, day, hour, lp_time, creative (ad file), ad_id, adset_id, ad_campaign_id, keyword, sub_id_1..sub_id_30, and any URL parameter as param_<name> (param_ad_name, param_utm_campaign, param_utm_content).';
+
+const TREND_FILTERS =
+  'JSON array of {"field","operator","value"}. field: campaign_id, offer_id, landing_id, source_id, country_code, device_type, os, browser, ip, or a URL parameter as param_<name> (param_ad_name, param_utm_campaign). operator: equals|not_equals|contains|not_contains|starts_with|ends_with|in|regexp|regexp_exclude. Example: [{"field":"campaign_id","operator":"in","value":"12,15"}]';
+
+const periodShape = {
+  date_from: z.string().optional().describe('YYYY-MM-DD'),
+  date_to: z.string().optional().describe('YYYY-MM-DD'),
+  filters: z.string().optional().describe(TREND_FILTERS),
+  timezone: z.string().optional().describe('IANA zone for days and hours, e.g. "Europe/Kyiv".'),
+};
+
 tool(
   'orbitra_ping',
   'Verify connectivity and credentials. Returns the configured Orbitra URL and live system status (DB size, click/conversion counts, resource usage).',
@@ -161,8 +174,15 @@ tool(
 
 tool(
   'orbitra_campaign_report',
-  'Detailed breakdown report for a campaign (by stream/offer/geo etc.).',
-  { campaign_id: z.number().int(), limit: z.number().int().optional() },
+  'Breakdown report (Analytics → Reports): clicks, conversions, spend, revenue, ROI and 80+ metrics grouped by up to 5 dimensions, e.g. "country,offer_id" or by ad names "param_campaign_name,param_adset_name,param_ad_name". For one campaign, or all of them with campaign_id 0. Default grouping: country, all time.',
+  {
+    campaign_id: z.number().int().default(0).describe('Campaign ID; 0 = all campaigns.'),
+    group_by: z.string().optional().describe(`Comma-separated dimensions, outer first. ${REPORT_DIMENSIONS}`),
+    date_from: z.string().optional().describe('YYYY-MM-DD'),
+    date_to: z.string().optional().describe('YYYY-MM-DD'),
+    filters: z.string().optional().describe('JSON array of {"field","op","value"}; field = any dimension, op = eq|neq|contains|not_contains|in|not_in. Example: [{"field":"param_ad_name","op":"contains","value":"Video"}]'),
+    timezone: z.string().optional().describe('IANA zone for the dates, e.g. "Europe/Kyiv".'),
+  },
   async (a) => asText(await apiGet('campaign_report', a))
 );
 
@@ -232,6 +252,62 @@ tool(
   'Recent raw clicks (the "Recent Clicks" table).',
   { limit: z.number().int().optional().default(50) },
   async (a) => asText(await apiGet('logs', a))
+);
+
+tool(
+  'orbitra_trends',
+  'Metrics over time (Analytics → Trends) by day, hour, month or weekday, with totals, optionally against a second period. Use for "how did it change", "today vs yesterday".',
+  {
+    group_by: z.enum(['day', 'hour', 'month', 'day_of_week']).default('day'),
+    ...periodShape,
+    compare_from: z.string().optional().describe('YYYY-MM-DD, start of the period to compare with.'),
+    compare_to: z.string().optional().describe('YYYY-MM-DD'),
+  },
+  async (a) => asText(await apiGet('trends', a))
+);
+
+tool(
+  'orbitra_analytics_compare',
+  'Up to 16 series side by side (Analytics → Compare): campaigns, offers, landings, creatives, periods or any filter segments, each with a time series and totals.',
+  {
+    series: z.string().describe('JSON array of {"id","date_from","date_to","filters":[...]}; filters as in orbitra_trends, plus field creative_asset_id. Example: [{"id":"DE","filters":[{"field":"country_code","operator":"equals","value":"DE"}]},{"id":"FR","filters":[{"field":"country_code","operator":"equals","value":"FR"}]}]'),
+    group_by: z.enum(['day', 'hour', 'month', 'day_of_week']).default('day'),
+    date_from: periodShape.date_from,
+    date_to: periodShape.date_to,
+    timezone: periodShape.timezone,
+  },
+  async (a) => asText(await apiGet('analytics_compare', a))
+);
+
+tool(
+  'orbitra_cohort',
+  'Launch cohorts (Analytics → Cohort): campaigns grouped by launch month or quarter and how each group performs over the months of its life.',
+  {
+    granularity: z.enum(['month', 'quarter']).default('month'),
+    ...periodShape,
+    max_periods: z.number().int().optional().describe('Months or quarters of life to return, up to 36 (default 12).'),
+  },
+  async (a) => asText(await apiGet('cohort', a))
+);
+
+tool(
+  'orbitra_insights',
+  'Ready answers about traffic (Analytics → Insights), with the statistics already done. Start with report=summary for "how is my traffic doing", "what should I do". Reports: summary = all of the below in short; advice = what to stop (loses money beyond chance) and what to scale; heatmap = hour × weekday, best and worst hours; funnel = click → offer → conversion → sale against the previous period; fatigue = ads whose CTR/CR fell; significance = is the best variant really better or lucky, how many more clicks are needed; delay = how long conversions take to arrive; payback = % of spend returned by day 0/1/3/7/14/30/60/90; forecast = next days with a range. Read-only. When explaining: forecast is an estimate, give the low–high range and reliability; verdict "wait"/"unclear"/"little_data" means there is not enough data, do not turn it into advice. Revenue excludes rejected and trash conversions, except in forecast.',
+  {
+    report: z.enum(['summary', 'advice', 'heatmap', 'funnel', 'fatigue', 'significance', 'delay', 'payback', 'forecast']).default('summary'),
+    ...periodShape,
+    dimension: z.string().optional().describe('What to judge, for advice, significance, fatigue and summary: campaign_id, offer_id, landing_id, source_id, stream_id, country, device_type, os, browser, creative, sub_id_N or param_<name> (param_ad_name). Defaults: campaign_id; offer_id for significance; creative for fatigue.'),
+    goal: z.enum(['conversion', 'sale']).optional().describe('significance only: any conversion, or approved sales and deposits.'),
+    horizon: z.number().int().min(1).max(30).optional().describe('forecast only: days ahead (default 14).'),
+  },
+  async (a) => asText(await apiGet('analytics_insights', a))
+);
+
+tool(
+  'orbitra_revenue_attribution',
+  'What share of revenue is linked to an ad id, per traffic source, and why the rest is not (missing or unreplaced macro). Use when ad reports show less revenue than the totals.',
+  { date_from: z.string().optional().describe('YYYY-MM-DD'), date_to: z.string().optional().describe('YYYY-MM-DD') },
+  async (a) => asText(await apiGet('revenue_attribution_health', a))
 );
 
 tool(

@@ -1,0 +1,1007 @@
+<?php
+// core/AnalyticsInsights.php
+//
+// Analytics → Insights (action=analytics_insights): reports that answer a
+// question instead of listing numbers. Read-only, computed from the same
+// clicks and conversions, with the same filters, campaign scope and Safe Page
+// rule as Trends (orbitraAnalyticsFilterSql).
+//
+//   heatmap      hour × weekday: when traffic pays
+//   funnel       click → offer → conversion → sale, against the previous period
+//   advice       what to stop, what to scale (Poisson test against break-even)
+//   significance is the difference between variants real or luck
+//   fatigue      ads whose CTR / CR / ROI fell against the previous period
+//   delay        how long after the click conversions arrive
+//   payback      return on ad spend by day of a click's life (D0, D1, D7…)
+//   forecast     the next days from recent level, trend and weekday pattern
+//   summary      the above in one answer, for the overview screen and AI
+//
+// Money: `cost` as in every report; `revenue` without rejected and trash
+// conversions, because these reports advise on spending and a rejected lead
+// must not look like income. The forecast is the exception: it continues the
+// Trends chart, so it uses the chart's revenue.
+//
+// Verdicts are codes, never prose: the panel translates them, and an AI
+// assistant gets the numbers behind each one.
+
+require_once __DIR__ . '/AnalyticsTrends.php';
+require_once __DIR__ . '/ReportMetrics.php';
+require_once __DIR__ . '/ClickParams.php';
+
+if (!function_exists('orbitraAnalyticsInsights')) {
+
+    /** SQL of one grouping dimension over `clicks cl`, or null when unknown. */
+    function orbitraInsightDimensionSql(PDO $pdo, string $dim): ?string
+    {
+        $columns = [
+            'campaign_id' => 'cl.campaign_id', 'offer_id' => 'cl.offer_id', 'landing_id' => 'cl.landing_id',
+            'stream_id' => 'cl.stream_id', 'source_id' => 'cl.source_id', 'country' => 'cl.country_code',
+            'device_type' => 'cl.device_type', 'os' => 'cl.os', 'browser' => 'cl.browser',
+            'creative' => 'cl.ad_ref',
+        ];
+        if (isset($columns[$dim])) {
+            // 0 and '' both mean "not set" for ids and names.
+            return "NULLIF(NULLIF(CAST({$columns[$dim]} AS TEXT), ''), '0')";
+        }
+        if (preg_match('/^sub_id_([1-9]|[12][0-9]|30)$/', $dim)) {
+            return orbitraParamJsonSql($pdo, $dim, 'cl.parameters_json');
+        }
+        if (preg_match('/^param_([A-Za-z0-9_-]{1,64})$/', $dim, $m)) {
+            return orbitraParamJsonSql($pdo, $m[1], 'cl.parameters_json');
+        }
+        return null;
+    }
+
+    /** id => display name for the dimensions that store ids. */
+    function orbitraInsightNames(PDO $pdo, string $dim, array $ids): array
+    {
+        $tables = ['campaign_id' => 'campaigns', 'offer_id' => 'offers', 'landing_id' => 'landings',
+            'stream_id' => 'streams', 'source_id' => 'traffic_sources'];
+        $ids = array_values(array_unique(array_map('strval', $ids)));
+        if (!$ids) {
+            return [];
+        }
+        $names = [];
+        foreach (array_chunk($ids, 400) as $chunk) {
+            $in = implode(',', array_fill(0, count($chunk), '?'));
+            $queries = [];
+            if (isset($tables[$dim])) {
+                $queries[] = "SELECT id, name FROM {$tables[$dim]} WHERE id IN ($in)";
+            } elseif ($dim === 'creative') {
+                // The library's file name wins over the platform's ad name.
+                $queries[] = "SELECT external_id, name FROM ad_entities WHERE level = 'ad' AND external_id IN ($in)";
+                $queries[] = "SELECT cu.ad_id, ma.orig_name FROM creative_usages cu
+                              JOIN media_assets ma ON ma.id = cu.asset_id WHERE cu.ad_id IN ($in)";
+            }
+            foreach ($queries as $sql) {
+                try {
+                    $st = $pdo->prepare($sql);
+                    $st->execute($chunk);
+                    foreach ($st->fetchAll(PDO::FETCH_NUM) as [$id, $name]) {
+                        if (trim((string) $name) !== '') {
+                            $names[(string) $id] = (string) $name;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // Table not there yet on this install: ids stay ids.
+                }
+            }
+        }
+        return $names;
+    }
+
+    /**
+     * Per-click revenue without rejected and trash conversions.
+     *
+     * $asOf (UTC, optional) here and below: only what was known at that moment.
+     * Conversions arrive hours or days after the click, so the previous period
+     * has had longer to collect them; comparing it with the current one as is
+     * would make every recent period look worse.
+     */
+    function orbitraInsightNetRevenueSql(PDO $pdo, ?string $asOf = null): string
+    {
+        $value = getConversionsValueColumn($pdo);
+        if ($value === null) {
+            return '0';
+        }
+        $bad = orbitraConversionStatusMatchSql('icv.status', 'rejected') . ' OR ' . orbitraConversionStatusMatchSql('icv.status', 'trash');
+        return "(SELECT COALESCE(SUM(icv.$value), 0) FROM conversions icv WHERE icv.click_id = cl.id AND NOT ($bad)"
+            . ($asOf !== null ? " AND icv.created_at < '$asOf'" : '') . ')';
+    }
+
+    /** 1 when the click has an approved sale or a deposit. */
+    function orbitraInsightSaleSql(?string $asOf = null): string
+    {
+        $good = orbitraConversionStatusMatchSql('isv.status', 'sale') . ' OR ' . orbitraConversionStatusMatchSql('isv.status', 'deposit');
+        return "EXISTS (SELECT 1 FROM conversions isv WHERE isv.click_id = cl.id AND ($good)"
+            . ($asOf !== null ? " AND COALESCE(isv.updated_at, isv.created_at) < '$asOf'" : '') . ')';
+    }
+
+    /** Condition: the click has converted (by $asOf). */
+    function orbitraInsightConvertedSql(?string $asOf = null): string
+    {
+        return $asOf === null ? 'COALESCE(cl.is_conversion, 0) = 1'
+            : "(COALESCE(cl.is_conversion, 0) = 1 AND COALESCE((SELECT MIN(acv.created_at) FROM conversions acv WHERE acv.click_id = cl.id), '') < '$asOf')";
+    }
+
+    // ---- statistics --------------------------------------------------------
+
+    /** Poisson P(X <= k | mean). */
+    function orbitraPoissonCdf(int $k, float $mean): float
+    {
+        if ($k < 0) {
+            return 0.0;
+        }
+        if ($mean <= 0) {
+            return 1.0;
+        }
+        if ($mean > 500) {
+            // Normal approximation with a continuity correction.
+            return orbitraNormalCdf(($k + 0.5 - $mean) / sqrt($mean));
+        }
+        $term = exp(-$mean);
+        $sum = $term;
+        for ($i = 1; $i <= $k; $i++) {
+            $term *= $mean / $i;
+            $sum += $term;
+        }
+        return min(1.0, $sum);
+    }
+
+    /** Standard normal CDF (Abramowitz–Stegun 26.2.17, error < 1e-7). */
+    function orbitraNormalCdf(float $z): float
+    {
+        $t = 1 / (1 + 0.2316419 * abs($z));
+        $d = 0.3989422804014327 * exp(-$z * $z / 2);
+        $p = $d * $t * (0.319381530 + $t * (-0.356563782 + $t * (1.781477937 + $t * (-1.821255978 + $t * 1.330274429))));
+        return $z >= 0 ? 1 - $p : $p;
+    }
+
+    /** Two-sided p-value for the difference of two conversion rates. */
+    function orbitraTwoProportionP(int $k1, int $n1, int $k2, int $n2): float
+    {
+        if ($n1 <= 0 || $n2 <= 0) {
+            return 1.0;
+        }
+        $pool = ($k1 + $k2) / ($n1 + $n2);
+        $se = sqrt($pool * (1 - $pool) * (1 / $n1 + 1 / $n2));
+        if ($se <= 0) {
+            return 1.0;
+        }
+        return 2 * (1 - orbitraNormalCdf(abs($k1 / $n1 - $k2 / $n2) / $se));
+    }
+
+    /** Wilson 95% interval of a rate, in percent. */
+    function orbitraWilson(int $k, int $n): array
+    {
+        if ($n <= 0) {
+            return [0.0, 0.0];
+        }
+        $z = 1.96;
+        $p = $k / $n;
+        $den = 1 + $z * $z / $n;
+        $mid = ($p + $z * $z / (2 * $n)) / $den;
+        $half = $z * sqrt($p * (1 - $p) / $n + $z * $z / (4 * $n * $n)) / $den;
+        return [round(max(0, $mid - $half) * 100, 2), round(min(1, $mid + $half) * 100, 2)];
+    }
+
+    // ---- shared context ----------------------------------------------------
+
+    /** Clicks WHERE for one local date range (and clicks before $asOf): [sql, params]. */
+    function orbitraInsightWhere(array $ctx, string $from, string $to, ?string $asOf = null): array
+    {
+        [$fromUtc] = orbitraLocalDayBoundsUtc($from, $ctx['tz']);
+        [, $toUtc] = orbitraLocalDayBoundsUtc($to, $ctx['tz']);
+        if ($asOf !== null && strcmp($asOf, $toUtc) < 0) {
+            $toUtc = $asOf;
+        }
+        return [
+            implode(' AND ', array_merge(['cl.created_at >= ? AND cl.created_at < ?'], $ctx['clauses'])),
+            array_merge([$fromUtc, $toUtc], $ctx['params']),
+        ];
+    }
+
+    function orbitraInsightAddDays(string $day, int $n): string
+    {
+        return gmdate('Y-m-d', strtotime($day . ' 00:00:00 UTC') + $n * 86400);
+    }
+
+    function orbitraInsightDaysBetween(string $from, string $to): int
+    {
+        return (int) round((strtotime($to . ' UTC') - strtotime($from . ' UTC')) / 86400);
+    }
+
+    /** Whole-period sums per value of one dimension. */
+    function orbitraInsightGroupRows(PDO $pdo, array $ctx, string $dim, string $from, string $to, int $limit = 500, ?string $asOf = null): array
+    {
+        $expr = orbitraInsightDimensionSql($pdo, $dim);
+        [$where, $params] = orbitraInsightWhere($ctx, $from, $to, $asOf);
+        $net = orbitraInsightNetRevenueSql($pdo, $asOf);
+        $sale = orbitraInsightSaleSql($asOf);
+        $conv = orbitraInsightConvertedSql($asOf);
+        // MATERIALIZED keeps SQLite from evaluating the per-click lookups once
+        // per outer reference.
+        $st = $pdo->prepare("
+            WITH x AS MATERIALIZED (
+                SELECT $expr AS dim, CASE WHEN $conv THEN 1 ELSE 0 END AS conv, COALESCE(cl.cost, 0) AS cost,
+                       CASE WHEN cl.is_conversion = 1 THEN $net ELSE 0 END AS net,
+                       CASE WHEN cl.is_conversion = 1 THEN $sale ELSE 0 END AS sale
+                FROM clicks cl WHERE $where
+            )
+            SELECT dim, COUNT(*) AS clicks, SUM(conv) AS conversions, SUM(sale) AS sales,
+                   SUM(cost) AS cost, SUM(net) AS revenue, SUM(CASE WHEN net > 0 THEN 1 ELSE 0 END) AS paid
+            FROM x GROUP BY dim ORDER BY cost DESC, clicks DESC LIMIT " . (int) $limit);
+        $st->execute($params);
+        $rows = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $rows[] = [
+                'id' => $r['dim'] === null ? null : (string) $r['dim'],
+                'clicks' => (int) $r['clicks'], 'conversions' => (int) $r['conversions'], 'sales' => (int) $r['sales'],
+                'cost' => (float) $r['cost'], 'revenue' => (float) $r['revenue'], 'paid' => (int) $r['paid'],
+            ];
+        }
+        return $rows;
+    }
+
+    function orbitraInsightRate(float $a, float $b, int $digits = 2): ?float
+    {
+        return $b > 0 ? round($a / $b * 100, $digits) : null;
+    }
+
+    function orbitraInsightRoi(float $revenue, float $cost): ?float
+    {
+        return $cost > 0 ? round(($revenue - $cost) / $cost * 100, 2) : null;
+    }
+
+    // ---- reports -----------------------------------------------------------
+
+    function orbitraInsightHeatmap(PDO $pdo, array $ctx): array
+    {
+        [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
+        $net = orbitraInsightNetRevenueSql($pdo);
+        $tz = $ctx['tz'];
+        $st = $pdo->prepare("
+            SELECT CAST(strftime('%w', cl.created_at, '$tz') AS INTEGER) AS wd,
+                   CAST(strftime('%H', cl.created_at, '$tz') AS INTEGER) AS h,
+                   COUNT(*) AS clicks, SUM(COALESCE(cl.is_conversion, 0)) AS conversions,
+                   SUM(COALESCE(cl.cost, 0)) AS cost,
+                   SUM(CASE WHEN cl.is_conversion = 1 THEN $net ELSE 0 END) AS revenue
+            FROM clicks cl WHERE $where GROUP BY wd, h");
+        $st->execute($params);
+        $cells = [];
+        $total = ['clicks' => 0, 'conversions' => 0, 'cost' => 0.0, 'revenue' => 0.0];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $cell = [
+                'weekday' => (int) $r['wd'], 'hour' => (int) $r['h'],
+                'clicks' => (int) $r['clicks'], 'conversions' => (int) $r['conversions'],
+                'cost' => round((float) $r['cost'], 2), 'revenue' => round((float) $r['revenue'], 2),
+                'profit' => round((float) $r['revenue'] - (float) $r['cost'], 2),
+                'cr' => orbitraInsightRate((float) $r['conversions'], (float) $r['clicks']),
+                'roi' => orbitraInsightRoi((float) $r['revenue'], (float) $r['cost']),
+            ];
+            foreach ($total as $k => $_) {
+                $total[$k] += (float) $r[$k];
+            }
+            $cells[] = $cell;
+        }
+
+        // Hours of the day (all weekdays together) that convert better or worse
+        // than the rest of the day beyond chance. 24 comparisons at once, hence
+        // the stricter threshold.
+        $hours = array_fill(0, 24, ['clicks' => 0, 'conversions' => 0]);
+        foreach ($cells as $c) {
+            $hours[$c['hour']]['clicks'] += $c['clicks'];
+            $hours[$c['hour']]['conversions'] += $c['conversions'];
+        }
+        $best = [];
+        $worst = [];
+        foreach ($hours as $h => $v) {
+            $restN = (int) $total['clicks'] - $v['clicks'];
+            $restK = (int) $total['conversions'] - $v['conversions'];
+            if ($v['clicks'] < 30 || $restN < 30 || orbitraTwoProportionP($v['conversions'], $v['clicks'], $restK, $restN) > 0.05 / 24) {
+                continue;
+            }
+            $row = ['hour' => $h, 'clicks' => $v['clicks'], 'cr' => orbitraInsightRate($v['conversions'], $v['clicks'])];
+            if ($v['conversions'] / $v['clicks'] > $restK / $restN) {
+                $best[] = $row;
+            } else {
+                $worst[] = $row;
+            }
+        }
+        // How many times each weekday occurs: a range with two Mondays and one
+        // Sunday must not read as "Monday is twice as strong".
+        $days = array_fill(0, 7, 0);
+        for ($d = $ctx['from'], $i = 0; strcmp($d, $ctx['to']) <= 0 && $i < 800; $d = orbitraInsightAddDays($d, 1), $i++) {
+            $days[(int) gmdate('w', strtotime($d . ' UTC'))]++;
+        }
+        return [
+            'cells' => $cells,
+            'weekday_days' => $days,
+            'totals' => ['clicks' => (int) $total['clicks'], 'conversions' => (int) $total['conversions'],
+                'cost' => round($total['cost'], 2), 'revenue' => round($total['revenue'], 2),
+                'cr' => orbitraInsightRate($total['conversions'], $total['clicks'])],
+            'best_hours' => $best,
+            'worst_hours' => $worst,
+            'enough_data' => $total['conversions'] >= 50,
+        ];
+    }
+
+    function orbitraInsightFunnel(PDO $pdo, array $ctx): array
+    {
+        $load = static function (string $from, string $to, ?string $asOf = null) use ($pdo, $ctx): array {
+            [$where, $params] = orbitraInsightWhere($ctx, $from, $to, $asOf);
+            $sale = orbitraInsightSaleSql($asOf);
+            $conv = orbitraInsightConvertedSql($asOf);
+            $lp = '(cl.landing_id IS NOT NULL AND cl.landing_id > 0)';
+            // Reached the offer: left the landing through the offer link, or
+            // was sent straight to an offer. A click that converted on the
+            // landing's own form went at least as far, so it counts too —
+            // otherwise the next step could be larger than this one.
+            $offer = "(($lp AND cl.offer_at IS NOT NULL) OR (NOT COALESCE($lp, 0) AND (cl.offer_id > 0 OR COALESCE(cl.direct_offer, 0) = 1)) OR $conv)";
+            $st = $pdo->prepare("
+                SELECT COUNT(*) AS clicks,
+                       SUM(CASE WHEN $lp THEN 1 ELSE 0 END) AS landing_views,
+                       SUM(CASE WHEN $lp AND $offer THEN 1 ELSE 0 END) AS landing_passed,
+                       SUM(CASE WHEN $offer THEN 1 ELSE 0 END) AS offer,
+                       SUM(CASE WHEN $conv THEN 1 ELSE 0 END) AS conversion,
+                       SUM(CASE WHEN $conv AND $sale THEN 1 ELSE 0 END) AS sale
+                FROM clicks cl WHERE $where");
+            $st->execute($params);
+            return array_map('intval', $st->fetch(PDO::FETCH_ASSOC) ?: []);
+        };
+        $cur = $load($ctx['from'], $ctx['to']);
+        $prev = $load($ctx['prev_from'], $ctx['prev_to'], $ctx['prev_as_of']);
+
+        $keys = ['clicks', 'offer', 'conversion', 'sale'];
+        $steps = [];
+        $worse = null;
+        foreach ($keys as $i => $key) {
+            $step = ['key' => $key, 'count' => $cur[$key], 'prev_count' => $prev[$key],
+                'of_all' => orbitraInsightRate($cur[$key], $cur['clicks']), 'rate' => null, 'prev_rate' => null,
+                'change' => null];
+            if ($i > 0) {
+                $before = $keys[$i - 1];
+                $step['rate'] = orbitraInsightRate($cur[$key], $cur[$before]);
+                $step['prev_rate'] = orbitraInsightRate($prev[$key], $prev[$before]);
+                $p = orbitraTwoProportionP($cur[$key], $cur[$before], $prev[$key], $prev[$before]);
+                // "worse"/"better" only when the move is larger than chance.
+                if ($step['rate'] !== null && $step['prev_rate'] !== null) {
+                    $step['change'] = $p < 0.05 ? ($step['rate'] < $step['prev_rate'] ? 'worse' : 'better') : 'same';
+                    if ($step['change'] === 'worse') {
+                        $drop = 1 - $step['rate'] / max(0.0001, $step['prev_rate']);
+                        if ($worse === null || $drop > $worse['drop']) {
+                            $worse = ['key' => $key, 'drop' => round($drop, 4)];
+                        }
+                    }
+                }
+            }
+            $steps[] = $step;
+        }
+        return [
+            'steps' => $steps,
+            'landing' => [
+                'views' => $cur['landing_views'], 'passed' => $cur['landing_passed'],
+                'rate' => orbitraInsightRate($cur['landing_passed'], $cur['landing_views']),
+                'prev_rate' => orbitraInsightRate($prev['landing_passed'], $prev['landing_views']),
+            ],
+            'worst_drop' => $worse ? ['key' => $worse['key'], 'drop_pct' => round($worse['drop'] * 100, 1)] : null,
+            'prev_from' => $ctx['prev_from'], 'prev_to' => $ctx['prev_to'],
+        ];
+    }
+
+    /**
+     * Stop / scale / wait for every value of one dimension.
+     *
+     * Break-even needs cost ÷ (average payout) paid conversions. How likely is
+     * the count we actually saw if the group merely broke even? Under 5% on the
+     * low side → stop, under 5% on the high side → scale, else wait. With no
+     * paid conversions at all this is the familiar "spent three payouts and
+     * nothing came" rule (e^-3 ≈ 5%).
+     */
+    function orbitraInsightAdvice(PDO $pdo, array $ctx): array
+    {
+        $dim = $ctx['dimension'];
+        $rows = orbitraInsightGroupRows($pdo, $ctx, $dim, $ctx['from'], $ctx['to']);
+        $sumRevenue = array_sum(array_column($rows, 'revenue'));
+        $sumPaid = array_sum(array_column($rows, 'paid'));
+        $payout = $sumPaid > 0 ? $sumRevenue / $sumPaid : null;
+        $names = orbitraInsightNames($pdo, $dim, array_filter(array_column($rows, 'id'), static fn($v) => $v !== null));
+
+        $out = [];
+        $counts = ['stop' => 0, 'scale' => 0, 'wait' => 0];
+        $loss = 0.0;
+        foreach ($rows as $r) {
+            if ($r['cost'] <= 0 || $r['id'] === null) {
+                continue; // nothing spent, or traffic without this value: nothing to switch off
+            }
+            // The group's own payout once it has some sales, else the average.
+            $own = $r['paid'] >= 3 ? $r['revenue'] / $r['paid'] : $payout;
+            $need = $own !== null && $own > 0 ? $r['cost'] / $own : null;
+            $verdict = 'wait';
+            $reason = 'little_data';
+            if ($need === null) {
+                $reason = 'no_payouts';
+            } elseif (orbitraPoissonCdf($r['paid'], $need) < 0.05) {
+                $verdict = 'stop';
+                $reason = $r['paid'] === 0 ? 'spend_no_sales' : 'loses_money';
+            } elseif ($r['paid'] >= 5 && 1 - orbitraPoissonCdf($r['paid'] - 1, $need) < 0.05) {
+                $verdict = 'scale';
+                $reason = 'earns_money';
+            } elseif ($need >= 20) {
+                $reason = 'near_break_even';
+            }
+            $profit = $r['revenue'] - $r['cost'];
+            if ($verdict === 'stop') {
+                $loss += -$profit;
+            }
+            $counts[$verdict]++;
+            $out[] = [
+                'id' => $r['id'], 'name' => $names[$r['id']] ?? $r['id'],
+                'verdict' => $verdict, 'reason' => $reason,
+                'clicks' => $r['clicks'], 'conversions' => $r['conversions'], 'paid_conversions' => $r['paid'],
+                'break_even_conversions' => $need !== null ? round($need, 1) : null,
+                'cost' => round($r['cost'], 2), 'revenue' => round($r['revenue'], 2), 'profit' => round($profit, 2),
+                'roi' => orbitraInsightRoi($r['revenue'], $r['cost']),
+            ];
+        }
+        $order = ['stop' => 0, 'scale' => 1, 'wait' => 2];
+        usort($out, static fn($a, $b) => [$order[$a['verdict']], -abs($a['profit'])] <=> [$order[$b['verdict']], -abs($b['profit'])]);
+        return [
+            'dimension' => $dim, 'rows' => array_slice($out, 0, 200), 'counts' => $counts,
+            'wasted_cost' => round(max(0.0, $loss), 2),
+            'has_cost' => $out !== [],
+            // Recent spend whose conversions are still on their way looks like a loss.
+            'conversions_arrive_minutes' => orbitraInsightDelay($pdo, $ctx)['minutes']['p80'],
+        ];
+    }
+
+    function orbitraInsightSignificance(PDO $pdo, array $ctx): array
+    {
+        $dim = $ctx['dimension'];
+        $goal = $ctx['goal'] === 'sale' ? 'sales' : 'conversions';
+        $rows = array_values(array_filter(
+            orbitraInsightGroupRows($pdo, $ctx, $dim, $ctx['from'], $ctx['to'], 1000),
+            static fn($r) => $r['id'] !== null
+        ));
+        usort($rows, static fn($a, $b) => $b['clicks'] <=> $a['clicks']);
+        $rows = array_slice($rows, 0, 12);
+        $names = orbitraInsightNames($pdo, $dim, array_column($rows, 'id'));
+
+        // The leader is picked among variants with a minimum of traffic: one
+        // conversion from three clicks is not a 33% conversion rate.
+        $leader = null;
+        foreach ($rows as $i => $r) {
+            if ($r['clicks'] >= 30 && $r[$goal] > 0
+                && ($leader === null || $r[$goal] / $r['clicks'] > $rows[$leader][$goal] / $rows[$leader]['clicks'])) {
+                $leader = $i;
+            }
+        }
+        $rivals = max(1, count($rows) - 1);
+        $out = [];
+        $allBeaten = $leader !== null && count($rows) > 1;
+        $needMore = null;
+        foreach ($rows as $i => $r) {
+            [$low, $high] = orbitraWilson($r[$goal], $r['clicks']);
+            $row = [
+                'id' => $r['id'], 'name' => $names[$r['id']] ?? $r['id'],
+                'clicks' => $r['clicks'], 'conversions' => $r[$goal],
+                'cr' => orbitraInsightRate($r[$goal], $r['clicks']), 'cr_low' => $low, 'cr_high' => $high,
+                'epc' => $r['clicks'] > 0 ? round($r['revenue'] / $r['clicks'], 4) : null,
+                'verdict' => 'little_data', 'confidence' => null, 'clicks_needed' => null,
+            ];
+            if ($i === $leader) {
+                $row['verdict'] = 'leader';
+            } elseif ($leader !== null) {
+                $l = $rows[$leader];
+                $p = orbitraTwoProportionP($l[$goal], $l['clicks'], $r[$goal], $r['clicks']);
+                // The normal test needs a handful of expected conversions on each side.
+                $pool = ($l[$goal] + $r[$goal]) / max(1, $l['clicks'] + $r['clicks']);
+                $testable = $pool * min($l['clicks'], $r['clicks']) >= 5;
+                $row['confidence'] = $testable ? round((1 - $p) * 100, 1) : null;
+                if ($testable && $p < 0.05 / $rivals) {
+                    $row['verdict'] = 'worse';
+                } else {
+                    $allBeaten = false;
+                    $row['verdict'] = $testable ? 'unclear' : 'little_data';
+                    // Clicks per variant to tell these two rates apart (95% / 80%).
+                    $p1 = $l[$goal] / $l['clicks'];
+                    $p2 = $r['clicks'] > 0 ? $r[$goal] / $r['clicks'] : 0;
+                    if (abs($p1 - $p2) > 0.00001) {
+                        $n = 7.85 * ($p1 * (1 - $p1) + $p2 * (1 - $p2)) / (($p1 - $p2) ** 2);
+                        $row['clicks_needed'] = (int) min(10000000, max($n, 30));
+                        $needMore = max($needMore ?? 0, max(0, $row['clicks_needed'] - $r['clicks']));
+                    }
+                }
+            }
+            $out[] = $row;
+        }
+        usort($out, static fn($a, $b) => ($b['verdict'] === 'leader') <=> ($a['verdict'] === 'leader') ?: ($b['cr'] <=> $a['cr']));
+
+        $epcLeader = null;
+        foreach ($out as $r) {
+            if ($r['clicks'] >= 30 && $r['epc'] > 0 && ($epcLeader === null || $r['epc'] > $epcLeader['epc'])) {
+                $epcLeader = $r;
+            }
+        }
+        $verdict = count($rows) < 2 ? 'one_variant' : ($leader === null ? 'little_data' : ($allBeaten ? 'winner' : 'unclear'));
+        return [
+            'dimension' => $dim, 'goal' => $ctx['goal'], 'verdict' => $verdict, 'rows' => $out,
+            'more_clicks_needed' => $verdict === 'unclear' ? $needMore : null,
+            // The best converter is not always the best earner.
+            'epc_leader' => $epcLeader !== null && $leader !== null && $epcLeader['id'] !== $rows[$leader]['id'] ? $epcLeader['name'] : null,
+        ];
+    }
+
+    function orbitraInsightFatigue(PDO $pdo, array $ctx): array
+    {
+        $dim = in_array($ctx['dimension'], ['creative', 'param_ad_name', 'param_adset_name', 'param_campaign_name', 'param_utm_content', 'param_utm_campaign'], true)
+            ? $ctx['dimension'] : 'creative';
+        $index = static function (array $rows): array {
+            $by = [];
+            foreach ($rows as $r) {
+                if ($r['id'] !== null) {
+                    $by[$r['id']] = $r;
+                }
+            }
+            return $by;
+        };
+        $cur = $index(orbitraInsightGroupRows($pdo, $ctx, $dim, $ctx['from'], $ctx['to']));
+        $prev = $index(orbitraInsightGroupRows($pdo, $ctx, $dim, $ctx['prev_from'], $ctx['prev_to'], 500, $ctx['prev_as_of']));
+        $names = orbitraInsightNames($pdo, $dim, array_keys($cur));
+
+        // Impressions and clicks as the ad network counts them, by ad id.
+        $ctr = [];
+        if ($dim === 'creative' && $cur) {
+            try {
+                foreach (array_chunk(array_map('strval', array_keys($cur)), 400) as $chunk) {
+                    $in = implode(',', array_fill(0, count($chunk), '?'));
+                    $st = $pdo->prepare("
+                        SELECT ad_id,
+                               SUM(CASE WHEN click_date >= ? THEN impressions ELSE 0 END) AS i2,
+                               SUM(CASE WHEN click_date >= ? THEN platform_clicks ELSE 0 END) AS c2,
+                               SUM(CASE WHEN click_date < ? THEN impressions ELSE 0 END) AS i1,
+                               SUM(CASE WHEN click_date < ? THEN platform_clicks ELSE 0 END) AS c1
+                        FROM cost_records WHERE click_date >= ? AND click_date <= ? AND ad_id IN ($in) GROUP BY ad_id");
+                    $f = $ctx['from'];
+                    $st->execute(array_merge([$f, $f, $f, $f, $ctx['prev_from'], $ctx['to']], $chunk));
+                    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                        $ctr[(string) $r['ad_id']] = array_map('intval', $r);
+                    }
+                }
+            } catch (\Throwable $e) {
+                // No platform counters on this install: judged by CR alone.
+            }
+        }
+
+        $out = [];
+        $counts = ['tired' => 0, 'watch' => 0, 'ok' => 0, 'little_data' => 0];
+        foreach ($cur as $id => $c) {
+            $id = (string) $id;
+            $p = $prev[$id] ?? null;
+            $row = [
+                'id' => $id, 'name' => $names[$id] ?? $id,
+                'clicks' => $c['clicks'], 'prev_clicks' => $p['clicks'] ?? 0,
+                'cr' => orbitraInsightRate($c['conversions'], $c['clicks']),
+                'prev_cr' => $p ? orbitraInsightRate($p['conversions'], $p['clicks']) : null,
+                'ctr' => null, 'prev_ctr' => null,
+                'cost' => round($c['cost'], 2), 'revenue' => round($c['revenue'], 2),
+                'roi' => orbitraInsightRoi($c['revenue'], $c['cost']),
+                'prev_roi' => $p ? orbitraInsightRoi($p['revenue'], $p['cost']) : null,
+                'verdict' => 'little_data', 'reasons' => [],
+            ];
+            $judged = false;
+            $drops = [];
+            $x = $ctr[$id] ?? null;
+            if ($x && $x['i1'] >= 1000 && $x['i2'] >= 1000 && $x['c1'] > 0) {
+                $judged = true;
+                $row['ctr'] = orbitraInsightRate($x['c2'], $x['i2']);
+                $row['prev_ctr'] = orbitraInsightRate($x['c1'], $x['i1']);
+                $drops['ctr'] = [1 - ($x['c2'] / $x['i2']) / ($x['c1'] / $x['i1']), orbitraTwoProportionP($x['c2'], $x['i2'], $x['c1'], $x['i1'])];
+            }
+            if ($p && $c['clicks'] >= 100 && $p['clicks'] >= 100 && $p['conversions'] >= 5) {
+                $judged = true;
+                $drops['cr'] = [1 - ($c['conversions'] / $c['clicks']) / ($p['conversions'] / $p['clicks']),
+                    orbitraTwoProportionP($c['conversions'], $c['clicks'], $p['conversions'], $p['clicks'])];
+            }
+            if ($judged) {
+                $row['verdict'] = 'ok';
+                foreach ($drops as $key => [$drop, $pv]) {
+                    if ($drop >= 0.3 && $pv < 0.05) {
+                        $row['verdict'] = 'tired';
+                        $row['reasons'][] = $key;
+                    } elseif (($drop >= 0.15 && $pv < 0.05) || $drop >= 0.3) {
+                        if ($row['verdict'] === 'ok') {
+                            $row['verdict'] = 'watch';
+                        }
+                        $row['reasons'][] = $key;
+                    }
+                }
+            }
+            $counts[$row['verdict']]++;
+            $out[] = $row;
+        }
+        $order = ['tired' => 0, 'watch' => 1, 'ok' => 2, 'little_data' => 3];
+        usort($out, static fn($a, $b) => [$order[$a['verdict']], -$a['cost'], -$a['clicks']] <=> [$order[$b['verdict']], -$b['cost'], -$b['clicks']]);
+        return ['dimension' => $dim, 'rows' => array_slice($out, 0, 200), 'counts' => $counts,
+            'prev_from' => $ctx['prev_from'], 'prev_to' => $ctx['prev_to']];
+    }
+
+    function orbitraInsightDelay(PDO $pdo, array $ctx): array
+    {
+        [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
+        // julianday(), not strftime('%s'): imported rows may carry fractions.
+        $sql = "SELECT CASE WHEN d < 0 THEN 0 ELSE d END AS d FROM (
+                    SELECT (julianday(cv.created_at) - julianday(cl.created_at)) * 1440.0 AS d
+                    FROM clicks cl JOIN conversions cv ON cv.click_id = cl.id WHERE $where
+                ) WHERE d IS NOT NULL";
+        $limits = ['10m' => 10, '1h' => 60, '3h' => 180, '24h' => 1440, '3d' => 4320, '7d' => 10080, '14d' => 20160];
+        $selects = [];
+        $low = 0;
+        foreach ($limits as $max) {
+            $selects[] = "SUM(CASE WHEN d >= $low AND d < $max THEN 1 ELSE 0 END)";
+            $low = $max;
+        }
+        $st = $pdo->prepare('SELECT COUNT(*), ' . implode(', ', $selects) . " FROM ($sql)");
+        $st->execute($params);
+        $r = array_map('intval', $st->fetch(PDO::FETCH_NUM) ?: [0]);
+        $n = $r[0];
+        $buckets = [];
+        $sum = 0;
+        foreach (array_keys($limits) as $i => $key) {
+            $count = $r[$i + 1] ?? 0;
+            $sum += $count;
+            $buckets[] = ['key' => $key, 'count' => $count, 'share' => orbitraInsightRate($count, $n), 'cumulative' => orbitraInsightRate($sum, $n)];
+        }
+        $buckets[] = ['key' => 'more', 'count' => $n - $sum, 'share' => orbitraInsightRate($n - $sum, $n), 'cumulative' => $n > 0 ? 100.0 : null];
+
+        $pct = [];
+        foreach ([50, 80, 90] as $q) {
+            $pct["p$q"] = null;
+            if ($n > 0) {
+                $offset = (int) max(0, ceil($n * $q / 100) - 1);
+                $ps = $pdo->prepare("$sql ORDER BY 1 LIMIT 1 OFFSET $offset");
+                $ps->execute($params);
+                $pct["p$q"] = round((float) $ps->fetchColumn(), 1);
+            }
+        }
+        return ['conversions' => $n, 'buckets' => $buckets, 'minutes' => $pct, 'enough_data' => $n >= 30];
+    }
+
+    function orbitraInsightPayback(PDO $pdo, array $ctx): array
+    {
+        $value = getConversionsValueColumn($pdo) ?? '0';
+        [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
+        $tz = $ctx['tz'];
+        $st = $pdo->prepare("SELECT date(cl.created_at, '$tz') AS day, COUNT(*) AS clicks, SUM(COALESCE(cl.cost, 0)) AS cost
+                             FROM clicks cl WHERE $where GROUP BY day ORDER BY day");
+        $st->execute($params);
+        $days = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $days[$r['day']] = ['clicks' => (int) $r['clicks'], 'cost' => (float) $r['cost'], 'rev' => []];
+        }
+        $bad = orbitraConversionStatusMatchSql('cv.status', 'rejected') . ' OR ' . orbitraConversionStatusMatchSql('cv.status', 'trash');
+        $money = $value === '0' ? '0' : "cv.$value";
+        $st = $pdo->prepare("
+            SELECT date(cl.created_at, '$tz') AS day,
+                   MAX(0, CAST(julianday(date(cv.created_at, '$tz')) - julianday(date(cl.created_at, '$tz')) AS INTEGER)) AS age,
+                   SUM($money) AS rev
+            FROM clicks cl JOIN conversions cv ON cv.click_id = cl.id
+            WHERE $where AND NOT ($bad) GROUP BY day, age");
+        $st->execute($params);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            if (isset($days[$r['day']])) {
+                $days[$r['day']]['rev'][(int) $r['age']] = (float) $r['rev'];
+            }
+        }
+
+        $marks = [0, 1, 3, 7, 14, 30, 60, 90];
+        // Return by day N for a set of click days. Only days old enough to have
+        // reached N take part — in the cost as well as in the income.
+        $curve = static function (array $set) use ($marks, $ctx): array {
+            $out = [];
+            foreach ($marks as $n) {
+                $cost = 0.0;
+                $rev = 0.0;
+                $used = 0;
+                foreach ($set as $day => $d) {
+                    if (orbitraInsightDaysBetween($day, $ctx['today']) <= $n) {
+                        continue;
+                    }
+                    $used++;
+                    $cost += $d['cost'];
+                    foreach ($d['rev'] as $age => $v) {
+                        if ($age <= $n) {
+                            $rev += $v;
+                        }
+                    }
+                }
+                $out[] = ['day' => $n, 'click_days' => $used,
+                    'complete' => $used === count($set),
+                    'cost' => round($cost, 2), 'revenue' => round($rev, 2),
+                    'returned_pct' => $used > 0 && $cost > 0 ? round($rev / $cost * 100, 1) : null];
+            }
+            return $out;
+        };
+
+        $total = $curve($days);
+        $payback = null;
+        foreach ($total as $p) {
+            if ($p['returned_pct'] !== null && $p['returned_pct'] >= 100) {
+                $payback = $p['day'];
+                break;
+            }
+        }
+        // Rows: click weeks (Monday), or click days on a range up to two weeks.
+        $byWeek = count($days) > 14;
+        $sets = [];
+        foreach ($days as $day => $d) {
+            $key = $byWeek ? orbitraInsightAddDays($day, -((int) gmdate('N', strtotime($day . ' UTC')) - 1)) : $day;
+            $sets[$key][$day] = $d;
+        }
+        $cohorts = [];
+        foreach ($sets as $key => $set) {
+            $cohorts[] = ['start' => $key, 'clicks' => array_sum(array_column($set, 'clicks')),
+                'cost' => round(array_sum(array_column($set, 'cost')), 2), 'points' => $curve($set)];
+        }
+        $cost = array_sum(array_column($days, 'cost'));
+        return ['points' => $total, 'payback_day' => $payback, 'cohorts' => $cohorts,
+            'cohort_unit' => $byWeek ? 'week' : 'day', 'has_cost' => $cost > 0];
+    }
+
+    /**
+     * Continue one daily series: recent level + damped trend + weekday offsets.
+     *
+     * @param float[] $y history, oldest first; the last value is yesterday
+     * @param int $nextWeekday weekday (0 = Sunday) of the first forecast day
+     * @return array{values: float[], low: float[], high: float[], sigma: float}
+     */
+    function orbitraForecastSeries(array $y, int $nextWeekday, int $horizon, bool $canBeNegative): array
+    {
+        $n = count($y);
+        $weekdayOf = static fn(int $i): int => (($nextWeekday - ($n - $i)) % 7 + 7) % 7;
+        $mean = array_sum($y) / max(1, $n);
+
+        // Weekday offsets need every weekday at least three times, and are
+        // pulled toward zero: three Sundays are weak evidence.
+        $offset = array_fill(0, 7, 0.0);
+        if ($n >= 21) {
+            $sum = array_fill(0, 7, 0.0);
+            $cnt = array_fill(0, 7, 0);
+            foreach ($y as $i => $v) {
+                // Against the surrounding week, so growth is not read as a weekday effect.
+                $a = max(0, min($n - 7, $i - 3));
+                $sum[$weekdayOf($i)] += $v - array_sum(array_slice($y, $a, 7)) / 7;
+                $cnt[$weekdayOf($i)]++;
+            }
+            foreach ($offset as $w => $_) {
+                $offset[$w] = $cnt[$w] > 0 ? $sum[$w] / ($cnt[$w] + 1) : 0.0;
+            }
+            $shift = array_sum($offset) / 7;
+            $offset = array_map(static fn($v) => $v - $shift, $offset);
+        }
+
+        // Straight line through the last 28 deseasonalised days.
+        $m = min(28, $n);
+        $z = [];
+        for ($i = $n - $m; $i < $n; $i++) {
+            $z[] = $y[$i] - $offset[$weekdayOf($i)];
+        }
+        $xm = ($m - 1) / 2;
+        $zm = array_sum($z) / max(1, $m);
+        $sxx = 0.0;
+        $sxy = 0.0;
+        foreach ($z as $i => $v) {
+            $sxx += ($i - $xm) ** 2;
+            $sxy += ($i - $xm) * ($v - $zm);
+        }
+        $slope = $sxx > 0 ? $sxy / $sxx : 0.0;
+        $rss = 0.0;
+        foreach ($z as $i => $v) {
+            $rss += ($v - ($zm + $slope * ($i - $xm))) ** 2;
+        }
+        $sigma = $m > 2 ? sqrt($rss / ($m - 2)) : abs($mean);
+        $slopeSe = $sxx > 0 ? $sigma / sqrt($sxx) : INF;
+        if (abs($slope) < 2 * $slopeSe) {
+            // The trend is not distinguishable from noise: no trend, and the
+            // level leans on the last two weeks.
+            $slope = 0.0;
+            $tail = array_slice($z, -14);
+            $level = array_sum($tail) / count($tail);
+        } else {
+            $level = $zm + $slope * (($m - 1) - $xm);
+        }
+
+        $values = $low = $high = [];
+        $drift = 0.0;
+        for ($h = 1; $h <= $horizon; $h++) {
+            $drift += 0.9 ** $h; // damped: growth fades instead of running away
+            $v = $level + $slope * $drift + $offset[($nextWeekday + $h - 1) % 7];
+            $band = 1.28 * $sigma * sqrt(1 + 1 / min(14, $m) + ($slope != 0.0 ? ($drift ** 2) / max(1.0, $sxx) : 0) + $h / 60);
+            $values[] = $canBeNegative ? $v : max(0.0, $v);
+            $low[] = $canBeNegative ? $v - $band : max(0.0, $v - $band);
+            $high[] = $canBeNegative ? $v + $band : max(0.0, $v + $band);
+        }
+        return ['values' => $values, 'low' => $low, 'high' => $high, 'sigma' => $sigma];
+    }
+
+    function orbitraInsightForecast(PDO $pdo, array $ctx): array
+    {
+        $horizon = $ctx['horizon'];
+        $today = $ctx['today'];
+        $trend = orbitraAnalyticsRunTrendQuery($pdo, [
+            'group_by' => 'day', 'date_from' => orbitraInsightAddDays($today, -56), 'date_to' => orbitraInsightAddDays($today, -1),
+            'filters' => $ctx['filters'], 'db_tz_offset' => $ctx['tz'],
+        ]);
+        $rows = $trend['table'] ?? [];
+        // History starts with the first day that had traffic, not with the
+        // empty weeks before the campaign existed.
+        while ($rows && (int) $rows[0]['clicks'] === 0) {
+            array_shift($rows);
+        }
+        $n = count($rows);
+        $active = count(array_filter($rows, static fn($r) => (int) $r['clicks'] > 0));
+        $lastActive = $n > 0 && array_sum(array_column(array_slice($rows, -3), 'clicks')) > 0;
+        $base = ['horizon' => $horizon, 'history_days' => $n];
+        if ($n < 14 || $active < 10 || !$lastActive) {
+            return $base + ['enough_data' => false, 'reason' => $n >= 14 && !$lastActive ? 'no_recent_traffic' : 'short_history',
+                'history' => [], 'days' => [], 'totals' => null, 'reliability' => null, 'typical_error_pct' => null, 'month' => null];
+        }
+
+        $metrics = ['clicks' => false, 'conversions' => false, 'cost' => false, 'revenue' => false, 'profit' => true];
+        $wd = (int) gmdate('w', strtotime($today . ' UTC'));
+        // The first forecast day is today: today's own numbers are incomplete.
+        $monthEnd = gmdate('Y-m-t', strtotime($today . ' UTC'));
+        $toMonthEnd = orbitraInsightDaysBetween($today, $monthEnd) + 1;
+        $len = max($horizon, $toMonthEnd);
+        $fc = [];
+        foreach ($metrics as $key => $neg) {
+            $fc[$key] = orbitraForecastSeries(array_map('floatval', array_column($rows, $key)), $wd, $len, $neg);
+        }
+        // Income minus spend, not a third opinion of its own.
+        foreach ($fc['profit']['values'] as $i => $v) {
+            $p = $fc['revenue']['values'][$i] - $fc['cost']['values'][$i];
+            $fc['profit']['low'][$i] += $p - $v;
+            $fc['profit']['high'][$i] += $p - $v;
+            $fc['profit']['values'][$i] = $p;
+        }
+        $days = [];
+        for ($i = 0; $i < $horizon; $i++) {
+            $day = ['date' => orbitraInsightAddDays($today, $i)];
+            foreach ($metrics as $key => $_) {
+                $day[$key] = round($fc[$key]['values'][$i], 2);
+                $day["low_$key"] = round($fc[$key]['low'][$i], 2);
+                $day["high_$key"] = round($fc[$key]['high'][$i], 2);
+            }
+            $days[] = $day;
+        }
+        // Daily misses partly cancel out over a period, the level's own error does not.
+        $sumUp = static function (int $count) use ($fc, $metrics, $n): array {
+            $out = [];
+            foreach ($metrics as $key => $neg) {
+                $v = array_sum(array_slice($fc[$key]['values'], 0, $count));
+                $band = 1.28 * $fc[$key]['sigma'] * sqrt($count + $count * $count / min(14, $n));
+                $out[$key] = round($v, 2);
+                $out["low_$key"] = round($neg ? $v - $band : max(0.0, $v - $band), 2);
+                $out["high_$key"] = round($v + $band, 2);
+            }
+            return $out;
+        };
+
+        // How wrong would it have been a week ago? Clicks and revenue of the
+        // last seven days, forecast from the days before them.
+        $error = null;
+        if ($n >= 21) {
+            $errors = [];
+            foreach (['clicks', 'revenue'] as $key) {
+                $y = array_map('floatval', array_column($rows, $key));
+                $real = array_sum(array_slice($y, -7));
+                if ($real > 0) {
+                    $was = orbitraForecastSeries(array_slice($y, 0, -7), $wd, 7, false);
+                    $errors[$key] = abs(array_sum($was['values']) - $real) / $real * 100;
+                }
+            }
+            $error = $errors ? round(max($errors), 0) : null;
+        }
+        $reliability = $error === null || $n < 28 || $error > 40 ? 'low' : ($error > 15 ? 'medium' : 'high');
+
+        $month = null;
+        $monthStart = substr($today, 0, 8) . '01';
+        $done = array_filter($rows, static fn($r) => strcmp((string) $r['period_key'], $monthStart) >= 0);
+        $rest = $sumUp($toMonthEnd);
+        $month = ['until' => $monthEnd];
+        foreach ($metrics as $key => $_) {
+            $sofar = array_sum(array_column($done, $key));
+            foreach (['', 'low_', 'high_'] as $p) {
+                $month[$p . $key] = round($sofar + $rest[$p . $key], 2);
+            }
+        }
+        $history = array_map(static fn($r) => [
+            'date' => $r['period_key'], 'clicks' => $r['clicks'], 'conversions' => $r['conversions'],
+            'cost' => $r['cost'], 'revenue' => $r['revenue'], 'profit' => $r['profit'],
+        ], array_slice($rows, -28));
+
+        return $base + ['enough_data' => true, 'reason' => null, 'history' => $history, 'days' => $days,
+            'totals' => $sumUp($horizon), 'month' => $month, 'reliability' => $reliability, 'typical_error_pct' => $error];
+    }
+
+    // ---- entry point -------------------------------------------------------
+
+    /**
+     * @param array $opts report, date_from, date_to, filters, dimension, goal,
+     *                    horizon, db_tz_offset, finance (false: money hidden)
+     */
+    function orbitraAnalyticsInsights(PDO $pdo, array $opts): array
+    {
+        $reports = ['summary', 'advice', 'heatmap', 'funnel', 'fatigue', 'significance', 'delay', 'payback', 'forecast'];
+        $report = (string) ($opts['report'] ?? 'summary');
+        if (!in_array($report, $reports, true)) {
+            return ['ok' => false, 'code' => 'bad_report', 'message' => 'Unknown report. Use one of: ' . implode(', ', $reports)];
+        }
+        $tz = (string) ($opts['db_tz_offset'] ?? '+00:00');
+        $today = gmdate('Y-m-d', time() + orbitraTzOffsetSeconds($tz));
+        $isDay = static fn($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d . ' UTC') !== false;
+        $to = $isDay($opts['date_to'] ?? null) ? $opts['date_to'] : $today;
+        $from = $isDay($opts['date_from'] ?? null) ? $opts['date_from'] : orbitraInsightAddDays($to, -29);
+        if (strcmp($from, $to) > 0) {
+            [$from, $to] = [$to, $from];
+        }
+        if (orbitraInsightDaysBetween($from, $to) > 366) {
+            $from = orbitraInsightAddDays($to, -366);
+        }
+        $dim = (string) ($opts['dimension'] ?? '');
+        if ($dim === '') {
+            $dim = ['significance' => 'offer_id', 'fatigue' => 'creative'][$report] ?? 'campaign_id';
+        }
+        if (orbitraInsightDimensionSql($pdo, $dim) === null) {
+            return ['ok' => false, 'code' => 'bad_dimension', 'message' => 'Unknown dimension: ' . $dim];
+        }
+        $filters = array_values(array_filter(is_array($opts['filters'] ?? null) ? $opts['filters'] : [], 'is_array'));
+        $filterSql = orbitraAnalyticsFilterSql($pdo, $filters);
+        if (!$filterSql['ok']) {
+            return $filterSql;
+        }
+        $span = orbitraInsightDaysBetween($from, $to) + 1;
+        $ctx = [
+            'from' => $from, 'to' => $to, 'today' => $today, 'tz' => $tz,
+            'prev_from' => orbitraInsightAddDays($from, -$span), 'prev_to' => orbitraInsightAddDays($from, -1),
+            // The previous period seen at the same age as the current one is now.
+            'prev_as_of' => gmdate('Y-m-d H:i:s', time() - $span * 86400),
+            'filters' => $filters, 'clauses' => $filterSql['clauses'], 'params' => $filterSql['params'],
+            'dimension' => $dim, 'goal' => ($opts['goal'] ?? '') === 'sale' ? 'sale' : 'conversion',
+            'horizon' => max(1, min(30, (int) ($opts['horizon'] ?? 14) ?: 14)),
+        ];
+        $result = ['ok' => true, 'report' => $report, 'date_from' => $from, 'date_to' => $to];
+
+        // Verdicts about money give the amounts away even with the numbers hidden.
+        if (($opts['finance'] ?? true) === false && in_array($report, ['advice', 'payback', 'summary'], true)) {
+            return $result + ['data' => ['finance_hidden' => true]];
+        }
+        if ($report === 'summary') {
+            $heat = orbitraInsightHeatmap($pdo, $ctx);
+            $advice = orbitraInsightAdvice($pdo, $ctx);
+            $fatigue = orbitraInsightFatigue($pdo, array_merge($ctx, ['dimension' => 'creative']));
+            $forecast = orbitraInsightForecast($pdo, $ctx);
+            $data = [
+                'totals' => $heat['totals'] + ['profit' => round($heat['totals']['revenue'] - $heat['totals']['cost'], 2),
+                    'roi' => orbitraInsightRoi($heat['totals']['revenue'], $heat['totals']['cost'])],
+                'advice' => ['dimension' => $dim, 'counts' => $advice['counts'], 'wasted_cost' => $advice['wasted_cost'], 'has_cost' => $advice['has_cost'],
+                    'stop' => array_slice(array_values(array_filter($advice['rows'], static fn($r) => $r['verdict'] === 'stop')), 0, 3),
+                    'scale' => array_slice(array_values(array_filter($advice['rows'], static fn($r) => $r['verdict'] === 'scale')), 0, 3)],
+                'hours' => ['best' => $heat['best_hours'], 'worst' => $heat['worst_hours'], 'enough_data' => $heat['enough_data']],
+                'funnel' => orbitraInsightFunnel($pdo, $ctx),
+                'fatigue' => ['counts' => $fatigue['counts'], 'tired' => array_slice(array_values(array_filter($fatigue['rows'], static fn($r) => $r['verdict'] === 'tired')), 0, 3)],
+                'delay' => array_diff_key(orbitraInsightDelay($pdo, $ctx), ['buckets' => 1]),
+                'forecast' => array_diff_key($forecast, ['days' => 1, 'history' => 1]),
+            ];
+        } else {
+            $data = ('orbitraInsight' . ucfirst($report))($pdo, $ctx);
+        }
+
+        // Raw clicks may already be deleted at the start of the range.
+        $seam = orbitraStatsSeamUtc($pdo);
+        $needs = in_array($report, ['funnel', 'fatigue', 'summary'], true) ? $ctx['prev_from'] : $from;
+        [$fromUtc] = orbitraLocalDayBoundsUtc($needs, $tz);
+        $result['stats_seam'] = $seam !== null && strcmp($fromUtc, $seam) < 0 ? ['raw_available_from' => $seam, 'reason' => 'filters'] : null;
+        return $result + ['data' => $data];
+    }
+}

@@ -7,6 +7,8 @@ import InfoBanner from './InfoBanner';
 import CohortView from './CohortView';
 import ReportsPage from './ReportsPage';
 import AnalyticsCompareView from './AnalyticsCompareView';
+import AnalyticsInsightsView from './AnalyticsInsightsView';
+import CreativeLibraryTab from './CreativeLibraryTab';
 import DateRangePicker from './DateRangePicker';
 import AnalyticsEntityFilters from './common/AnalyticsEntityFilters';
 import { DeltaBadge } from './common/PeriodCompare';
@@ -16,7 +18,7 @@ import { usePageTableSort } from './common/usePageTableSort';
 import { DemoTour, DemoBar } from './common/DemoTour';
 import { useDemoMode } from './common/useDemoMode';
 import { buildTrendsDemo } from '../utils/analyticsDemo';
-import { canAccessTab } from '../utils/permissions';
+import { canAccessTab, isAdminUser } from '../utils/permissions';
 import { useTimezone } from '../utils/useTimezone';
 import { formatDate, getPresetDates } from '../utils/dateRange';
 import { getDimensionLabel } from '../utils/reportMetrics';
@@ -51,7 +53,7 @@ import {
     BarElement, LineController, BarController, Title, Tooltip, Legend, Filler
 } from 'chart.js';
 import { useLanguage } from '../contexts/LanguageContext';
-import { NotebookPen } from 'lucide-react';
+import { NotebookPen, Lightbulb, Image as ImageIcon } from 'lucide-react';
 import { changeMarkersPlugin, formatChangeLine, openChangeFromChart, useChangeMarkers, useShowChangeMarkers } from '../utils/campaignChanges';
 import { formatHourLabel } from '../utils/timeFormat';
 
@@ -112,6 +114,8 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
     const [timezone, setTimezone] = useTimezone();
     const demoMode = useDemoMode();
     const canSeeReports = canAccessTab(user, 'reports');
+    // The creative library's API is admin-only.
+    const canSeeCreatives = isAdminUser(user);
 
     // Repaint canvas gradients & CSS-var colours on theme change.
     const [themeTick, setThemeTick] = useState(0);
@@ -131,10 +135,11 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
     const [view, setView] = useState(() => {
         const saved = localStorage.getItem('orbitra_analytics_view');
         if (saved === 'reports' && canSeeReports) return 'reports';
-        if (saved === 'trend' || saved === 'compare' || saved === 'cohort') return saved;
+        if (saved === 'creatives' && canSeeCreatives) return 'creatives';
+        if (['trend', 'compare', 'cohort', 'insights'].includes(saved)) return saved;
         return canSeeReports ? 'reports' : 'trend';
     });
-    const effectiveView = view === 'reports' && !canSeeReports ? 'trend' : view;
+    const effectiveView = (view === 'reports' && !canSeeReports) || (view === 'creatives' && !canSeeCreatives) ? 'trend' : view;
     const handleSetView = (v) => {
         setView(v);
         try { localStorage.setItem('orbitra_analytics_view', v); } catch { /* ignore */ }
@@ -899,7 +904,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
         ? effectiveCompare.pacing_totals
         : effectiveCompare?.totals;
 
-    // 4-tab switcher: Reports | Trends | Compare | Cohort
+    // Tab switcher: Reports | Trends | Compare | Cohort | Insights | Creatives
     const viewSwitcher = (
         <div className="flex flex-wrap items-center gap-1 p-1 rounded-2xl"
             style={{ background: 'var(--color-bg-soft)', width: 'fit-content' }}>
@@ -937,6 +942,17 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
                     : { background: 'transparent', color: 'var(--color-text-secondary)', boxShadow: 'none' }}>
                 <Grid3x3 className="w-4 h-4" />{t('analytics.cohort')}
             </button>
+            {[['insights', Lightbulb, true], ['creatives', ImageIcon, canSeeCreatives]].filter(([, , allowed]) => allowed).map(([id, Icon]) => (
+                <button
+                    key={id}
+                    onClick={() => handleSetView(id)}
+                    className="btn btn-sm"
+                    style={effectiveView === id
+                        ? { backgroundColor: 'var(--color-primary)', color: 'var(--color-text-inverse)' }
+                        : { background: 'transparent', color: 'var(--color-text-secondary)', boxShadow: 'none' }}>
+                    {React.createElement(Icon, { className: 'w-4 h-4' })}{t(`analytics.${id}`)}
+                </button>
+            ))}
         </div>
     );
 
@@ -954,6 +970,15 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
             <div className="space-y-4">
                 {viewSwitcher}
                 <AnalyticsCompareView chartPrefs={chartPrefs} currency={currency} />
+            </div>
+        );
+    }
+
+    if (effectiveView === 'insights' || effectiveView === 'creatives') {
+        return (
+            <div className="space-y-4">
+                {viewSwitcher}
+                {effectiveView === 'insights' ? <AnalyticsInsightsView /> : <CreativeLibraryTab />}
             </div>
         );
     }

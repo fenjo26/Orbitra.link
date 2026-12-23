@@ -174,6 +174,8 @@ export const REPORT_DIMENSIONS = [
     { id: 'adset_id', label: 'AdSet ID', i18n: 'adsetId' },
     { id: 'ad_id', label: 'Ad ID', i18n: 'adId' },
     { id: 'keyword', label: 'Keyword', i18n: 'keyword' },
+    // The ad id shown as the library's file (name and preview).
+    { id: 'creative', label: 'Creative', i18n: 'creative' },
     { id: 'creative_id', label: 'Creative ID', i18n: 'creativeId' },
     { id: 'external_id', label: 'External ID', i18n: 'externalId' },
 

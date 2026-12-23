@@ -46,61 +46,14 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
     }
 
     /**
-     * Run a single time-series query over raw clicks + conversions + revenue_records.
+     * The Analytics filters as SQL over `clicks cl`: the caller's campaign
+     * scope, the Safe Page rule and the user's conditions. Shared by Trends,
+     * Compare and the insight reports, so one filter means one thing.
      *
-     * @param array{
-     *   group_by?: string,
-     *   date_from: string,
-     *   date_to: string,
-     *   metrics?: string[],
-     *   filters?: array<int, array<string, mixed>>,
-     *   db_tz_offset: string,
-     *   pacing_cutoff_hour?: int|null,
-     *   build_legacy_chart?: bool
-     * } $opts
-     * @return array<string, mixed>
+     * @return array{ok:bool, clauses?:string[], params?:array, code?:string, pattern?:string, message?:string}
      */
-    function orbitraAnalyticsRunTrendQuery(PDO $pdo, array $opts): array
+    function orbitraAnalyticsFilterSql(PDO $pdo, array $filters): array
     {
-        $groupBy = (string) ($opts['group_by'] ?? 'day');
-        if (!in_array($groupBy, ['month', 'day_of_week', 'day', 'hour'], true)) {
-            $groupBy = 'day';
-        }
-        $dateFrom = substr((string) ($opts['date_from'] ?? date('Y-m-d', strtotime('-7 days'))), 0, 10);
-        $dateTo   = substr((string) ($opts['date_to'] ?? date('Y-m-d')), 0, 10);
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
-            $dateFrom = date('Y-m-d', strtotime('-7 days'));
-        }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
-            $dateTo = date('Y-m-d');
-        }
-        if (strcmp($dateFrom, $dateTo) > 0) {
-            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
-        }
-
-        $selectedMetrics = is_array($opts['metrics'] ?? null)
-            ? $opts['metrics']
-            : ['clicks', 'conversions', 'revenue'];
-        $filters = is_array($opts['filters'] ?? null) ? $opts['filters'] : [];
-        $dbTzOffset = (string) ($opts['db_tz_offset'] ?? '+0 seconds');
-        $pacingCutoffHour = isset($opts['pacing_cutoff_hour']) && $opts['pacing_cutoff_hour'] !== null && $opts['pacing_cutoff_hour'] !== ''
-            ? (int) $opts['pacing_cutoff_hour']
-            : null;
-        if ($pacingCutoffHour !== null && ($pacingCutoffHour < 0 || $pacingCutoffHour > 23)) {
-            $pacingCutoffHour = null;
-        }
-        $buildLegacyChart = !empty($opts['build_legacy_chart']);
-
-        // Uniqueness like the dashboard cards: totals across campaigns
-        // count uniq_global; a campaign filter scopes it to uniq_campaign.
-        $trendUniqCol = 'uniq_global';
-        foreach ($filters as $f) {
-            if (($f['field'] ?? '') === 'campaign_id') {
-                $trendUniqCol = 'uniq_campaign';
-                break;
-            }
-        }
-
         // Whitelisted filter fields (injection-safe). Maps user keys to qualified columns.
         $allowedTrendFields = [
             'country_code' => 'cl.country_code',
@@ -118,11 +71,6 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             'source'       => "json_extract(cl.parameters_json, '\$.source')",
         ];
 
-        // date_from / date_to are report-local days. Translate them to UTC bounds.
-        [$trendFromUtc] = orbitraLocalDayBoundsUtc($dateFrom, $dbTzOffset);
-        [, $trendToUtc] = orbitraLocalDayBoundsUtc($dateTo, $dbTzOffset);
-
-        // Build WHERE clause from filters (shared with optional pacing query).
         $entityClauses = [];
         $entityParams = [];
 
@@ -238,6 +186,76 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
                     break;
             }
         }
+
+        return ['ok' => true, 'clauses' => $entityClauses, 'params' => $entityParams];
+    }
+
+    /**
+     * Run a single time-series query over raw clicks + conversions + revenue_records.
+     *
+     * @param array{
+     *   group_by?: string,
+     *   date_from: string,
+     *   date_to: string,
+     *   metrics?: string[],
+     *   filters?: array<int, array<string, mixed>>,
+     *   db_tz_offset: string,
+     *   pacing_cutoff_hour?: int|null,
+     *   build_legacy_chart?: bool
+     * } $opts
+     * @return array<string, mixed>
+     */
+    function orbitraAnalyticsRunTrendQuery(PDO $pdo, array $opts): array
+    {
+        $groupBy = (string) ($opts['group_by'] ?? 'day');
+        if (!in_array($groupBy, ['month', 'day_of_week', 'day', 'hour'], true)) {
+            $groupBy = 'day';
+        }
+        $dateFrom = substr((string) ($opts['date_from'] ?? date('Y-m-d', strtotime('-7 days'))), 0, 10);
+        $dateTo   = substr((string) ($opts['date_to'] ?? date('Y-m-d')), 0, 10);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+            $dateFrom = date('Y-m-d', strtotime('-7 days'));
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+            $dateTo = date('Y-m-d');
+        }
+        if (strcmp($dateFrom, $dateTo) > 0) {
+            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+        }
+
+        $selectedMetrics = is_array($opts['metrics'] ?? null)
+            ? $opts['metrics']
+            : ['clicks', 'conversions', 'revenue'];
+        $filters = is_array($opts['filters'] ?? null) ? $opts['filters'] : [];
+        $dbTzOffset = (string) ($opts['db_tz_offset'] ?? '+0 seconds');
+        $pacingCutoffHour = isset($opts['pacing_cutoff_hour']) && $opts['pacing_cutoff_hour'] !== null && $opts['pacing_cutoff_hour'] !== ''
+            ? (int) $opts['pacing_cutoff_hour']
+            : null;
+        if ($pacingCutoffHour !== null && ($pacingCutoffHour < 0 || $pacingCutoffHour > 23)) {
+            $pacingCutoffHour = null;
+        }
+        $buildLegacyChart = !empty($opts['build_legacy_chart']);
+
+        // Uniqueness like the dashboard cards: totals across campaigns
+        // count uniq_global; a campaign filter scopes it to uniq_campaign.
+        $trendUniqCol = 'uniq_global';
+        foreach ($filters as $f) {
+            if (($f['field'] ?? '') === 'campaign_id') {
+                $trendUniqCol = 'uniq_campaign';
+                break;
+            }
+        }
+
+        // date_from / date_to are report-local days. Translate them to UTC bounds.
+        [$trendFromUtc] = orbitraLocalDayBoundsUtc($dateFrom, $dbTzOffset);
+        [, $trendToUtc] = orbitraLocalDayBoundsUtc($dateTo, $dbTzOffset);
+
+        $filterSql = orbitraAnalyticsFilterSql($pdo, $filters);
+        if (!$filterSql['ok']) {
+            return $filterSql;
+        }
+        $entityClauses = $filterSql['clauses'];
+        $entityParams = $filterSql['params'];
 
         $whereClauses = array_merge(["cl.created_at >= ? AND cl.created_at < ?"], $entityClauses);
         $params = array_merge([$trendFromUtc, $trendToUtc], $entityParams);

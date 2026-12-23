@@ -1,6 +1,6 @@
 # Analytics: reports and comparison
 
-Everything about "how is it going" lives under **Analytics** in the top menu. It has four tabs:
+Everything about "how is it going" lives under **Analytics** in the top menu. It has six tabs:
 
 | Tab | Answers |
 |---|---|
@@ -8,6 +8,8 @@ Everything about "how is it going" lives under **Analytics** in the top menu. It
 | **Trend** | How a metric moved day by day (or hour by hour), and against an earlier period |
 | **Compare** | Which of several campaigns, offers, landings or creatives does better — side by side |
 | **Cohort** | How campaigns launched in one month behave over the following months |
+| **Insights** | What to stop, what to scale, when to run ads, what to expect — ready answers in plain words |
+| **Creatives** | Which ad file earns and which one burns money (administrators only) |
 
 All numbers are counted the same way everywhere (dashboard, campaign list, reports, the AI assistant). Times are shown in the zone picked in the date picker — your profile's zone by default.
 
@@ -68,6 +70,28 @@ The cards above the chart show the totals and their change; the table below has 
 The **Comparison Summary** marks the leader in each column and shows every series' difference from the first one (the baseline):
 
 ![Comparison summary](images/guides/an-05-compare-summary.webp)
+
+## Insights: ready answers
+
+**Analytics → Insights** is for people who do not want to read tables. Start with **Overview**: the main points in short, and each block opens in detail.
+
+| Report | What it shows |
+|---|---|
+| **Stop or scale** | Campaigns, offers, ads and other groupings with a verdict. "Stop" and "Scale" appear only when chance alone would give such a result less than 5% of the time; the rest is "Wait" |
+| **Hours and days** | An hour × weekday map and the hours that convert clearly better or worse |
+| **Funnel** | Click → offer → conversion → sale, and the step that got worse than in the previous period |
+| **Ad fatigue** | Ads whose CTR or CR fell by 30% or more |
+| **Is it proven?** | Whether the best variant is really better, and how many more clicks are needed |
+| **Conversion delay** | How long after the click half and 90% of conversions arrive |
+| **Payback** | The share of spend returned by day 0, 1, 3, 7, 14, 30, 60, 90 |
+| **Forecast** | The next 7–30 days and the month total, with a range and a reliability mark |
+
+Good to know:
+
+- Revenue here leaves out rejected and trash conversions, so it can be lower than in Reports. The forecast uses the same revenue as Trends.
+- *Stop or scale* and *Payback* need spend: connect [cost import](costs.md) or set a click cost.
+- When two periods are compared, conversions get the same time to arrive, so recent days do not look like a failure. *Stop or scale* has no such correction: if conversions take more than a day, the report warns you.
+- The forecast is an estimate from your own traffic, not a promise. It holds while budgets and ads stay the same, and needs at least two weeks of history.
 
 ## Quick recipes
 
