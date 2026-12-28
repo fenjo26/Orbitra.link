@@ -423,7 +423,7 @@ function getGeoData($ip)
     // 3. Sypex
     $sxGeoDat = __DIR__ . '/var/geoip/SxGeoCity/SxGeoCity.dat';
     $sxGeoParser = __DIR__ . '/core/SxGeo.php';
-    $sxGeoClass = '\SxGeo';
+    $sxGeoClass = '\OrbitraSxGeo';
     if (file_exists($sxGeoDat) && file_exists($sxGeoParser)) {
         require_once $sxGeoParser;
         try {

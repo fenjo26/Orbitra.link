@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Archives that work in Keitaro are accepted on upload.** A file name with two dots (`photo..jpg`) or a leading slash is no longer refused with "Invalid filename in archive"; only a real `..` folder step is.
+- **PHP 5 templates with `$str{0}`** (usually a bundled `SxGeo.php`) are rewritten to `$str[0]` on upload instead of being refused as unparseable.
+- **A landing's own `SxGeo.php` no longer collides with the tracker's:** the built-in reader is now `OrbitraSxGeo`.
+
 ## [2.6.1] — 2026-12-24
 
 Any URL parameter can be analysed on every analytics screen, without adding it to the campaign.

@@ -310,8 +310,8 @@ function orbitraClickApiGetGeoData(string $ip): array
     if (file_exists($sxGeoDat) && file_exists($sxGeoParser)) {
         require_once $sxGeoParser;
         try {
-            if (class_exists('SxGeo')) {
-                $sxGeo = new SxGeo($sxGeoDat);
+            if (class_exists('OrbitraSxGeo')) {
+                $sxGeo = new OrbitraSxGeo($sxGeoDat);
                 $country = $sxGeo->getCountry($ip);
                 orbitraClickApiFillGeoData($geo, [
                     'country_code' => orbitraClickApiNormalizeGeoString((string) $country, ''),

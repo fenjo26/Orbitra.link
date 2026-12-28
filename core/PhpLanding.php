@@ -123,6 +123,65 @@ class PhpLanding
     }
 
     /**
+     * Rewrite PHP 5 curly-brace offsets ($str{0}, removed in PHP 8) as $str[0].
+     *
+     * Old affiliate templates ship them, typically inside a bundled SxGeo.php.
+     * Such a file is a fatal error on PHP 8, so it is repaired at upload time.
+     * Only files that do not parse are touched, and only when the result does.
+     *
+     * @return string|null the repaired source, null when there is nothing to do
+     */
+    public static function upgradeLegacySyntax(string $source): ?string
+    {
+        try {
+            token_get_all($source, TOKEN_PARSE);
+            return null;
+        } catch (\ParseError $e) {
+        }
+
+        // Without TOKEN_PARSE the tokenizer also reads code PHP 8 rejects.
+        $tokens = PhpToken::tokenize($source);
+        $stack = [];      // one bool per open brace/bracket: is it a legacy offset?
+        $prev = null;     // previous meaningful token
+        $prevPrev = null;
+        $changed = false;
+        $out = '';
+        foreach ($tokens as $token) {
+            $text = $token->text;
+            if ($text === '{') {
+                // After a variable, a property or "]" a brace can only be an offset.
+                $offset = $prev !== null && ($prev->id === T_VARIABLE || $prev->text === ']'
+                    || ($prev->id === T_STRING && $prevPrev !== null
+                        && in_array($prevPrev->id, [T_OBJECT_OPERATOR, T_DOUBLE_COLON], true)));
+                $stack[] = $offset;
+                if ($offset) {
+                    $text = '[';
+                    $changed = true;
+                }
+            } elseif ($token->id === T_CURLY_OPEN || $token->id === T_DOLLAR_OPEN_CURLY_BRACES) {
+                $stack[] = false;
+            } elseif ($text === '}' && array_pop($stack)) {
+                $text = ']';
+            }
+            $out .= $text;
+            if (!$token->isIgnorable()) {
+                $prevPrev = $prev;
+                // A closing offset brace counts as "]", so $a{0}{1} is followed through.
+                $prev = $text === $token->text ? $token : new PhpToken(ord($text), $text);
+            }
+        }
+        if (!$changed) {
+            return null;
+        }
+        try {
+            token_get_all($out, TOKEN_PARSE);
+        } catch (\ParseError $e) {
+            return null;
+        }
+        return $out;
+    }
+
+    /**
      * Strip the SANITIZED_FUNCTIONS calls out of PHP source.
      *
      * The exact call expression — from the function name (plus a leading
@@ -247,6 +306,37 @@ class PhpLanding
             }
         }
         return $problems;
+    }
+
+    /**
+     * Repair legacy syntax in every .php file of a directory, in place. Runs
+     * before the scan, which refuses files that do not parse.
+     *
+     * @return string[] repaired paths relative to $dir
+     */
+    public static function upgradeDirectory(string $dir): array
+    {
+        $upgraded = [];
+        if (!is_dir($dir)) {
+            return $upgraded;
+        }
+        $base = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR;
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS)
+        );
+        foreach ($iterator as $file) {
+            if (!$file->isFile() || strtolower($file->getExtension()) !== 'php') {
+                continue;
+            }
+            $source = self::upgradeLegacySyntax((string) file_get_contents($file->getPathname()));
+            if ($source === null) {
+                continue;
+            }
+            file_put_contents($file->getPathname(), $source);
+            $path = $file->getPathname();
+            $upgraded[] = strpos($path, $base) === 0 ? substr($path, strlen($base)) : basename($path);
+        }
+        return $upgraded;
     }
 
     /**

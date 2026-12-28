@@ -226,7 +226,7 @@ function orbitraGeoFileStatus(string $path, string $expectedKind, string $displa
 }
 
 /**
- * Verify the Sypex reader actually works: the SxGeo class must load from
+ * Verify the Sypex reader actually works: the OrbitraSxGeo class must load from
  * core/SxGeo.php and resolve a known IP (8.8.8.8 → US) against the .dat.
  * A present .dat alone proved not enough: v1.5.15 shipped a 0-byte
  * core/SxGeo.php, so every Sypex lookup was silently skipped while the
@@ -253,10 +253,10 @@ function orbitraSypexReaderReady(string $datPath, ?string $root = null): bool
     $ready = false;
     try {
         require_once $parserPath;
-        if (class_exists('\\SxGeo')) {
+        if (class_exists('\\OrbitraSxGeo')) {
             // Silence warnings from a corrupt file: the probe only answers
             // yes/no and must not leak diagnostics into the click path.
-            $reader = @new \SxGeo($datPath);
+            $reader = @new \OrbitraSxGeo($datPath);
             $country = @$reader->getCountry('8.8.8.8');
             $ready = is_string($country) && $country !== '';
             if (method_exists($reader, 'close')) {
@@ -964,7 +964,9 @@ function orbitraUpdateSypex(?string $root = null, ?callable $fetch = null, int $
         if (!file_exists($parserPath) || (filesize($parserPath) ?: 0) === 0) {
             foreach ($iter as $file) {
                 if ($file->isFile() && $file->getFilename() === 'SxGeo.php') {
-                    @copy($file->getPathname(), $parserPath);
+                    // Under our own class name: PHP landings bring their own SxGeo.
+                    $reader = (string) file_get_contents($file->getPathname());
+                    @file_put_contents($parserPath, preg_replace('/^class SxGeo\b/m', 'class OrbitraSxGeo', $reader));
                     break;
                 }
             }
@@ -979,9 +981,9 @@ function orbitraUpdateSypex(?string $root = null, ?callable $fetch = null, int $
         if (is_file($parserPath)) {
             try {
                 require_once $parserPath;
-                if (class_exists('\\SxGeo')) {
+                if (class_exists('\\OrbitraSxGeo')) {
                     $classUsable = true;
-                    $probe = new \SxGeo($destDat);
+                    $probe = new \OrbitraSxGeo($destDat);
                     $country = @$probe->getCountry('8.8.8.8');
                     $sanityOk = is_string($country) && $country !== '';
                     if (method_exists($probe, 'close')) {
@@ -1004,7 +1006,7 @@ function orbitraUpdateSypex(?string $root = null, ?callable $fetch = null, int $
                 // git brings it back on the next pull.
                 @unlink($parserPath);
             }
-            throw new RuntimeException('База Sypex скачана, но не прошла проверку чтения (класс SxGeo не загрузился или getCountry(8.8.8.8) не вернул страну). Загруженные файлы удалены — повторите обновление позже.');
+            throw new RuntimeException('База Sypex скачана, но не прошла проверку чтения (класс OrbitraSxGeo не загрузился или getCountry(8.8.8.8) не вернул страну). Загруженные файлы удалены — повторите обновление позже.');
         }
 
         return ['ok' => true, 'message' => 'База Sypex успешно обновлена', 'path' => $destDat];

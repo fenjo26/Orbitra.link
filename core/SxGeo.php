@@ -6,6 +6,10 @@
  * removed in PHP 8, so those offsets use square brackets here. The vendor archive
  * (sypexgeo.net/files/SxGeo22_API.zip) still ships the PHP 5 syntax and
  * does not parse on PHP 8+, so the fixed copy is kept here.
+ *
+ * The class and constants carry an Orbitra prefix: PHP landings run in the same
+ * process and often bring their own SxGeo.php, which would otherwise be a
+ * "Cannot declare class SxGeo" fatal.
  */
 /***************************************************************************\
 | Sypex Geo                  version 2.2.3                                  |
@@ -18,10 +22,10 @@
 |   http://sypex.net/bsd_license.txt                                        |
 \***************************************************************************/
 
-define ('SXGEO_FILE', 0);
-define ('SXGEO_MEMORY', 1);
-define ('SXGEO_BATCH',  2);
-class SxGeo {
+define ('ORBITRA_SXGEO_FILE', 0);
+define ('ORBITRA_SXGEO_MEMORY', 1);
+define ('ORBITRA_SXGEO_BATCH',  2);
+class OrbitraSxGeo {
 	protected $fh;
 	protected $ip1c;
 	protected $info;
@@ -70,7 +74,7 @@ class SxGeo {
 	public $batch_mode  = false;
 	public $memory_mode = false;
 
-	public function __construct($db_file = 'SxGeo.dat', $type = SXGEO_FILE){
+	public function __construct($db_file = 'SxGeo.dat', $type = ORBITRA_SXGEO_FILE){
 		$this->fh = fopen($db_file, 'rb');
 		// Сначала убеждаемся, что есть файл базы данных
 		$header = fread($this->fh, 40); // В версии 2.2 заголовок увеличился на 8 байт
@@ -87,8 +91,8 @@ class SxGeo {
 		$this->max_city    = $info['max_city'];
 		$this->max_country = $info['max_country'];
 		$this->country_size= $info['country_size'];
-		$this->batch_mode  = $type & SXGEO_BATCH;
-		$this->memory_mode = $type & SXGEO_MEMORY;
+		$this->batch_mode  = $type & ORBITRA_SXGEO_BATCH;
+		$this->memory_mode = $type & ORBITRA_SXGEO_MEMORY;
 		$this->pack        = $info['pack_size'] ? explode("\0", fread($this->fh, $info['pack_size'])) : '';
 		$this->b_idx_str   = fread($this->fh, $info['b_idx_len'] * 4);
 		$this->m_idx_str   = fread($this->fh, $info['m_idx_len'] * 4);

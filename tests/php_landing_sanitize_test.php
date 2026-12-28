@@ -137,4 +137,34 @@ $rmTree($dest);
 @unlink($zipPath2);
 @unlink($zipPath3);
 
+// --- PHP 5 curly offsets are repaired, so old templates upload and run ---------
+$legacy = <<<'PHP'
+<?php
+class SxGeo {
+    public $s = 'abc';
+    public function f($i) { $b = 'xyz'; $a = ['qq']; return $this->s{0} . $b{$i + 1} . $a[0]{1} . $b{strlen($b) - 1} . "{$b}${i}"; }
+}
+if ($i = 1) { echo (new SxGeo)->f(0); }
+PHP;
+$fixed = PhpLanding::upgradeLegacySyntax($legacy);
+$assert('legacy: offsets rewritten', strpos((string) $fixed, '$this->s[0] . $b[$i + 1] . $a[0][1] . $b[strlen($b) - 1] . "{$b}${i}"') !== false, true);
+$assert('legacy: block braces untouched', strpos((string) $fixed, 'if ($i = 1) { echo') !== false, true);
+$assert('legacy: valid file left alone', PhpLanding::upgradeLegacySyntax('<?php if ($a) { echo $a[0]; }'), null);
+$assert('legacy: other syntax errors still refused', PhpLanding::upgradeLegacySyntax('<?php $a{0} = (;'), null);
+
+$zipPath4 = $mkZip(['/index.html' => 'h', 'img..jpg' => 'x', 'geo/SxGeo.php' => $legacy]);
+$zip = new ZipArchive();
+$zip->open($zipPath4);
+$res = orbitraExtractArchiveSwap($zip, $dest, $pdo);
+$assert('swap: legacy SxGeo archive accepted', $res['ok'], true);
+$assert('swap: leading slash stays inside the folder', is_file($dest . '/index.html'), true);
+$assert('swap: installed file is the repaired one', (string) file_get_contents($dest . '/geo/SxGeo.php'), $fixed);
+$rmTree($dest);
+@unlink($zipPath4);
+
+$assert('zip names: double dot inside a name is fine', orbitraZipEntryEscapes('img/photo..jpg'), false);
+$assert('zip names: leading slash is fine', orbitraZipEntryEscapes('/index.php'), false);
+$assert('zip names: parent segment refused', orbitraZipEntryEscapes('a/../../b.php'), true);
+$assert('zip names: backslash parent segment refused', orbitraZipEntryEscapes('..\\b.php'), true);
+
 echo "php_landing_sanitize_test: all assertions passed\n";

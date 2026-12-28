@@ -105,7 +105,7 @@ function orbitraPublicDetectGeo(): void
             if (file_exists($sxGeoDat) && file_exists($sxGeoParser)) {
                 require_once $sxGeoParser;
                 try {
-                    $sxGeoClass = '\SxGeo';
+                    $sxGeoClass = '\OrbitraSxGeo';
                     if (class_exists($sxGeoClass)) {
                         $sxGeo = new $sxGeoClass($sxGeoDat);
                         $cc = $sxGeo->getCountry($ip);

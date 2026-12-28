@@ -293,6 +293,18 @@ function orbitraRmdirTree(string $dir): bool
 }
 
 /**
+ * Would this archive entry escape the target folder?
+ *
+ * Only a whole ".." segment climbs up: "photo..jpg" is an ordinary name. A
+ * leading slash, which some archivers write, is harmless because
+ * ZipArchive::extractTo() resolves every entry inside the destination.
+ */
+function orbitraZipEntryEscapes(string $name): bool
+{
+    return in_array('..', explode('/', str_replace('\\', '/', $name)), true);
+}
+
+/**
  * Extract an opened upload archive into $destDir by way of a staging sibling.
  *
  * Extracting straight into the destination merges the new archive with whatever
@@ -348,6 +360,7 @@ function orbitraExtractArchiveSwap(ZipArchive $zip, string $destDir, PDO $pdo): 
     orbitraFlattenSingleNestedDir($stage);
 
     require_once __DIR__ . '/PhpLanding.php';
+    PhpLanding::upgradeDirectory($stage);
     $phpProblems = PhpLanding::scanDirectory($stage);
     if ($phpProblems) {
         $lines = [];

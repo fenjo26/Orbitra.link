@@ -9375,7 +9375,7 @@ try {
                             }
                         }
                         // Deny path traversal inside zip
-                        if (strpos($filename, '..') !== false || strpos($filename, '/') === 0) {
+                        if (orbitraZipEntryEscapes($filename)) {
                             $safeToExtract = false;
                             $errorMsg = 'Invalid filename in archive';
                             break;
@@ -9909,7 +9909,7 @@ try {
                                 break;
                             }
                         }
-                        if (strpos($filename, '..') !== false || strpos($filename, '/') === 0) {
+                        if (orbitraZipEntryEscapes($filename)) {
                             $safeToExtract = false;
                             $errorMsg = 'Invalid filename in archive';
                             break;
