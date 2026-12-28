@@ -1,6 +1,6 @@
 {
-    "version": "2.6.1",
-    "release_notes": "Orbitra 2.6.1. Any URL parameter in analytics: a link with ?asdfg=556 is enough, nothing has to be added to the campaign. Parameters found in clicks appear by themselves in grouping and filters of Reports, in Trends, Compare, Cohort and Insights, and can be pinned as your own buttons. Undeclared parameters are now also kept for sites with tracking.js / kclient and for click.php.",
+    "version": "2.6.2",
+    "release_notes": "Orbitra 2.6.2. Easier moving from other trackers and fuller geo data: more offer and landing archives upload as they are, including templates written for PHP 5, and the free Sypex Geo database now gives region and city, not only the country.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-24"
+    "released_at": "2026-12-28"
 }

@@ -1,4 +1,4 @@
-# Orbitra v2.6.1 Tracker
+# Orbitra v2.6.2 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.6.1
+## 🆕 What's New in v2.6.2
 
-- 🔗 **Any URL parameter in analytics** — a link with `?asdfg=556` is enough: `asdfg` appears in grouping and filters by itself, nothing to add to the campaign
-- 🧭 **On every screen** — grouping and filters in Reports and Insights, filters in Trends, Compare and Cohort
-- 📌 **Your own buttons** — pin any field or parameter in the *Quick* row of Reports
-- 💾 **Parameters are no longer lost** — undeclared ones are kept for sites with `tracking.js` / `kclient` and for `click.php` too
+- 📦 **Archives upload as they are** — more offers and landings from affiliate networks and from Keitaro are accepted without repacking
+- 🕰 **Old templates work** — PHP 5 code such as a bundled `SxGeo.php` is adapted to PHP 8 on upload
+- 🌍 **City and region for free** — the Sypex Geo City database now fills them in, not only the country
 
-Previous release — v2.6.0: Insights with a free-traffic mode, 160+ currencies and the campaign price as spend. When updating from an older version, check the campaigns marked ⚠: their amount waits for your confirmation.
+Previous release — v2.6.1: any URL parameter in every analytics screen. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

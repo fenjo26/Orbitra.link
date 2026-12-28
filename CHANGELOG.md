@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.6.2] — 2026-12-28
+
+Easier moving from other trackers, and fuller geo data from the free database.
+
+No migrations.
+
 ### Added
 
 - **Region and city from Sypex Geo City.** The free database always had them, but only the country was read. They fill in when IP2Location or MaxMind did not, for new clicks.
