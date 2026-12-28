@@ -429,11 +429,7 @@ function getGeoData($ip)
         try {
             if (class_exists($sxGeoClass)) {
                 $sxGeo = new $sxGeoClass($sxGeoDat);
-                // @phpstan-ignore-next-line
-                $country = $sxGeo->getCountry($ip);
-                fillGeoData($geo, [
-                    'country_code' => normalizeGeoString((string) $country, ''),
-                ]);
+                fillGeoData($geo, orbitraSypexFields($sxGeo, $ip, $geo['country_code']));
             }
         } catch (\Exception $e) {
             // Фолбек при ошибке базы

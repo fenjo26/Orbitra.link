@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Region and city from Sypex Geo City.** The free database always had them, but only the country was read. They fill in when IP2Location or MaxMind did not, for new clicks.
+
 ### Fixed
 
 - **Archives that work in Keitaro are accepted on upload.** A file name with two dots (`photo..jpg`) or a leading slash is no longer refused with "Invalid filename in archive"; only a real `..` folder step is.

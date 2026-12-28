@@ -272,6 +272,39 @@ function orbitraSypexReaderReady(string $datPath, ?string $root = null): bool
 }
 
 /**
+ * What Sypex knows about an IP, shaped for fillGeoData().
+ *
+ * Sypex is the last source in line, so it only fills gaps. Its region and city
+ * are left out when an earlier source named a different country: a row must not
+ * say "DE" next to "Moscow".
+ *
+ * @param object $reader an OrbitraSxGeo instance
+ * @param string $knownCountry country already resolved, '' or 'Unknown' if none
+ */
+function orbitraSypexFields(object $reader, string $ip, string $knownCountry = ''): array
+{
+    $record = method_exists($reader, 'getCityFull') ? $reader->getCityFull($ip) : false;
+    $country = (string) ($record['country']['iso'] ?? '');
+    if ($country === '') {
+        // A Country-only .dat has no city records.
+        return ['country_code' => (string) $reader->getCountry($ip)];
+    }
+
+    $fields = ['country_code' => $country];
+    if (!in_array($knownCountry, ['', 'Unknown', $country], true)) {
+        return $fields;
+    }
+    $fields['region'] = (string) ($record['region']['name_en'] ?? '');
+    $fields['city'] = (string) ($record['city']['name_en'] ?? '');
+    // Without a city the coordinates are the middle of the country.
+    if ($fields['city'] !== '') {
+        $fields['latitude'] = $record['city']['lat'] ?? null;
+        $fields['longitude'] = $record['city']['lon'] ?? null;
+    }
+    return $fields;
+}
+
+/**
  * Validate a provider file and replace only its own destination atomically.
  */
 function orbitraGeoInstallFile(string $sourcePath, string $originalName, ?string $root = null, bool $moveSource = false): array

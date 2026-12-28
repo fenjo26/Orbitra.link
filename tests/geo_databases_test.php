@@ -37,6 +37,35 @@ try {
         $failures[] = 'PX12 header was not classified as IP2Proxy';
     }
 
+    // Sypex: region and city only when they agree with the known country.
+    $sypex = new class {
+        public function getCityFull($ip)
+        {
+            $city = $ip === 'no-city'
+                ? ['name_en' => '', 'lat' => 60, 'lon' => 100]
+                : ['name_en' => 'Moscow', 'lat' => 55.75, 'lon' => 37.61];
+            return ['country' => ['iso' => 'RU'], 'region' => ['name_en' => $ip === 'no-city' ? '' : 'Moskva'], 'city' => $city];
+        }
+        public function getCountry($ip) { return 'RU'; }
+    };
+    $found = orbitraSypexFields($sypex, 'ip', 'Unknown');
+    if (($found['city'] ?? '') !== 'Moscow' || ($found['region'] ?? '') !== 'Moskva' || ($found['latitude'] ?? null) !== 55.75) {
+        $failures[] = 'Sypex region/city were not read';
+    }
+    if (orbitraSypexFields($sypex, 'ip', 'DE') !== ['country_code' => 'RU']) {
+        $failures[] = 'Sypex city was mixed with another source country';
+    }
+    if (isset(orbitraSypexFields($sypex, 'no-city', '')['latitude'])) {
+        $failures[] = 'Country centre was reported as the visitor position';
+    }
+    $countryOnly = new class {
+        public function getCityFull($ip) { return false; }
+        public function getCountry($ip) { return 'US'; }
+    };
+    if (orbitraSypexFields($countryOnly, 'ip') !== ['country_code' => 'US']) {
+        $failures[] = 'Country-only Sypex database lost the country';
+    }
+
     if (orbitraGeoCoordinate('3.68e24', -90, 90) !== null) {
         $failures[] = 'Invalid latitude was accepted';
     }

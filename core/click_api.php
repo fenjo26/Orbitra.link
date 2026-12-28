@@ -312,10 +312,7 @@ function orbitraClickApiGetGeoData(string $ip): array
         try {
             if (class_exists('OrbitraSxGeo')) {
                 $sxGeo = new OrbitraSxGeo($sxGeoDat);
-                $country = $sxGeo->getCountry($ip);
-                orbitraClickApiFillGeoData($geo, [
-                    'country_code' => orbitraClickApiNormalizeGeoString((string) $country, ''),
-                ]);
+                orbitraClickApiFillGeoData($geo, orbitraSypexFields($sxGeo, $ip, $geo['country_code']));
             }
         } catch (Throwable $e) {
             // ignore
