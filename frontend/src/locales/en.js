@@ -2990,6 +2990,9 @@ export default {
         "clickIdAnyDate": "Looking up one click: the date range is ignored."
     },
     "campaignReports": {
+        "rowsShown": "Shown {shown} of {total} rows; the totals and the CSV cover all of them.",
+        "showMoreRows": "Show more",
+        "rowsTruncated": "The report is longer than this server's memory allows: only the {count} busiest groups are loaded. Narrow the period or the filters, or raise PHP memory_limit.",
         "back": "Back",
         "campaignReport": "Campaign report",
         "quickGroup": "Quick:",

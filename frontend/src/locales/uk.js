@@ -2990,6 +2990,9 @@ export default {
         "clickIdAnyDate": "Шукаємо один клік: період не враховується."
     },
     "campaignReports": {
+        "rowsShown": "Показано {shown} з {total} рядків; підсумки та CSV охоплюють усі.",
+        "showMoreRows": "Показати ще",
+        "rowsTruncated": "Звіт не вміщується в пам'ять сервера: завантажено {count} найбільших груп. Звузьте період чи фільтри або збільште memory_limit у PHP.",
         "back": "Назад",
         "campaignReport": "Звіт по кампанії",
         "quickGroup": "Швидко:",

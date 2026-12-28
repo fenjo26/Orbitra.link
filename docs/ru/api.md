@@ -57,10 +57,10 @@ curl -s -X POST -H "Authorization: Bearer $ORBITRA_KEY" -H "Content-Type: applic
 | `campaign_set_stream_active` | POST | Включить или выключить потоки: `id`, `streams: [{stream_id, is_active}]`. Последний включённый поток не выключается |
 | `campaign_set_state` | POST | Запустить или остановить кампанию: `id`, `state: active \| paused`, необязательный `sync_ads` — приостановить или запустить объявления в рекламной сети |
 | `stream_set_rotation_weights` | POST | Веса офферов или лендингов внутри одного потока: `campaign_id`, `stream_id`, `offers` / `landings: [{id, weight}]`, необязательный `turn_off_auto` |
-| `campaign_report` | GET | Отчёт по кампании с группировками |
+| `campaign_report` | GET | Отчёт по кампании с группировками. `limit` — сколько строк вернуть, начиная с крупных (по умолчанию 2 000, максимум 100 000 или сколько вмещает `memory_limit` PHP); `truncated` в ответе показывает, что есть ещё |
 | `campaign_stream_stats` | GET | Визиты, уникальные и боты по потокам |
 | `logs` | GET | Логи: `type` = `traffic` / `postbacks` / `s2s` / `system` / `audit`, `limit` (1–500), `cursor` (из `next_cursor`) или `offset`; для трафика — `campaign_id`, `stream_id`, `route`, `reason`, `date_from` / `date_to` и фильтры по параметрам. Ответ: `data`, `has_more`, `next_cursor` |
-| `logs_export` | GET | То же в CSV (`;`, UTF-8 BOM), до 100 000 строк |
+| `logs_export` | GET | То же в CSV (`;`, UTF-8 BOM), все строки |
 | `click_details` | GET | Карточка клика |
 | `conversions` | GET | Лог конверсий. Фильтры: `search`, `status`, `country` (код страны), `language`, `campaign_id`, `offer_id`, `landing_id` (сайт), `date_from` / `date_to` (дни в поясе `timezone`); `page`, `per_page`. `created_at` строки — в поясе `timezone` (по умолчанию пояс вошедшего пользователя); `created_at_utc` — время в UTC, как хранится. |
 | `conversions_export` | GET | Те же строки в CSV (`,`, UTF-8 BOM): все конверсии по фильтрам, без страниц, с данными клика (язык, регион, город, устройство, …) и параметрами URL отдельными столбцами |

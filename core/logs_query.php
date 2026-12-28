@@ -16,7 +16,6 @@
 
 const ORBITRA_LOGS_TYPES = ['traffic', 'postbacks', 's2s', 'system', 'audit'];
 const ORBITRA_LOGS_PAGE_MAX = 500;
-const ORBITRA_LOGS_EXPORT_MAX = 100000;
 
 // Click-parameter filters/columns (traffic log, Keitaro-style): how many a
 // request may carry. Caps exist so a request cannot turn into a 50-term
@@ -507,10 +506,11 @@ function orbitraLogsFetchPage(PDO $pdo, string $type, array $f, int $limit, int 
 }
 
 /**
- * Walk every matching row in batches (keyset), newest first, up to $max.
- * Memory stays flat however large the export is.
+ * Walk every matching row in batches (keyset), newest first.
+ * Memory stays flat however large the export is, and no read transaction is
+ * held between batches, so there is no cap unless the caller sets $max.
  */
-function orbitraLogsIterate(PDO $pdo, string $type, array $f, string $dbTzOffset, int $tzOffsetSeconds, int $max = ORBITRA_LOGS_EXPORT_MAX, int $batch = 1000): Generator
+function orbitraLogsIterate(PDO $pdo, string $type, array $f, string $dbTzOffset, int $tzOffsetSeconds, int $max = PHP_INT_MAX, int $batch = 1000): Generator
 {
     $f['cursor'] = null;
     $sent = 0;
@@ -643,9 +643,19 @@ function orbitraExportAppendParams(array $line, array $paramKeys, array $values)
     return $line;
 }
 
-/** Send rows as a CSV download named after the selected days, then stop. */
+/**
+ * Send rows as a CSV download named after the selected days, then stop.
+ *
+ * The file is written to a temporary one first: the query is over before the
+ * first byte leaves, so a slow download never holds a database read open (that
+ * would keep the WAL from folding back), and a failure is an error, not a
+ * silently shorter file.
+ */
 function orbitraSendCsv(string $baseName, $dateFrom, $dateTo, iterable $rows): void
 {
+    $file = fopen('php://temp/maxmemory:4194304', 'w+');
+    orbitraLogsWriteCsv($file, $rows, null, ',');
+    rewind($file);
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
@@ -656,8 +666,7 @@ function orbitraSendCsv(string $baseName, $dateFrom, $dateTo, iterable $rows): v
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . implode('_', array_merge([$baseName], $days ?: [gmdate('Y-m-d')])) . '.csv"');
     header('Cache-Control: no-store');
-    $out = fopen('php://output', 'w');
-    orbitraLogsWriteCsv($out, $rows, null, ',');
-    fclose($out);
+    fpassthru($file);
+    fclose($file);
     exit;
 }

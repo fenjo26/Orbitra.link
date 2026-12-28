@@ -14,7 +14,9 @@ foreach (['config.php', 'core/landing_path.php', 'core/admin_path.php', 'core/St
           // core/CampaignChanges.php: migration 93's change log table.
           'core/CampaignChanges.php',
           // core/CampaignCost.php: migration 102's price flag and triggers.
-          'core/CampaignCost.php'] as $file) {
+          'core/CampaignCost.php',
+          // core/conversion_clicks.php: migration 103's table.
+          'core/conversion_clicks.php'] as $file) {
     if (!copy($root . '/' . $file, $fixture . '/' . $file)) {
         throw new RuntimeException('Could not stage bootstrap fixture');
     }

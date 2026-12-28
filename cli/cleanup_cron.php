@@ -107,6 +107,7 @@ function orbitraCleanupChunkedDelete(PDO $pdo, string $table, string $whereSql, 
 // stats_raw_retention_days, and reading the pre-2.1 stats_retention_days row
 // here is what kept the "raw click retention" field from purging anything.
 require_once __DIR__ . '/../core/stats_retention.php';
+require_once __DIR__ . '/../core/conversion_clicks.php';
 $clicksRetentionDays = orbitraStatsRawRetentionDays($pdo);
 $archiveRetentionDays = orbitraCleanupSetting($pdo, 'archive_retention_days', 30);
 
@@ -153,6 +154,7 @@ if ($freezeHour > 0) {
         AND EXISTS (SELECT 1 FROM conversions cv WHERE cv.click_id = clicks.id)";
     if ($rebuildDone) {
         try {
+            orbitraKeepConvertedClicks($pdo, $convertedWhere);
             $convertedDeleted = orbitraCleanupChunkedDelete($pdo, 'clicks', $convertedWhere, []);
         } catch (\Throwable $e) {
             $convertedDeleted = 0;
@@ -203,6 +205,10 @@ $totalArchived = 0;
 foreach ($archiveTables as $table) {
     $archiveWhere = "is_archived = 1 AND archived_at IS NOT NULL AND archived_at < datetime('now', '-" . $archiveRetentionDays . " days')";
     try {
+        if ($table === 'campaigns') {
+            // The cascade takes the campaign's clicks; conversions stay.
+            orbitraKeepConvertedClicks($pdo, "campaign_id IN (SELECT id FROM campaigns WHERE $archiveWhere)");
+        }
         $archDeleted = orbitraCleanupChunkedDelete($pdo, $table, $archiveWhere, []);
         $totalArchived += $archDeleted;
     } catch (\Throwable $e) {
@@ -211,6 +217,12 @@ foreach ($archiveTables as $table) {
     }
 }
 orbitraCleanupLog("  purged {$totalArchived} archived items older than {$archiveRetentionDays} days");
+
+try {
+    orbitraPurgeOrphanConversionClicks($pdo);
+} catch (\Throwable $e) {
+    orbitraCleanupLog('  kept clicks purge skipped: ' . $e->getMessage());
+}
 
 // --- Record last run ---------------------------------------------------------
 try {

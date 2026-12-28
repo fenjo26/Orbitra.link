@@ -97,6 +97,20 @@ try {
     $masked = orbitraConversionsExportRow(['payout' => 5, 'x_params' => '{"cost":"0.7","k":"v"}'], ['cost', 'k'], ['costs' => false, 'revenue' => false, 'payout' => false]);
     assertTrue($masked['Payout'] === '' && $masked['cost'] === '' && $masked['k'] === 'v', 'money is blanked without the rights, in the parameters too');
 
+    // Cleanup removes the clicks; the conversions keep what the click knew.
+    require_once $repoRoot . '/core/stats_cleanup.php';
+    orbitraStatsCleanup($pdo, 'clicks', 0);
+    assertTrue((int) $pdo->query('SELECT COUNT(*) FROM clicks')->fetchColumn() === 0
+        && (int) $pdo->query('SELECT COUNT(*) FROM conversion_clicks')->fetchColumn() === 3, 'only converted clicks leave a copy');
+    $after = $harness->getWithHeaders("/api.php?action=conversions_export&language=de&$filters", [$cookie])['body'];
+    assertTrue(strpos($after, 'Munich') !== false && strpos($after, 'К-7') !== false, 'the export still has the language, city and aliases');
+    $deAfter = $call("conversions&language=de&$filters");
+    assertTrue(($deAfter['data'][0]['language'] ?? '') === 'de' && ($call('conversions_languages')['data'] ?? null) === ['de', 'ru'], 'so do the log, its filter and the options');
+    $sortedAfter = $call("conversions&sort_by=language&sort_dir=desc&$filters");
+    assertTrue(($sortedAfter['data'][0]['language'] ?? '') === 'ru', 'and the sorting');
+    orbitraStatsCleanup($pdo, 'conversions', 0);
+    assertTrue((int) $pdo->query('SELECT COUNT(*) FROM conversion_clicks')->fetchColumn() === 0, 'a copy goes away with its conversions');
+
     $anon = $harness->getWithHeaders("/api.php?action=conversions_export&$filters", []);
     assertTrue(strpos($anon['body'], 'ce_16_1') === false, 'no export without a login');
 } finally {

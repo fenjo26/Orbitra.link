@@ -2990,6 +2990,9 @@ export default {
         "clickIdAnyDate": "Đang tìm một click: bỏ qua khoảng thời gian."
     },
     "campaignReports": {
+        "rowsShown": "Hiển thị {shown} trên {total} hàng; tổng và CSV bao gồm tất cả.",
+        "showMoreRows": "Xem thêm",
+        "rowsTruncated": "Báo cáo vượt quá bộ nhớ máy chủ: chỉ tải {count} nhóm lớn nhất. Hãy thu hẹp khoảng thời gian hoặc bộ lọc, hoặc tăng memory_limit của PHP.",
         "back": "Quay lại",
         "campaignReport": "Báo cáo chiến dịch",
         "quickGroup": "Nhanh:",

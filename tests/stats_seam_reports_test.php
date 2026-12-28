@@ -358,6 +358,7 @@ try {
         $convAggSql = orbitraConversionAggregateSql('payout');
         $realJoin = '';
         $realRevSelect = '0';
+        $reportLimit = 2000;
         include $work . '/core/campaign_report_seam.php';
         $st = $pdo->prepare($sql);
         $st->execute($reportSeamParams);

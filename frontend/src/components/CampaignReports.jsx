@@ -24,6 +24,9 @@ import { formatDateTime } from '../utils/timeFormat';
 import { downloadCsv } from '../utils/csv';
 
 const API_URL = '/api.php';
+// The server lowers it to what its memory holds and says so (truncated).
+const REPORT_ROW_LIMIT = 100000;
+const REPORT_RENDER_STEP = 1000;
 const FB_HIERARCHY_LAYERS = ['ad_campaign_id', 'adset_id', 'ad_id'];
 const PINS_STORAGE_KEY = 'orbitra_report_pins';
 const REPORT_SORT_STORAGE_KEY = 'orbitra_report_sort';
@@ -297,11 +300,17 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
         try { localStorage.setItem(REPORT_SORT_STORAGE_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
     };
 
+    // The report holds every row for the totals and the CSV; the table draws a
+    // part of them, or a long grouping would freeze the browser.
+    const [truncated, setTruncated] = useState(false);
+    const [visibleCount, setVisibleCount] = useState(REPORT_RENDER_STEP);
+
     const fetchReport = async () => {
         setLoading(true);
         try {
             const params = {
                 group_by: layers.join(','),
+                limit: REPORT_ROW_LIMIT,
                 date_from: dateFrom,
                 date_to: dateTo
             };
@@ -317,6 +326,8 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
             const res = await axios.get(`${API_URL}?action=campaign_report`, { params });
             if (res.data.status === 'success') {
                 setRows(res.data.data.rows || []);
+                setTruncated(Boolean(res.data.data.truncated));
+                setVisibleCount(REPORT_RENDER_STEP);
                 setLayerKeys(res.data.data.layers || layers);
                 setSeamNote(res.data.stats_seam?.raw_available_from || null);
             } else {
@@ -355,6 +366,7 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
         let cancelled = false;
         const params = {
             group_by: layers.join(','),
+            limit: REPORT_ROW_LIMIT,
             date_from: compareRange.from,
             date_to: compareRange.to,
         };
@@ -664,6 +676,8 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
         return { displayRows: out, compareIndex: cmpIdx };
     }, [rows, compareOn, compareRows, layers, layerKeys, language, activeSort]);
 
+    const visibleRows = useMemo(() => displayRows.slice(0, visibleCount), [displayRows, visibleCount]);
+
     // Server truth for the play-pause toggles: one read per report shape.
     // Server wins by default — only ids with a toggle in flight keep their
     // optimistic value, and the re-run when the flight ends reconciles the
@@ -672,7 +686,7 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
     // closing and reopening the report.
     useEffect(() => {
         const byType = new Map();
-        displayRows.forEach(r => {
+        visibleRows.forEach(r => {
             const entityType = ENTITY_TYPE_BY_DIMENSION[layers[r.depth]];
             if (!entityType || !r.dimId || r.dimId === 'Unknown' || r.dimId === 'none') return;
             const entityId = String(r.dimId).trim();
@@ -700,7 +714,7 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
         // togglingIds on purpose: the optimistic mark protects the id while
         // the command is in flight, and the post-flight change re-reads the
         // server so a failed command cannot leave a stale PAUSED behind.
-    }, [displayRows, layers, togglingIds]);
+    }, [visibleRows, layers, togglingIds]);
 
     const grandTotal = useMemo(() => {
         const t0 = {
@@ -1543,7 +1557,7 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                                             </tr>
 
                                             {/* Hierarchical Breakdown Rows */}
-                                            {displayRows.map((r) => {
+                                            {visibleRows.map((r) => {
                                                 const isSubtotal = r.depth < layers.length - 1;
                                                 return (
                                                     <tr
@@ -1684,6 +1698,19 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                                 </tbody>
                             </table>
                             </div>
+                            {(displayRows.length > visibleRows.length || truncated) && (
+                                <div className="flex flex-wrap items-center gap-3 px-4 py-3 text-xs" style={{ color: 'var(--color-text-secondary)', borderTop: '1px solid var(--color-border)' }}>
+                                    {displayRows.length > visibleRows.length && (
+                                        <>
+                                            <span>{t('campaignReports.rowsShown').replace('{shown}', visibleRows.length).replace('{total}', displayRows.length)}</span>
+                                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setVisibleCount((n) => n + REPORT_RENDER_STEP)}>
+                                                {t('campaignReports.showMoreRows')}
+                                            </button>
+                                        </>
+                                    )}
+                                    {truncated && <span>{t('campaignReports.rowsTruncated').replace('{count}', rows.length)}</span>}
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

@@ -2990,6 +2990,9 @@ export default {
         "clickIdAnyDate": "正在查找单个点击：忽略日期范围。"
     },
     "campaignReports": {
+        "rowsShown": "已显示 {shown} / {total} 行；合计和 CSV 包含全部行。",
+        "showMoreRows": "显示更多",
+        "rowsTruncated": "报表超出服务器内存：仅加载了最大的 {count} 个分组。请缩小时间范围或筛选条件，或提高 PHP 的 memory_limit。",
         "back": "返回",
         "campaignReport": "广告系列报告",
         "quickGroup": "快速：",

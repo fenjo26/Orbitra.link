@@ -3067,6 +3067,9 @@ export default {
         "clickIdAnyDate": "Ищем один клик: период не учитывается."
     },
     "campaignReports": {
+        "rowsShown": "Показано {shown} из {total} строк; итоги и CSV считаются по всем.",
+        "showMoreRows": "Показать ещё",
+        "rowsTruncated": "Отчёт не помещается в память сервера: загружены {count} самых крупных групп. Сузьте период или фильтры либо увеличьте memory_limit в PHP.",
         "back": "Назад",
         "campaignReport": "Отчёт по кампании",
         "quickGroup": "Быстро:",

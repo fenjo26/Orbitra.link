@@ -24,6 +24,8 @@
  * exactly; days = 0 means everything.
  */
 
+require_once __DIR__ . '/conversion_clicks.php';
+
 if (!function_exists('orbitraStatsCleanup')) {
 
     /**
@@ -75,6 +77,7 @@ if (!function_exists('orbitraStatsCleanup')) {
             $result['conversions'] = orbitraStatsCleanupChunked($pdo, 'conversions', $whereSql, $params);
         }
         if ($withClicks) {
+            orbitraKeepConvertedClicks($pdo, $whereSql, $params);
             $result['clicks'] = orbitraStatsCleanupChunked($pdo, 'clicks', $whereSql, $params);
 
             // Treat the emptied hours as frozen. Capped below the current hour
@@ -84,6 +87,7 @@ if (!function_exists('orbitraStatsCleanup')) {
                            WHERE key = 'stats_frozen_through_hour' AND CAST(value AS INTEGER) < ?")
                 ->execute([(string) $newWatermark, $newWatermark]);
         }
+        orbitraPurgeOrphanConversionClicks($pdo);
 
         return $result;
     }
@@ -150,6 +154,7 @@ if (!function_exists('orbitraStatsCleanup')) {
 
         $result['conversions'] = orbitraStatsCleanupChunked($pdo, 'conversions', $convWhere, $convParams);
         $result['clicks'] = orbitraStatsCleanupChunked($pdo, 'clicks', $clickWhere, $clickParams);
+        orbitraPurgeOrphanConversionClicks($pdo);
 
         return $result;
     }
@@ -186,6 +191,7 @@ if (!function_exists('orbitraStatsCleanup')) {
             $deleted = $delete->rowCount();
             require_once __DIR__ . '/ClickRevenue.php';
             orbitraRecomputeClickTotals($pdo, array_column($rows, 'click_id'));
+            orbitraPurgeOrphanConversionClicks($pdo);
             $pdo->commit();
         } catch (\Throwable $e) {
             $pdo->rollBack();

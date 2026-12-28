@@ -12794,11 +12794,12 @@ try {
 
             if ($action === 'logs_export') {
                 // Stream the file: release the session lock so the panel stays
-                // usable while a 100k-row export is being written.
+                // usable while a long export is being written. No row cap and no
+                // time limit: a closed browser tab stops the script by itself.
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_write_close();
                 }
-                @set_time_limit(300);
+                @set_time_limit(0);
                 while (ob_get_level() > 0) {
                     ob_end_clean();
                 }
@@ -17538,10 +17539,10 @@ try {
                 $where .= " AND cv.country_code = ?";
                 $params[] = strtoupper(trim((string) $_GET['country']));
             }
-            // The language lives on the click only; a conversion whose click was
-            // cleaned up matches no language.
+            // The language lives on the click, or on what cleanup kept of it.
             if (!empty($_GET['language'])) {
-                $where .= ' AND EXISTS (SELECT 1 FROM clicks lcl WHERE lcl.id = cv.click_id AND lcl.language = ?)';
+                $where .= ' AND COALESCE((SELECT lcl.language FROM clicks lcl WHERE lcl.id = cv.click_id),
+                    (SELECT lck.language FROM conversion_clicks lck WHERE lck.id = cv.click_id)) = ?';
                 $params[] = trim((string) $_GET['language']);
             }
             // A day of the picker's timezone, as in the reports. The bare day
@@ -17583,7 +17584,7 @@ try {
                 'country'  => ['expr' => 'cv.country_code', 'nullable' => true],
                 'source'   => ['expr' => 'LOWER(ts.name)', 'nullable' => true],
                 'landing'  => ['expr' => 'LOWER(ld.name)', 'nullable' => true],
-                'language' => ['expr' => "NULLIF(cl.language, 'Unknown')", 'nullable' => true],
+                'language' => ['expr' => "NULLIF(COALESCE(cl.language, ck.language), 'Unknown')", 'nullable' => true],
                 'ip'       => ['expr' => 'cv.ip', 'nullable' => true],
                 'date'     => ['expr' => 'cv.created_at', 'nullable' => false],
             ];
@@ -17604,8 +17605,7 @@ try {
             // sort by language): a page looks up its own clicks afterwards.
             $isConvExport = $action === 'conversions_export';
             $clickColsSql = $isConvExport ? orbitraConversionsExportClickSql($dbTzOffset) : '';
-            $clickJoinSql = $isConvExport || $sortBy === 'language'
-                ? 'LEFT JOIN clicks cl ON cl.id = cv.click_id' : '';
+            $clickJoinSql = $isConvExport || $sortBy === 'language' ? orbitraClickOrKeptJoinSql('cv.click_id') : '';
             $sql = "
                 SELECT cv.*,
                        datetime(cv.created_at, '$dbTzOffset') as created_at,
@@ -17629,7 +17629,7 @@ try {
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_write_close();
                 }
-                @set_time_limit(300);
+                @set_time_limit(0);
                 $exportParamKeys = orbitraConversionsExportParamKeys($pdo, $where, $params);
                 $stmt = $pdo->prepare($sql);
                 $stmt->execute($params);
@@ -17646,9 +17646,11 @@ try {
             if ($conversions) {
                 $convClickIds = array_values(array_unique(array_column($conversions, 'click_id')));
                 foreach (array_chunk($convClickIds, 500) as $idChunk) {
-                    $langStmt = $pdo->prepare('SELECT id, language FROM clicks WHERE id IN (' . implode(',', array_fill(0, count($idChunk), '?')) . ')');
-                    $langStmt->execute($idChunk);
-                    $convLanguages += $langStmt->fetchAll(PDO::FETCH_KEY_PAIR);
+                    foreach (['clicks', 'conversion_clicks'] as $langTable) {
+                        $langStmt = $pdo->prepare("SELECT id, language FROM $langTable WHERE id IN (" . implode(',', array_fill(0, count($idChunk), '?')) . ')');
+                        $langStmt->execute($idChunk);
+                        $convLanguages += $langStmt->fetchAll(PDO::FETCH_KEY_PAIR);
+                    }
                 }
                 foreach ($conversions as &$convRow) {
                     $convLang = (string) ($convLanguages[$convRow['click_id']] ?? '');
@@ -17692,12 +17694,12 @@ try {
         case 'conversions_languages':
             $convLangScopeIn = orbitraCampaignScopeInSql(orbitraCampaignScope($pdo), 'cv.campaign_id');
             $stmt = $pdo->query("
-                SELECT DISTINCT cl.language
+                SELECT DISTINCT COALESCE(cl.language, ck.language) AS lang
                 FROM conversions cv
-                JOIN clicks cl ON cl.id = cv.click_id
-                WHERE cl.language IS NOT NULL AND cl.language NOT IN ('', 'Unknown')"
+                " . orbitraClickOrKeptJoinSql('cv.click_id') . "
+                WHERE COALESCE(cl.language, ck.language, '') NOT IN ('', 'Unknown')"
                 . ($convLangScopeIn !== '' ? " AND $convLangScopeIn" : '')
-                . ' ORDER BY cl.language
+                . ' ORDER BY lang
             ');
             echo json_encode(['status' => 'success', 'data' => $stmt->fetchAll(PDO::FETCH_COLUMN)]);
             break;
@@ -17851,14 +17853,14 @@ try {
                     if (session_status() === PHP_SESSION_ACTIVE) {
                         session_write_close();
                     }
-                    @set_time_limit(300);
+                    @set_time_limit(0);
                     $crmParamKeys = orbitraCrmExportParamKeys($pdo, "$baseWhere $statusWhere", $baseParams);
                     $stmt = $pdo->prepare("SELECT l.*, c.name AS campaign_name, ld.name AS landing_name,
                                COALESCE($lostExpr, 0) AS lost_in_transit" . orbitraCrmExportClickSql() . "
                         FROM crm_leads l
                         LEFT JOIN campaigns c ON c.id = l.campaign_id
                         LEFT JOIN landings ld ON ld.id = l.lander_id
-                        LEFT JOIN clicks cl ON cl.id = l.click_id
+                        " . orbitraClickOrKeptJoinSql('l.click_id') . "
                         WHERE $baseWhere $statusWhere
                         ORDER BY l.id DESC");
                     $stmt->execute($baseParams);
@@ -18636,6 +18638,11 @@ try {
 
             $where = $conds ? implode(' AND ', $conds) : '1=1';
 
+            // How many rows to return, biggest first. API and AI clients keep
+            // the short default; the panel asks for everything, up to what this
+            // server's memory holds. One more row is read to know about a tail.
+            $reportLimit = min(max(1, (int) ($_GET['limit'] ?? 2000)), orbitraReportRowCap());
+
             // One pass over conversions / revenue_records, joined on click id — the
             // previous version ran ten correlated subqueries per click row.
             $convAggSql = orbitraConversionAggregateSql(getConversionsValueColumn($pdo));
@@ -18759,13 +18766,16 @@ try {
                 -- the whole statement, so every grouped report returned an error.)
                 HAVING COUNT(click_id) > 0
                 ORDER BY clicks DESC
-                LIMIT 2000
-            ";
+                LIMIT " . ($reportLimit + 1);
             }   // end raw-only campaign_report SQL
 
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
             $rows = $stmt->fetchAll();
+            $reportTruncated = count($rows) > $reportLimit;
+            if ($reportTruncated) {
+                array_pop($rows);
+            }
 
             // Platform-side metadata for ad/adset/ad_campaign layers (migration
             // 62): names + statuses from ad_entities, and the platform's own
@@ -18804,7 +18814,9 @@ try {
                 // an external id: names agree in practice, statuses take the
                 // freshest (MAX(last_seen_at) keeps it deterministic).
                 $idList = array_keys($ids);
-                $placeholders = implode(',', array_fill(0, count($idList), '?'));
+                // One JSON parameter instead of a placeholder per id: a long
+                // report would run past SQLite's limit of bound variables.
+                $idsJson = json_encode(array_map('strval', $idList));
                 // 'creative' groups by the ad id, so its fallback name, status
                 // and platform counters are the ad's.
                 $adLayer = $adLayers[$layer] ?? $adLayers['ad_id'];
@@ -18813,12 +18825,12 @@ try {
                         SELECT e.external_id, e.name, e.status
                         FROM ad_entities e
                         JOIN (SELECT external_id, MAX(last_seen_at) AS latest
-                              FROM ad_entities WHERE level = ? AND external_id IN ($placeholders)
+                              FROM ad_entities WHERE level = ? AND external_id IN (SELECT value FROM json_each(?))
                               GROUP BY external_id) latest
                           ON latest.external_id = e.external_id AND latest.latest = e.last_seen_at
                         WHERE e.level = ?
                     ");
-                    $st->execute(array_merge([$adLayer['level']], $idList, [$adLayer['level']]));
+                    $st->execute([$adLayer['level'], $idsJson, $adLayer['level']]);
                     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $eRow) {
                         $adMetaMaps[$layer][(string) $eRow['external_id']] = [
                             'name'   => (string) $eRow['name'],
@@ -18835,10 +18847,10 @@ try {
                         SELECT {$crCol} AS k, COALESCE(SUM(impressions), 0) AS impressions,
                                COALESCE(SUM(platform_clicks), 0) AS platform_clicks
                         FROM cost_records
-                        WHERE {$crCol} IN ($placeholders) AND click_date >= ? AND click_date <= ?
+                        WHERE {$crCol} IN (SELECT value FROM json_each(?)) AND click_date >= ? AND click_date <= ?
                         GROUP BY {$crCol}
                     ");
-                    $st->execute(array_merge($idList, [(string) $date_from, (string) $date_to]));
+                    $st->execute([$idsJson, (string) $date_from, (string) $date_to]);
                     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $cRow) {
                         $adCounterMaps[$layer][(string) $cRow['k']] = [
                             'impressions' => (int) $cRow['impressions'],
@@ -18853,20 +18865,18 @@ try {
                 // layer, shared by the creative-layer name and the ad-row
                 // preview).
                 try {
-                    $idList = array_keys($ids);
-                    $placeholders = implode(',', array_fill(0, count($idList), '?'));
                     $st = $pdo->prepare("
                         SELECT cu.ad_id, ma.id AS asset_id, ma.orig_name,
                                COALESCE(NULLIF(ma.thumb_name, ''), ma.stored_name) AS preview,
                                ma.kind
                         FROM creative_usages cu
                         JOIN media_assets ma ON ma.id = cu.asset_id
-                        WHERE cu.asset_id > 0 AND cu.ad_id IN ($placeholders)
+                        WHERE cu.asset_id > 0 AND cu.ad_id IN (SELECT value FROM json_each(?))
                         GROUP BY cu.ad_id
                     ");
                     // GROUP BY picks an arbitrary asset per ad; a carousel
                     // shows one of its files — good enough for a preview.
-                    $st->execute($idList);
+                    $st->execute([$idsJson]);
                     foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $bRow) {
                         $creativeByAd[(string) $bRow['ad_id']] = [
                             'asset_id' => (int) $bRow['asset_id'],
@@ -18904,14 +18914,17 @@ try {
                 if (!$ids) {
                     continue;
                 }
-                $placeholders = implode(',', array_fill(0, count($ids), '?'));
-                $st = $pdo->prepare("SELECT id, name FROM {$idLayers[$layer]} WHERE id IN ($placeholders)");
-                $st->execute(array_keys($ids));
+                $st = $pdo->prepare("SELECT id, name FROM {$idLayers[$layer]} WHERE id IN (SELECT value FROM json_each(?))");
+                $st->execute([json_encode(array_map('intval', array_keys($ids)))]);
                 $nameMaps[$layer] = $st->fetchAll(PDO::FETCH_KEY_PAIR);
             }
 
+            $financeFlags = orbitraRequestFinanceFlags();
+            $reportMoneyVisible = orbitraAllFinanceVisible($financeFlags);
             $out = [];
-            foreach ($rows as $r) {
+            foreach (array_keys($rows) as $rowIndex) {
+                $r = $rows[$rowIndex];
+                unset($rows[$rowIndex]);   // a long report is held once, not twice
                 $dims = [];
                 $dimIds = [];
                 foreach ($layers as $i => $layer) {
@@ -18978,14 +18991,11 @@ try {
                     }
                 }
 
-                $out[] = array_merge(['dims' => $dims, 'dim_ids' => $dimIds], $rowExtras, orbitraComputeDerivedMetrics($r));
+                $outRow = array_merge(['dims' => $dims, 'dim_ids' => $dimIds], $rowExtras, orbitraComputeDerivedMetrics($r));
+                $out[] = $reportMoneyVisible ? $outRow : orbitraMaskFinance($outRow, $financeFlags);
             }
 
-            $financeFlags = orbitraRequestFinanceFlags();
-            if (!orbitraAllFinanceVisible($financeFlags)) {
-                $out = orbitraMaskFinance($out, $financeFlags);
-            }
-            echo json_encode(['status' => 'success', 'data' => ['layers' => $layers, 'rows' => $out], 'stats_seam' => $reportSeamInfo]);
+            echo json_encode(['status' => 'success', 'data' => ['layers' => $layers, 'rows' => $out, 'truncated' => $reportTruncated], 'stats_seam' => $reportSeamInfo]);
             break;
 
         case 'revenue_attribution_health':

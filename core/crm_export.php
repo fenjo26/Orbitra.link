@@ -5,6 +5,8 @@
  * on purpose: it can carry the network's API keys.
  */
 
+require_once __DIR__ . '/conversion_clicks.php';
+
 /** Header => row key. New columns go to the end: files are read by position too. */
 function orbitraCrmExportColumns(): array
 {
@@ -25,12 +27,17 @@ function orbitraCrmExportColumns(): array
 /** Attribution columns of the lead itself; exported among the parameters. */
 const ORBITRA_CRM_EXPORT_ATTRIBUTION = ['utm_source', 'utm_campaign', 'utm_placement', 'adset_id', 'adset_name', 'ad_id', 'ad_name'];
 
-/** SELECT additions for the export; needs `LEFT JOIN clicks cl`. */
+/** SELECT additions for the export; needs orbitraClickOrKeptJoinSql(). */
 function orbitraCrmExportClickSql(): string
 {
-    return ', cl.created_at AS x_click_time, cl.language AS x_language, cl.region AS x_region, cl.city AS x_city,
-        cl.device_type AS x_device, cl.os AS x_os, cl.browser AS x_browser, cl.isp AS x_isp, cl.referer AS x_referer,
-        cl.parameters_json AS x_params';
+    $map = ['created_at' => 'x_click_time', 'language' => 'x_language', 'region' => 'x_region', 'city' => 'x_city',
+        'device_type' => 'x_device', 'os' => 'x_os', 'browser' => 'x_browser', 'isp' => 'x_isp', 'referer' => 'x_referer',
+        'parameters_json' => 'x_params'];
+    $sql = '';
+    foreach ($map as $column => $alias) {
+        $sql .= ', ' . orbitraClickOrKeptCol($column) . " AS $alias";
+    }
+    return $sql;
 }
 
 /** Form fields and URL parameters met among the selected leads (alias l). */
@@ -39,7 +46,7 @@ function orbitraCrmExportParamKeys(PDO $pdo, string $where, array $params): arra
     return orbitraExportSortParamKeys(array_merge(
         ORBITRA_CRM_EXPORT_ATTRIBUTION,
         orbitraExportParamKeys($pdo, 'l.sub_data_json', 'crm_leads l', $where, $params),
-        orbitraExportParamKeys($pdo, 'cl.parameters_json', 'crm_leads l JOIN clicks cl ON cl.id = l.click_id', $where, $params)
+        orbitraExportParamKeys($pdo, orbitraClickOrKeptCol('parameters_json'), 'crm_leads l ' . orbitraClickOrKeptJoinSql('l.click_id'), $where, $params)
     ));
 }
 

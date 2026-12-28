@@ -1345,3 +1345,22 @@ if (!function_exists('orbitraStatsSeamListFilters')) {
         return ['raw' => $raw, 'frozen' => $frozen, 'params' => $params, 'from_hour' => $fromHour, 'to_hour' => $toHour];
     }
 }
+
+// Peak memory of one report row on its way from the query to JSON.
+const ORBITRA_REPORT_ROW_BYTES = 12288;
+
+if (!function_exists('orbitraReportRowCap')) {
+    /**
+     * Most rows one report may return: 100,000, or what fits in this server's
+     * memory_limit. Bigger servers get longer reports without a setting.
+     */
+    function orbitraReportRowCap(): int
+    {
+        $limit = trim((string) ini_get('memory_limit'));
+        $bytes = (int) $limit * (['k' => 1024, 'm' => 1048576, 'g' => 1073741824][strtolower(substr($limit, -1))] ?? 1);
+        if ($bytes <= 0) {
+            return 100000;   // -1: unlimited
+        }
+        return max(2000, min(100000, intdiv($bytes - 33554432, ORBITRA_REPORT_ROW_BYTES)));
+    }
+}

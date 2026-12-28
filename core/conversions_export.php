@@ -5,6 +5,8 @@
  * parameters. The row selection stays in api.php, shared with the log itself.
  */
 
+require_once __DIR__ . '/conversion_clicks.php';
+
 /**
  * Header => row key. New columns go to the end: files are read by position too.
  */
@@ -23,20 +25,19 @@ function orbitraConversionsExportColumns(): array
     ];
 }
 
-/** SELECT additions for the export; needs `LEFT JOIN clicks cl`. */
+/** SELECT additions for the export; needs orbitraClickOrKeptJoinSql(). */
 function orbitraConversionsExportClickSql(string $dbTzOffset): string
 {
-    return ",
-                       datetime(COALESCE(cl.created_at, cv.click_created_at), '$dbTzOffset') as x_click_time,
-                       cl.language as x_language,
-                       cl.region as x_region,
-                       cl.city as x_city,
-                       cl.isp as x_isp,
-                       cl.domain as x_domain,
-                       cl.referer as x_referer,
-                       COALESCE(NULLIF(cl.user_agent, ''), cv.user_agent) as x_user_agent,
-                       (SELECT st.name FROM streams st WHERE st.id = COALESCE(cv.stream_id, cl.stream_id)) as x_stream,
-                       cl.parameters_json as x_params";
+    $col = 'orbitraClickOrKeptCol';
+    $sql = ",
+                       datetime(COALESCE(cl.created_at, ck.created_at, cv.click_created_at), '$dbTzOffset') as x_click_time,
+                       COALESCE(NULLIF({$col('user_agent')}, ''), cv.user_agent) as x_user_agent,
+                       (SELECT st.name FROM streams st WHERE st.id = COALESCE(cv.stream_id, cl.stream_id, ck.stream_id)) as x_stream,
+                       {$col('parameters_json')} as x_params";
+    foreach (['language', 'region', 'city', 'isp', 'domain', 'referer'] as $name) {
+        $sql .= ", {$col($name)} as x_$name";
+    }
+    return $sql;
 }
 
 /**
@@ -47,8 +48,8 @@ function orbitraConversionsExportParamKeys(PDO $pdo, string $where, array $param
 {
     $keys = orbitraExportParamKeys(
         $pdo,
-        'cl.parameters_json',
-        'conversions cv LEFT JOIN campaigns c ON cv.campaign_id = c.id JOIN clicks cl ON cl.id = cv.click_id',
+        orbitraClickOrKeptCol('parameters_json'),
+        'conversions cv LEFT JOIN campaigns c ON cv.campaign_id = c.id ' . orbitraClickOrKeptJoinSql('cv.click_id'),
         $where,
         $params
     );

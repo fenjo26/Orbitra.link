@@ -2990,6 +2990,9 @@ export default {
         "clickIdAnyDate": "Suche nach einem Klick: der Zeitraum wird ignoriert."
     },
     "campaignReports": {
+        "rowsShown": "{shown} von {total} Zeilen angezeigt; Summen und CSV umfassen alle.",
+        "showMoreRows": "Mehr anzeigen",
+        "rowsTruncated": "Der Bericht passt nicht in den Speicher des Servers: Nur die {count} größten Gruppen sind geladen. Zeitraum oder Filter eingrenzen oder das PHP-memory_limit erhöhen.",
         "back": "Zurück",
         "campaignReport": "Kampagnenbericht",
         "quickGroup": "Schnell:",

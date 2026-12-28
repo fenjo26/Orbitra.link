@@ -2990,6 +2990,9 @@ export default {
         "clickIdAnyDate": "클릭 하나를 찾는 중: 기간은 무시돼요."
     },
     "campaignReports": {
+        "rowsShown": "{total}개 행 중 {shown}개 표시. 합계와 CSV에는 모든 행이 포함됩니다.",
+        "showMoreRows": "더 보기",
+        "rowsTruncated": "보고서가 서버 메모리보다 커서 가장 큰 그룹 {count}개만 불러왔습니다. 기간이나 필터를 좁히거나 PHP memory_limit을 늘리세요.",
         "back": "뒤로",
         "campaignReport": "캠페인 보고서",
         "quickGroup": "빠른 선택:",

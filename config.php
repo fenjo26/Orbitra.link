@@ -791,7 +791,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 102;
+    $LATEST_SCHEMA_VERSION = 103;
 
     $schemaVersion = 0;
     try {
@@ -4821,6 +4821,13 @@ try {
                 // spend of its new clicks — see core/CampaignCost.php.
                 require_once __DIR__ . '/core/CampaignCost.php';
                 orbitraCampaignCostMigrate($pdo);
+            }
+
+            if ($schemaVersion < 103) {
+                // Migration 103: what stays of a converted click after cleanup
+                // (language, city, URL parameters) — core/conversion_clicks.php.
+                require_once __DIR__ . '/core/conversion_clicks.php';
+                orbitraConversionClicksSchema($pdo);
             }
 
             // Mark schema as up-to-date. This must be last.

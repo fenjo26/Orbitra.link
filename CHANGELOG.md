@@ -15,11 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Language in the conversion log:** a column, sorting and a filter.
 - **The conversion log's status filter offers custom statuses** that the log really holds, next to the six standard ones.
 - **CRM: a period filter and pages.** The list used to stop at the 200 newest leads.
+- **Converted clicks leave a trace.** When cleanup removes an old click that converted, its language, city, device, referrer and URL parameters are kept for the conversion log and the exports (migration 103). Clicks removed before this version cannot be recovered.
 
 ### Fixed
 
 - **The conversion log's CSV holds the whole selected period.** The button saved only the page on screen (50 rows), so a range of days came out as its last day. The file is now written by the server (`action=conversions_export`) with the same filters and sorting; names with commas no longer shift the columns.
 - **The CRM's CSV holds every lead of the filters** (`action=crm_leads_export`), not the 200 loaded ones, and is no longer cut off at a `#` in a name. It gained the landing, product, price, geo, IP, the click's data, the LeadForge form's extra fields and the URL parameters.
+- **The campaign report is no longer cut at 2,000 rows.** It returns up to 100,000, or what the server's PHP memory holds (about 8,000 at 128 MB), and says when something did not fit. The table draws 1,000 rows at a time; totals and the CSV cover all of them.
+- **The click log's CSV has no row limit** (it was 100,000).
 - **CSV files open correctly in Excel everywhere:** offers, landings, traffic sources, affiliate networks and backorder domains garbled non-Latin names, and a separator in a column title shifted the report, trends and comparison files.
 
 ## [2.6.2] — 2026-12-28

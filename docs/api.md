@@ -57,10 +57,10 @@ An unknown action responds with code 200 and `{"status": "error", "message": "In
 | `campaign_set_stream_active` | POST | Streams on or off: `id`, `streams: [{stream_id, is_active}]`. Refuses the last enabled stream |
 | `campaign_set_state` | POST | Start or stop a campaign: `id`, `state: active \| paused`, optional `sync_ads` to pause or resume the ads at the traffic source |
 | `stream_set_rotation_weights` | POST | Weights of offers or landings inside one stream: `campaign_id`, `stream_id`, `offers` / `landings: [{id, weight}]`, optional `turn_off_auto` |
-| `campaign_report` | GET | Campaign report with groupings |
+| `campaign_report` | GET | Campaign report with groupings. `limit` — rows to return, biggest first (2,000 by default, at most 100,000 or what PHP's `memory_limit` holds); `truncated` in the response says whether more exist |
 | `campaign_stream_stats` | GET | Visits, uniques and bots per stream |
 | `logs` | GET | Logs: `type` = `traffic` / `postbacks` / `s2s` / `system` / `audit`, `limit` (1–500), `cursor` (from `next_cursor`) or `offset`; for traffic — `campaign_id`, `stream_id`, `route`, `reason`, `date_from` / `date_to` and parameter filters. Response: `data`, `has_more`, `next_cursor` |
-| `logs_export` | GET | The same as CSV (`;`, UTF-8 BOM), up to 100,000 rows |
+| `logs_export` | GET | The same as CSV (`;`, UTF-8 BOM), every row |
 | `click_details` | GET | Click details card |
 | `conversions` | GET | Conversion log. Filters: `search`, `status`, `country` (ISO code), `language`, `campaign_id`, `offer_id`, `landing_id` (the site), `date_from` / `date_to` (days of `timezone`); `page`, `per_page`. Each row's `created_at` is in `timezone` (the signed-in user's zone by default); `created_at_utc` is the stored UTC time. |
 | `conversions_export` | GET | The same rows as CSV (`,`, UTF-8 BOM): every conversion of the filters, no paging, with the click's data (language, region, city, device, ...) and its URL parameters as columns |

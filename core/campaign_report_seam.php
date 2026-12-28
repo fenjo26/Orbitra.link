@@ -17,6 +17,7 @@
 // h_13/h_14 scroll) and divide in the outer SELECT; money comes back from
 // micro units. Money rounding stays 1e-6-equivalent to the raw half.
 //
+// Reads $reportLimit (rows to return; one more is selected to detect a tail).
 // Sets $sql, $reportSeamParams (named), $reportSeamInfo and
 require_once __DIR__ . '/resource_access.php';   // orbitraCampaignScope
 
@@ -353,7 +354,7 @@ $sql = "
     GROUP BY " . implode(', ', $dimGroupBy) . "
     HAVING SUM(h_" . array_search('visitors', array_keys($frozenMetricMap), true) . ") > 0
     ORDER BY clicks DESC
-    LIMIT 2000";
+    LIMIT " . ($reportLimit + 1);
 
 $params = $reportSeamParams;
 $reportSeamInfo = ['frozen_through' => $reportSeam];
