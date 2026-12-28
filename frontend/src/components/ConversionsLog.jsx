@@ -12,7 +12,7 @@ import { resolveConversionColor } from '../utils/conversionColors';
 import DateRangePicker from './DateRangePicker';
 import { useDateRange } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
-import { localizedCountryName } from '../utils/countryNames';
+import { localizedCountryName, localizedLanguageName } from '../utils/countryNames';
 import { useEntityList } from '../utils/useEntityList';
 import { hourCycleOptions } from '../utils/timeFormat';
 
@@ -88,6 +88,8 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
     const [sourceFilter, setSourceFilter] = useState('');
     const [landingFilter, setLandingFilter] = useState('');
     const [countryOptions, setCountryOptions] = useState([]);
+    const [languageFilter, setLanguageFilter] = useState('');
+    const [languageOptions, setLanguageOptions] = useState([]);
     // Dropdown lists — one request per session, each already limited to what
     // the signed-in user may see.
     const { items: campaignOptions } = useEntityList('campaigns_simple');
@@ -98,6 +100,9 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
     const countryChoices = useMemo(() => countryOptions
         .map((code) => ({ code, name: localizedCountryName(code, language) }))
         .sort((a, b) => a.name.localeCompare(b.name, language || undefined)), [countryOptions, language]);
+    const languageChoices = useMemo(() => languageOptions
+        .map((code) => ({ value: code, label: localizedLanguageName(code, language) }))
+        .sort((a, b) => a.label.localeCompare(b.label, language || undefined)), [languageOptions, language]);
 
     // useDateRange: "today" re-derives on every mount and rolls over at
     // midnight in a long-lived tab, instead of the day the tab loaded.
@@ -130,6 +135,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
             { id: 'campaign', width: 200 },
             { id: 'offer', width: 200 },
             { id: 'country', width: 130 },
+            { id: 'language', width: 130 },
             { id: 'source', width: 160 },
             { id: 'landing', width: 160 },
             { id: 'ip', width: 150 },
@@ -151,6 +157,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
         if (sourceFilter) params.append('source_id', sourceFilter);
         if (landingFilter) params.append('landing_id', landingFilter);
         if (countryFilter) params.append('country', countryFilter);
+        if (languageFilter) params.append('language', languageFilter);
         // Date bucketing happens server-side against this; sending only
         // date_from/date_to left the selector with nothing to act on.
         if (timezone) params.append('timezone', timezone);
@@ -177,7 +184,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
 
     useEffect(() => {
         fetchConversions(1);
-    }, [statusFilter, countryFilter, campaignFilter, offerFilter, sourceFilter, landingFilter, dateFrom, dateTo, propCampaignId, timezone, sort]);
+    }, [statusFilter, countryFilter, languageFilter, campaignFilter, offerFilter, sourceFilter, landingFilter, dateFrom, dateTo, propCampaignId, timezone, sort]);
 
     // Label colors live on the conversion_types rows — one fetch per mount.
     useEffect(() => {
@@ -188,12 +195,17 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
             .catch(() => {});
     }, []);
 
-    // The geo filter offers only the countries that really have conversions,
+    // The geo and language filters offer only the values that really have conversions,
     // inside the signed-in user's campaign scope.
     useEffect(() => {
         axios.get(`${API_URL}?action=conversions_countries`)
             .then(res => {
                 if (res.data.status === 'success') setCountryOptions(res.data.data || []);
+            })
+            .catch(() => {});
+        axios.get(`${API_URL}?action=conversions_languages`)
+            .then(res => {
+                if (res.data.status === 'success') setLanguageOptions(res.data.data || []);
             })
             .catch(() => {});
     }, []);
@@ -315,6 +327,13 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                         allLabel={t('conversions.allCountries')}
                         options={countryChoices.map((c) => ({ value: c.code, label: c.name }))}
                     />
+                    <FilterSelect
+                        label={t('conversions.language')}
+                        value={languageFilter}
+                        onChange={setLanguageFilter}
+                        allLabel={t('conversions.allLanguages')}
+                        options={languageChoices}
+                    />
                     {!propCampaignId && (
                         <FilterSelect
                             label={t('conversions.campaign')}
@@ -407,6 +426,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                                     <ConvSortTh colId="campaign" label={t('conversions.campaign')} sort={sort} onSort={handleSort} colResize={colResize} align="left" firstDir="asc" />
                                     <ConvSortTh colId="offer" label={t('conversions.offer')} sort={sort} onSort={handleSort} colResize={colResize} align="left" firstDir="asc" />
                                     <ConvSortTh colId="country" label={t('conversions.geo')} sort={sort} onSort={handleSort} colResize={colResize} align="left" firstDir="asc" />
+                                    <ConvSortTh colId="language" label={t('conversions.language')} sort={sort} onSort={handleSort} colResize={colResize} align="left" firstDir="asc" />
                                     <ConvSortTh colId="source" label={t('conversions.source')} sort={sort} onSort={handleSort} colResize={colResize} align="left" firstDir="asc" />
                                     <ConvSortTh colId="landing" label={t('conversions.landing')} sort={sort} onSort={handleSort} colResize={colResize} align="left" firstDir="asc" />
                                     <ConvSortTh colId="ip" label="IP" sort={sort} onSort={handleSort} colResize={colResize} align="left" firstDir="asc" />
@@ -416,7 +436,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                             <tbody>
                                 {conversions.length === 0 ? (
                                     <tr>
-                                        <td colSpan={12} className="text-center" style={{ padding: '48px' }}>
+                                        <td colSpan={13} className="text-center" style={{ padding: '48px' }}>
                                             <div className="empty-state">
                                                 <p className="empty-state-title">{t('conversions.noConversions')}</p>
                                                 <p className="empty-state-text">{t('conversions.noConversionsText')}</p>
@@ -460,6 +480,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                                             <td title={conv.campaign_name || ''} style={{ color: 'var(--color-text-primary)', textAlign: 'left' }}>{conv.campaign_name || '-'}</td>
                                             <td title={conv.offer_name || ''} style={{ color: 'var(--color-text-primary)', textAlign: 'left' }}>{conv.offer_name || '-'}</td>
                                             <td title={conv.country_code ? localizedCountryName(conv.country_code, language) : ''} style={{ color: 'var(--color-text-secondary)', textAlign: 'left' }}>{conv.country_code ? localizedCountryName(conv.country_code, language) : '-'}</td>
+                                            <td title={conv.language || ''} style={{ color: 'var(--color-text-secondary)', textAlign: 'left' }}>{conv.language ? localizedLanguageName(conv.language, language) : '-'}</td>
                                             <td title={conv.source_name || ''} style={{ color: 'var(--color-text-primary)', textAlign: 'left' }}>{conv.source_name || '-'}</td>
                                             <td title={conv.landing_name || ''} style={{ color: 'var(--color-text-primary)', textAlign: 'left' }}>{conv.landing_name || '-'}</td>
                                             <td title={conv.ip || ''} style={{ color: 'var(--color-text-muted)', fontFamily: 'monospace', fontSize: '12px', textAlign: 'left' }}>{conv.ip || '-'}</td>
@@ -523,6 +544,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                                 { id: 'campaign', label: t('conversions.campaign'), render: (c) => c.campaign_name || '-' },
                                 { id: 'offer', label: t('conversions.offer'), render: (c) => c.offer_name || '-' },
                                 { id: 'country', label: t('conversions.geo'), render: (c) => (c.country_code ? localizedCountryName(c.country_code, language) : '-') },
+                                { id: 'language', label: t('conversions.language'), render: (c) => (c.language ? localizedLanguageName(c.language, language) : '-') },
                                 { id: 'source', label: t('conversions.source'), render: (c) => c.source_name || '-' },
                                 { id: 'landing', label: t('conversions.landing'), render: (c) => c.landing_name || '-' },
                                 {

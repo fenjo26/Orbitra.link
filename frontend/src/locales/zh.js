@@ -1866,6 +1866,8 @@ export default {
         "source": "来源",
         "landing": "落地页",
         "allCountries": "全部国家",
+        "language": "语言",
+        "allLanguages": "所有语言",
         "allOffers": "全部优惠",
         "allSources": "全部来源",
         "allLandings": "全部落地页"

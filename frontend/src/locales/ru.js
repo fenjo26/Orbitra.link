@@ -1866,6 +1866,8 @@ export default {
         "source": "Источники",
         "landing": "Лендинги",
         "allCountries": "Все страны",
+        "language": "Язык",
+        "allLanguages": "Все языки",
         "allOffers": "Все офферы",
         "allSources": "Все источники",
         "allLandings": "Все лендинги"

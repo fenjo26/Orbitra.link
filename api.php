@@ -2401,6 +2401,7 @@ require_once __DIR__ . '/core/ip_access.php';
 require_once __DIR__ . '/core/finance_masking.php';
 require_once __DIR__ . '/core/settings_secrets.php';
 require_once __DIR__ . '/core/logs_query.php';
+require_once __DIR__ . '/core/conversions_export.php';
 require_once __DIR__ . '/core/stream_stats.php';
 
 require_once __DIR__ . '/core/resource_access.php';
@@ -17536,6 +17537,12 @@ try {
                 $where .= " AND cv.country_code = ?";
                 $params[] = strtoupper(trim((string) $_GET['country']));
             }
+            // The language lives on the click only; a conversion whose click was
+            // cleaned up matches no language.
+            if (!empty($_GET['language'])) {
+                $where .= ' AND EXISTS (SELECT 1 FROM clicks lcl WHERE lcl.id = cv.click_id AND lcl.language = ?)';
+                $params[] = trim((string) $_GET['language']);
+            }
             // A day of the picker's timezone, as in the reports. The bare day
             // cut at UTC midnight, so "today" in a +03:00 panel started at
             // three in the morning and kept yesterday's early conversions.
@@ -17575,6 +17582,7 @@ try {
                 'country'  => ['expr' => 'cv.country_code', 'nullable' => true],
                 'source'   => ['expr' => 'LOWER(ts.name)', 'nullable' => true],
                 'landing'  => ['expr' => 'LOWER(ld.name)', 'nullable' => true],
+                'language' => ['expr' => "NULLIF(cl.language, 'Unknown')", 'nullable' => true],
                 'ip'       => ['expr' => 'cv.ip', 'nullable' => true],
                 'date'     => ['expr' => 'cv.created_at', 'nullable' => false],
             ];
@@ -17591,6 +17599,12 @@ try {
             // same offset the day filter above selected by; the stored value
             // rides along as created_at_utc. The alias comes after cv.* on
             // purpose: PDO keeps the last column of a name.
+            // The click is joined only where every row needs it (the export, a
+            // sort by language): a page looks up its own clicks afterwards.
+            $isConvExport = $action === 'conversions_export';
+            $clickColsSql = $isConvExport ? orbitraConversionsExportClickSql($dbTzOffset) : '';
+            $clickJoinSql = $isConvExport || $sortBy === 'language'
+                ? 'LEFT JOIN clicks cl ON cl.id = cv.click_id' : '';
             $sql = "
                 SELECT cv.*,
                        datetime(cv.created_at, '$dbTzOffset') as created_at,
@@ -17598,22 +17612,24 @@ try {
                        c.name as campaign_name,
                        o.name as offer_name,
                        ld.name as landing_name,
-                       ts.name as source_name
+                       ts.name as source_name{$clickColsSql}
                 FROM conversions cv
                 LEFT JOIN campaigns c ON cv.campaign_id = c.id
                 LEFT JOIN offers o ON cv.offer_id = o.id
                 LEFT JOIN landings ld ON cv.landing_id = ld.id
                 LEFT JOIN traffic_sources ts ON COALESCE(cv.source_id, c.source_id) = ts.id
+                {$clickJoinSql}
                 WHERE $where
                 ORDER BY {$orderBySql}
             ";
-            if ($action === 'conversions_export') {
+            if ($isConvExport) {
                 // Every row of the filters, streamed: the session lock goes
                 // first so the panel stays usable while a long file is written.
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_write_close();
                 }
                 @set_time_limit(300);
+                $exportParamKeys = orbitraConversionsExportParamKeys($pdo, $where, $params);
                 $stmt = $pdo->prepare($sql);
                 $stmt->execute($params);
                 while (ob_get_level() > 0) {
@@ -17627,18 +17643,9 @@ try {
                 header('Content-Type: text/csv; charset=utf-8');
                 header('Content-Disposition: attachment; filename="' . $fname . '"');
                 header('Cache-Control: no-store');
-                $exportColumns = [
-                    'ID' => 'id', 'Click ID' => 'click_id', 'TID' => 'tid', 'Status' => 'status',
-                    'Payout' => 'payout', 'Currency' => 'currency', 'Campaign' => 'campaign_name',
-                    'Offer' => 'offer_name', 'Country' => 'country_code', 'Source' => 'source_name',
-                    'Landing' => 'landing_name', 'IP' => 'ip', 'Created' => 'created_at',
-                ];
-                $exportRows = (static function () use ($stmt, $exportColumns, $financeFlags) {
+                $exportRows = (static function () use ($stmt, $exportParamKeys, $financeFlags) {
                     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                        if (!orbitraAllFinanceVisible($financeFlags)) {
-                            $row = orbitraMaskFinance($row, $financeFlags);
-                        }
-                        yield array_map(static fn($key) => $row[$key] ?? '', $exportColumns);
+                        yield orbitraConversionsExportRow($row, $exportParamKeys, $financeFlags);
                     }
                 })();
                 $out = fopen('php://output', 'w');
@@ -17649,6 +17656,20 @@ try {
             $stmt = $pdo->prepare($sql . " LIMIT $perPage OFFSET $offset");
             $stmt->execute($params);
             $conversions = $stmt->fetchAll();
+            $convLanguages = [];
+            if ($conversions) {
+                $convClickIds = array_values(array_unique(array_column($conversions, 'click_id')));
+                foreach (array_chunk($convClickIds, 500) as $idChunk) {
+                    $langStmt = $pdo->prepare('SELECT id, language FROM clicks WHERE id IN (' . implode(',', array_fill(0, count($idChunk), '?')) . ')');
+                    $langStmt->execute($idChunk);
+                    $convLanguages += $langStmt->fetchAll(PDO::FETCH_KEY_PAIR);
+                }
+                foreach ($conversions as &$convRow) {
+                    $convLang = (string) ($convLanguages[$convRow['click_id']] ?? '');
+                    $convRow['language'] = $convLang !== '' && $convLang !== 'Unknown' ? $convLang : null;
+                }
+                unset($convRow);
+            }
             // Per-conversion payout is money: a user without the payout (or
             // cost) right gets it nulled, like in every other list.
             if (!orbitraAllFinanceVisible($financeFlags)) {
@@ -17677,6 +17698,20 @@ try {
                 WHERE cv.country_code IS NOT NULL AND TRIM(cv.country_code) != ''"
                 . ($convGeoScopeIn !== '' ? " AND $convGeoScopeIn" : '')
                 . ' ORDER BY cv.country_code
+            ');
+            echo json_encode(['status' => 'success', 'data' => $stmt->fetchAll(PDO::FETCH_COLUMN)]);
+            break;
+
+        // The same for the language filter; the language is read off the click.
+        case 'conversions_languages':
+            $convLangScopeIn = orbitraCampaignScopeInSql(orbitraCampaignScope($pdo), 'cv.campaign_id');
+            $stmt = $pdo->query("
+                SELECT DISTINCT cl.language
+                FROM conversions cv
+                JOIN clicks cl ON cl.id = cv.click_id
+                WHERE cl.language IS NOT NULL AND cl.language NOT IN ('', 'Unknown')"
+                . ($convLangScopeIn !== '' ? " AND $convLangScopeIn" : '')
+                . ' ORDER BY cl.language
             ');
             echo json_encode(['status' => 'success', 'data' => $stmt->fetchAll(PDO::FETCH_COLUMN)]);
             break;

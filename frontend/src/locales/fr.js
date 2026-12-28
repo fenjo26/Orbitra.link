@@ -1866,6 +1866,8 @@ export default {
         "source": "Sources",
         "landing": "Landings",
         "allCountries": "Tous les pays",
+        "language": "Langue",
+        "allLanguages": "Toutes les langues",
         "allOffers": "Toutes les offres",
         "allSources": "Toutes les sources",
         "allLandings": "Tous les landings"

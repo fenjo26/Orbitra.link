@@ -54,6 +54,7 @@ function orbitraResourceAccessMap(): array
                 'test_postback', 'postback_url', 'postback_logs', 'conversions',
                 'conversions_countries',
                 'conversions_export',
+                'conversions_languages',
                 'conversion_monitoring', 'ad_entity_statuses', 'campaign_stream_stats',
                 'popup_template', 'popup_overview', 'browser_check_click',
                 'campaign_rules', 'campaign_rule_preview', 'campaign_rule_log',

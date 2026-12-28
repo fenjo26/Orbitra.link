@@ -34,6 +34,11 @@ try {
 
     $pdo->exec("INSERT INTO campaigns (id, name, alias) VALUES (501, 'Dating, \"Main\"', 'ce_501'), (502, 'Other', 'ce_502')");
     $ins = $pdo->prepare("INSERT INTO conversions (click_id, tid, status, payout, currency, campaign_id, created_at) VALUES (?, ?, 'lead', 1.5, 'USD', ?, ?)");
+    $clk = $pdo->prepare("INSERT INTO clicks (id, campaign_id, ip, language, region, city, device_type, os, browser, user_agent, referer, parameters_json, created_at)
+        VALUES (?, 501, '1.1.1.1', ?, 'Bavaria', 'Munich', 'Mobile', 'Android', 'Chrome', 'UA/1', 'https://ref.example/', ?, '2026-12-16 08:00:00')");
+    $clk->execute(['ce_16_1', 'de', '{"sub_id_1":"abc","utm_source":"fb","cost":"0.7","Status":"x","=bad":"1"}']);
+    $clk->execute(['ce_16_2', 'ru', 'not json']);
+    $clk->execute(['ce_16_3', 'Unknown', '{}']);
     // 13 days, 20 a day: far more than one page of the log.
     for ($day = 16; $day <= 28; $day++) {
         for ($i = 0; $i < 20; $i++) {
@@ -55,12 +60,37 @@ try {
     $lines = explode("\n", trim(substr($resp['body'], 3)));
     $rows = array_map(static fn($l) => str_getcsv($l, ',', '"', '\\'), $lines);
     $header = array_shift($rows);
-    assertTrue($header === ['ID', 'Click ID', 'TID', 'Status', 'Payout', 'Currency', 'Campaign', 'Offer', 'Country', 'Source', 'Landing', 'IP', 'Created'], 'columns as before');
+    assertTrue(array_slice($header, 0, 13) === ['ID', 'Click ID', 'TID', 'Status', 'Payout', 'Currency', 'Campaign', 'Offer', 'Country', 'Source', 'Landing', 'IP', 'Created'], 'columns as before');
     assertTrue(count($rows) === 260, 'every conversion of the period, got ' . count($rows));
     $days = array_unique(array_map(static fn($r) => substr($r[12] ?? '', 0, 10), $rows));
     assertTrue(count($days) === 13 && min($days) === '2026-12-16' && max($days) === '2026-12-28', 'all 13 days are there');
     assertTrue(array_unique(array_column($rows, 6)) === ['Dating, "Main"'], 'a name with a comma stays in one cell; the campaign filter holds');
     assertTrue(in_array("'=1+1", array_column($rows, 2), true), 'a formula in a tid is neutralised');
+
+    $by = [];
+    foreach ($rows as $r) { $by[$r[1]] = array_combine($header, $r); }
+    $c1 = $by['ce_16_1'];
+    assertTrue([$c1['Language'], $c1['Region'], $c1['City'], $c1['Device'], $c1['OS'], $c1['Browser'], $c1['User Agent'], $c1['Referrer'], $c1['Click Time']]
+        === ['de', 'Bavaria', 'Munich', 'Mobile', 'Android', 'Chrome', 'UA/1', 'https://ref.example/', '2026-12-16 08:00:00'], 'the click behind the conversion is in the file');
+    assertTrue($c1['sub_id_1'] === 'abc' && $c1['utm_source'] === 'fb' && $c1['cost'] === '0.7', 'URL parameters have columns of their own');
+    assertTrue($c1['Status'] === 'lead' && $c1['param_Status'] === 'x' && !in_array('=bad', $header, true), 'a parameter cannot replace a column or inject a header');
+    assertTrue($by['ce_16_2']['Language'] === 'ru' && $by['ce_16_3']['Language'] === '' && $by['ce_28_5']['Language'] === '', 'broken parameters, unknown language and a missing click are fine');
+
+    // Language in the log itself.
+    $call = static fn(string $q) => json_decode($harness->getWithHeaders("/api.php?action=$q", [$cookie])['body'], true);
+    $de = $call("conversions&language=de&$filters");
+    assertTrue(($de['pagination']['total'] ?? 0) === 1 && ($de['data'][0]['language'] ?? '') === 'de', 'the language filter and field');
+    $sorted = $call("conversions&sort_by=language&sort_dir=desc&$filters");
+    assertTrue(array_slice(array_column($sorted['data'] ?? [], 'language'), 0, 3) === ['ru', 'de', null], 'sorting by language, unknown last');
+    assertTrue(($call('conversions_languages')['data'] ?? null) === ['de', 'ru'], 'the filter options');
+    $deCsv = $harness->getWithHeaders("/api.php?action=conversions_export&language=de&$filters", [$cookie])['body'];
+    assertTrue(count(explode("\n", trim($deCsv))) === 2, 'the export follows the language filter');
+
+    require_once $repoRoot . '/core/logs_query.php';
+    require_once $repoRoot . '/core/finance_masking.php';
+    require_once $repoRoot . '/core/conversions_export.php';
+    $masked = orbitraConversionsExportRow(['payout' => 5, 'x_params' => '{"cost":"0.7","k":"v"}'], ['cost', 'k'], ['costs' => false, 'revenue' => false, 'payout' => false]);
+    assertTrue($masked['Payout'] === '' && $masked['cost'] === '' && $masked['k'] === 'v', 'money is blanked without the rights, in the parameters too');
 
     $anon = $harness->getWithHeaders("/api.php?action=conversions_export&$filters", []);
     assertTrue(strpos($anon['body'], 'ce_16_1') === false, 'no export without a login');

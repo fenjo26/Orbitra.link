@@ -1866,6 +1866,8 @@ export default {
         "source": "Nguồn",
         "landing": "Landing",
         "allCountries": "Tất cả quốc gia",
+        "language": "Ngôn ngữ",
+        "allLanguages": "Tất cả ngôn ngữ",
         "allOffers": "Tất cả offer",
         "allSources": "Tất cả nguồn",
         "allLandings": "Tất cả landing"

@@ -1866,6 +1866,8 @@ export default {
         "source": "소스",
         "landing": "랜딩",
         "allCountries": "모든 국가",
+        "language": "언어",
+        "allLanguages": "모든 언어",
         "allOffers": "모든 오퍼",
         "allSources": "모든 소스",
         "allLandings": "모든 랜딩"

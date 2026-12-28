@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **The conversion log's CSV carries the click behind each conversion:** language, region, city, device, OS, browser, provider, stream, domain, referrer, User-Agent, the time of the click, and every URL parameter in a column of its own (`sub_id_1`, `utm_source`, ...). The former columns keep their names and places.
+- **Language in the conversion log:** a column, sorting and a filter.
+
 ### Fixed
 
 - **The conversion log's CSV holds the whole selected period.** The button saved only the page on screen (50 rows), so a range of days came out as its last day. The file is now written by the server (`action=conversions_export`) with the same filters and sorting; names with commas no longer shift the columns.
