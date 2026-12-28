@@ -53,6 +53,7 @@ function orbitraResourceAccessMap(): array
                 'campaign_cost_match', 'campaign_report', 'campaign_logs', 'click_details',
                 'test_postback', 'postback_url', 'postback_logs', 'conversions',
                 'conversions_countries',
+                'conversions_export',
                 'conversion_monitoring', 'ad_entity_statuses', 'campaign_stream_stats',
                 'popup_template', 'popup_overview', 'browser_check_click',
                 'campaign_rules', 'campaign_rule_preview', 'campaign_rule_log',

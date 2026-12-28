@@ -137,26 +137,32 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
         ]
     });
 
+    // The filters and the sort, shared by the page request and the CSV export,
+    // so the file holds exactly the rows the table pages through.
+    const buildParams = (extra) => {
+        const params = new URLSearchParams(extra);
+        if (search) params.append('search', search);
+        if (statusFilter) params.append('status', statusFilter);
+        if (dateFrom) params.append('date_from', dateFrom);
+        if (dateTo) params.append('date_to', dateTo);
+        if (propCampaignId) params.append('campaign_id', propCampaignId);
+        else if (campaignFilter) params.append('campaign_id', campaignFilter);
+        if (offerFilter) params.append('offer_id', offerFilter);
+        if (sourceFilter) params.append('source_id', sourceFilter);
+        if (landingFilter) params.append('landing_id', landingFilter);
+        if (countryFilter) params.append('country', countryFilter);
+        // Date bucketing happens server-side against this; sending only
+        // date_from/date_to left the selector with nothing to act on.
+        if (timezone) params.append('timezone', timezone);
+        if (sort.key) params.append('sort_by', sort.key);
+        if (sort.dir) params.append('sort_dir', sort.dir);
+        return params;
+    };
+
     const fetchConversions = async (page = 1) => {
         setLoading(true);
         try {
-            const params = new URLSearchParams({ action: 'conversions', page, per_page: pagination.per_page });
-            if (search) params.append('search', search);
-            if (statusFilter) params.append('status', statusFilter);
-            if (dateFrom) params.append('date_from', dateFrom);
-            if (dateTo) params.append('date_to', dateTo);
-            if (propCampaignId) params.append('campaign_id', propCampaignId);
-            else if (campaignFilter) params.append('campaign_id', campaignFilter);
-            if (offerFilter) params.append('offer_id', offerFilter);
-            if (sourceFilter) params.append('source_id', sourceFilter);
-            if (landingFilter) params.append('landing_id', landingFilter);
-            if (countryFilter) params.append('country', countryFilter);
-            // Date bucketing happens server-side against this; sending only
-            // date_from/date_to left the selector with nothing to act on.
-            if (timezone) params.append('timezone', timezone);
-            if (sort.key) params.append('sort_by', sort.key);
-            if (sort.dir) params.append('sort_dir', sort.dir);
-
+            const params = buildParams({ action: 'conversions', page, per_page: pagination.per_page });
             const res = await axios.get(`${API_URL}?${params.toString()}`);
             if (res.data.status === 'success') {
                 setConversions(res.data.data);
@@ -202,31 +208,13 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
         }
     };
 
+    // The server writes the file: every conversion of the filters, not only
+    // the page on screen.
     const exportCSV = () => {
-        if (conversions.length === 0) return;
-        const headers = ['ID', 'Click ID', 'TID', 'Status', 'Payout', 'Currency', 'Campaign', 'Offer', 'Country', 'Source', 'Landing', 'IP', 'Created'];
-        const rows = conversions.map(c => [
-            c.id,
-            c.click_id,
-            c.tid || '',
-            c.status,
-            c.payout,
-            c.currency,
-            c.campaign_name || '',
-            c.offer_name || '',
-            c.country_code || '',
-            c.source_name || '',
-            c.landing_name || '',
-            c.ip || '',
-            c.created_at
-        ]);
-
-        const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv' });
-        const url = window.URL.createObjectURL(blob);
+        if (!pagination.total) return;
         const a = document.createElement('a');
-        a.href = url;
-        a.download = `conversions_${new Date().toISOString().split('T')[0]}.csv`;
+        a.href = `${API_URL}?${buildParams({ action: 'conversions_export' }).toString()}`;
+        a.download = '';
         a.click();
     };
 

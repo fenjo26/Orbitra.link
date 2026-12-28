@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The conversion log's CSV holds the whole selected period.** The button saved only the page on screen (50 rows), so a range of days came out as its last day. The file is now written by the server (`action=conversions_export`) with the same filters and sorting; names with commas no longer shift the columns.
+
 ## [2.6.2] — 2026-12-28
 
 Easier moving from other trackers, and fuller geo data from the free database.

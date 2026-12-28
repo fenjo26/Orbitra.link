@@ -555,13 +555,13 @@ function orbitraLogsParamKeys(PDO $pdo): array
 }
 
 /**
- * Write rows as ;-separated UTF-8 CSV with a BOM (opens correctly in Excel).
+ * Write rows as UTF-8 CSV (;-separated by default) with a BOM (opens correctly in Excel).
  *
  * $columns: optional ordered projection (row keys). Without it the header is
  * derived from the first row, as before. A requested key missing from a row
  * renders as '' — param columns are NULL on legacy rows without parameters.
  */
-function orbitraLogsWriteCsv($out, iterable $rows, ?array $columns = null): int
+function orbitraLogsWriteCsv($out, iterable $rows, ?array $columns = null, string $separator = ';'): int
 {
     fwrite($out, "\xEF\xBB\xBF");
     $n = 0;
@@ -569,7 +569,7 @@ function orbitraLogsWriteCsv($out, iterable $rows, ?array $columns = null): int
     foreach ($rows as $row) {
         if ($header === null) {
             $header = ($columns !== null && $columns) ? array_values($columns) : array_keys($row);
-            fputcsv($out, $header, ';', '"', '\\');
+            fputcsv($out, $header, $separator, '"', '\\');
         }
         $line = [];
         foreach ($header as $k) {
@@ -581,7 +581,7 @@ function orbitraLogsWriteCsv($out, iterable $rows, ?array $columns = null): int
             }
             $line[] = $v;
         }
-        fputcsv($out, $line, ';', '"', '\\');
+        fputcsv($out, $line, $separator, '"', '\\');
         $n++;
     }
     return $n;

@@ -17488,7 +17488,9 @@ try {
             break;
 
         // === CONVERSIONS API ===
+        // conversions_export is the same selection as CSV, without the paging.
         case 'conversions':
+        case 'conversions_export':
             $page = (int) ($_GET['page'] ?? 1);
             $perPage = (int) ($_GET['per_page'] ?? 50);
             $offset = ($page - 1) * $perPage;
@@ -17551,10 +17553,13 @@ try {
                 $params[] = $search;
             }
 
-            // Count total
+            // Count total (the export has no pages to count)
             $countStmt = $pdo->prepare("SELECT COUNT(*) FROM conversions cv LEFT JOIN campaigns c ON cv.campaign_id = c.id WHERE $where");
-            $countStmt->execute($params);
-            $total = $countStmt->fetchColumn();
+            $total = 0;
+            if ($action !== 'conversions_export') {
+                $countStmt->execute($params);
+                $total = $countStmt->fetchColumn();
+            }
 
             $financeFlags = orbitraRequestFinanceFlags();
             $sortBy = (string) ($_GET['sort_by'] ?? 'date');
@@ -17601,9 +17606,47 @@ try {
                 LEFT JOIN traffic_sources ts ON COALESCE(cv.source_id, c.source_id) = ts.id
                 WHERE $where
                 ORDER BY {$orderBySql}
-                LIMIT $perPage OFFSET $offset
             ";
-            $stmt = $pdo->prepare($sql);
+            if ($action === 'conversions_export') {
+                // Every row of the filters, streamed: the session lock goes
+                // first so the panel stays usable while a long file is written.
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_write_close();
+                }
+                @set_time_limit(300);
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute($params);
+                while (ob_get_level() > 0) {
+                    ob_end_clean();
+                }
+                $exportDays = array_filter(
+                    [(string) ($_GET['date_from'] ?? ''), (string) ($_GET['date_to'] ?? '')],
+                    static fn($day) => preg_match('/^\d{4}-\d{2}-\d{2}$/D', $day) === 1
+                );
+                $fname = implode('_', array_merge(['conversions'], $exportDays ?: [gmdate('Y-m-d')])) . '.csv';
+                header('Content-Type: text/csv; charset=utf-8');
+                header('Content-Disposition: attachment; filename="' . $fname . '"');
+                header('Cache-Control: no-store');
+                $exportColumns = [
+                    'ID' => 'id', 'Click ID' => 'click_id', 'TID' => 'tid', 'Status' => 'status',
+                    'Payout' => 'payout', 'Currency' => 'currency', 'Campaign' => 'campaign_name',
+                    'Offer' => 'offer_name', 'Country' => 'country_code', 'Source' => 'source_name',
+                    'Landing' => 'landing_name', 'IP' => 'ip', 'Created' => 'created_at',
+                ];
+                $exportRows = (static function () use ($stmt, $exportColumns, $financeFlags) {
+                    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                        if (!orbitraAllFinanceVisible($financeFlags)) {
+                            $row = orbitraMaskFinance($row, $financeFlags);
+                        }
+                        yield array_map(static fn($key) => $row[$key] ?? '', $exportColumns);
+                    }
+                })();
+                $out = fopen('php://output', 'w');
+                orbitraLogsWriteCsv($out, $exportRows, null, ',');
+                fclose($out);
+                exit;
+            }
+            $stmt = $pdo->prepare($sql . " LIMIT $perPage OFFSET $offset");
             $stmt->execute($params);
             $conversions = $stmt->fetchAll();
             // Per-conversion payout is money: a user without the payout (or
