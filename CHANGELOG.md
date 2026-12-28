@@ -13,10 +13,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The conversion log's CSV carries the click behind each conversion:** language, region, city, device, OS, browser, provider, stream, domain, referrer, User-Agent, the time of the click, and every URL parameter in a column of its own (`sub_id_1`, `utm_source`, ...). The former columns keep their names and places.
 - **Language in the conversion log:** a column, sorting and a filter.
+- **The conversion log's status filter offers custom statuses** that the log really holds, next to the six standard ones.
+- **CRM: a period filter and pages.** The list used to stop at the 200 newest leads.
 
 ### Fixed
 
 - **The conversion log's CSV holds the whole selected period.** The button saved only the page on screen (50 rows), so a range of days came out as its last day. The file is now written by the server (`action=conversions_export`) with the same filters and sorting; names with commas no longer shift the columns.
+- **The CRM's CSV holds every lead of the filters** (`action=crm_leads_export`), not the 200 loaded ones, and is no longer cut off at a `#` in a name. It gained the landing, product, price, geo, IP, the click's data, the LeadForge form's extra fields and the URL parameters.
+- **CSV files open correctly in Excel everywhere:** offers, landings, traffic sources, affiliate networks and backorder domains garbled non-Latin names, and a separator in a column title shifted the report, trends and comparison files.
 
 ## [2.6.2] — 2026-12-28
 

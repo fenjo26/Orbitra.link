@@ -8,7 +8,7 @@ import ClickDetailsModal from './ClickDetailsModal';
 import MobileCards from './common/MobileCards';
 import { ColumnResizeHandle } from './common/ColumnResize';
 import { useIsDesktop, useResizableTableColumns } from './common/resizableColumns';
-import { resolveConversionColor } from '../utils/conversionColors';
+import { DEFAULT_CONVERSION_COLORS, resolveConversionColor } from '../utils/conversionColors';
 import DateRangePicker from './DateRangePicker';
 import { useDateRange } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
@@ -90,6 +90,7 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
     const [countryOptions, setCountryOptions] = useState([]);
     const [languageFilter, setLanguageFilter] = useState('');
     const [languageOptions, setLanguageOptions] = useState([]);
+    const [statusOptions, setStatusOptions] = useState([]);
     // Dropdown lists — one request per session, each already limited to what
     // the signed-in user may see.
     const { items: campaignOptions } = useEntityList('campaigns_simple');
@@ -201,6 +202,11 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
         axios.get(`${API_URL}?action=conversions_countries`)
             .then(res => {
                 if (res.data.status === 'success') setCountryOptions(res.data.data || []);
+            })
+            .catch(() => {});
+        axios.get(`${API_URL}?action=conversion_statuses`)
+            .then(res => {
+                if (res.data.status === 'success') setStatusOptions(res.data.data || []);
             })
             .catch(() => {});
         axios.get(`${API_URL}?action=conversions_languages`)
@@ -318,6 +324,10 @@ const ConversionsLog = ({ campaignId: propCampaignId, onClose, embedded = false 
                             <option value="registration">{t('conversions.registration')}</option>
                             <option value="deposit">{t('conversions.deposit')}</option>
                             <option value="trash">{t('conversions.trash')}</option>
+                            {/* Custom statuses the log really holds. */}
+                            {statusOptions.filter((s) => !(s in DEFAULT_CONVERSION_COLORS)).map((s) => (
+                                <option key={s} value={s}>{s}</option>
+                            ))}
                         </select>
                     </div>
                     <FilterSelect

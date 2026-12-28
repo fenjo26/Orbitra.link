@@ -27,6 +27,7 @@ import {
     BarElement, LineController, BarController, Title, Tooltip, Legend, Filler
 } from 'chart.js';
 import { useLanguage } from '../contexts/LanguageContext';
+import { downloadCsv } from '../utils/csv';
 
 ChartJS.register(
     CategoryScale, LinearScale, PointElement, LineElement,
@@ -847,17 +848,12 @@ const AnalyticsCompareView = ({ currency = 'USD' }) => {
         const rowsOut = activeSeriesSpecs.map((spec) => {
             const tot = seriesResults[spec.id]?.totals || {};
             return [
-                `"${String(spec.label).replace(/"/g, '""')}"`,
+                String(spec.label),
                 `${spec.date_from}..${spec.date_to}`,
                 ...summaryColumns.map((c) => (tot[c] === null || tot[c] === undefined ? '' : tot[c])),
             ];
         });
-        const csv = [headers.join(';'), ...rowsOut.map((r) => r.join(';'))].join('\n');
-        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `compare_${mode}_${dateFrom}_${dateTo}.csv`;
-        link.click();
+        downloadCsv(`compare_${mode}_${dateFrom}_${dateTo}.csv`, headers, rowsOut, ';');
     };
 
     const modeTabs = [

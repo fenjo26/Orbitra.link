@@ -5,9 +5,6 @@
  * parameters. The row selection stays in api.php, shared with the log itself.
  */
 
-/** Upper bound of URL-parameter columns; the most frequent ones win. */
-const ORBITRA_CONV_EXPORT_PARAM_MAX = 60;
-
 /**
  * Header => row key. New columns go to the end: files are read by position too.
  */
@@ -48,32 +45,14 @@ function orbitraConversionsExportClickSql(string $dbTzOffset): string
  */
 function orbitraConversionsExportParamKeys(PDO $pdo, string $where, array $params): array
 {
-    $stmt = $pdo->prepare("
-        SELECT je.key AS k, COUNT(*) AS n
-        FROM conversions cv
-        LEFT JOIN campaigns c ON cv.campaign_id = c.id
-        JOIN clicks cl ON cl.id = cv.click_id,
-             json_each(CASE WHEN json_valid(cl.parameters_json) THEN cl.parameters_json END) je
-        WHERE $where
-        GROUP BY je.key
-        ORDER BY n DESC, k ASC
-    ");
-    $stmt->execute($params);
-    $keys = [];
-    while (($key = $stmt->fetchColumn()) !== false) {
-        // Names come from visitors' URLs: only plain identifiers become headers.
-        if (orbitraLogsValidParamName((string) $key)) {
-            $keys[] = (string) $key;
-            if (count($keys) >= ORBITRA_CONV_EXPORT_PARAM_MAX) {
-                break;
-            }
-        }
-    }
-    $stmt->closeCursor();
-    $subIds = ['sub_id_1', 'sub_id_2', 'sub_id_3', 'sub_id_4', 'sub_id_5'];
-    $rest = array_diff($keys, $subIds);
-    natcasesort($rest);
-    return array_merge($subIds, array_values($rest));
+    $keys = orbitraExportParamKeys(
+        $pdo,
+        'cl.parameters_json',
+        'conversions cv LEFT JOIN campaigns c ON cv.campaign_id = c.id JOIN clicks cl ON cl.id = cv.click_id',
+        $where,
+        $params
+    );
+    return orbitraExportSortParamKeys(array_merge(['sub_id_1', 'sub_id_2', 'sub_id_3', 'sub_id_4', 'sub_id_5'], $keys));
 }
 
 /** One CSV row, header => value, with the money the user may not see blanked. */
@@ -90,11 +69,10 @@ function orbitraConversionsExportRow(array $row, array $paramKeys, array $financ
         $value = $row[$key] ?? '';
         $line[$header] = $value === 'Unknown' ? '' : $value;
     }
-    foreach ($paramKeys as $key) {
-        // The postback may carry its own sub ids, kept on the conversion.
-        $value = $urlParams[$key] ?? (strpos($key, 'sub_id_') === 0 ? ($row[$key] ?? '') : '');
-        // A parameter called like a built-in column must not replace it.
-        $line[array_key_exists($key, $line) ? 'param_' . $key : $key] = is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value;
+    // The postback may carry its own sub ids, kept on the conversion.
+    for ($i = 1; $i <= 5; $i++) {
+        $urlParams["sub_id_$i"] = $urlParams["sub_id_$i"] ?? ($row["sub_id_$i"] ?? '');
     }
+    $line = orbitraExportAppendParams($line, $paramKeys, $urlParams);
     return $line;
 }

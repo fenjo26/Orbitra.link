@@ -26,6 +26,7 @@ import LinkCheckMark from './linkchecks/LinkCheckMark';
 import { useLinkChecksIndex } from './linkchecks/useLinkChecks';
 import StatusCount from './common/StatusCount';
 import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
+import { downloadCsv } from '../utils/csv';
 
 const API_URL = '/api.php';
 
@@ -760,25 +761,11 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
             { key: 'url', label: 'url' },
         ];
 
-        const escape = (v) => {
-            const s = v === null || v === undefined ? '' : String(v);
-            if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-            return s;
-        };
-
-        const header = cols.map(c => escape(c.label)).join(',');
-        const lines = visibleOffers.map(o => cols.map(c => escape(o[c.key])).join(','));
-        const csv = [header, ...lines].join('\n');
-
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `offers_${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        downloadCsv(
+            `offers_${new Date().toISOString().slice(0, 10)}.csv`,
+            cols.map((c) => c.label),
+            visibleOffers.map((row) => cols.map((c) => row[c.key])),
+        );
     };
 
     const handleRefresh = async () => {

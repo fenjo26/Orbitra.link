@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Check, X, Search, Plus, Trash2, RefreshCw, Edit2, PlayCircle, AlertCircle, Download } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import InfoBanner from './InfoBanner';
+import { downloadCsv } from '../utils/csv';
 
 const API_URL = '/api.php';
 
@@ -392,27 +393,13 @@ const BackorderDomains = ({ onOpenAutomation = null }) => {
         downloadText('backorder_domains.txt', content, 'text/plain;charset=utf-8');
     };
 
-    const csvEscape = (v) => {
-        const s = v === null || v === undefined ? '' : String(v);
-        return `"${s.replace(/"/g, '""')}"`;
-    };
-
     const exportCsv = () => {
-        const exportRows = getExportRows();
-        const header = ['domain', 'status', 'last_checked_at', 'last_http_code', 'last_error', 'last_rdap_url', 'notes'];
-        const lines = [header.join(',')];
-        exportRows.forEach(r => {
-            lines.push([
-                csvEscape(r.name),
-                csvEscape(r.status),
-                csvEscape(r.last_checked_at),
-                csvEscape(r.last_http_code),
-                csvEscape(r.last_error),
-                csvEscape(r.last_rdap_url),
-                csvEscape(r.notes),
-            ].join(','));
-        });
-        downloadText('backorder_domains.csv', lines.join('\n') + '\n', 'text/csv;charset=utf-8');
+        const cols = ['name', 'status', 'last_checked_at', 'last_http_code', 'last_error', 'last_rdap_url', 'notes'];
+        downloadCsv(
+            'backorder_domains.csv',
+            ['domain', ...cols.slice(1)],
+            getExportRows().map((row) => cols.map((c) => row[c])),
+        );
     };
 
     return (

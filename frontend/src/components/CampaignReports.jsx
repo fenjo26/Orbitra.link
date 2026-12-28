@@ -21,6 +21,7 @@ import StatusColorDot from './common/StatusColorDot';
 import { ImpactTableModal } from './CampaignChangeLog';
 import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
 import { formatDateTime } from '../utils/timeFormat';
+import { downloadCsv } from '../utils/csv';
 
 const API_URL = '/api.php';
 const FB_HIERARCHY_LAYERS = ['ad_campaign_id', 'adset_id', 'ad_id'];
@@ -1092,27 +1093,14 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
             })
         ];
 
-        const csvContent = [
-            headers.join(','),
-            ...displayRows.map(r => [
-                `"${'  '.repeat(r.depth)}${String(r.name).replace(/"/g, '""')}"`,
-                ...chosenColumns.map(cId => {
-                    const v = r[cId];
-                    if (typeof v !== 'number') return String(v || '');
-                    return v.toFixed(2);
-                })
-            ].join(','))
-        ].join('\n');
-
-        const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
-        const blob = new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        link.setAttribute('href', URL.createObjectURL(blob));
-        link.setAttribute('download', `report_${campaignId || 'all'}_${layerKeys.join('_by_')}_${dateFrom}_to_${dateTo}.csv`);
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        downloadCsv(
+            `report_${campaignId || 'all'}_${layerKeys.join('_by_')}_${dateFrom}_to_${dateTo}.csv`,
+            headers,
+            displayRows.map((r) => [
+                `${'  '.repeat(r.depth)}${r.name}`,
+                ...chosenColumns.map((cId) => (typeof r[cId] === 'number' ? r[cId].toFixed(2) : String(r[cId] || ''))),
+            ]),
+        );
     };
 
     return (

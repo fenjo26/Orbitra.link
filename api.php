@@ -2402,6 +2402,7 @@ require_once __DIR__ . '/core/finance_masking.php';
 require_once __DIR__ . '/core/settings_secrets.php';
 require_once __DIR__ . '/core/logs_query.php';
 require_once __DIR__ . '/core/conversions_export.php';
+require_once __DIR__ . '/core/crm_export.php';
 require_once __DIR__ . '/core/stream_stats.php';
 
 require_once __DIR__ . '/core/resource_access.php';
@@ -17632,26 +17633,11 @@ try {
                 $exportParamKeys = orbitraConversionsExportParamKeys($pdo, $where, $params);
                 $stmt = $pdo->prepare($sql);
                 $stmt->execute($params);
-                while (ob_get_level() > 0) {
-                    ob_end_clean();
-                }
-                $exportDays = array_filter(
-                    [(string) ($_GET['date_from'] ?? ''), (string) ($_GET['date_to'] ?? '')],
-                    static fn($day) => preg_match('/^\d{4}-\d{2}-\d{2}$/D', $day) === 1
-                );
-                $fname = implode('_', array_merge(['conversions'], $exportDays ?: [gmdate('Y-m-d')])) . '.csv';
-                header('Content-Type: text/csv; charset=utf-8');
-                header('Content-Disposition: attachment; filename="' . $fname . '"');
-                header('Cache-Control: no-store');
-                $exportRows = (static function () use ($stmt, $exportParamKeys, $financeFlags) {
+                orbitraSendCsv('conversions', $_GET['date_from'] ?? null, $_GET['date_to'] ?? null, (static function () use ($stmt, $exportParamKeys, $financeFlags) {
                     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                         yield orbitraConversionsExportRow($row, $exportParamKeys, $financeFlags);
                     }
-                })();
-                $out = fopen('php://output', 'w');
-                orbitraLogsWriteCsv($out, $exportRows, null, ',');
-                fclose($out);
-                exit;
+                })());
             }
             $stmt = $pdo->prepare($sql . " LIMIT $perPage OFFSET $offset");
             $stmt->execute($params);
@@ -17789,7 +17775,9 @@ try {
             break;
 
         // === CRM vault: lead list with reconciliation flags ===
+        // crm_leads_export is the same selection as CSV, without the paging.
         case 'crm_leads':
+        case 'crm_leads_export':
             try {
                 $page = max(1, (int) ($_GET['page'] ?? 1));
                 $perPage = min(500, max(10, (int) ($_GET['per_page'] ?? 100)));
@@ -17811,6 +17799,12 @@ try {
                 if ($campaignId > 0) {
                     $baseConds[] = 'l.campaign_id = ?';
                     $baseParams[] = $campaignId;
+                }
+                if (!empty($_GET['date_from'])) {
+                    $baseConds[] = orbitraLocalDayLowerBoundSql('l.created_at', (string) $_GET['date_from'], $dbTzOffset);
+                }
+                if (!empty($_GET['date_to'])) {
+                    $baseConds[] = orbitraLocalDayUpperBoundSql('l.created_at', (string) $_GET['date_to'], $dbTzOffset);
                 }
                 if ($search !== '') {
                     $baseConds[] = "(l.click_id LIKE ? OR l.customer_name LIKE ? OR l.raw_phone LIKE ? OR l.clean_phone LIKE ? OR l.network_lead_id LIKE ? OR l.network LIKE ?)";
@@ -17852,6 +17846,29 @@ try {
                         break;
                 }
                 $statusWhere = $statusConds ? ' AND ' . implode(' AND ', $statusConds) : '';
+
+                if ($action === 'crm_leads_export') {
+                    if (session_status() === PHP_SESSION_ACTIVE) {
+                        session_write_close();
+                    }
+                    @set_time_limit(300);
+                    $crmParamKeys = orbitraCrmExportParamKeys($pdo, "$baseWhere $statusWhere", $baseParams);
+                    $stmt = $pdo->prepare("SELECT l.*, c.name AS campaign_name, ld.name AS landing_name,
+                               COALESCE($lostExpr, 0) AS lost_in_transit" . orbitraCrmExportClickSql() . "
+                        FROM crm_leads l
+                        LEFT JOIN campaigns c ON c.id = l.campaign_id
+                        LEFT JOIN landings ld ON ld.id = l.lander_id
+                        LEFT JOIN clicks cl ON cl.id = l.click_id
+                        WHERE $baseWhere $statusWhere
+                        ORDER BY l.id DESC");
+                    $stmt->execute($baseParams);
+                    orbitraSendCsv('orbitra_crm_leads', $_GET['date_from'] ?? null, $_GET['date_to'] ?? null, (static function () use ($stmt, $crmParamKeys) {
+                        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                            $row = orbitraLocalizeTimes([$row], ['created_at', 'updated_at', 'x_click_time'])[0];
+                            yield orbitraCrmExportRow($row, $crmParamKeys);
+                        }
+                    })());
+                }
 
                 $countStmt = $pdo->prepare("SELECT COUNT(*) FROM crm_leads l WHERE $baseWhere $statusWhere");
                 $countStmt->execute($baseParams);
@@ -18051,7 +18068,9 @@ try {
             break;
 
         case 'conversion_statuses':
-            $stmt = $pdo->query("SELECT DISTINCT status FROM conversions ORDER BY status");
+            $convStatusScopeIn = orbitraCampaignScopeInSql(orbitraCampaignScope($pdo), 'cv.campaign_id');
+            $stmt = $pdo->query("SELECT DISTINCT cv.status FROM conversions cv WHERE cv.status != ''"
+                . ($convStatusScopeIn !== '' ? " AND $convStatusScopeIn" : '') . ' ORDER BY cv.status');
             $statuses = $stmt->fetchAll(PDO::FETCH_COLUMN);
             echo json_encode(['status' => 'success', 'data' => $statuses]);
             break;

@@ -59,6 +59,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { NotebookPen, Lightbulb, Image as ImageIcon } from 'lucide-react';
 import { changeMarkersPlugin, formatChangeLine, openChangeFromChart, useChangeMarkers, useShowChangeMarkers } from '../utils/campaignChanges';
 import { formatHourLabel } from '../utils/timeFormat';
+import { downloadCsv } from '../utils/csv';
 
 ChartJS.register(
     CategoryScale, LinearScale, PointElement, LineElement,
@@ -894,12 +895,7 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
                     : [csvValue(rowTotals[m] ?? 0)]),
             ]);
         }
-        const csv = [headers.join(';'), ...csvRows.map((r) => r.join(';'))].join('\n');
-        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `trends_${dateFrom}_${dateTo}.csv`;
-        link.click();
+        downloadCsv(`trends_${dateFrom}_${dateTo}.csv`, headers, csvRows, ';');
     };
 
     // Totals used for KPI summary cards (pacing-adjusted when comparing an in-progress today).

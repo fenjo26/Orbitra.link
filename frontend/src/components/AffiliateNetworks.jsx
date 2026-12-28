@@ -11,6 +11,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { copyToClipboard as copyText } from '../utils/clipboard';
 import { cachedGet, cachedPost } from '../utils/apiCache';
 import { canWriteResource } from '../utils/permissions';
+import { downloadCsv } from '../utils/csv';
 
 const NETWORK_TABLE_COLUMNS = [
     { id: 'check', width: 42 },
@@ -221,25 +222,11 @@ const AffiliateNetworks = ({ user }) => {
             { key: 'notes', label: 'notes' },
         ];
 
-        const escape = (v) => {
-            const s = v === null || v === undefined ? '' : String(v);
-            if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-            return s;
-        };
-
-        const header = cols.map(c => escape(c.label)).join(',');
-        const lines = sortedNetworks.map(n => cols.map(c => escape(n[c.key])).join(','));
-        const csv = [header, ...lines].join('\n');
-
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `affiliate_networks_${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        downloadCsv(
+            `affiliate_networks_${new Date().toISOString().slice(0, 10)}.csv`,
+            cols.map((c) => c.label),
+            sortedNetworks.map((row) => cols.map((c) => row[c.key])),
+        );
     };
 
     const openEditor = (id = null) => {

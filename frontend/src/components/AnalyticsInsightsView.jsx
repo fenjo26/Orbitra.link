@@ -18,6 +18,7 @@ import { getPresetDates } from '../utils/dateRange';
 import { getDimensionLabel } from '../utils/reportMetrics';
 import { localizedCountryName } from '../utils/countryNames';
 import { currencyDecimals, currencySymbol } from '../utils/currency';
+import { downloadCsv } from '../utils/csv';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, LineController, Tooltip, Filler);
 
@@ -55,20 +56,7 @@ const HEAT_METRICS = ['conversions', 'clicks', 'cr', 'profit', 'roi', 'cost', 'r
 const MONEY = new Set(['cost', 'revenue', 'profit']);
 const NUM = { textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
 
-const saveCsv = (name, header, rows) => {
-    const cell = (v) => {
-        let s = v === null || v === undefined ? '' : String(v);
-        // A name that starts like a formula must stay text in Excel.
-        if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-        return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const csv = [header, ...rows].map((r) => r.map(cell).join(';')).join('\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
-    link.download = name;
-    link.click();
-    URL.revokeObjectURL(link.href);
-};
+const saveCsv = (name, header, rows) => downloadCsv(name, header, rows, ';');
 
 const Verdict = ({ code, t }) => {
     const [Icon, color] = VERDICTS[code] || VERDICTS.little_data;

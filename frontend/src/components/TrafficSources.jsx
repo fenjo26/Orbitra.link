@@ -10,6 +10,7 @@ import { ColumnResizeHandle } from './common/ColumnResize';
 import { useIsDesktop, useResizableTableColumns } from './common/resizableColumns';
 import { usePageTableSort } from './common/usePageTableSort';
 import { useLanguage } from '../contexts/LanguageContext';
+import { downloadCsv } from '../utils/csv';
 
 const API_URL = '/api.php';
 
@@ -227,25 +228,11 @@ const TrafficSources = ({ refreshData, user, autoOpenId, onAutoOpenHandled }) =>
             { key: 'postback_url', label: 'postback_url' },
         ];
 
-        const escape = (v) => {
-            const s = v === null || v === undefined ? '' : String(v);
-            if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-            return s;
-        };
-
-        const header = cols.map(c => escape(c.label)).join(',');
-        const lines = filteredSources.map(s => cols.map(c => escape(s[c.key])).join(','));
-        const csv = [header, ...lines].join('\n');
-
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `traffic_sources_${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        downloadCsv(
+            `traffic_sources_${new Date().toISOString().slice(0, 10)}.csv`,
+            cols.map((c) => c.label),
+            filteredSources.map((row) => cols.map((c) => row[c.key])),
+        );
     };
 
     const handleEdit = (id) => {

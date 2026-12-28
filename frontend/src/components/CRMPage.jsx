@@ -3,7 +3,8 @@ import axios from 'axios';
 import {
     Layers, Search, Download, Plus, RefreshCw, Eye, CheckCircle2,
     XCircle, Clock, AlertTriangle, X, Phone, WifiOff,
-    FileSearch, Network, Crosshair, ShieldAlert, Repeat2, Copy, KeyRound
+    FileSearch, Network, Crosshair, ShieldAlert, Repeat2, Copy, KeyRound,
+    ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { currencySymbol, moneyAmount } from '../utils/currency';
@@ -12,6 +13,7 @@ import { useAiContext } from './ai/aiContext';
 import InfoBanner from './InfoBanner';
 
 const API_URL = '/api.php';
+const PER_PAGE = 100;
 
 const STATUS_CONFIG = {
     sale: { label: 'Approved (Sale)', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800', icon: CheckCircle2 },
@@ -56,6 +58,11 @@ const CRMPage = () => {
     const [searchInput, setSearchInput] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [campaignFilter, setCampaignFilter] = useState('all');
+    // Empty = every date.
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+    const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState({ total: 0, total_pages: 0 });
 
     // Modals
     const [selectedLead, setSelectedLead] = useState(null);
@@ -82,18 +89,31 @@ const CRMPage = () => {
         setTimeout(() => setCopiedField(''), 1500);
     };
 
+    // Shared by the list and the CSV, so both hold the same leads.
+    const buildParams = useCallback((extra) => {
+        const params = new URLSearchParams({ ...extra, status: statusFilter });
+        if (search) params.set('search', search);
+        if (campaignFilter !== 'all') params.set('campaign_id', campaignFilter);
+        if (dateFrom) params.set('date_from', dateFrom);
+        if (dateTo) params.set('date_to', dateTo);
+        return params;
+    }, [statusFilter, search, campaignFilter, dateFrom, dateTo]);
+
     const fetchLeads = useCallback(async () => {
         setLoading(true);
         try {
-            const params = new URLSearchParams({ action: 'crm_leads', per_page: '200', status: statusFilter });
-            if (search) params.set('search', search);
-            if (campaignFilter !== 'all') params.set('campaign_id', campaignFilter);
+            const params = buildParams({ action: 'crm_leads', page: String(page), per_page: String(PER_PAGE) });
             const [leadsRes, campRes] = await Promise.all([
                 axios.get(`${API_URL}?${params.toString()}`).catch(() => ({ data: { status: 'error', data: [] } })),
                 axios.get(`${API_URL}?action=campaigns`).catch(() => ({ data: { status: 'error', data: [] } }))
             ]);
             if (leadsRes.data?.status === 'success') {
                 setLeads(leadsRes.data.data || []);
+                if (leadsRes.data.pagination) {
+                    setPagination(leadsRes.data.pagination);
+                    // The last page emptied (a status changed): step back.
+                    if (page > 1 && page > leadsRes.data.pagination.total_pages) setPage(Math.max(1, leadsRes.data.pagination.total_pages));
+                }
                 if (leadsRes.data.kpi) setKpi(leadsRes.data.kpi);
             }
             if (campRes.data?.status === 'success') {
@@ -104,7 +124,7 @@ const CRMPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [statusFilter, search, campaignFilter]);
+    }, [buildParams, page]);
 
     useEffect(() => {
         fetchLeads();
@@ -212,34 +232,13 @@ const CRMPage = () => {
     };
 
     const handleExportCsv = () => {
+        // The server writes the file: every lead of the filters, not only the
+        // page on screen.
         if (leads.length === 0) return;
-        const headers = ['ID', 'Date', 'SubID', 'Customer', 'Raw Phone', 'E.164 Phone', 'Network', 'Network Lead', 'Campaign', 'Status', 'S2S', 'Suspect', 'Duplicate', 'QA', 'Payout', 'Currency'];
-        const rows = leads.map(l => [
-            l.id || '',
-            l.created_at || '',
-            l.click_id || '',
-            `"${(l.customer_name || '').replace(/"/g, '""')}"`,
-            `"${(l.raw_phone || '').replace(/"/g, '""')}"`,
-            l.clean_phone || '',
-            l.network || '',
-            l.network_lead_id || '',
-            `"${(l.campaign_name || '').replace(/"/g, '""')}"`,
-            l.status || '',
-            l.s2s_postback_status || '',
-            l.shave_suspect ? 1 : 0,
-            l.is_duplicate ? 1 : 0,
-            l.is_qa_test ? 1 : 0,
-            l.payout || '0',
-            l.currency || 'USD'
-        ]);
-        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-        const encodedUri = encodeURI(csvContent);
         const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `orbitra_crm_leads_${new Date().toISOString().slice(0, 10)}.csv`);
-        document.body.appendChild(link);
+        link.href = `${API_URL}?${buildParams({ action: 'crm_leads_export' }).toString()}`;
+        link.download = '';
         link.click();
-        document.body.removeChild(link);
     };
 
     return (
@@ -359,7 +358,7 @@ const CRMPage = () => {
                     <input
                         type="text"
                         value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
+                        onChange={(e) => { setSearchInput(e.target.value); setPage(1); }}
                         placeholder={t('crm.searchPlaceholder', 'Search by name, phone, SubID, network lead…')}
                         className="w-full pl-10 pr-4 py-2 rounded-xl border bg-[var(--color-bg-main)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                         style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
@@ -372,7 +371,7 @@ const CRMPage = () => {
                             <button
                                 key={st.id}
                                 type="button"
-                                onClick={() => setStatusFilter(st.id)}
+                                onClick={() => { setStatusFilter(st.id); setPage(1); }}
                                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                                     statusFilter === st.id
                                         ? 'bg-[var(--color-primary)] shadow-sm'
@@ -385,10 +384,22 @@ const CRMPage = () => {
                         ))}
                     </div>
 
+                    {[[dateFrom, setDateFrom, t('conversions.dateFrom')], [dateTo, setDateTo, t('conversions.dateTo')]].map(([value, setValue, label]) => (
+                        <input
+                            key={label}
+                            type="date"
+                            value={value}
+                            onChange={(e) => { setValue(e.target.value); setPage(1); }}
+                            title={label}
+                            aria-label={label}
+                            className="px-3 py-1.5 rounded-xl border bg-[var(--color-bg-main)] text-xs font-medium focus:outline-none"
+                            style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
+                        />
+                    ))}
                     {campaigns.length > 0 && (
                         <select
                             value={campaignFilter}
-                            onChange={(e) => setCampaignFilter(e.target.value)}
+                            onChange={(e) => { setCampaignFilter(e.target.value); setPage(1); }}
                             className="px-3 py-1.5 rounded-xl border bg-[var(--color-bg-main)] text-xs font-medium focus:outline-none whitespace-nowrap"
                             style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-primary)' }}
                         >
@@ -430,7 +441,7 @@ const CRMPage = () => {
                                 <tr>
                                     <td colSpan={9} className="py-12 px-6 text-center text-sm" style={{ color: 'var(--color-text-muted)' }}>
                                         <Layers size={30} className="mx-auto mb-2.5 opacity-40" />
-                                        {kpi.total === 0 && statusFilter === 'all' && !search && campaignFilter === 'all' ? (
+                                        {kpi.total === 0 && statusFilter === 'all' && !search && campaignFilter === 'all' && !dateFrom && !dateTo ? (
                                             <div className="max-w-lg mx-auto space-y-3">
                                                 <div className="font-semibold text-base" style={{ color: 'var(--color-text-primary)' }}>
                                                     {t('crm.emptyTitle', 'No leads in the vault yet')}
@@ -580,6 +591,16 @@ const CRMPage = () => {
                         </tbody>
                     </table>
                 </div>
+                {pagination.total_pages > 1 && (
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-[var(--color-border)] text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                        <span>{t('conversions.shown')} {(page - 1) * PER_PAGE + 1} - {Math.min(page * PER_PAGE, pagination.total)} {t('conversions.of')} {pagination.total}</span>
+                        <div className="flex items-center gap-2">
+                            <button type="button" className="btn btn-secondary btn-sm" aria-label={t('table.prev')} disabled={loading || page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button>
+                            <span>{page} / {pagination.total_pages}</span>
+                            <button type="button" className="btn btn-secondary btn-sm" aria-label={t('table.next')} disabled={loading || page >= pagination.total_pages} onClick={() => setPage(page + 1)}><ChevronRight size={16} /></button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* /crm-ingest signature secret — a global setting stored through

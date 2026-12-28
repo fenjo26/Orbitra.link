@@ -36,7 +36,7 @@ try {
     $ins = $pdo->prepare("INSERT INTO conversions (click_id, tid, status, payout, currency, campaign_id, created_at) VALUES (?, ?, 'lead', 1.5, 'USD', ?, ?)");
     $clk = $pdo->prepare("INSERT INTO clicks (id, campaign_id, ip, language, region, city, device_type, os, browser, user_agent, referer, parameters_json, created_at)
         VALUES (?, 501, '1.1.1.1', ?, 'Bavaria', 'Munich', 'Mobile', 'Android', 'Chrome', 'UA/1', 'https://ref.example/', ?, '2026-12-16 08:00:00')");
-    $clk->execute(['ce_16_1', 'de', '{"sub_id_1":"abc","utm_source":"fb","cost":"0.7","Status":"x","=bad":"1"}']);
+    $clk->execute(['ce_16_1', 'de', '{"sub_id_1":"abc","utm_source":"fb","cost":"0.7","Status":"x","=bad":"1","Имя креатива":"К-7","Ad name":"A, 1","my-param":"h"}']);
     $clk->execute(['ce_16_2', 'ru', 'not json']);
     $clk->execute(['ce_16_3', 'Unknown', '{}']);
     // 13 days, 20 a day: far more than one page of the log.
@@ -76,6 +76,8 @@ try {
     assertTrue($c1['Status'] === 'lead' && $c1['param_Status'] === 'x' && !in_array('=bad', $header, true), 'a parameter cannot replace a column or inject a header');
     assertTrue($by['ce_16_2']['Language'] === 'ru' && $by['ce_16_3']['Language'] === '' && $by['ce_28_5']['Language'] === '', 'broken parameters, unknown language and a missing click are fine');
 
+    assertTrue(($c1['Имя креатива'] ?? '') === 'К-7' && ($c1['Ad name'] ?? '') === 'A, 1' && ($c1['my-param'] ?? '') === 'h', 'source aliases of any spelling are columns');
+
     // Language in the log itself.
     $call = static fn(string $q) => json_decode($harness->getWithHeaders("/api.php?action=$q", [$cookie])['body'], true);
     $de = $call("conversions&language=de&$filters");
@@ -89,6 +91,9 @@ try {
     require_once $repoRoot . '/core/logs_query.php';
     require_once $repoRoot . '/core/finance_masking.php';
     require_once $repoRoot . '/core/conversions_export.php';
+    $pdo->exec("INSERT INTO conversions (click_id, tid, status, campaign_id, created_at) VALUES ('ce_hold', 'h1', 'my_hold', 502, '2026-12-20 12:00:00')");
+    assertTrue(in_array('my_hold', $call('conversion_statuses')['data'] ?? [], true), 'custom statuses are offered');
+
     $masked = orbitraConversionsExportRow(['payout' => 5, 'x_params' => '{"cost":"0.7","k":"v"}'], ['cost', 'k'], ['costs' => false, 'revenue' => false, 'payout' => false]);
     assertTrue($masked['Payout'] === '' && $masked['cost'] === '' && $masked['k'] === 'v', 'money is blanked without the rights, in the parameters too');
 

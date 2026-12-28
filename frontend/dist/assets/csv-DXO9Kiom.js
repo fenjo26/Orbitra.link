@@ -1,0 +1,2 @@
+const r=(t,n)=>{let e=t==null?"":String(t);return typeof t=="string"&&/^[=+\-@\t\r]/.test(e)&&!Number.isFinite(Number(e))&&(e=`'${e}`),e.includes(n)||/["\n\r]/.test(e)?`"${e.replace(/"/g,'""')}"`:e},d=(t,n,e=",")=>[t,...n].map(s=>s.map(c=>r(c,e)).join(e)).join(`
+`),i=(t,n,e,s=",")=>{const c=URL.createObjectURL(new Blob(["\uFEFF"+d(n,e,s)],{type:"text/csv;charset=utf-8"})),o=document.createElement("a");o.href=c,o.download=t,document.body.appendChild(o),o.click(),o.remove(),URL.revokeObjectURL(c)};export{i as d};

@@ -586,3 +586,78 @@ function orbitraLogsWriteCsv($out, iterable $rows, ?array $columns = null, strin
     }
     return $n;
 }
+
+/** Upper bound of parameter columns in an export; the most frequent ones win. */
+const ORBITRA_EXPORT_PARAM_MAX = 200;
+
+/**
+ * Names of the parameters stored in a JSON column over a set of rows, the most
+ * frequent first. $fromSql is everything after FROM, filters included.
+ *
+ * A traffic source stores a parameter under its alias, and an alias is free
+ * text ("Creative name", "Креатив"), so any readable name passes. It has to
+ * start with a letter, a digit or "_": names also come from visitors' URLs and
+ * must not become a formula in a spreadsheet header.
+ */
+function orbitraExportParamKeys(PDO $pdo, string $jsonColumn, string $fromSql, string $where, array $params): array
+{
+    $stmt = $pdo->prepare("
+        SELECT je.key AS k, COUNT(*) AS n
+        FROM $fromSql,
+             json_each(CASE WHEN json_valid($jsonColumn) THEN $jsonColumn END) je
+        WHERE $where
+        GROUP BY je.key
+        ORDER BY n DESC, k ASC
+    ");
+    $stmt->execute($params);
+    $keys = [];
+    while (count($keys) < ORBITRA_EXPORT_PARAM_MAX && ($key = $stmt->fetchColumn()) !== false) {
+        if (preg_match('/^[\p{L}\p{N}_][^\x00-\x1F]{0,127}$/uD', (string) $key)) {
+            $keys[] = (string) $key;
+        }
+    }
+    $stmt->closeCursor();
+    return $keys;
+}
+
+/** Parameter columns in reading order: sub ids by number, then the rest by name. */
+function orbitraExportSortParamKeys(array $keys): array
+{
+    $keys = array_values(array_unique($keys));
+    usort($keys, static function (string $a, string $b): int {
+        $aSub = strpos($a, 'sub_id_') === 0;
+        $bSub = strpos($b, 'sub_id_') === 0;
+        return $aSub === $bSub ? strnatcasecmp($a, $b) : ($aSub ? -1 : 1);
+    });
+    return $keys;
+}
+
+/** Append parameter values to a CSV line; a built-in column is never replaced. */
+function orbitraExportAppendParams(array $line, array $paramKeys, array $values): array
+{
+    foreach ($paramKeys as $key) {
+        $value = $values[$key] ?? '';
+        $line[array_key_exists($key, $line) ? 'param_' . $key : $key] = is_array($value)
+            ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value;
+    }
+    return $line;
+}
+
+/** Send rows as a CSV download named after the selected days, then stop. */
+function orbitraSendCsv(string $baseName, $dateFrom, $dateTo, iterable $rows): void
+{
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    $days = array_filter(
+        [$dateFrom, $dateTo],
+        static fn($day) => is_string($day) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $day) === 1
+    );
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . implode('_', array_merge([$baseName], $days ?: [gmdate('Y-m-d')])) . '.csv"');
+    header('Cache-Control: no-store');
+    $out = fopen('php://output', 'w');
+    orbitraLogsWriteCsv($out, $rows, null, ',');
+    fclose($out);
+    exit;
+}
