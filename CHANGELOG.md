@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.6.3] — 2026-12-28
+
+Exports without cut-offs: conversions, CRM leads, clicks and long reports.
+
+Migration 103 adds one table; existing data is not changed.
+
 ### Added
 
 - **The conversion log's CSV carries the click behind each conversion:** language, region, city, device, OS, browser, provider, stream, domain, referrer, User-Agent, the time of the click, and every URL parameter in a column of its own (`sub_id_1`, `utm_source`, ...). The former columns keep their names and places.

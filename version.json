@@ -1,6 +1,6 @@
 {
-    "version": "2.6.2",
-    "release_notes": "Orbitra 2.6.2. Easier moving from other trackers and fuller geo data: more offer and landing archives upload as they are, including templates written for PHP 5, and the free Sypex Geo database now gives region and city, not only the country.",
+    "version": "2.6.3",
+    "release_notes": "Orbitra 2.6.3. Exports without cut-offs: the CSV of the conversion log and of the CRM now holds every row of the selected period and filters, with language, region, city, device and all URL parameters. The log can be filtered by language and custom statuses, the campaign report is no longer cut at 2,000 rows, and the click log exports in full.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-28"
 }
