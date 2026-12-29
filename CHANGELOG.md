@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.6.5] — 2026-12-30
+
+The KClient JS code with the Base64 option works.
+
+No migrations. If a site uses the Base64 code, copy it again from the Tracking tab.
+
 ### Fixed
 
 - **KClient JS: the code with the "Base64" option works.** The option encoded HTML tags and passed them to `eval`, so the browser stopped with a syntax error, `kclient.js` never loaded and no clicks were recorded. Sites that already use the Base64 code need it copied again from the Tracking tab. The option now also says what it does and does not hide: ad blockers block by domain, so against them use a tracker domain of your own. ([#33](https://github.com/fenjo26/Orbitra.link/issues/33))

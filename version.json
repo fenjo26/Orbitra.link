@@ -1,6 +1,6 @@
 {
-    "version": "2.6.4",
-    "release_notes": "Orbitra 2.6.4. Today and every other period now follow the timezone set in the panel, not the clock of the computer, in all reports including cohorts, creatives and the CRM. The copy button in the campaigns list gives the full link with UTM and Sub ID parameters. The Event URL in the Pixel Vault accepts macros, and editing a profile no longer wipes the URL set in a campaign.",
+    "version": "2.6.5",
+    "release_notes": "Orbitra 2.6.5. The KClient JS code with the Base64 option works again: before, the browser stopped with an error and no clicks were recorded. If a site uses the Base64 code, copy it again from the Tracking tab of the campaign: updating the tracker does not change code already pasted into a site.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-30"
 }
