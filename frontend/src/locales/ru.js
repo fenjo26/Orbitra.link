@@ -3791,6 +3791,7 @@ export default {
         "keepToken": "Оставьте пустым, чтобы сохранить текущий токен",
         "events": "События",
         "eventUrl": "URL события (необязательно)",
+        "eventUrlHint": "Полный URL или макросы {campaign_url}, {landing_url}, {offer_url}, {clickid}. URL, заданный в самой кампании, сохраняется.",
         "testEventCode": "Код тестового события (необязательно)",
         "active": "Активен",
         "sendTestEvent": "Отправить тестовое событие",

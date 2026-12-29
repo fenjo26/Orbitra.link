@@ -696,7 +696,7 @@ try {
                 // calls: this is current configuration, not a historical URL.
                 $capiOfferUrl = '';
                 foreach ($capiPixels as $capiPixel) {
-                    if (($capiPixel['type'] ?? '') !== 'facebook') {
+                    if (!in_array($capiPixel['type'] ?? '', ['facebook', 'tiktok'], true)) {
                         continue;
                     }
                     $capiUrlConfig = (string) ($capiPixel['event_source_url'] ?? '');

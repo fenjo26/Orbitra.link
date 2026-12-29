@@ -3441,6 +3441,7 @@ export default {
         "keepToken": "Leer lassen, um das gespeicherte Token zu behalten",
         "events": "Ereignisse",
         "eventUrl": "Event-URL (optional)",
+        "eventUrlHint": "Vollständige URL oder die Makros {campaign_url}, {landing_url}, {offer_url}, {clickid}. Eine in der Kampagne gesetzte Event-URL bleibt erhalten.",
         "testEventCode": "Testereignis-Code (optional)",
         "active": "Aktiv",
         "sendTestEvent": "Testereignis senden",

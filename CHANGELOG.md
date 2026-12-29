@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The copy-link button in the campaigns list copies the full link** with the URL parameters (`utm_*`, `sub_id_*`, ad network macros), the same one the campaign editor gives. It used to copy the bare address.
+- **Pixel Vault: the Event URL accepts the macros** `{campaign_url}`, `{landing_url}`, `{offer_url}` and `{clickid}`. It used to answer "Event URL must be a valid URL".
+- **Editing or switching a Pixel Vault profile no longer wipes the Event URL set in a campaign.** A URL inherited from the profile still follows the profile.
+- **TikTok Events API: `{offer_url}` in the Event URL is filled in**, as it already was for Facebook.
+- **Test events fill in `{campaign_url}`** when the campaign has a domain.
+
 ## [2.6.3] — 2026-12-28
 
 Exports without cut-offs: conversions, CRM leads, clicks and long reports.

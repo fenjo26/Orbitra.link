@@ -3441,6 +3441,7 @@ export default {
         "keepToken": "Để trống để giữ token đã lưu",
         "events": "Sự kiện",
         "eventUrl": "URL sự kiện (tùy chọn)",
+        "eventUrlHint": "URL đầy đủ hoặc các macro {campaign_url}, {landing_url}, {offer_url}, {clickid}. URL sự kiện đặt trong chiến dịch được giữ nguyên.",
         "testEventCode": "Mã sự kiện thử nghiệm (tùy chọn)",
         "active": "Hoạt động",
         "sendTestEvent": "Gửi sự kiện thử nghiệm",

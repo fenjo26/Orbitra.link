@@ -99,8 +99,8 @@ class TikTokConversions
         $pageUrl = trim((string) ($pixel['event_source_url'] ?? ''));
         if ($pageUrl !== '') {
             $pageUrl = str_replace(
-                ['{campaign_url}', '{landing_url}', '{clickid}'],
-                [(string) ($ctx['campaign_url'] ?? ''), (string) ($ctx['landing_url'] ?? ''), (string) ($click['id'] ?? '')],
+                ['{campaign_url}', '{landing_url}', '{offer_url}', '{clickid}'],
+                [(string) ($ctx['campaign_url'] ?? ''), (string) ($ctx['landing_url'] ?? ''), (string) ($ctx['offer_url'] ?? ''), (string) ($click['id'] ?? '')],
                 $pageUrl
             );
         }

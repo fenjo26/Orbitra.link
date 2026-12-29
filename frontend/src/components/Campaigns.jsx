@@ -26,7 +26,7 @@ import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
 import { copyToClipboard } from '../utils/clipboard';
 import { currencySymbol, moneyAmount } from '../utils/currency';
-import { campaignLinkUrl } from '../utils/campaignUrl';
+import { campaignRowUrl } from '../utils/campaignUrl';
 import { financeVisibility, financeHiddenMetric, canWriteResource } from '../utils/permissions';
 import StatusCount from './common/StatusCount';
 import { COLOR_COLUMN_KEYS, isStatusCountMetric } from '../utils/conversionTypesStore';
@@ -157,7 +157,8 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
     const handleCopyCampaignLink = async (camp) => {
         // domain_name arrives from the list query's LEFT JOIN on domains; when
         // the campaign has no tracking domain the panel origin serves the route.
-        const url = campaignLinkUrl(camp.alias, camp.domain_name || null);
+        // The link carries the URL parameters, same as the editor's copy button.
+        const url = campaignRowUrl(camp);
         // Silent copy + a transient toast. The theme-aware URL modal stays as
         // the fallback for the one surface where even execCommand is dead
         // (plain-HTTP IPs): there the URL can at least be selected by hand,

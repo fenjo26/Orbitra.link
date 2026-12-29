@@ -3441,6 +3441,7 @@ export default {
         "keepToken": "Залиште порожнім, щоб зберегти поточний токен",
         "events": "Події",
         "eventUrl": "URL події (необов’язково)",
+        "eventUrlHint": "Повний URL або макроси {campaign_url}, {landing_url}, {offer_url}, {clickid}. URL, заданий у самій кампанії, зберігається.",
         "testEventCode": "Код тестової події (необов’язково)",
         "active": "Активний",
         "sendTestEvent": "Надіслати тестову подію",

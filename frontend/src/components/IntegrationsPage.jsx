@@ -3621,6 +3621,7 @@ const IntegrationsPage = () => {
                                     <input className="form-input font-mono" value={pixelProfileForm.event_url}
                                         onChange={e => setPixelProfileForm({ ...pixelProfileForm, event_url: e.target.value })}
                                         placeholder="https://domain.com/thank-you" />
+                                    <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>{t('pixelVault.eventUrlHint')}</p>
                                 </div>
                                 <div>
                                     <label className="form-label">{t('pixelVault.testEventCode')}</label>

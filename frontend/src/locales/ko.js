@@ -3441,6 +3441,7 @@ export default {
         "keepToken": "비워두면 저장된 토큰을 유지해요",
         "events": "이벤트",
         "eventUrl": "이벤트 URL (선택)",
+        "eventUrlHint": "전체 URL 또는 매크로 {campaign_url}, {landing_url}, {offer_url}, {clickid}. 캠페인에서 직접 설정한 이벤트 URL은 유지돼요.",
         "testEventCode": "테스트 이벤트 코드 (선택)",
         "active": "활성",
         "sendTestEvent": "테스트 이벤트 보내기",

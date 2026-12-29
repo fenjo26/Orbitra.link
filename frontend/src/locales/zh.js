@@ -3441,6 +3441,7 @@ export default {
         "keepToken": "留空以保留已保存的令牌",
         "events": "事件",
         "eventUrl": "事件 URL（可选）",
+        "eventUrlHint": "完整 URL 或宏 {campaign_url}、{landing_url}、{offer_url}、{clickid}。广告系列中单独设置的事件 URL 会保留。",
         "testEventCode": "测试事件代码（可选）",
         "active": "启用",
         "sendTestEvent": "发送测试事件",

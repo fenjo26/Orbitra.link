@@ -21,7 +21,7 @@ import { currencySymbol, moneyAmount } from '../utils/currency';
 import { cachedGet, cachedPost, invalidateCache } from '../utils/apiCache';
 import { buildSnippet, COUNTDOWN_THEMES, EXIT_BUTTON_COLORS, METHOD_INSTALL_HINTS,
          KCLIENT_PHP_DOCS_URL, kclientPhpSecondary, kclientPhpOfferLink, kclientPhpGetOffer } from '../utils/integrationSnippets';
-import { campaignLinkUrl } from '../utils/campaignUrl';
+import { campaignFullUrl, campaignLinkUrl, sourceToParameters } from '../utils/campaignUrl';
 import DateRangePicker from './DateRangePicker';
 import { formatDate } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
@@ -1353,23 +1353,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
     // Get campaign URL
     const getCampaignUrl = () => {
         const domain = domains.find(d => d.id == formData.domain_id);
-        const url = campaignLinkUrl(formData.alias, domain ? domain.name : null);
-        // Non-empty parameter values (macros like {{ad.id}}) become the query
-        // string the user pastes into the ad network — Keitaro's Campaign URL.
-        const pairs = Object.entries(formData.parameters || {})
-            .filter(([, v]) => String(v ?? '').trim() !== '')
-            .map(([k, v]) => {
-                // Ad networks substitute {{ad.id}}, {keyword}, __CID__ etc. in the
-                // URL they are handed — encoded braces (%7B%7B) match no macro
-                // table, so every value would arrive empty. Keep braces and colons
-                // raw (both legal in a query string); the rest stays encoded.
-                const safeVal = encodeURIComponent(String(v).trim())
-                    .replace(/%7B/gi, '{')
-                    .replace(/%7D/gi, '}')
-                    .replace(/%3A/gi, ':');
-                return `${encodeURIComponent(k)}=${safeVal}`;
-            });
-        return pairs.length ? `${url}?${pairs.join('&')}` : url;
+        return campaignFullUrl(formData.alias, domain ? domain.name : null, formData.parameters);
     };
 
     // Signed test link: the real routing pipeline, nothing logged. Built from
@@ -1388,20 +1372,6 @@ const CampaignEditor = ({ campaignId, onClose }) => {
             url += '&_dbg=1';
         }
         return url;
-    };
-
-    // Map a traffic source's [{alias, param, macro}] into the campaign's
-    // {paramKey: macro} parameter map used by the "Параметры" tab and the URL.
-    const sourceToParameters = (source) => {
-        const params = {};
-        if (source && Array.isArray(source.parameters)) {
-            source.parameters.forEach(p => {
-                if (p && p.param && String(p.macro ?? '').trim() !== '') {
-                    params[p.param] = String(p.macro).trim();
-                }
-            });
-        }
-        return params;
     };
 
     // Keitaro parity: switching the traffic source REPLACES the campaign's

@@ -257,8 +257,8 @@ so it is not automatically reused as a Meta visitor identity.
 
 Configure the real checkout/thank-you URL on the integration, or have the partner
 include an URL-encoded `event_source_url` in the postback. An explicit configured
-URL wins. The configured macros `{campaign_url}`, `{landing_url}` and `{clickid}`
-remain available, but use them only when they describe the page of this event.
+URL wins. The configured macros `{campaign_url}`, `{landing_url}`, `{offer_url}`
+and `{clickid}` work both in the campaign and in the Pixel Vault, but use them only when they describe the page of this event.
 `{landing_url}` uses captured landing context (or the saved landing URL), never
 the click's Facebook/Google acquisition referrer.
 
@@ -284,11 +284,12 @@ keep it stable while conversions are pending, or leave that event unconfigured
 and supply its actual URL through the integration instead. Do not use it when
 the offer redirects to a different page where the event occurs.
 
-This advanced map is a campaign-level setting; the Pixel Vault's URL field still
-accepts a plain URL. Saving a linked central profile overwrites campaign URL
-overrides under the existing profile-sync behavior, so review those overrides
-after profile edits. The manual test endpoint does not supply campaign/offer
-macro context; use an explicit real URL for a representative manual test rather
+This advanced map is a campaign-level setting; the Pixel Vault's URL field
+accepts a plain URL or a macro. An event URL set on the campaign itself is kept
+when the linked profile is edited or replaced by another one of the same source;
+a URL inherited from the profile follows it. Detaching the profile removes its
+settings from the campaign. The manual test resolves `{campaign_url}` when the
+campaign has a domain, but not the landing/offer macros; for those, use an explicit real URL for a representative manual test rather
 than expecting it to discover a checkout.
 
 Orbitra does not infer a producer's checkout URL from your landing page. If no

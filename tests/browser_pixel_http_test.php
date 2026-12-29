@@ -178,6 +178,34 @@ try {
     $check('…with a token → saved', ($j['status'] ?? '') === 'success', json_encode($j));
     $a2 = $page("/pxa");
     $check('switch off reaches the campaign: page served, no pixel', str_contains($a2, 'name=phone') && !str_contains($a2, 'data-orbitra-pixel'), substr($a2, 0, 300));
+
+    // Event URL: macros are accepted; a campaign's own URL survives the profile.
+    $save = static fn(string $url, array $more = []) => $call('save_pixel_profile', $more + ['id' => $profileA, 'traffic_source' => 'facebook',
+        'name' => 'Browser A', 'pixel_id' => '2222222222', 'event_url' => $url])[1];
+    $campaignUrl = static fn(): string => (string) $pdo->query("SELECT event_source_url FROM campaign_pixels WHERE campaign_id = {$ids['pxa']}")->fetchColumn();
+    foreach (['{campaign_url}', '{landing_url}', '{offer_url}', '{campaign_url}/thanks?c={clickid}', 'https://shop.example/ok'] as $url) {
+        $j = $save($url);
+        $check("event URL $url saved and synced", ($j['status'] ?? '') === 'success' && $campaignUrl() === $url, json_encode($j) . ' ' . $campaignUrl());
+    }
+    foreach (['{unknown}', 'thanks', '{clickid}'] as $url) {
+        $check("event URL $url refused", ($save($url)['status'] ?? '') === 'error');
+    }
+    $save('');
+    $check('inherited event URL is cleared with the profile', $campaignUrl() === '');
+    $pdo->exec("UPDATE campaign_pixels SET event_source_url = '{campaign_url}' WHERE campaign_id = {$ids['pxa']}");
+    $save('');
+    $check("campaign's own event URL survives a profile edit", $campaignUrl() === '{campaign_url}', $campaignUrl());
+    $call('attach_pixel_profile', ['campaign_id' => $ids['pxa'], 'pixel_profile_id' => $profileA]);
+    $check('…and re-attaching the profile', $campaignUrl() === '{campaign_url}', $campaignUrl());
+    $call('attach_pixel_profile', ['campaign_id' => $ids['pxa'], 'pixel_profile_id' => $profileB]);
+    $check('…but not a switch to another source', $campaignUrl() === '', $campaignUrl());
+
+    // The campaigns list carries what its copy-link button needs.
+    $pdo->exec("INSERT INTO traffic_sources (name, parameters_json) VALUES ('Src', '[{\"param\":\"utm_source\",\"macro\":\"fb\"}]')");
+    $pdo->exec('UPDATE campaigns SET source_id = ' . (int) $pdo->lastInsertId() . " WHERE id = {$ids['pxa']}");
+    [, $j] = $call('campaigns');
+    $row = array_values(array_filter($j['data'] ?? [], static fn($c) => (int) $c['id'] === $ids['pxa']))[0] ?? [];
+    $check('campaigns list: source parameters', str_contains((string) ($row['source_parameters_json'] ?? ''), 'utm_source'), json_encode($j['message'] ?? ''));
 } catch (\Throwable $e) {
     echo '  FAIL ' . $e->getMessage() . "\n";
     $failed++;

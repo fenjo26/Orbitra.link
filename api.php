@@ -5088,6 +5088,7 @@ try {
                 SELECT c.*,
                        cg.name as group_name,
                        ts.name as source_name,
+                       ts.parameters_json as source_parameters_json,
                        d.name as domain_name,
                        COALESCE(ss.clicks, 0) as clicks,
                        COALESCE(ss.unique_clicks, 0) as unique_clicks,
@@ -5147,6 +5148,7 @@ try {
                 SELECT c.*,
                        cg.name as group_name,
                        ts.name as source_name,
+                       ts.parameters_json as source_parameters_json,
                        d.name as domain_name,
                        -- Keitaro semantics: clicks = every hit on the campaign
                        -- (unique clicks are a subset). The offer funnel stays in
@@ -25178,18 +25180,20 @@ try {
                 echo json_encode(['status' => 'error', 'message' => 'Name and Pixel ID are required']);
                 break;
             }
-            if ($eventUrl !== '' && filter_var($eventUrl, FILTER_VALIDATE_URL) === false) {
-                echo json_encode(['status' => 'error', 'message' => 'Event URL must be a valid URL']);
+            require_once __DIR__ . '/core/event_url.php';
+            if ($eventUrl !== '' && !orbitraEventUrlIsValid($eventUrl)) {
+                echo json_encode(['status' => 'error', 'message' => 'Event URL must be a valid URL or use the macros {campaign_url}, {landing_url}, {offer_url}, {clickid}']);
                 break;
             }
 
             try {
                 $pdo->beginTransaction();
                 if ($id > 0) {
-                    $currentStmt = $pdo->prepare("SELECT token FROM pixel_profiles WHERE id = ? LIMIT 1");
+                    $currentStmt = $pdo->prepare("SELECT token, event_url FROM pixel_profiles WHERE id = ? LIMIT 1");
                     $currentStmt->execute([$id]);
-                    $existingToken = $currentStmt->fetchColumn();
-                    if ($existingToken === false) {
+                    $currentProfile = $currentStmt->fetch(PDO::FETCH_ASSOC);
+                    $existingToken = $currentProfile['token'] ?? '';
+                    if (!$currentProfile) {
                         $pdo->rollBack();
                         echo json_encode(['status' => 'error', 'message' => 'Pixel profile not found']);
                         break;
@@ -25219,14 +25223,21 @@ try {
 
                     // Keep every attached campaign in sync with the central
                     // record. campaign_pixels remains the runtime snapshot used
-                    // by postback.php and the existing delivery queue.
+                    // by postback.php and the existing delivery queue. An Event
+                    // URL set on the campaign itself is not overwritten.
+                    $attachedStmt = $pdo->prepare("SELECT id, event_source_url FROM campaign_pixels WHERE pixel_profile_id = ?");
+                    $attachedStmt->execute([$id]);
                     $sync = $pdo->prepare("
                         UPDATE campaign_pixels
                         SET type=?, pixel_id=?, token=?, events=?, test_event_code=?,
                             event_source_url=?, is_active=?, browser_pixel=?
-                        WHERE pixel_profile_id=?
+                        WHERE id=?
                     ");
-                    $sync->execute([$trafficSource, $pixelId, $token, $events, $testEventCode, $eventUrl, $isActive, $browserPixel, $id]);
+                    foreach ($attachedStmt->fetchAll(PDO::FETCH_ASSOC) as $attached) {
+                        $sync->execute([$trafficSource, $pixelId, $token, $events, $testEventCode,
+                            orbitraEventUrlAfterSync((string) $attached['event_source_url'], (string) $currentProfile['event_url'], $eventUrl),
+                            $isActive, $browserPixel, $attached['id']]);
+                    }
                 } else {
                     // Without a token the profile can only be a browser pixel.
                     if ($token === '') {
@@ -25318,7 +25329,18 @@ try {
                 $pdo->beginTransaction();
                 // The campaign editor exposes one saved-profile selector. Manual
                 // pixels remain untouched; changing the selector replaces only
-                // the previously attached Vault profile.
+                // the previously attached Vault profile. An Event URL set on
+                // the campaign itself carries over to a profile of the same source.
+                require_once __DIR__ . '/core/event_url.php';
+                $previousStmt = $pdo->prepare("
+                    SELECT cp.type, cp.event_source_url, pp.event_url AS profile_url
+                    FROM campaign_pixels cp LEFT JOIN pixel_profiles pp ON pp.id = cp.pixel_profile_id
+                    WHERE cp.campaign_id = ? AND cp.pixel_profile_id IS NOT NULL
+                    ORDER BY cp.id DESC LIMIT 1
+                ");
+                $previousStmt->execute([$campaignId]);
+                $previousPixel = $previousStmt->fetch(PDO::FETCH_ASSOC);
+                $previousStmt->closeCursor();
                 $remove = $pdo->prepare("DELETE FROM campaign_pixels WHERE campaign_id = ? AND pixel_profile_id IS NOT NULL");
                 $remove->execute([$campaignId]);
 
@@ -25343,6 +25365,12 @@ try {
                              mapping_json, test_event_code, proxy_url, api_version, event_source_url, browser_pixel)
                         VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?, '', '', ?, ?)
                     ");
+                    $attachEventUrl = (string) $profile['event_url'];
+                    if ($previousPixel && $previousPixel['type'] === $profile['traffic_source']) {
+                        $attachEventUrl = orbitraEventUrlAfterSync(
+                            (string) $previousPixel['event_source_url'], (string) $previousPixel['profile_url'], $attachEventUrl
+                        );
+                    }
                     $insert->execute([
                         $campaignId,
                         $profileId,
@@ -25351,7 +25379,7 @@ try {
                         $profile['token'],
                         $profile['events'],
                         $profile['test_event_code'],
-                        $profile['event_url'],
+                        $attachEventUrl,
                         (int) ($profile['browser_pixel'] ?? 0),
                     ]);
                     $campaignPixelId = (int) $pdo->lastInsertId();
@@ -25435,6 +25463,19 @@ try {
                 $transports = [['proxy_url' => '', 'api_version' => '']];
             }
 
+            // {campaign_url} in the Event URL: the first attached campaign on a domain.
+            require_once __DIR__ . '/core/event_url.php';
+            $testCampaignUrl = '';
+            if ($id > 0) {
+                $testCampaignStmt = $pdo->prepare("
+                    SELECT cp.campaign_id FROM campaign_pixels cp
+                    JOIN campaigns c ON c.id = cp.campaign_id JOIN domains d ON d.id = c.domain_id
+                    WHERE cp.pixel_profile_id = ? ORDER BY cp.id LIMIT 1
+                ");
+                $testCampaignStmt->execute([$id]);
+                $testCampaignUrl = orbitraEventCampaignUrl($pdo, (int) $testCampaignStmt->fetchColumn());
+            }
+
             // Proxy credentials must not travel back to the browser.
             $describeResult = static function (array $r): string {
                 $proxy = (string) ($r['proxy_url'] ?? '');
@@ -25490,6 +25531,7 @@ try {
                         'currency' => 'USD',
                         'click_params' => [],
                         'extra' => [],
+                        'campaign_url' => $testCampaignUrl,
                     ]);
                     $result = FacebookConversions::send($pixel, $payload);
                     $result['proxy_url'] = $pixel['proxy_url'];
@@ -25520,6 +25562,7 @@ try {
                         'event_id' => 'orbitra_vault_test_' . bin2hex(random_bytes(6)),
                         'click_params' => [],
                         'extra' => [],
+                        'campaign_url' => $testCampaignUrl,
                     ]);
                     $result = TikTokConversions::send($pixel, $payload);
                     $result['proxy_url'] = $pixel['proxy_url'];
@@ -27300,7 +27343,9 @@ try {
                 $clickParamsForTest = [];
             }
 
+            require_once __DIR__ . '/core/event_url.php';
             $payload = FacebookConversions::buildPayload($pixel, $clickRow, [
+                'campaign_url' => orbitraEventCampaignUrl($pdo, (int) ($data['campaign_id'] ?? 0)),
                 'event_name'   => $data['event_name'] ?? 'Lead',
                 'event_time'   => time(),
                 'event_id'     => 'orbitra_test_' . bin2hex(random_bytes(6)),

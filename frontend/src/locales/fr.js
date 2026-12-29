@@ -3441,6 +3441,7 @@ export default {
         "keepToken": "Laisser vide pour conserver le jeton enregistré",
         "events": "Événements",
         "eventUrl": "URL de l’événement (facultatif)",
+        "eventUrlHint": "Une URL complète ou les macros {campaign_url}, {landing_url}, {offer_url}, {clickid}. L’URL définie dans une campagne est conservée.",
         "testEventCode": "Code d’événement test (facultatif)",
         "active": "Actif",
         "sendTestEvent": "Envoyer un événement de test",
