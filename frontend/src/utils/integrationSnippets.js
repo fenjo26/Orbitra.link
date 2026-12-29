@@ -99,15 +99,12 @@ export function buildSnippet(methodId, ctx, opts = {}) {
     }
 }
 
-/** Keitaro's base64 obfuscation option: eval(atob(...)) hides tracker keywords
- *  from ad-blocker heuristics. Returns the original when btoa is unavailable. */
-export function obfuscateBase64(code) {
-    try {
-        // btoa chokes on non-ASCII; tracker URLs and hex tokens are ASCII-only.
-        return `<script type="application/javascript">eval(atob('${window.btoa(code)}'));</script>`;
-    } catch {
-        return code;
-    }
+/** Base64 option: eval(atob(...)) keeps tracker keywords out of the page source.
+ *  `js` must be plain JavaScript: eval() does not parse HTML, so a <script> tag
+ *  in the payload is a SyntaxError and nothing loads (issue #33). */
+export function obfuscateBase64(js) {
+    // btoa chokes on non-ASCII; tracker URLs and hex tokens are ASCII-only.
+    return `<script type="application/javascript">eval(atob('${window.btoa(js)}'));</script>`;
 }
 
 // ————————————————————————————————————————————————————————————————
@@ -115,11 +112,12 @@ export function obfuscateBase64(code) {
 // ————————————————————————————————————————————————————————————————
 
 function kclientJs({ trackerUrl, campaign }, opts = {}) {
-    let code = `<!-- Orbitra Tracking Client JS — put this in the <head> of a site on a third-party host -->\n<script>\n  var orbitra_db_url = '${trackerUrl}';\n  var orbitra_campaign_token = '${campaign.token}';\n</script>\n<script src="${trackerUrl}/kclient.js"></script>\n<noscript><img src="${trackerUrl}/pixel.gif?token=${campaign.token}" alt="" /></noscript>`;
     if (opts.base64) {
-        code = obfuscateBase64(code.replace(/<!--.*?-->\n?/gs, ''));
+        // No <noscript> pixel here: it would put the tracker address back into
+        // the source, and firing it from JS would count every visit twice.
+        return obfuscateBase64(`window.orbitra_db_url='${trackerUrl}';window.orbitra_campaign_token='${campaign.token}';(function(d){var s=d.createElement('script');s.src='${trackerUrl}/kclient.js';(d.head||d.documentElement).appendChild(s);})(document);`);
     }
-    return code;
+    return `<!-- Orbitra Tracking Client JS — put this in the <head> of a site on a third-party host -->\n<script>\n  var orbitra_db_url = '${trackerUrl}';\n  var orbitra_campaign_token = '${campaign.token}';\n</script>\n<script src="${trackerUrl}/kclient.js"></script>\n<noscript><img src="${trackerUrl}/pixel.gif?token=${campaign.token}" alt="" /></noscript>`;
 }
 
 function kclientPhp({ trackerUrl, campaign }, opts = {}) {

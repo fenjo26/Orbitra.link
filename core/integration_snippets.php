@@ -105,10 +105,11 @@ function orbitraBuildSnippet(string $methodId, array $ctx, array $opts = []): st
     }
 }
 
-/** Keitaro's base64 obfuscation option (mirror of obfuscateBase64). */
-function orbitraObfuscateBase64(string $code): string
+/** Base64 option (mirror of obfuscateBase64). $js must be plain JavaScript:
+ *  eval() does not parse HTML. */
+function orbitraObfuscateBase64(string $js): string
 {
-    return '<script type="application/javascript">eval(atob(\'' . base64_encode($code) . "'));</script>";
+    return '<script type="application/javascript">eval(atob(\'' . base64_encode($js) . "'));</script>";
 }
 
 // ————————————————————————————————————————————————————————————————
@@ -119,17 +120,20 @@ function orbitraKclientJs(array $ctx, array $opts = []): string
 {
     $trackerUrl = (string) ($ctx['tracker_url'] ?? '');
     $token = (string) ($ctx['campaign']['token'] ?? '');
-    $code = "<!-- Orbitra Tracking Client JS — put this in the <head> of a site on a third-party host -->\n"
+    if (!empty($opts['base64'])) {
+        // No <noscript> pixel here: it would put the tracker address back into
+        // the source, and firing it from JS would count every visit twice.
+        return orbitraObfuscateBase64("window.orbitra_db_url='{$trackerUrl}';window.orbitra_campaign_token='{$token}';"
+            . "(function(d){var s=d.createElement('script');s.src='{$trackerUrl}/kclient.js';"
+            . "(d.head||d.documentElement).appendChild(s);})(document);");
+    }
+    return "<!-- Orbitra Tracking Client JS — put this in the <head> of a site on a third-party host -->\n"
         . "<script>\n"
         . "  var orbitra_db_url = '$trackerUrl';\n"
         . "  var orbitra_campaign_token = '$token';\n"
         . "</script>\n"
         . "<script src=\"{$trackerUrl}/kclient.js\"></script>\n"
         . "<noscript><img src=\"{$trackerUrl}/pixel.gif?token={$token}\" alt=\"\" /></noscript>";
-    if (!empty($opts['base64'])) {
-        $code = orbitraObfuscateBase64(preg_replace('/<!--.*?-->\n?/s', '', $code));
-    }
-    return $code;
 }
 
 function orbitraKclientPhp(array $ctx, array $opts = []): string

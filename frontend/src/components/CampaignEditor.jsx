@@ -4818,14 +4818,21 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                     </div>
 
                                                     {trackingMethod === 'kclient_js' && (
+                                                        <>
                                                         <label className="flex items-center gap-2 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
                                                             <input
                                                                 type="checkbox"
                                                                 checked={trackOpts.base64}
                                                                 onChange={e => setTrackOpts({ ...trackOpts, base64: e.target.checked })}
                                                             />
-                                                            {t('tracking.base64', 'Base64 (hide from ad blockers)')}
+                                                            {t('tracking.base64', 'Base64 (hide from source scanners)')}
                                                         </label>
+                                                        {trackOpts.base64 && (
+                                                            <div className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                                                                {t('tracking.base64Hint', 'Hides the code only from scanners that read the page source. Ad blockers block by domain, and the browser still loads kclient.js from the tracker. Against them, use a tracker domain of your own, best a subdomain of the site.')}
+                                                            </div>
+                                                        )}
+                                                        </>
                                                     )}
 
                                                     {trackingMethod === 'kclient_php' && (

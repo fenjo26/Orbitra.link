@@ -167,6 +167,20 @@ if (is_array($jsResults)) {
         $checked++;
     }
     check($checked === count($cases), "all {$checked} battery cases compared");
+
+    // Parity alone let a broken snippet through on both sides (issue #33), so
+    // run the base64 one: it must be valid JS that sets the config and adds the tag.
+    preg_match("/atob\\('([^']+)'\\)/", (string) $jsResults['kclient_js_base64'], $m);
+    file_put_contents("$tmpDir/run.mjs", <<<'JS'
+import vm from 'node:vm';
+const added = [];
+const document = { createElement: () => ({}), head: { appendChild: (s) => added.push(s.src) } };
+const window = {};
+vm.runInNewContext(Buffer.from(process.argv[2], 'base64').toString(), { window, document });
+console.log([window.orbitra_db_url, window.orbitra_campaign_token, ...added].join('|'));
+JS);
+    $ran = trim((string) shell_exec(escapeshellarg($nodeBin) . ' ' . escapeshellarg("$tmpDir/run.mjs") . ' ' . escapeshellarg($m[1] ?? '') . ' 2>&1'));
+    check($ran === 'https://track.example.com|tok123abc|https://track.example.com/kclient.js', 'base64 snippet runs and loads kclient.js: ' . substr($ran, 0, 200));
 }
 
 cleanup:
