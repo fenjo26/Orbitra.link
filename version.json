@@ -1,6 +1,6 @@
 {
-    "version": "2.6.3",
-    "release_notes": "Orbitra 2.6.3. Exports without cut-offs: the CSV of the conversion log and of the CRM now holds every row of the selected period and filters, with language, region, city, device and all URL parameters. The log can be filtered by language and custom statuses, the campaign report is no longer cut at 2,000 rows, and the click log exports in full.",
+    "version": "2.6.4",
+    "release_notes": "Orbitra 2.6.4. Today and every other period now follow the timezone set in the panel, not the clock of the computer, in all reports including cohorts, creatives and the CRM. The copy button in the campaigns list gives the full link with UTM and Sub ID parameters. The Event URL in the Pixel Vault accepts macros, and editing a profile no longer wipes the URL set in a campaign.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-28"
+    "released_at": "2026-12-30"
 }

@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.6.4] — 2026-12-30
+
+The panel's timezone in every report, full campaign links, macros in the Pixel Vault.
+
+No migrations.
+
 ### Fixed
 
 - **The copy-link button in the campaigns list copies the full link** with the URL parameters (`utm_*`, `sub_id_*`, ad network macros), the same one the campaign editor gives. It used to copy the bare address.

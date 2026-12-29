@@ -1,4 +1,4 @@
-# Orbitra v2.6.3 Tracker
+# Orbitra v2.6.4 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,13 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.6.3
+## 🆕 What's New in v2.6.4
 
-- 📥 **Exports hold everything** — the CSV of conversions and CRM leads covers the whole selected period, not only the rows on screen; the click log has no row limit
-- 🌍 **More data in the file** — language, region, city, device, browser, referrer and every URL parameter in its own column, source aliases included
-- 🔎 **New filters** — language and custom statuses in the conversion log, a period and pages in the CRM
-- 📊 **Long reports** — the campaign report is no longer cut at 2,000 rows
+- 🕒 **Your timezone everywhere** — "Today" and every other period follow the timezone set in the panel, not the computer's clock, in all reports, cohorts, creatives and the CRM included
+- 🔗 **Full campaign link in one click** — the copy button in the campaigns list includes the UTM and Sub ID parameters
+- 🎯 **Macros in the Pixel Vault** — the Event URL accepts `{campaign_url}`, `{landing_url}`, `{offer_url}` and `{clickid}`, and editing a profile keeps the URL set in a campaign
 
-Previous release — v2.6.2: archives upload as they are, city and region from Sypex Geo. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
+Previous release — v2.6.3: exports without cut-offs, language and custom statuses in the conversion log. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
