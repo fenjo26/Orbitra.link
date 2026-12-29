@@ -14,7 +14,7 @@ import { useUrlParams } from '../utils/urlParams';
 import { canAccessTab } from '../utils/permissions';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTimezone } from '../utils/useTimezone';
-import { getPresetDates } from '../utils/dateRange';
+import { getPresetDates, usePresetRollover } from '../utils/dateRange';
 import { getDimensionLabel } from '../utils/reportMetrics';
 import { localizedCountryName } from '../utils/countryNames';
 import { currencyDecimals, currencySymbol } from '../utils/currency';
@@ -158,6 +158,7 @@ const AnalyticsInsightsView = ({ user, onOpenTrend }) => {
     });
     const report = HIDDEN[traffic].includes(pickedReport) ? 'summary' : pickedReport;
     const [range, setRange] = useState(() => ({ ...getPresetDates('last30Days'), preset: 'last30Days' }));
+    usePresetRollover(range.preset, range.from, range.to, (from, to) => setRange({ from, to, preset: range.preset }));
     const [campaignIds, setCampaignIds] = useState([]);
     const [offerIds, setOfferIds] = useState([]);
     const [landingIds, setLandingIds] = useState([]);

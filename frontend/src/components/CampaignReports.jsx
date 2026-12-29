@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { currencySymbol, moneyAmount } from '../utils/currency';
 import { localizedCountryName, localizedLanguageName } from '../utils/countryNames';
 import DateRangePicker from './DateRangePicker';
-import { formatDate, getPresetDates } from '../utils/dateRange';
+import { getPresetDates, todayDate } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import ReportCustomizerModal from './ReportCustomizerModal';
 import FieldSelect from './common/FieldSelect';
@@ -174,13 +174,13 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
         || getPresetDates('today');
     const [dateFrom, setDateFrom] = useState(
         savedRange?.preset === 'custom'
-            ? (savedRange?.from || todayPreset?.from || formatDate(new Date()))
-            : (todayPreset?.from || formatDate(new Date()))
+            ? (savedRange?.from || todayPreset?.from || todayDate())
+            : (todayPreset?.from || todayDate())
     );
     const [dateTo, setDateTo] = useState(
         savedRange?.preset === 'custom'
-            ? (savedRange?.to || todayPreset?.to || formatDate(new Date()))
-            : (todayPreset?.to || formatDate(new Date()))
+            ? (savedRange?.to || todayPreset?.to || todayDate())
+            : (todayPreset?.to || todayDate())
     );
 
     // The attribution banner reads the period, so it has to run after the

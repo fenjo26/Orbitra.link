@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Editing or switching a Pixel Vault profile no longer wipes the Event URL set in a campaign.** A URL inherited from the profile still follows the profile.
 - **TikTok Events API: `{offer_url}` in the Event URL is filled in**, as it already was for Facebook.
 - **Test events fill in `{campaign_url}`** when the campaign has a domain.
+- **"Today" and the other date presets follow the panel's timezone.** They were counted by the computer's clock, so with Bangkok selected the panel stayed on the previous day until the computer's own midnight. Changing the timezone moves the selected preset at once.
 
 ## [2.6.3] — 2026-12-28
 

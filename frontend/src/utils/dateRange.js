@@ -1,6 +1,8 @@
 // Date helpers and the useDateRange hook; DateRangePicker.jsx renders the control.
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { getFirstDayOfWeek } from './weekStart';
+import { getTimezone, useTimezone } from './useTimezone';
+import { formatDate, parseDate, presetDatesIn } from './presetDates';
 
 // tz-database identifiers use underscores for spaces: the chip read "New_York",
 // "Sao_Paulo", "Ho_Chi_Minh". Show the city the way it is spelled.
@@ -27,64 +29,34 @@ export const TIMEZONES = [
     { value: 'America/Sao_Paulo', label: 'São Paulo (UTC-03:00)' }
 ];
 
-export const formatDate = (d) => {
-    if (!d) return '';
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-};
+export { formatDate, parseDate };
 
-export const parseDate = (str) => {
-    if (!str) return null;
-    const parts = str.split('-');
-    if (parts.length !== 3) return null;
-    return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-};
+/** Preset dates in the panel's timezone; the picker passes the one being chosen. */
+export const getPresetDates = (presetKey, timezone = getTimezone()) =>
+    presetDatesIn(presetKey, timezone, getFirstDayOfWeek());
 
-export const getPresetDates = (presetKey) => {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+/** Today's date (YYYY-MM-DD) in the panel's timezone. */
+export const todayDate = () => getPresetDates('today').from;
 
-    switch (presetKey) {
-        case 'today':
-            return { from: formatDate(today), to: formatDate(today) };
-        case 'yesterday': {
-            const y = new Date(today);
-            y.setDate(y.getDate() - 1);
-            return { from: formatDate(y), to: formatDate(y) };
-        }
-        case 'thisWeek': {
-            // Week starts on the profile's first day (0 = Sun, 1 = Mon).
-            const weekStart = getFirstDayOfWeek();
-            const startOffset = -((today.getDay() - weekStart + 7) % 7);
-            const startOfWeek = new Date(today);
-            startOfWeek.setDate(today.getDate() + startOffset);
-            return { from: formatDate(startOfWeek), to: formatDate(today) };
-        }
-        case 'last7Days': {
-            const start = new Date(today);
-            start.setDate(today.getDate() - 6);
-            return { from: formatDate(start), to: formatDate(today) };
-        }
-        case 'thisMonth': {
-            const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-            return { from: formatDate(startOfMonth), to: formatDate(today) };
-        }
-        case 'last30Days': {
-            const start = new Date(today);
-            start.setDate(today.getDate() - 29);
-            return { from: formatDate(start), to: formatDate(today) };
-        }
-        case 'previousMonth': {
-            const startOfPrevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-            const endOfPrevMonth = new Date(today.getFullYear(), today.getMonth(), 0);
-            return { from: formatDate(startOfPrevMonth), to: formatDate(endOfPrevMonth) };
-        }
-        default:
-            return null;
-    }
-};
+/**
+ * Keeps a relative preset on its real dates: past midnight in the panel's
+ * timezone, and when that timezone is changed.
+ */
+export function usePresetRollover(preset, from, to, apply) {
+    const [timezone] = useTimezone();
+    const applyRef = useRef(apply);
+    useEffect(() => { applyRef.current = apply; });
+    useEffect(() => {
+        if (!preset || preset === 'custom') return undefined;
+        const sync = () => {
+            const derived = getPresetDates(preset, timezone);
+            if (derived && (derived.from !== from || derived.to !== to)) applyRef.current(derived.from, derived.to);
+        };
+        sync();
+        const timer = setInterval(sync, 60000);
+        return () => clearInterval(timer);
+    }, [preset, from, to, timezone]);
+}
 
 // Which fixed preset a committed range equals. Used only as a fallback to
 // classify a range the picker reported without a preset id; display stays raw
@@ -135,19 +107,11 @@ export function useDateRange({ storageKey = null, defaultPreset = 'today' } = {}
             && saved.from && saved.to
             && saved.to >= (fallback?.to || '');
         if (savedIsCurrentCustom) return { from: saved.from, to: saved.to, preset: 'custom' };
-        return { from: fallback?.from || formatDate(new Date()), to: fallback?.to || formatDate(new Date()), preset: defaultPreset };
+        return { from: fallback?.from || todayDate(), to: fallback?.to || todayDate(), preset: defaultPreset };
     });
 
-    useEffect(() => {
-        if (state.preset === 'custom') return;
-        const timer = setInterval(() => {
-            const derived = getPresetDates(state.preset);
-            if (derived && (derived.from !== state.from || derived.to !== state.to)) {
-                setState({ from: derived.from, to: derived.to, preset: state.preset });
-            }
-        }, 60000);
-        return () => clearInterval(timer);
-    }, [state.preset, state.from, state.to]);
+    usePresetRollover(state.preset, state.from, state.to,
+        (from, to) => setState({ from, to, preset: state.preset }));
 
     const setRange = useCallback((from, to, preset) => {
         const next = { from, to, preset: preset || presetForRange(from, to) || 'custom' };

@@ -12,7 +12,7 @@ import SeriesStylePopover, { StyleSwatch } from './common/SeriesStylePopover';
 import { useEntityList } from '../utils/useEntityList';
 import { useTimezone } from '../utils/useTimezone';
 import { currencyDecimals, currencySymbol, moneyAmount } from '../utils/currency';
-import { formatDate, getPresetDates } from '../utils/dateRange';
+import { getPresetDates, usePresetRollover } from '../utils/dateRange';
 import { shiftedPeriod, metricDelta, shiftIsoDate } from '../utils/periodCompare';
 import {
     clearMetricColorCache,
@@ -158,8 +158,9 @@ const AnalyticsCompareView = ({ currency = 'USD' }) => {
     const [mode, setMode] = useState('campaigns');
     const [groupBy, setGroupBy] = useState('day');
     const [datePreset, setDatePreset] = useState('last7Days');
-    const [dateFrom, setDateFrom] = useState(() => getPresetDates('last7Days')?.from || formatDate(new Date(Date.now() - 6 * 86400000)));
-    const [dateTo, setDateTo] = useState(() => getPresetDates('last7Days')?.to || formatDate(new Date()));
+    const [dateFrom, setDateFrom] = useState(() => getPresetDates('last7Days').from);
+    const [dateTo, setDateTo] = useState(() => getPresetDates('last7Days').to);
+    usePresetRollover(datePreset, dateFrom, dateTo, (from, to) => { setDateFrom(from); setDateTo(to); });
 
     const [primaryMetric, setPrimaryMetric] = useState('clicks');
     const [secondaryMetric, setSecondaryMetric] = useState('');
@@ -176,7 +177,7 @@ const AnalyticsCompareView = ({ currency = 'USD' }) => {
 
     // Multi-period series (Series 1 = current period solid; Series 2..N = past periods dashed)
     const [periodSlots, setPeriodSlots] = useState(() => {
-        const cur = getPresetDates('last7Days') || { from: formatDate(new Date(Date.now() - 6 * 86400000)), to: formatDate(new Date()) };
+        const cur = getPresetDates('last7Days');
         const prev = shiftedPeriod(cur.from, cur.to, 'wow') || shiftedPeriod(cur.from, cur.to, 'prev') || cur;
         return [
             { id: 'period_1', label: '', dateFrom: cur.from, dateTo: cur.to },

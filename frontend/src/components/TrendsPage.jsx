@@ -23,7 +23,7 @@ import { buildTrendsDemo } from '../utils/analyticsDemo';
 import { canAccessTab, isAdminUser } from '../utils/permissions';
 import { useTimezone } from '../utils/useTimezone';
 import { currencyDecimals, currencySymbol, moneyAmount } from '../utils/currency';
-import { formatDate, getPresetDates } from '../utils/dateRange';
+import { getPresetDates, usePresetRollover } from '../utils/dateRange';
 import { getDimensionLabel } from '../utils/reportMetrics';
 import { shiftedPeriod, metricDelta, nowInTimezone } from '../utils/periodCompare';
 import {
@@ -153,24 +153,16 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
     const [dateRange, setDateRange] = useState(() => {
         const restored = loadTrendsDateRange(user, getPresetDates);
         return {
-            from: restored.from || formatDate(new Date(Date.now() - 6 * 86400000)),
-            to: restored.to || formatDate(new Date()),
+            from: restored.from || getPresetDates('last7Days').from,
+            to: restored.to || getPresetDates('last7Days').to,
             preset: restored.preset || 'last7Days',
         };
     });
     const { from: dateFrom, to: dateTo, preset: datePreset } = dateRange;
 
     // Roll relative date presets (e.g. "today") forward automatically across midnight.
-    useEffect(() => {
-        if (!datePreset || datePreset === 'custom') return undefined;
-        const timer = setInterval(() => {
-            const derived = getPresetDates(datePreset);
-            if (derived && (derived.from !== dateFrom || derived.to !== dateTo)) {
-                setDateRange({ from: derived.from, to: derived.to, preset: datePreset });
-            }
-        }, 60000);
-        return () => clearInterval(timer);
-    }, [datePreset, dateFrom, dateTo]);
+    usePresetRollover(datePreset, dateFrom, dateTo,
+        (from, to) => setDateRange({ from, to, preset: datePreset }));
 
     // Period comparison state (persisted toggle + preset + optional custom dates).
     const [compareOn, setCompareOn] = useState(() => {
@@ -211,8 +203,8 @@ const TrendsPage = ({ user, chartPrefs = null, currency = 'USD' }) => {
             setGroupBy(loadTrendsGroupBy(user));
             const restoredRange = loadTrendsDateRange(user, getPresetDates);
             setDateRange({
-                from: restoredRange.from || formatDate(new Date(Date.now() - 6 * 86400000)),
-                to: restoredRange.to || formatDate(new Date()),
+                from: restoredRange.from || getPresetDates('last7Days').from,
+                to: restoredRange.to || getPresetDates('last7Days').to,
                 preset: restoredRange.preset || 'last7Days',
             });
             setMetricPresets(loadTrendsMetricPresets(user));

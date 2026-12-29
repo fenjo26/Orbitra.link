@@ -52,8 +52,7 @@ export function shiftedPeriod(from, to, preset = 'prev') {
 }
 
 /** Current YYYY-MM-DD and hour (0..23) in the given IANA timezone (or local). */
-export function nowInTimezone(timezone) {
-    const now = new Date();
+export function nowInTimezone(timezone, now = new Date()) {
     try {
         const parts = new Intl.DateTimeFormat('en-CA', {
             timeZone: timezone || undefined,

@@ -23,7 +23,7 @@ import { buildSnippet, COUNTDOWN_THEMES, EXIT_BUTTON_COLORS, METHOD_INSTALL_HINT
          KCLIENT_PHP_DOCS_URL, kclientPhpSecondary, kclientPhpOfferLink, kclientPhpGetOffer } from '../utils/integrationSnippets';
 import { campaignFullUrl, campaignLinkUrl, sourceToParameters } from '../utils/campaignUrl';
 import DateRangePicker from './DateRangePicker';
-import { formatDate } from '../utils/dateRange';
+import { getPresetDates } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import { ignoredBotIspEntries } from '../utils/botIspList';
 import ProxyInput from './common/ProxyInput';
@@ -969,10 +969,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
     // Campaign-level, matching the fetch: a second cloak stream on one campaign
     // shares it rather than owning its own.
     const [cloakRange, setCloakRange] = useState(() => {
-        const today = new Date();
-        const yesterday = new Date(today);
-        yesterday.setDate(today.getDate() - 1);
-        return { from: formatDate(yesterday), to: formatDate(today), preset: 'custom' };
+        return { from: getPresetDates('yesterday').from, to: getPresetDates('today').to, preset: 'custom' };
     });
     // The shared store every report surface subscribes to. Reading localStorage
     // here instead would let the picker's own dropdown drift from the timezone

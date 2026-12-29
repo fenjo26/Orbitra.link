@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { getTimezone, setTimezone as setSharedTimezone, profileTimezone } from '../utils/useTimezone';
 import { TIMEZONE_GROUPS, TIMEZONE_VALUES } from '../utils/timezones';
 import { useFirstDayOfWeek } from '../utils/weekStart';
-import { formatTimezoneChip, formatDate, parseDate, getPresetDates } from '../utils/dateRange';
+import { formatTimezoneChip, formatDate, parseDate, getPresetDates, todayDate } from '../utils/dateRange';
 
 // The open panel lives in a document.body portal, placed from the trigger's
 // viewport rect. Inside the page it was at the mercy of its ancestors: every
@@ -46,13 +46,13 @@ const DateRangePicker = ({
 
     // Calendar navigation state
     const [viewDate, setViewDate] = useState(() => {
-        const initial = parseDate(dateTo) || new Date();
+        const initial = parseDate(dateTo || todayDate());
         return new Date(initial.getFullYear(), initial.getMonth(), 1);
     });
 
     // Temporary selection inside modal
-    const [tempFrom, setTempFrom] = useState(dateFrom || formatDate(new Date()));
-    const [tempTo, setTempTo] = useState(dateTo || formatDate(new Date()));
+    const [tempFrom, setTempFrom] = useState(dateFrom || todayDate());
+    const [tempTo, setTempTo] = useState(dateTo || todayDate());
     const [hoverDate, setHoverDate] = useState(null);
     const [selectionStep, setSelectionStep] = useState(0); // 0 = ready for start, 1 = picking end
 
@@ -183,10 +183,10 @@ const DateRangePicker = ({
         { id: 'custom', label: t('dateRangePicker.custom') },
     ];
 
-    const handleSelectPreset = (pId) => {
+    const handleSelectPreset = (pId, tz = timezone) => {
         setActivePreset(pId);
         if (pId !== 'custom') {
-            const range = getPresetDates(pId);
+            const range = getPresetDates(pId, tz);
             if (range) {
                 setTempFrom(range.from);
                 setTempTo(range.to);
@@ -194,6 +194,12 @@ const DateRangePicker = ({
                 if (d) setViewDate(new Date(d.getFullYear(), d.getMonth(), 1));
             }
         }
+    };
+
+    // "Today" is another date in another timezone: re-derive the active preset.
+    const handleTimezoneSelect = (tz) => {
+        setTimezone(tz);
+        handleSelectPreset(activePreset, tz);
     };
 
     const handleDayClick = (dayStr) => {
@@ -219,10 +225,10 @@ const DateRangePicker = ({
         // The preset id rides along as an optional third argument: callers
         // that persist the range can store {preset, from, to} and re-derive
         // on mount instead of replaying frozen dates.
-        onChange(tempFrom, tempTo, activePreset);
-        // Commit through the shared store so every mounted view moves together,
-        // not just the one that owns this picker.
+        // Commit the timezone through the shared store first, so every mounted
+        // view moves together and onChange already reads the new one.
         setSharedTimezone(timezone);
+        onChange(tempFrom, tempTo, activePreset);
         if (onTimezoneChange) {
             onTimezoneChange(timezone);
         }
@@ -512,7 +518,7 @@ const DateRangePicker = ({
                                 <Globe className="w-3.5 h-3.5" style={{ color: 'var(--color-text-muted)' }} />
                                 <select
                                     value={timezone}
-                                    onChange={(e) => setTimezone(e.target.value)}
+                                    onChange={(e) => handleTimezoneSelect(e.target.value)}
                                     className="form-select text-xs py-1 px-2 rounded-lg"
                                     style={{ width: '200px' }}
                                 >
