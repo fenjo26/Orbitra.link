@@ -647,6 +647,7 @@ export default {
         "partnerLyraproxyDesc": "LyraProxy bietet Residential-, Mobil- und ISP-Proxys für Media Buying, Multi-Accounting und Web Scraping: Länder- und Stadt-Targeting, rotierende oder Sticky-Sessions, HTTP und SOCKS5, kompatibel mit Antidetect-Browsern. Bezahlt wird nur Traffic, Aufladung per Krypto, Login über Telegram. 10 % Rabatt auf den ersten Traffic-Kauf mit Code ORBITRA10.",
         "partnerGooproxyDesc": "Gooproxy bietet Premium-Proxys ab 0,35 $/GB, mit kostenlosem Test-Traffic für neue Nutzer.",
         "partnerDidglobalDesc": "DID Global bietet virtuelle Nummern, SIP-Trunking, Cloud-Telefonanlage und SMS in über 150 Ländern — VoIP für Callcenter und schnell wachsende Teams. 10 % Rabatt auf den ersten Monat mit Code Orbita10.",
+        "partnerExstruDesc": "EXSTRU erstellt autonom mehrseitige HTML/PHP-Websites für 27 Länder und 14 Sprachen: sauberes Archiv mit lokalen Rechtstexten in etwa einer Minute, Team-Bereich und REST API. Mit Code ORBITRA eine Website im Standard-Tarif gratis, ohne Aufladung nach der Registrierung.",
     },
     "profile": {
         "title": "Profileinstellungen",

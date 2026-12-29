@@ -239,10 +239,18 @@ const partners = [
         descKey: 'feedback.partnerDidglobalDesc',
         logoChip: '#0F172A',
     },
+    {
+        name: 'EXSTRU',
+        url: 'https://exstru.com/?utm_source=orbitra&utm_medium=partner',
+        urlRu: 'https://exstru.com/ru/?utm_source=orbitra&utm_medium=partner',
+        logo: '/partners/exstru-logo.svg',
+        descKey: 'feedback.partnerExstruDesc',
+        logoChip: '#0A0A0B',
+    },
 ];
 
 const FeedbackPage = () => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [copied, setCopied] = useState(false);
 
     const cryptoAddress = 'TN7v2NArTXd5J2eMuGFpXmgzAFsoZpWcZu';
@@ -455,7 +463,7 @@ const FeedbackPage = () => {
                     {partners.map((partner) => (
                         <a
                             key={partner.name}
-                            href={partner.url}
+                            href={(language === 'ru' && partner.urlRu) || partner.url}
                             target="_blank"
                             rel={partner.rel || 'noreferrer'}
                             className="flex items-center gap-4 p-4 rounded-[16px] transition-all transform hover:-translate-y-1 hover:shadow-lg border"
