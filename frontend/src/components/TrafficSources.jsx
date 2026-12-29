@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { todayDate } from '../utils/dateRange';
 import axios from 'axios';
 import { canWriteResource } from '../utils/permissions';
 import { Plus, Edit, Trash2, Search, RefreshCw, ExternalLink, Copy, Settings2, Filter, X, Upload, Globe, ChevronUp, ChevronDown, ChevronsUpDown, NotebookPen } from 'lucide-react';
@@ -229,7 +230,7 @@ const TrafficSources = ({ refreshData, user, autoOpenId, onAutoOpenHandled }) =>
         ];
 
         downloadCsv(
-            `traffic_sources_${new Date().toISOString().slice(0, 10)}.csv`,
+            `traffic_sources_${todayDate()}.csv`,
             cols.map((c) => c.label),
             filteredSources.map((row) => cols.map((c) => row[c.key])),
         );

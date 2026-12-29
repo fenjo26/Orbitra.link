@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { todayDate } from '../utils/dateRange';
 import { Plus, Edit2, Trash2, Copy, Check, Filter, RefreshCw, Settings2, X, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import AffiliateNetworkEditor from './AffiliateNetworkEditor';
@@ -223,7 +224,7 @@ const AffiliateNetworks = ({ user }) => {
         ];
 
         downloadCsv(
-            `affiliate_networks_${new Date().toISOString().slice(0, 10)}.csv`,
+            `affiliate_networks_${todayDate()}.csv`,
             cols.map((c) => c.label),
             sortedNetworks.map((row) => cols.map((c) => row[c.key])),
         );

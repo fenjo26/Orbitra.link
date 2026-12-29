@@ -17,7 +17,7 @@ import PaginationToolbar from './common/PaginationToolbar';
 import MobileCards from './common/MobileCards';
 import { useCardMetrics } from './common/useCardMetrics';
 import DateRangePicker from './DateRangePicker';
-import { useDateRange } from '../utils/dateRange';
+import { todayDate, useDateRange } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import axios from 'axios';
 import { canWriteResource, canManageGroups, financeHiddenMetric, financeVisibility } from '../utils/permissions';
@@ -544,7 +544,7 @@ const Landings = ({ landings, refreshData, user, autoOpenId, onAutoOpenHandled }
         ];
 
         downloadCsv(
-            `landings_${new Date().toISOString().slice(0, 10)}.csv`,
+            `landings_${todayDate()}.csv`,
             cols.map((c) => c.label),
             visibleLandings.map((row) => cols.map((c) => row[c.key])),
         );

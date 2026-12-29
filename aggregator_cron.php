@@ -166,6 +166,12 @@ foreach ($connections as $conn) {
         $lookbackDays = empty($conn['last_sync_at']) ? 30 : 5;
         $connDateFrom = date('Y-m-d', strtotime("-{$lookbackDays} days"));
     }
+    if ($isCostConnection) {
+        require_once __DIR__ . '/core/CostImporter.php';
+        $connDateTo = CostImporter::lastAccountDay($connDateTo, CostImporter::resolveTimezone(
+            $pdo, (int) $conn['id'], $fieldMapping, ['credentials' => is_array($credentials) ? $credentials : []]
+        ));
+    }
 
     try {
         // Load appropriate engine

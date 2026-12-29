@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { currencySymbol, moneyAmount } from '../utils/currency';
 import { localizedCountryName, localizedLanguageName } from '../utils/countryNames';
 import DateRangePicker from './DateRangePicker';
-import { getPresetDates, todayDate } from '../utils/dateRange';
+import { getPresetDates, todayDate, usePresetRollover } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import ReportCustomizerModal from './ReportCustomizerModal';
 import FieldSelect from './common/FieldSelect';
@@ -183,19 +183,21 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
             : (todayPreset?.to || todayDate())
     );
 
+    const [timezone, setTimezone] = useTimezone();
+    usePresetRollover(savedRange?.preset || 'today', dateFrom, dateTo, (from, to) => { setDateFrom(from); setDateTo(to); });
+
     // The attribution banner reads the period, so it has to run after the
     // dateFrom/dateTo state exists — referenced above it, the deps array hit
     // the temporal dead zone and the whole report crashed on mount.
     useEffect(() => {
         let cancelled = false;
-        axios.get(`${API_URL}?action=revenue_attribution_health&date_from=${dateFrom}&date_to=${dateTo}`)
+        axios.get(`${API_URL}?action=revenue_attribution_health&date_from=${dateFrom}&date_to=${dateTo}&timezone=${encodeURIComponent(timezone)}`)
             .then(res => {
                 if (!cancelled && res.data.status === 'success') setAttributionHealth(res.data.data);
             })
             .catch(() => {});
         return () => { cancelled = true; };
-    }, [dateFrom, dateTo]);
-    const [timezone, setTimezone] = useTimezone();
+    }, [dateFrom, dateTo, timezone]);
 
     // Column customizer state
     const [customizerOpen, setCustomizerOpen] = useState(false);

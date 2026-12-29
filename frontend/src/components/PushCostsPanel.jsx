@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { daysAgoDate, todayDate } from '../utils/dateRange';
 import axios from 'axios';
 import { Plus, Edit2, Power, Trash2, RefreshCw, Zap, X, Info } from 'lucide-react';
 
@@ -145,8 +146,8 @@ export default function PushCostsPanel({ t, connections, loading, onRefresh, cos
         try {
             const res = await axios.post(`${API_URL}?action=aggregator_sync`, {
                 connection_id: conn.id,
-                date_from: new Date(Date.now() - (conn.last_sync_at ? 5 : 30) * 86400000).toISOString().slice(0, 10),
-                date_to: new Date().toISOString().slice(0, 10),
+                date_from: daysAgoDate(conn.last_sync_at ? 5 : 30),
+                date_to: todayDate(),
             });
             const d = res.data;
             if (d.status === 'success') {

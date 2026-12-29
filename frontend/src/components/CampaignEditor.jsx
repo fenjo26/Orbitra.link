@@ -23,7 +23,7 @@ import { buildSnippet, COUNTDOWN_THEMES, EXIT_BUTTON_COLORS, METHOD_INSTALL_HINT
          KCLIENT_PHP_DOCS_URL, kclientPhpSecondary, kclientPhpOfferLink, kclientPhpGetOffer } from '../utils/integrationSnippets';
 import { campaignFullUrl, campaignLinkUrl, sourceToParameters } from '../utils/campaignUrl';
 import DateRangePicker from './DateRangePicker';
-import { getPresetDates } from '../utils/dateRange';
+import { getPresetDates, daysAgoDate, todayDate, usePresetRollover } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import { ignoredBotIspEntries } from '../utils/botIspList';
 import ProxyInput from './common/ProxyInput';
@@ -971,6 +971,8 @@ const CampaignEditor = ({ campaignId, onClose }) => {
     const [cloakRange, setCloakRange] = useState(() => {
         return { from: getPresetDates('yesterday').from, to: getPresetDates('today').to, preset: 'custom' };
     });
+    usePresetRollover(cloakRange.preset, cloakRange.from, cloakRange.to,
+        (from, to) => setCloakRange({ from, to, preset: cloakRange.preset }));
     // The shared store every report surface subscribes to. Reading localStorage
     // here instead would let the picker's own dropdown drift from the timezone
     // printed in the window label directly above it.
@@ -1049,7 +1051,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         if (!activeCampaignId) { setStreamStats(null); return undefined; }
         let cancelled = false;
         setStreamStatsLoading(true);
-        const qs = new URLSearchParams({ action: 'campaign_stream_stats', campaign_id: String(activeCampaignId), period: streamStatsPeriod });
+        const qs = new URLSearchParams({ action: 'campaign_stream_stats', campaign_id: String(activeCampaignId), period: streamStatsPeriod, timezone: reportTimezone });
         if (streamView === 'flow') qs.set('flow', '1');
         fetch(`/api.php?${qs.toString()}`)
             .then(r => r.json())
@@ -1057,7 +1059,7 @@ const CampaignEditor = ({ campaignId, onClose }) => {
             .catch(() => { if (!cancelled) setStreamStats(null); })
             .finally(() => { if (!cancelled) setStreamStatsLoading(false); });
         return () => { cancelled = true; };
-    }, [activeCampaignId, streamStatsPeriod, streamStatsTick, streamView]);
+    }, [activeCampaignId, streamStatsPeriod, streamStatsTick, streamView, reportTimezone]);
     const fmtCount = (n) => Number(n || 0).toLocaleString();
 
     // Stream Expansion state
@@ -1798,8 +1800,8 @@ const CampaignEditor = ({ campaignId, onClose }) => {
         setSyncingConnId(connId);
         setSyncResult(null);
         try {
-            const dateFrom = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
-            const dateTo = new Date().toISOString().slice(0, 10);
+            const dateFrom = daysAgoDate(6);
+            const dateTo = todayDate();
             const res = await axios.post('/api.php?action=aggregator_sync', { connection_id: connId, date_from: dateFrom, date_to: dateTo });
             if (res.data.status === 'success') {
                 const d = res.data.data || {};

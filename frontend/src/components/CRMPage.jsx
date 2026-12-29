@@ -7,6 +7,7 @@ import {
     ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useTimezone } from '../utils/useTimezone';
 import { currencySymbol, moneyAmount } from '../utils/currency';
 import { copyToClipboard } from '../utils/clipboard';
 import { useAiContext } from './ai/aiContext';
@@ -89,6 +90,7 @@ const CRMPage = () => {
         setTimeout(() => setCopiedField(''), 1500);
     };
 
+    const [timezone] = useTimezone();
     // Shared by the list and the CSV, so both hold the same leads.
     const buildParams = useCallback((extra) => {
         const params = new URLSearchParams({ ...extra, status: statusFilter });
@@ -96,8 +98,9 @@ const CRMPage = () => {
         if (campaignFilter !== 'all') params.set('campaign_id', campaignFilter);
         if (dateFrom) params.set('date_from', dateFrom);
         if (dateTo) params.set('date_to', dateTo);
+        if (timezone) params.set('timezone', timezone);
         return params;
-    }, [statusFilter, search, campaignFilter, dateFrom, dateTo]);
+    }, [statusFilter, search, campaignFilter, dateFrom, dateTo, timezone]);
 
     const fetchLeads = useCallback(async () => {
         setLoading(true);

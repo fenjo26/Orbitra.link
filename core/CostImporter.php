@@ -1041,6 +1041,20 @@ class CostImporter
         return null;
     }
 
+    /**
+     * The last day to ask an ad account for: $dateTo, or the account's own today
+     * when that is already later. East of the server the new day starts hours
+     * earlier, and its spend would otherwise wait for the server's midnight.
+     */
+    public static function lastAccountDay(string $dateTo, ?string $timezone, ?int $now = null): string
+    {
+        if ($timezone === null || !self::isValidTimezone($timezone)) {
+            return $dateTo;
+        }
+        $today = (new DateTimeImmutable('@' . ($now ?? time())))->setTimezone(new DateTimeZone($timezone))->format('Y-m-d');
+        return max($dateTo, $today);
+    }
+
     private static function isValidTimezone(string $name): bool
     {
         try {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { daysAgoDate, todayDate } from '../utils/dateRange';
 import axios from 'axios';
 import { Terminal, Code, Image as ImageIcon, Copy, CheckCircle2, Server, Globe, Globe2, Zap, Send, Eye, EyeOff, RefreshCw, Trash2, MessageCircle, Bell, BellOff, Clock, Users, Download, Settings, Plus, Edit2, Power, X, ArrowRight, Smartphone, Monitor, Timer, ArrowLeft, Palette, ExternalLink, Shield, DollarSign, Cloud, Database, Tag, Music2, Search, KeyRound, ShoppingCart, User, Grid, ChevronRight, ChevronUp, ChevronDown, Info, Sparkles, Filter, Check, Puzzle } from 'lucide-react';
 import InfoBanner from './InfoBanner';
@@ -1633,8 +1634,8 @@ const IntegrationsPage = () => {
         try {
             const res = await axios.post(`${API_URL}?action=aggregator_sync`, {
                 connection_id: conn.id,
-                date_from: new Date(Date.now() - (conn.last_sync_at ? 5 : 30) * 86400000).toISOString().slice(0, 10),
-                date_to: new Date().toISOString().slice(0, 10)
+                date_from: daysAgoDate(conn.last_sync_at ? 5 : 30),
+                date_to: todayDate()
             });
             const d = res.data;
             if (d.status === 'success') {
@@ -1713,8 +1714,8 @@ const IntegrationsPage = () => {
         try {
             const res = await axios.post(`${API_URL}?action=aggregator_sync`, {
                 connection_id: conn.id,
-                date_from: new Date(Date.now() - (conn.last_sync_at ? 5 : 30) * 86400000).toISOString().slice(0, 10),
-                date_to: new Date().toISOString().slice(0, 10)
+                date_from: daysAgoDate(conn.last_sync_at ? 5 : 30),
+                date_to: todayDate()
             });
             const d = res.data;
             if (d.status === 'success') {
@@ -1904,8 +1905,8 @@ const IntegrationsPage = () => {
         try {
             const res = await axios.post(`${API_URL}?action=aggregator_sync`, {
                 connection_id: conn.id,
-                date_from: new Date(Date.now() - (conn.last_sync_at ? 5 : 30) * 86400000).toISOString().slice(0, 10),
-                date_to: new Date().toISOString().slice(0, 10)
+                date_from: daysAgoDate(conn.last_sync_at ? 5 : 30),
+                date_to: todayDate()
             });
             const d = res.data;
             if (d.status === 'success') {

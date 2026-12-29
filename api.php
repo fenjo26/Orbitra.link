@@ -10641,8 +10641,8 @@ try {
             // creative_daily aggregate as the metrics source. Totals are over
             // unique assets — a 3-image carousel is one creative, not three.
             {
-                $crFrom = $_GET['date_from'] ?? gmdate('Y-m-d', time() - 6 * 86400);
-                $crTo = $_GET['date_to'] ?? gmdate('Y-m-d');
+                $crFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-6 days'));
+                $crTo = $_GET['date_to'] ?? date('Y-m-d');
                 $crPlatform = trim((string) ($_GET['platform'] ?? ''));
                 $crKind = trim((string) ($_GET['kind'] ?? ''));
                 $crTag = trim((string) ($_GET['tag'] ?? ''));
@@ -10817,8 +10817,8 @@ try {
         case 'creative_detail':
             {
                 $crId = (int) ($_GET['id'] ?? 0);
-                $crFrom = $_GET['date_from'] ?? gmdate('Y-m-d', time() - 6 * 86400);
-                $crTo = $_GET['date_to'] ?? gmdate('Y-m-d');
+                $crFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-6 days'));
+                $crTo = $_GET['date_to'] ?? date('Y-m-d');
                 if ($crId <= 0) {
                     echo json_encode(['status' => 'error', 'message' => 'id required']);
                     break;
@@ -18099,12 +18099,10 @@ try {
                 $params[] = (int) $_GET['is_success'];
             }
             if (!empty($_GET['date_from'])) {
-                $where .= " AND pl.created_at >= ?";
-                $params[] = $_GET['date_from'] . ' 00:00:00';
+                $where .= ' AND ' . orbitraLocalDayLowerBoundSql('pl.created_at', (string) $_GET['date_from'], $dbTzOffset);
             }
             if (!empty($_GET['date_to'])) {
-                $where .= " AND pl.created_at <= ?";
-                $params[] = $_GET['date_to'] . ' 23:59:59';
+                $where .= ' AND ' . orbitraLocalDayUpperBoundSql('pl.created_at', (string) $_GET['date_to'], $dbTzOffset);
             }
 
             $countStmt = $pdo->prepare("SELECT COUNT(*) FROM postback_logs pl WHERE $where");
@@ -18120,7 +18118,7 @@ try {
             ";
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
-            $logs = $stmt->fetchAll();
+            $logs = orbitraLocalizeTimes($stmt->fetchAll(), ['created_at']);
 
             echo json_encode([
                 'status' => 'success',
@@ -18223,8 +18221,8 @@ try {
             // creative may feed several campaigns, and its ROI is its own.
             {
                 $ccCampaignId = (int) ($_GET['campaign_id'] ?? 0);
-                $ccFrom = $_GET['date_from'] ?? gmdate('Y-m-d', time() - 6 * 86400);
-                $ccTo = $_GET['date_to'] ?? gmdate('Y-m-d');
+                $ccFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-6 days'));
+                $ccTo = $_GET['date_to'] ?? date('Y-m-d');
                 if ($ccCampaignId <= 0) {
                     echo json_encode(['status' => 'error', 'message' => 'campaign_id required']);
                     break;
@@ -19009,8 +19007,8 @@ try {
             // Grouped per traffic source so the banner can name the offender
             // and the Fix button can open its editor.
             {
-                $healthFrom = $_GET['date_from'] ?? gmdate('Y-m-d', time() - 6 * 86400);
-                $healthTo = $_GET['date_to'] ?? gmdate('Y-m-d');
+                $healthFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-6 days'));
+                $healthTo = $_GET['date_to'] ?? date('Y-m-d');
 
                 require_once __DIR__ . '/core/CostImporter.php';
                 $healthKeys = CostImporter::attributionKeys();
@@ -24059,12 +24057,16 @@ try {
             // WHERE: click date range + optional group_id + whitelisted filters.
             // Applied to the clicks source; conversion/revenue sources inherit
             // the same range by joining clicks filtered identically.
-            $clickWhere = ["cl.created_at >= ?", "cl.created_at <= ?"];
+            // Days of the report timezone, like the periods above.
+            $clickWhere = [
+                orbitraLocalDayLowerBoundSql('cl.created_at', (string) $dateFrom, $dbTzOffset),
+                orbitraLocalDayUpperBoundSql('cl.created_at', (string) $dateTo, $dbTzOffset),
+            ];
             $cohortScopeIn = orbitraCampaignScopeInSql(orbitraCampaignScope($pdo), 'cl.campaign_id');
             if ($cohortScopeIn !== '') {
                 $clickWhere[] = $cohortScopeIn;
             }
-            $params = [$dateFrom . ' 00:00:00', $dateTo . ' 23:59:59'];
+            $params = [];
             $groupClause = '';
 
             // W3.4: safe-page exclusion, resolved per campaign. This site used to
@@ -24144,15 +24146,17 @@ try {
             // --- Source 3: revenue_records (real revenue), bucketed by EVENT date ---
             $realRows = [];
             if ($revenueRecordsValueColumn !== null) {
-                // event_date is a DATE; fall back to created_at when null.
-                $rrDateCol = "COALESCE(NULLIF(rr.event_date, ''), DATE(rr.created_at))";
+                // event_date is the partner's calendar day: it is not shifted, or
+                // west of UTC the 1st falls into the previous month. Without
+                // one, created_at gives the day in the report timezone.
+                $rrDateCol = "COALESCE(NULLIF(rr.event_date, ''), DATE(rr.created_at, '$dbTzOffset'))";
                 // Build the period expression inline — $periodExpr is a closure that
                 // expects a bare column name and can't take a SQL expression, so the
                 // real-revenue period is constructed directly from the same template.
                 if ($granularity === 'quarter') {
-                    $realPeriodExpr = "(CAST(strftime('%Y', $rrDateCol, '$dbTzOffset') AS INTEGER) * 4 + (CAST(strftime('%m', $rrDateCol, '$dbTzOffset') AS INTEGER) - 1) / 3 + 1)";
+                    $realPeriodExpr = "(CAST(strftime('%Y', $rrDateCol) AS INTEGER) * 4 + (CAST(strftime('%m', $rrDateCol) AS INTEGER) - 1) / 3 + 1)";
                 } else {
-                    $realPeriodExpr = "(CAST(strftime('%Y', $rrDateCol, '$dbTzOffset') AS INTEGER) * 12 + CAST(strftime('%m', $rrDateCol, '$dbTzOffset') AS INTEGER))";
+                    $realPeriodExpr = "(CAST(strftime('%Y', $rrDateCol) AS INTEGER) * 12 + CAST(strftime('%m', $rrDateCol) AS INTEGER))";
                 }
                 $realSql = "SELECT $cohortLabel AS cohort_label, $cohortPeriod AS cohort_period,
                                 $realPeriodExpr AS event_period,
@@ -27944,8 +27948,8 @@ try {
                         // platform counters (impressions / platform clicks)
                         // and the tracker clicks + revenue of exactly the
                         // clicks this agency's spend was attributed to.
-                        $agencyDateFrom = $_GET['date_from'] ?? gmdate('Y-m-d', time() - 29 * 86400);
-                        $agencyDateTo = $_GET['date_to'] ?? gmdate('Y-m-d');
+                        $agencyDateFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-29 days'));
+                        $agencyDateTo = $_GET['date_to'] ?? date('Y-m-d');
                         $agencies = $pdo->query("SELECT id, name, fee_percent FROM agencies ORDER BY name")->fetchAll(PDO::FETCH_ASSOC);
                         if (empty($agencies)) {
                             echo json_encode(['status' => 'success', 'data' => [], 'date_from' => $agencyDateFrom, 'date_to' => $agencyDateTo]);

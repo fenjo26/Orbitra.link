@@ -12,7 +12,7 @@ import { colWidth } from './common/tableColumns';
 import { SortableTh } from './common/SortableTh';
 import { sortRows, nextSortState } from './common/sortRows';
 import DateRangePicker from './DateRangePicker';
-import { useDateRange } from '../utils/dateRange';
+import { todayDate, useDateRange } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -762,7 +762,7 @@ const Offers = ({ offers: initialOffers = [], refreshData, user, autoOpenId, onA
         ];
 
         downloadCsv(
-            `offers_${new Date().toISOString().slice(0, 10)}.csv`,
+            `offers_${todayDate()}.csv`,
             cols.map((c) => c.label),
             visibleOffers.map((row) => cols.map((c) => row[c.key])),
         );

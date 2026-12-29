@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useLanguage } from '../contexts/LanguageContext';
+import DateRangePicker from './DateRangePicker';
+import { useDateRange } from '../utils/dateRange';
+import { useTimezone } from '../utils/useTimezone';
 import { currencySymbol, moneyAmount, moneyOf } from '../utils/currency';
 import { Database, Plus, Trash2, RefreshCw, CheckCircle, XCircle, Clock, Settings, ChevronDown, ChevronUp, Zap, Link2, AlertTriangle, BarChart3, FileText, Download, Building2, Pencil, EyeOff } from 'lucide-react';
 import InfoBanner from './InfoBanner';
@@ -28,11 +31,9 @@ export default function AggregatorPage({ user }) {
     const [engineFields, setEngineFields] = useState([]);
     const [syncingId, setSyncingId] = useState(null);
     const [testResult, setTestResult] = useState(null);
-    const [dateFrom, setDateFrom] = useState(() => {
-        const d = new Date(); d.setDate(d.getDate() - 30);
-        return d.toISOString().split('T')[0];
-    });
-    const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0]);
+    const [dateRange, setDateRange] = useDateRange({ defaultPreset: 'last30Days' });
+    const { from: dateFrom, to: dateTo } = dateRange;
+    const [timezone, setTimezone] = useTimezone();
 
     const [form, setForm] = useState({
         name: '', engine: 'generic', affiliate_network_id: '', agency_id: '',
@@ -64,7 +65,7 @@ export default function AggregatorPage({ user }) {
 
     const loadAgenciesReport = async () => {
         try {
-            const res = await axios.get(`${API}?action=aggregator_agencies_report&date_from=${dateFrom}&date_to=${dateTo}`);
+            const res = await axios.get(`${API}?action=aggregator_agencies_report&date_from=${dateFrom}&date_to=${dateTo}&timezone=${encodeURIComponent(timezone)}`);
             setAgencyReport(res.data.data || []);
         } catch (e) { console.error(e); }
     };
@@ -100,7 +101,7 @@ export default function AggregatorPage({ user }) {
     const loadRevenue = async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`${API}?action=aggregator_revenue&date_from=${dateFrom}&date_to=${dateTo}`);
+            const res = await axios.get(`${API}?action=aggregator_revenue&date_from=${dateFrom}&date_to=${dateTo}&timezone=${encodeURIComponent(timezone)}`);
             setRevenueRecords(res.data.data || []);
             setTotals(res.data.totals || {});
         } catch (e) { console.error(e); }
@@ -108,7 +109,7 @@ export default function AggregatorPage({ user }) {
     };
 
     const exportRevenueCSV = () => {
-        window.location.href = `${API}?action=aggregator_revenue_export&date_from=${dateFrom}&date_to=${dateTo}`;
+        window.location.href = `${API}?action=aggregator_revenue_export&date_from=${dateFrom}&date_to=${dateTo}&timezone=${encodeURIComponent(timezone)}`;
     };
 
     const loadSyncLogs = async () => {
@@ -357,9 +358,14 @@ export default function AggregatorPage({ user }) {
                     {/* Date Filters */}
                     <div style={{ display: 'flex', gap: 12, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
                         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="input" />
-                            <span style={{ color: 'var(--text-secondary)' }}>→</span>
-                            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input" />
+                            <DateRangePicker
+                                dateFrom={dateFrom}
+                                dateTo={dateTo}
+                                initialPreset={dateRange.preset}
+                                onChange={setDateRange}
+                                selectedTimezone={timezone}
+                                onTimezoneChange={setTimezone}
+                            />
                             <button className="btn btn-sm" onClick={loadRevenue} title={t('aggregator.refresh')}><RefreshCw size={14} /></button>
                         </div>
                         <div style={{ marginLeft: 'auto' }}>
@@ -414,9 +420,14 @@ export default function AggregatorPage({ user }) {
                 <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="input" />
-                            <span style={{ color: 'var(--text-secondary)' }}>→</span>
-                            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input" />
+                            <DateRangePicker
+                                dateFrom={dateFrom}
+                                dateTo={dateTo}
+                                initialPreset={dateRange.preset}
+                                onChange={setDateRange}
+                                selectedTimezone={timezone}
+                                onTimezoneChange={setTimezone}
+                            />
                             <button className="btn btn-sm" onClick={loadAgenciesReport} title={t('aggregator.refresh')}><RefreshCw size={14} /></button>
                         </div>
                         <button className="btn btn-primary" onClick={() => openAgencyForm()} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

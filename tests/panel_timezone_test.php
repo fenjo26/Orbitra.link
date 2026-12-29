@@ -174,6 +174,60 @@ try {
     check($stamp !== '' && ($tg['data']['diagnostics']['poll_last_run'] ?? '') === $inZone($stamp, 'Asia/Kathmandu'),
         'telegram_settings: the last run is printed in the signed-in user\'s timezone');
 
+    echo "--- report days are days of the picked timezone\n";
+    // 20:00 UTC on Nov 30: Dec 1 in Bangkok, still November in New York.
+    $edge = '2026-11-30 20:00:00';
+    $edgeCampaign = $seed('campaigns', 'name, alias, created_at', ['TZ edge', 'tz-edge', '2026-10-10 12:00:00']);
+    $seed('clicks', 'id, campaign_id, ip, user_agent, country_code, parameters_json, created_at',
+        ['tz-edge-click', $edgeCampaign, '1.1.1.1', 'UA', 'US', '{}', $edge]);
+    $seed('postback_logs', 'click_id, created_at', ['tz-edge-click', $edge]);
+    $filters = rawurlencode(json_encode([['field' => 'campaign_id', 'operator' => 'equals', 'value' => (string) $edgeCampaign]]));
+    $cohortSum = static function (string $day, string $to, string $tz, string $metric) use ($call, $filters): array {
+        $res = $call("/api.php?action=cohort&date_from=$day&date_to=$to&filters=$filters", $tz);
+        $out = [];
+        array_walk_recursive($res, static function ($v, $k) use (&$out, $metric): void {
+            if ($k === $metric && (float) $v !== 0.0) {
+                $out[] = (float) $v;
+            }
+        });
+        return [$res['status'] ?? '', $out !== []];
+    };
+    check($cohortSum('2026-12-01', '2026-12-01', 'Asia/Bangkok', 'clicks') === ['success', true], 'cohort: the click is on Dec 1 in Bangkok');
+    check($cohortSum('2026-12-01', '2026-12-01', 'UTC', 'clicks') === ['success', false], 'cohort: …and not on Dec 1 in UTC');
+    check($cohortSum('2026-11-30', '2026-11-30', 'UTC', 'clicks') === ['success', true], 'cohort: …but on Nov 30 in UTC');
+
+    $seed('revenue_records', 'connection_id, external_id, click_id, amount, currency, event_date, is_matched',
+        [1, 'tz-rev', 'tz-edge-click', 55, 'USD', '2026-12-01', 1]);
+    $cells = json_encode($call("/api.php?action=cohort&date_from=2026-11-01&date_to=2026-12-31&filters=$filters")['data'] ?? []);
+    $periodOf = static function ($node, $key = null) use (&$periodOf) {
+        if (!is_array($node)) {
+            return null;
+        }
+        if ((float) ($node['real_revenue'] ?? 0) === 55.0 && (isset($node['period']) || isset($node['period_index']) || is_int($key))) {
+            return $node['period_index'] ?? $node['period'] ?? $key;
+        }
+        foreach ($node as $k => $child) {
+            $found = $periodOf($child, $k);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+        return null;
+    };
+    $period = $periodOf(json_decode($cells, true));
+    check((int) $period === 2, 'cohort: partner revenue of Dec 1 is December in New York too (M2 of an October launch, got ' . json_encode($period) . ')');
+
+    foreach ([['Asia/Bangkok', 1], ['America/New_York', 0]] as [$zone, $expected]) {
+        $pb = $call('/api.php?action=postback_logs&date_from=2026-12-01&date_to=2026-12-01', $zone);
+        check((int) ($pb['pagination']['total'] ?? -1) === $expected, "postback_logs: Dec 1 in $zone holds $expected row(s)");
+    }
+
+    require_once dirname(__DIR__) . '/core/CostImporter.php';
+    $night = strtotime('2026-12-29 21:32:00 UTC');
+    check(CostImporter::lastAccountDay('2026-12-29', 'Asia/Bangkok', $night) === '2026-12-30', 'cost sync: a Bangkok account is asked for its own today');
+    check(CostImporter::lastAccountDay('2026-12-29', 'America/New_York', $night) === '2026-12-29'
+        && CostImporter::lastAccountDay('2026-12-29', null, $night) === '2026-12-29', 'cost sync: other accounts keep the server\'s day');
+
     echo "--- no picker timezone: the signed-in user's own\n";
     $row = $rowOf($call('/api.php?action=users', '')['data'] ?? [], 'id', $adminId);
     $expectTime('users', $row, 'last_login', $kathmandu);

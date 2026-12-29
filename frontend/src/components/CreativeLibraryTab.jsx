@@ -4,6 +4,9 @@ import {
     AlertTriangle, Download, Film, Image as ImageIcon, Play, Search, Table, LayoutGrid, X
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import DateRangePicker from './DateRangePicker';
+import { useDateRange } from '../utils/dateRange';
+import { useTimezone } from '../utils/useTimezone';
 import { currencySymbol, moneyAmount } from '../utils/currency';
 
 const API_URL = '/api.php';
@@ -22,11 +25,9 @@ const CreativeLibraryTab = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    const [dateFrom, setDateFrom] = useState(() => {
-        const d = new Date(); d.setDate(d.getDate() - 6);
-        return d.toISOString().split('T')[0];
-    });
-    const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0]);
+    const [dateRange, setDateRange] = useDateRange({ defaultPreset: 'last7Days' });
+    const { from: dateFrom, to: dateTo } = dateRange;
+    const [timezone, setTimezone] = useTimezone();
     const [platform, setPlatform] = useState('');
     const [kind, setKind] = useState('');
     const [tag, setTag] = useState('');
@@ -52,7 +53,7 @@ const CreativeLibraryTab = () => {
         setLoading(true);
         setError('');
         try {
-            const params = { action: 'creatives_list', date_from: dateFrom, date_to: dateTo, sort };
+            const params = { action: 'creatives_list', date_from: dateFrom, date_to: dateTo, sort, timezone };
             if (platform) params.platform = platform;
             if (kind) params.kind = kind;
             if (tag.trim()) params.tag = tag.trim();
@@ -71,7 +72,7 @@ const CreativeLibraryTab = () => {
         } finally {
             setLoading(false);
         }
-    }, [dateFrom, dateTo, platform, kind, tag, q, sort, activeOnly, t]);
+    }, [dateFrom, dateTo, timezone, platform, kind, tag, q, sort, activeOnly, t]);
 
     useEffect(() => { load(); }, [load]);
 
@@ -79,7 +80,7 @@ const CreativeLibraryTab = () => {
         setDetailLoading(true);
         setDetail(null);
         try {
-            const res = await axios.get(API_URL, { params: { action: 'creative_detail', id, date_from: dateFrom, date_to: dateTo } });
+            const res = await axios.get(API_URL, { params: { action: 'creative_detail', id, date_from: dateFrom, date_to: dateTo, timezone } });
             if (res.data?.status === 'success') {
                 setDetail(res.data.data);
                 setTagDraft((res.data.data.tags || []).join(', '));
@@ -125,9 +126,14 @@ const CreativeLibraryTab = () => {
 
             {/* Filters */}
             <div className="mb-4 flex flex-wrap items-center gap-2">
-                <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="input" style={{ ...selectStyle }} />
-                <span style={{ color: 'var(--color-text-muted)' }}>→</span>
-                <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="input" style={{ ...selectStyle }} />
+                <DateRangePicker
+                    dateFrom={dateFrom}
+                    dateTo={dateTo}
+                    initialPreset={dateRange.preset}
+                    onChange={setDateRange}
+                    selectedTimezone={timezone}
+                    onTimezoneChange={setTimezone}
+                />
                 <select value={platform} onChange={e => setPlatform(e.target.value)} style={selectStyle}>
                     <option value="">{t('creatives.allPlatforms', 'All platforms')}</option>
                     <option value="facebook">Facebook</option>

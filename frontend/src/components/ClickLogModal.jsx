@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getTimezone } from '../utils/useTimezone';
 import { cachedGet, invalidateCache } from '../utils/apiCache';
 import ClickDetailsModal from './ClickDetailsModal';
 import { OsIcon, BrowserIcon } from './PlatformIcons';
@@ -51,7 +52,7 @@ const ClickLogModal = ({
         if (!campaignId) return;
         setLoading(true);
         try {
-            const params = { campaign_id: campaignId, limit: 100 };
+            const params = { campaign_id: campaignId, limit: 100, timezone: getTimezone() };
             if (nextRoute && nextRoute !== 'all') params.route = nextRoute;
             if (dateFrom && dateTo) {
                 params.date_from = dateFrom;

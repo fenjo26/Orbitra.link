@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { getFirstDayOfWeek } from './weekStart';
 import { getTimezone, useTimezone } from './useTimezone';
 import { formatDate, parseDate, presetDatesIn } from './presetDates';
+import { shiftIsoDate } from './periodCompare';
 
 // tz-database identifiers use underscores for spaces: the chip read "New_York",
 // "Sao_Paulo", "Ho_Chi_Minh". Show the city the way it is spelled.
@@ -37,6 +38,9 @@ export const getPresetDates = (presetKey, timezone = getTimezone()) =>
 
 /** Today's date (YYYY-MM-DD) in the panel's timezone. */
 export const todayDate = () => getPresetDates('today').from;
+
+/** The date `days` before today in the panel's timezone. */
+export const daysAgoDate = (days) => shiftIsoDate(todayDate(), -days);
 
 /**
  * Keeps a relative preset on its real dates: past midnight in the panel's

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { todayDate } from '../utils/dateRange';
 import { X, Smartphone, Trash2, ExternalLink, Loader2, Plus, ImagePlus, GripVertical, Check, Copy, AlertTriangle } from 'lucide-react';
 import MediaPicker from './common/MediaPicker';
 import CampaignUrlModal from './CampaignUrlModal';
@@ -287,7 +288,7 @@ const DEFAULT_CONFIG = {
     ads_label: 'Contains ads',
     button_text: 'Install',
     version: '1.0.0',
-    updated: new Date().toISOString().slice(0, 10),
+    updated: todayDate(),
     tags: [],
     rating_counts: [4200, 480, 120, 30, 15],
     comments: [],
@@ -982,7 +983,7 @@ export default function PwaEditor({ landingId, onClose }) {
     const addComment = () => {
         setConfig((c) => ({
             ...c,
-            comments: [...(c.comments || []), { name: '', text: '', stars: 5, likes: 0, date: new Date().toISOString().slice(0, 10), reply: '' }],
+            comments: [...(c.comments || []), { name: '', text: '', stars: 5, likes: 0, date: todayDate(), reply: '' }],
         }));
     };
 

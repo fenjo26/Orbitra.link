@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **TikTok Events API: `{offer_url}` in the Event URL is filled in**, as it already was for Facebook.
 - **Test events fill in `{campaign_url}`** when the campaign has a domain.
 - **"Today" and the other date presets follow the panel's timezone.** They were counted by the computer's clock, so with Bangkok selected the panel stayed on the previous day until the computer's own midnight. Changing the timezone moves the selected preset at once.
+- **The panel's timezone now applies to every report.** Cohorts cut days at UTC midnight, and west of UTC they put partner revenue of the 1st into the previous month. The CRM period, the campaign click log, stream statistics and the ad-attribution check ignored the timezone picked in the calendar. Cohorts, the creative library and the aggregator have the same calendar with a timezone as the other pages.
+- **Spend of a new day arrives without waiting for the server's midnight** when the ad account's timezone is ahead of the server's.
 
 ## [2.6.3] — 2026-12-28
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Calendar, Download, Grid3x3, Table2, BarChart3, TrendingUp } from 'lucide-react';
+import { Download, Grid3x3, Table2, BarChart3, TrendingUp } from 'lucide-react';
 import InfoBanner from './InfoBanner';
 import AnalyticsEntityFilters from './common/AnalyticsEntityFilters';
 import ParamFilter from './common/ParamFilter';
@@ -15,6 +15,9 @@ import {
     Title, Tooltip, Legend, Filler
 } from 'chart.js';
 import { useLanguage } from '../contexts/LanguageContext';
+import DateRangePicker from './DateRangePicker';
+import { formatDate, parseDate, todayDate, usePresetRollover } from '../utils/dateRange';
+import { useTimezone } from '../utils/useTimezone';
 import { currencySymbol, moneyAmount } from '../utils/currency';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
@@ -74,10 +77,13 @@ const CohortView = () => {
     const [metric, setMetric] = useState('revenue');
     const [viewMode, setViewMode] = useState('absolute'); // 'absolute' | 'retention'
     const [dateFrom, setDateFrom] = useState(() => {
-        const d = new Date(); d.setMonth(d.getMonth() - 6);
-        return d.toISOString().split('T')[0];
+        const d = parseDate(todayDate()); d.setMonth(d.getMonth() - 6);
+        return formatDate(d);
     });
-    const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0]);
+    const [dateTo, setDateTo] = useState(todayDate);
+    const [datePreset, setDatePreset] = useState('custom');
+    const [timezone, setTimezone] = useTimezone();
+    usePresetRollover(datePreset, dateFrom, dateTo, (from, to) => { setDateFrom(from); setDateTo(to); });
     const [selectedCampaignIds, setSelectedCampaignIds] = useState([]);
     const [selectedOfferIds, setSelectedOfferIds] = useState([]);
     const [selectedLandingIds, setSelectedLandingIds] = useState([]);
@@ -137,6 +143,7 @@ const CohortView = () => {
                 granularity,
                 date_from: debouncedDateFrom,
                 date_to: debouncedDateTo,
+                timezone,
                 filters: JSON.stringify(cohortFilters),
             });
             const res = await fetch(`${API_URL}?${params}`);
@@ -156,7 +163,7 @@ const CohortView = () => {
         } finally {
             setLoading(false);
         }
-    }, [demo.active, granularity, debouncedDateFrom, debouncedDateTo, selectedCampaignIds, selectedOfferIds, selectedLandingIds, paramFilters]);
+    }, [demo.active, granularity, debouncedDateFrom, debouncedDateTo, timezone, selectedCampaignIds, selectedOfferIds, selectedLandingIds, paramFilters]);
 
     // What the page shows: the server's cohorts, or the example in demo mode.
     const demoData = useMemo(() => (demo.active ? buildCohortDemo(granularity) : null), [demo.active, granularity]);
@@ -426,14 +433,14 @@ const CohortView = () => {
                             <option value="quarter">{t('cohort.quarter')}</option>
                         </select>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
-                        <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-                            className="form-input" style={{ width: 'auto', padding: '8px 12px' }} />
-                        <span style={{ color: 'var(--color-text-muted)' }}>—</span>
-                        <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-                            className="form-input" style={{ width: 'auto', padding: '8px 12px' }} />
-                    </div>
+                    <DateRangePicker
+                        dateFrom={dateFrom}
+                        dateTo={dateTo}
+                        initialPreset={datePreset}
+                        onChange={(from, to, preset) => { setDateFrom(from); setDateTo(to); setDatePreset(preset || 'custom'); }}
+                        selectedTimezone={timezone}
+                        onTimezoneChange={setTimezone}
+                    />
                     <AnalyticsEntityFilters
                         campaignIds={selectedCampaignIds}
                         onCampaignChange={setSelectedCampaignIds}
