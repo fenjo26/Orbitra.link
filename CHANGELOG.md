@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **TON is no longer on the list of known crypto currencies**: the rate source stopped serving it, so it had no automatic rate. It can still be the tracker's currency: Settings → General → Other currency, code `TON`, and your own rate.
+
 ## [2.6.6] — 2026-12-30
 
 Security update: fixes for an external security report. The serious findings need an account on the panel; an install used by admins only was not exposed to them.
