@@ -18,6 +18,12 @@ RewriteEngine On
 RewriteRule ^data/orbitra-extension\.zip$ - [L]
 RewriteRule ^(cli|tests|core|vendor|migrations|aggregator_engines|var|geo|data)(/|$) - [F]
 
+# landings/ is the storage behind /lander/<slug>/, not a public route.
+RewriteRule ^(landings|_internal_assets)(/|$) - [F]
+
+# Command-line scripts in the web root.
+RewriteRule ^([a-z_]+_cron|migrate_archive|check_google_ads_oauth)\.php$ - [F]
+
 # Dotfile secrets (.git, .env and variations like .env.bak). .well-known is
 # spelled differently and stays reachable for ACME challenges.
 RewriteRule (^|/)\.(git|env) - [F]
@@ -40,7 +46,7 @@ RewriteRule ^lander/ index.php [L,QSA]
 # A local offer's HTML pages: offers/<id>/ is a real directory, so without this
 # Apache serves them straight off disk — no click macros, no browser pixel, no
 # Lead on the thank-you page. index.php serves them (orbitraServeOfferPath).
-RewriteRule ^offers/[^/]+/.*\.html?$ index.php [L,QSA]
+RewriteRule ^offers/[^/]+/.*\.(s?html?|xhtml|svg|xml)$ index.php [L,QSA]
 
 # Sensitive file extensions: the SQLite database and its -wal/-shm/-journal
 # side files, plus logs, environment files, shell scripts, docs and composer

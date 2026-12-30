@@ -55,7 +55,7 @@ $tmp = sys_get_temp_dir() . '/orbitra_admin_push_' . getmypid();
 $pdo = new PDO('sqlite:' . $tmp . '/db.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('PRAGMA busy_timeout = 2000;');
 foreach ([
-    "CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, language TEXT DEFAULT 'en', timezone TEXT DEFAULT 'UTC')",
+    "CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, language TEXT DEFAULT 'en', timezone TEXT DEFAULT 'UTC', is_active INTEGER DEFAULT 1)",
     "CREATE TABLE campaigns (id INTEGER PRIMARY KEY, name TEXT)",
     "CREATE TABLE offers (id INTEGER PRIMARY KEY, name TEXT)",
     "CREATE TABLE clicks (id TEXT PRIMARY KEY, offer_id INTEGER, country_code TEXT, campaign_id INTEGER,

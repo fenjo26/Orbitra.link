@@ -1,4 +1,9 @@
 <?php
+// Command line only: on the web this file would run for any visitor.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 // postback_queue_cron.php
 // Cron worker: delivers queued outbound S2S postbacks with exponential backoff retry.
 //

@@ -162,7 +162,7 @@ try {
     $stmt = $pdo->prepare(
         "SELECT k.id, k.user_id, k.key_name, k.permissions, k.allowed_tools, u.username
          FROM user_api_keys k JOIN users u ON u.id = k.user_id
-         WHERE k.api_key = ? LIMIT 1"
+         WHERE k.api_key = ? AND u.is_active = 1 LIMIT 1"
     );
     $stmt->execute([$providedKey]);
     $keyRow = $stmt->fetch(PDO::FETCH_ASSOC);

@@ -2143,6 +2143,8 @@ export default {
         "alreadyMapped": "Dieser Status ist bereits diesem Typ zugeordnet"
     },
     "users": {
+        "cannotDeactivateSelf": "Sie können Ihr eigenes Konto nicht deaktivieren.",
+        "lastActiveAdmin": "Der letzte aktive Administrator kann nicht deaktiviert werden.",
         "usersAndProfile": "Benutzer & Profil",
         "apiKeys": "API-Schlüssel",
         "roleHint": "Es gibt nur zwei Rollen. Der Admin hat vollen Zugriff; das bei der Installation angelegte Konto (ID 1) kann nicht gelöscht werden, ebenso wenig der letzte verbleibende Admin. Der Benutzer sieht nur die Bereiche, die Sie unter Berechtigungen (Schild-Symbol) freigeben — die Vorlage oben belegt nur einen typischen Satz.",

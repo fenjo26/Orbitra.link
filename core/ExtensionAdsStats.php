@@ -6,6 +6,7 @@
 // derived metrics so CPA/CPL/CPS/ROI agree with the Orbitra dashboard.
 
 require_once __DIR__ . '/ReportMetrics.php';
+require_once __DIR__ . '/resource_access.php';
 
 if (!function_exists('orbitraExtensionAdsStats')) {
     /**
@@ -59,7 +60,8 @@ if (!function_exists('orbitraExtensionAdsStats')) {
         string $date,
         array $filterIds,
         string $dbTzOffset,
-        ?string $conversionValueColumn
+        ?string $conversionValueColumn,
+        ?array $campaignScope = null
     ): array {
         $expressions = [
             'campaign' => "COALESCE(json_extract(cl.parameters_json, '$.campaign_id'), json_extract(cl.parameters_json, '$.campaign'), json_extract(cl.parameters_json, '$.campaignid'), json_extract(cl.parameters_json, '$.ad_campaign_id'))",
@@ -87,6 +89,12 @@ if (!function_exists('orbitraExtensionAdsStats')) {
             "CAST($entityExpr AS TEXT) != ''",
             orbitraSafePagePredicate('cl.'),
         ];
+        // The ids are the ad network's; what a limited user may not see is the
+        // clicks of tracker campaigns outside their scope.
+        $scopeSql = orbitraCampaignScopeInSql($campaignScope, 'cl.campaign_id');
+        if ($scopeSql !== '') {
+            $conditions[] = $scopeSql;
+        }
         $params = [];
         if ($filterIds) {
             $conditions[] = 'CAST(' . $entityExpr . ' AS TEXT) IN (' . implode(',', array_fill(0, count($filterIds), '?')) . ')';
@@ -173,7 +181,8 @@ if (!function_exists('orbitraExtensionAdsStats')) {
         string $date,
         array $filters,
         string $dbTzOffset,
-        ?string $conversionValueColumn
+        ?string $conversionValueColumn,
+        ?array $campaignScope = null
     ): array {
         $maps = [
             'campaigns' => orbitraExtensionAdsAggregateLevel(
@@ -182,7 +191,8 @@ if (!function_exists('orbitraExtensionAdsStats')) {
                 $date,
                 orbitraExtensionAdsNormalizeIds($filters['campaign_ids'] ?? ''),
                 $dbTzOffset,
-                $conversionValueColumn
+                $conversionValueColumn,
+                $campaignScope
             ),
             'adsets' => orbitraExtensionAdsAggregateLevel(
                 $pdo,
@@ -190,7 +200,8 @@ if (!function_exists('orbitraExtensionAdsStats')) {
                 $date,
                 orbitraExtensionAdsNormalizeIds($filters['adset_ids'] ?? ''),
                 $dbTzOffset,
-                $conversionValueColumn
+                $conversionValueColumn,
+                $campaignScope
             ),
             'ads' => orbitraExtensionAdsAggregateLevel(
                 $pdo,
@@ -198,7 +209,8 @@ if (!function_exists('orbitraExtensionAdsStats')) {
                 $date,
                 orbitraExtensionAdsNormalizeIds($filters['ad_ids'] ?? ''),
                 $dbTzOffset,
-                $conversionValueColumn
+                $conversionValueColumn,
+                $campaignScope
             ),
         ];
 
@@ -208,7 +220,9 @@ if (!function_exists('orbitraExtensionAdsStats')) {
         // DB or an unbound ad simply leaves the field unset.
         try {
             $adIds = array_keys($maps['ads']);
-            if ($adIds) {
+            // A creative's totals span every campaign that used it, so a user
+            // limited to some campaigns does not get them.
+            if ($adIds && $campaignScope === null) {
                 $placeholders = implode(',', array_fill(0, count($adIds), '?'));
                 $stmt = $pdo->prepare("
                     SELECT cu.ad_id,

@@ -376,7 +376,8 @@ const UsersPage = ({ user, subTabHint = null }) => {
                 setShowModal(false);
                 fetchUsers();
             } else {
-                setError(res.data.message);
+                const known = { cannot_deactivate_self: 'users.cannotDeactivateSelf', last_active_admin: 'users.lastActiveAdmin' }[res.data.code];
+                setError(known ? t(known) : res.data.message);
             }
         } catch (err) {
             setError(err.response?.data?.message || t('common.error'));

@@ -14,6 +14,10 @@ require_once __DIR__ . '/core/double_meta.php';
 require_once __DIR__ . '/core/unseen_rotation.php';
 require_once __DIR__ . '/core/offer_cap.php';
 require_once __DIR__ . '/core/BrowserPixels.php';
+// Everything below can print an uploaded page on the panel's own origin.
+// admin.php, reached through the secret path, takes the header off again.
+require_once __DIR__ . '/core/panel_isolation.php';
+orbitraSendContentIsolation($pdo);
 
 // Second hop of a "Double meta refresh" redirect (core/double_meta.php). Runs
 // before every path, domain-root and campaign handler: the hop is a signed
@@ -873,8 +877,27 @@ function serveLandingAsset($landingId, $uriPath, $baseDir = null)
     // with { scope: '/' } so the root store page is controlled — without this
     // header the browser rejects that registration. Default-scope
     // registrations are unaffected: the header only lifts the cap.
-    if (basename($file) === 'sw.js') {
-        header('Service-Worker-Allowed: /');
+    // On a host that also serves the panel the wide scope is a panel takeover,
+    // so it is granted only where core/panel_isolation.php allows it.
+    $isWorkerRequest = strtolower(trim((string) ($_SERVER['HTTP_SERVICE_WORKER'] ?? ''))) === 'script';
+    if ($isWorkerRequest || basename($file) === 'sw.js') {
+        // Offer calls pass offers/<id> as $baseDir: that id is not a landing's.
+        $isOfferDir = is_string($baseDir) && strpos($file, (string) realpath(__DIR__ . '/offers') . DIRECTORY_SEPARATOR) === 0;
+        $rootWorker = !($assetPdo instanceof PDO)
+            || orbitraRootWorkerAllowed($assetPdo, $isOfferDir ? 0 : (int) $landingId);
+        if ($rootWorker && basename($file) === 'sw.js') {
+            header('Service-Worker-Allowed: /');
+        }
+        // A script requested from the root ("/x.js", resolved by cookie) has the
+        // root scope by default, header or not. Under /lander/<slug>/ and
+        // /offers/<id>/ the default scope is the page's own folder.
+        $requestPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+        if ($isWorkerRequest && !$rootWorker && !preg_match('#^/(?:lander|offers)/[^/]+/#', $requestPath)) {
+            http_response_code(403);
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Cache-Control: no-store');
+            exit('Service worker is not allowed on this host');
+        }
     }
 
     // sw.js skips the generic 304 below: its ETag must cover the substituted
@@ -902,6 +925,20 @@ function serveLandingAsset($landingId, $uriPath, $baseDir = null)
             header('X-Orbitra-Asset-Fallback: service_worker_scope_header');
         }
         orbitraStreamSwFile($file, $mimeTypes[$ext]);
+    }
+
+    // X-Accel-Redirect drops headers PHP sets, and three kinds of request depend
+    // on them: a worker script (an nginx config from before 2.6.6 adds
+    // Service-Worker-Allowed to every asset), a document type that can run
+    // scripts and must stay sandboxed, and a font or module asked for by a
+    // sandboxed page (Origin: null), which needs CORS on a public file.
+    $opaqueOrigin = ($_SERVER['HTTP_ORIGIN'] ?? '') === 'null';
+    if ($opaqueOrigin) {
+        header('Access-Control-Allow-Origin: *');
+    }
+    if ($isWorkerRequest || $opaqueOrigin
+        || (in_array($ext, ['svg', 'xml'], true) && $assetPdo instanceof PDO && orbitraContentIsolated($assetPdo))) {
+        orbitraStreamAssetFile($file, $mimeTypes[$ext]);
     }
 
     // ORB-013: Use X-Accel-Redirect to hand off file serving to nginx.

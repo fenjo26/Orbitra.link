@@ -37,6 +37,19 @@ $orbitraDenyAdmin = static function (): void {
 
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
+// The built-in server hands out any file that exists. Same denials as nginx and
+// .htaccess: the database, tracker sources, uploads' storage, dotfiles.
+$orbitraDeniedUri = rawurldecode((string) $uri);
+if ($orbitraDeniedUri !== '/data/orbitra-extension.zip'
+    && (preg_match('#^/+(?:cli|tests|core|vendor|migrations|aggregator_engines|var|geo|data|landings|_internal_assets)(?:/|$)#i', $orbitraDeniedUri)
+        || preg_match('#\.(?:sqlite|sqlite3|db)(?:-wal|-shm|-journal)?$|\.(?:env|log|bak|sql|sh|md|phar|lock)$#i', $orbitraDeniedUri)
+        || preg_match('#/\.(?!well-known(?:/|$))#', $orbitraDeniedUri))
+    && file_exists(__DIR__ . $orbitraDeniedUri)) {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('404 Not Found');
+}
+
 // Fast-fail common browser static asset requests that shouldn't trigger tracking.
 // A miss is not necessarily a 404: a local landing's relative paths arrive at the
 // domain root, so hand the request to index.php, which resolves it against the
@@ -118,7 +131,7 @@ if ($domain) {
 // .htaccess route them (macros, <base>, browser pixel, Lead on thank-you):
 // offers/<id>/ is a real directory, so the file-exists fall-through below
 // would otherwise serve them raw.
-if (preg_match('#^/offers/[^/]+/.*\.html?$#i', (string) $uri)) {
+if (preg_match('#^/offers/[^/]+/.*\.(?:s?html?|xhtml|svg|xml)$#i', (string) $uri)) {
     include 'index.php';
     exit;
 }

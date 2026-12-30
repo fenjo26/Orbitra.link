@@ -2336,7 +2336,7 @@ if ($apiKeyProvided !== '') {
         $stmtKey = $pdo->prepare(
             "SELECT k.id, k.user_id, k.permissions, k.allowed_tools, u.role
              FROM user_api_keys k JOIN users u ON u.id = k.user_id
-             WHERE k.api_key = ? LIMIT 1"
+             WHERE k.api_key = ? AND u.is_active = 1 LIMIT 1"
         );
         $stmtKey->execute([$apiKeyProvided]);
         $keyRow = $stmtKey->fetch(PDO::FETCH_ASSOC);
@@ -2468,6 +2468,20 @@ if (!in_array($action, $publicActions)) {
             echo json_encode(['status' => 'error', 'message' => 'CSRF token mismatch']);
             exit;
         }
+    } elseif ($apiKeyAuth === null && !hash_equals($_SESSION['csrf_token'], $csrfToken)) {
+        // GET is not always harmless: these write to the database or start
+        // outbound checks, and the session cookie (SameSite=Lax) does travel
+        // with a link clicked on another site. The panel sends the token with
+        // every request. Anything else another site navigates to is refused as
+        // well; the OAuth round trips are the ones that legitimately do.
+        $stateChangingGets = ['check_source_url', 'check_domain_dns', 'force_check_all_dns', 'check_ssl_status', 'check_update'];
+        if (in_array($action, $stateChangingGets, true)
+            || (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site'
+                && !preg_match('/_(oauth_start|oauth_callback|connect_accounts)$/', (string) $action))) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'CSRF token mismatch']);
+            exit;
+        }
     }
 
     if (!isset($_SESSION['user_id'])) {
@@ -2477,11 +2491,11 @@ if (!in_array($action, $publicActions)) {
     }
 
     // The session only remembers who signed in; the users table decides who
-    // still may. A deleted account is signed out on its next request, and a
+    // still may. A deleted or deactivated account is signed out on its next request, and a
     // changed role (admin → user) applies at once — otherwise a dismissed
     // employee keeps working until the session expires on its own.
     try {
-        $stmtLiveUser = $pdo->prepare("SELECT role FROM users WHERE id = ?");
+        $stmtLiveUser = $pdo->prepare("SELECT role FROM users WHERE id = ? AND is_active = 1");
         $stmtLiveUser->execute([(int) $_SESSION['user_id']]);
         $liveRole = $stmtLiveUser->fetchColumn();
         // A half-read statement in the global scope keeps a read transaction
@@ -2771,6 +2785,25 @@ function orbitraFileTypeRefusal(string $ext, string $verb = 'is not allowed'): s
     return 'This file type ' . $verb . ': .' . $ext;
 }
 
+const ORBITRA_PHP_ADMIN_ONLY = 'Only an administrator can add or change PHP files: they run on the server.';
+
+/**
+ * PHP in a landing or an offer is code execution on the server, and the scan
+ * below is not a sandbox. Write access to landings or offers is therefore not
+ * enough to add it: the account has to be an admin already.
+ */
+function orbitraMayWritePhp(): bool
+{
+    return ($_SESSION['role'] ?? '') === 'admin';
+}
+
+/** Archive entries that are PHP, or that tell the web server to run something as PHP. */
+function orbitraIsPhpArchiveEntry(string $name): bool
+{
+    return preg_match('/\.(php\d*|phtml|pht|phps|phar)$/i', $name) === 1
+        || preg_match('#(^|[/\\\\])\.(htaccess|user\.ini)$#i', $name) === 1;
+}
+
 /**
  * Gate a write of PHP source from the landing/offer editor: the same scan and
  * soft-call stripping a ZIP upload gets (orbitraExtractArchiveSwap), so the
@@ -2782,6 +2815,9 @@ function orbitraGuardPhpWrite(string $path, string $content): array
 {
     if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'php') {
         return ['ok' => true, 'content' => $content];
+    }
+    if (!orbitraMayWritePhp()) {
+        return ['ok' => false, 'content' => $content, 'message' => ORBITRA_PHP_ADMIN_ONLY];
     }
     require_once __DIR__ . '/core/PhpLanding.php';
     $hits = PhpLanding::scan($content);
@@ -3966,7 +4002,8 @@ try {
                     'ad_ids' => $extensionInput['ad_ids'] ?? '',
                 ],
                 $dbTzOffset,
-                getConversionsValueColumn($pdo)
+                getConversionsValueColumn($pdo),
+                orbitraCampaignScope($pdo)
             );
             $extensionFinanceFlags = orbitraRequestFinanceFlags();
             if (!orbitraAllFinanceVisible($extensionFinanceFlags)) {
@@ -9369,7 +9406,12 @@ try {
                         $filename = $zip->getNameIndex($i);
                         // PHP is refused unless an admin has deliberately allowed it;
                         // when allowed the archive is still scanned after extraction.
-                        if (preg_match('/\.(php|phtml|php5|php7|phar)$/i', $filename)) {
+                        if (orbitraIsPhpArchiveEntry((string) $filename)) {
+                            if (!orbitraMayWritePhp()) {
+                                $safeToExtract = false;
+                                $errorMsg = ORBITRA_PHP_ADMIN_ONLY;
+                                break;
+                            }
                             require_once __DIR__ . '/core/PhpLanding.php';
                             if (!PhpLanding::enabled($pdo)) {
                                 $safeToExtract = false;
@@ -9904,7 +9946,12 @@ try {
                     $errorMsg = '';
                     for ($i = 0; $i < $zip->numFiles; $i++) {
                         $filename = $zip->getNameIndex($i);
-                        if (preg_match('/\.(php|phtml|php5|php7|phar)$/i', $filename)) {
+                        if (orbitraIsPhpArchiveEntry((string) $filename)) {
+                            if (!orbitraMayWritePhp()) {
+                                $safeToExtract = false;
+                                $errorMsg = ORBITRA_PHP_ADMIN_ONLY;
+                                break;
+                            }
                             require_once __DIR__ . '/core/PhpLanding.php';
                             if (!PhpLanding::enabled($pdo)) {
                                 $safeToExtract = false;
@@ -12221,7 +12268,7 @@ try {
             }
 
             require_once __DIR__ . '/core/ExtensionStats.php';
-            $result = ExtensionStats::deepStats($pdo, getConversionsValueColumn($pdo), $dateFrom, $dateTo, $entities);
+            $result = ExtensionStats::deepStats($pdo, getConversionsValueColumn($pdo), $dateFrom, $dateTo, $entities, orbitraCampaignScope($pdo));
             $deepFinanceFlags = orbitraRequestFinanceFlags();
             if (!orbitraAllFinanceVisible($deepFinanceFlags)) {
                 $result = orbitraMaskFinance($result, $deepFinanceFlags);
@@ -21869,7 +21916,7 @@ try {
                 $existingUser = null;
                 if ($id) {
                     try {
-                        $stmtExisting = $pdo->prepare("SELECT email, role, language, permissions_json FROM users WHERE id = ?");
+                        $stmtExisting = $pdo->prepare("SELECT email, role, language, permissions_json, is_active FROM users WHERE id = ?");
                         $stmtExisting->execute([$id]);
                         $existingUser = $stmtExisting->fetch(PDO::FETCH_ASSOC) ?: null;
                     } catch (Throwable $e) {
@@ -21894,7 +21941,25 @@ try {
                 } else {
                     $permissions = is_array($data['permissions']) ? $data['permissions'] : [];
                 }
-                $isActive = !empty($data['is_active']) ? 1 : 1;
+                $isActive = array_key_exists('is_active', $data) && $data['is_active'] !== null
+                    ? (filter_var($data['is_active'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0)
+                    : (int) ($existingUser['is_active'] ?? 1);
+                // Deactivation signs the account out at once, so the panel must
+                // always keep someone who can turn it back on.
+                if ($id && $isActive === 0 && (int) ($existingUser['is_active'] ?? 1) === 1) {
+                    if ($id === (int) ($_SESSION['user_id'] ?? 0)) {
+                        echo json_encode(['status' => 'error', 'code' => 'cannot_deactivate_self', 'message' => 'You cannot deactivate your own account']);
+                        break;
+                    }
+                    if (($existingUser['role'] ?? '') === 'admin') {
+                        $stmtAdmins = $pdo->prepare("SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1 AND id <> ?");
+                        $stmtAdmins->execute([$id]);
+                        if ((int) $stmtAdmins->fetchColumn() === 0) {
+                            echo json_encode(['status' => 'error', 'code' => 'last_active_admin', 'message' => 'You cannot deactivate the last active administrator']);
+                            break;
+                        }
+                    }
+                }
 
                 if (!$username) {
                     echo json_encode(['status' => 'error', 'message' => 'Username is required']);
@@ -22433,7 +22498,9 @@ try {
                         }
                     }
                     orbitraLoginThrottle('clear', $userThrottleKey);
-                    // Start session & store user data
+                    // Start session & store user data. A new id on the way in: the
+                    // one from before the login proves nothing about who had it.
+                    session_regenerate_id(true);
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['username'] = $user['username'];
                     $_SESSION['role'] = $user['role'];

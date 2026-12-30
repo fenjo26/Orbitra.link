@@ -410,11 +410,11 @@ foreach ($configs as $where => $config) {
         $handlerAt !== false && $bundleAt !== false && $genericAt !== false
             && $handlerAt < $genericAt && $bundleAt < $genericAt
     );
-    $offerHtmlAt = strpos($config, 'location ~ ^/offers/[^/]+/.*\\.html?$');
+    $offerHtmlAt = strpos($config, 'location ~ ^/offers/[^/]+/.*\\.(?:s?html?|xhtml|svg|xml)$');
     $assert("$where: a local offer's HTML pages go through index.php", $offerHtmlAt !== false);
     $assert(
-        "$where: uploaded PHP under /landings/ is never executed",
-        strpos($config, 'location ~ ^/landings/.*\\.php$') !== false
+        "$where: nothing under /landings/ is served raw or executed",
+        strpos($config, 'location ~ ^/landings/ {') !== false
     );
     // Every handler index.php will execute must be a handler nginx forwards,
     // or the lead dies one hop later with nobody looking at index.php.

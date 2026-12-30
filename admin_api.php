@@ -78,7 +78,7 @@ try {
     $stmtKey = $pdo->prepare(
         "SELECT k.id, k.user_id, k.permissions, k.allowed_tools, u.role
          FROM user_api_keys k JOIN users u ON u.id = k.user_id
-         WHERE k.api_key = ? LIMIT 1"
+         WHERE k.api_key = ? AND u.is_active = 1 LIMIT 1"
     );
     $stmtKey->execute([$apiKey]);
     $keyRow = $stmtKey->fetch(PDO::FETCH_ASSOC);
@@ -98,6 +98,17 @@ if (($keyRow['allowed_tools'] ?? null) !== null && $keyRow['allowed_tools'] !== 
 $permissions = strtolower((string) ($keyRow['permissions'] ?? 'read'));
 if (!in_array($permissions, ['write', 'full'], true)) {
     orbitraAdminApiFail(403, 'This API key is read-only. Create a key with write permissions.');
+}
+// Ключ пишет от имени владельца: его права на кампании действуют и здесь —
+// та же проверка, что у update_costs в api.php.
+require_once __DIR__ . '/core/resource_access.php';
+$_SESSION = ['user_id' => (int) $keyRow['user_id'], 'role' => (string) ($keyRow['role'] ?? 'user'), 'auth_via' => 'api_key'];
+if ($_SESSION['role'] !== 'admin') {
+    $costScope = orbitraCampaignScope($pdo);
+    if (orbitraUserAccessForResource($pdo, (int) $keyRow['user_id'], 'campaigns') !== 'full'
+        || ($costScope !== null && (!$costScope['write'] || !in_array($campaignId, $costScope['ids'], true)))) {
+        orbitraAdminApiFail(403, "No write access to campaign {$campaignId}.");
+    }
 }
 try {
     $pdo->prepare("UPDATE user_api_keys SET last_used = datetime('now') WHERE id = ?")

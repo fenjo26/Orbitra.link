@@ -1,5 +1,10 @@
 #!/usr/bin/env php
 <?php
+// Command line only: on the web this file would run for any visitor.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /**
  * check_google_ads_oauth.php - Verify Google Ads OAuth Configuration
  *

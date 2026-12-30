@@ -714,6 +714,8 @@ const LandingEditor = ({ landingId: initialLandingId, onClose, onSaved }) => {
                         key={`${previewNonce}-${useLiveDocument ? 'live' : 'saved'}`}
                         src={useLiveDocument ? undefined : `/lander/${landing.slug}/?_preview=${previewNonce}`}
                         srcDoc={useLiveDocument ? livePreviewHtml : undefined}
+                        // No allow-same-origin: the page's scripts must not reach the panel.
+                        sandbox="allow-scripts allow-forms allow-popups allow-modals"
                         title={t('landingEditor.viewPreview')}
                         className="h-full min-h-0 w-full flex-1"
                         style={{ border: 'none', minHeight: split ? '320px' : '400px' }}

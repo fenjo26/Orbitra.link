@@ -43,7 +43,8 @@ try {
     $body = json_decode($resp['body'], true);
     $check('login', 'success', $body['status'] ?? '');
     preg_match('/ORBITRASESSID=([^;]+)/', $resp['headers']['Set-Cookie'] ?? '', $m);
-    $cookie = 'Cookie: ORBITRASESSID=' . $m[1];
+    // check_update writes its cache, so a session needs the CSRF token even on GET.
+    $session = ['Cookie: ORBITRASESSID=' . $m[1], 'X-CSRF-Token: ' . ($body['data']['csrf_token'] ?? '')];
 
     // `$x ?? 'missing'` swallows a present null (isset semantics), and a
     // present null is exactly the expected value here — read the key by hand.
@@ -52,13 +53,13 @@ try {
     };
 
     // --- live answer: no .git in the sandbox → null, never a garbage string --
-    $live = json_decode($harness->getWithHeaders('/api.php?action=check_update', [$cookie])['body'], true);
+    $live = json_decode($harness->getWithHeaders('/api.php?action=check_update', $session)['body'], true);
     $check('live status', 'success', $live['status'] ?? '');
     $check('live current_version', ORBITRA_VERSION, $live['data']['current_version'] ?? null);
     $check('live current_commit is null without .git', null, $commitOf($live['data'] ?? []));
 
     // --- cached answer: the local facts stay fresh, the commit included ------
-    $cached = json_decode($harness->getWithHeaders('/api.php?action=check_update', [$cookie])['body'], true);
+    $cached = json_decode($harness->getWithHeaders('/api.php?action=check_update', $session)['body'], true);
     $check('cached flag', true, $cached['data']['cached'] ?? false);
     $check('cached current_version', ORBITRA_VERSION, $cached['data']['current_version'] ?? null);
     $check('cached current_commit is null without .git', null, $commitOf($cached['data'] ?? []));
@@ -73,7 +74,7 @@ try {
         $canGit = ($rc1 === 0 && $rc2 === 0);
     }
     if ($canGit) {
-        $withGit = json_decode($harness->getWithHeaders('/api.php?action=check_update&force=1', [$cookie])['body'], true);
+        $withGit = json_decode($harness->getWithHeaders('/api.php?action=check_update&force=1', $session)['body'], true);
         $commit = $commitOf($withGit['data'] ?? []);
         $check('current_commit present with a repo', true, is_string($commit) && (bool) preg_match('/^[0-9a-f]{7,40}$/', $commit));
     }

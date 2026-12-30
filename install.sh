@@ -590,11 +590,9 @@ server {
         root /var/www/orbitra;
         expires 1h;
         add_header Cache-Control "public, immutable";
-        # X-Accel-Redirect drops the response headers PHP set that nginx does
-        # not know, so they are restored here. A PWA bound to a domain registers
-        # its sw.js with { scope: '/' }, which the browser refuses without
-        # Service-Worker-Allowed.
-        add_header Service-Worker-Allowed "/" always;
+        # No Service-Worker-Allowed here: it would let any uploaded script
+        # control the whole host. index.php streams worker files itself and
+        # decides per host (core/panel_isolation.php).
         add_header X-Content-Type-Options "nosniff" always;
     }
 
@@ -664,13 +662,13 @@ server {
     # real directory under the web root, so try_files used to hand them out
     # straight off disk: no click macros, no <base>, no browser pixel and no
     # Lead on the thank-you page. index.php serves them (orbitraServeOfferPath).
-    location ~ ^/offers/[^/]+/.*\.html?\$ {
+    location ~ ^/offers/[^/]+/.*\.(?:s?html?|xhtml|svg|xml)\$ {
         rewrite ^ /index.php last;
     }
 
     # /landings/<id>/ is the storage directory behind /lander/<slug>/, not a
-    # public route. Nothing under it is ever executed.
-    location ~ ^/landings/.*\.php\$ {
+    # public route: a page opened from here would skip index.php.
+    location ~ ^/landings/ {
         return 404;
     }
 
@@ -680,6 +678,11 @@ server {
     # serving them to visitors. Must stay above the PHP handler below, or a
     # /vendor/acme/pkg/tool.php URL would still execute.
     location ~ ^/(?:cli|tests|core|vendor|migrations|aggregator_engines|var|geo|data)/ {
+        return 404;
+    }
+
+    # Command-line scripts in the web root (cron workers, one-off tools).
+    location ~ ^/(?:[a-z_]+_cron|migrate_archive|check_google_ads_oauth)\.php\$ {
         return 404;
     }
 

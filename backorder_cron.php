@@ -1,4 +1,9 @@
 <?php
+// Command line only: on the web this file would run for any visitor.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 // backorder_cron.php
 // Cron worker: checks exactly one "due" domain per run.
 // Due = never checked OR last_checked_at older than backorder_check_interval_sec (default 900s).

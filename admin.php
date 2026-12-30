@@ -59,6 +59,12 @@ header("Expires: 0");
 // The panel must never be framed: clickjacking the operator's session is the
 // whole point of a frame around admin UI.
 header('X-Frame-Options: DENY');
+// index.php sandboxes whatever it serves to a signed-in operator; behind the
+// secret path the panel itself comes through there.
+header_remove('Content-Security-Policy');
+// A page that opened the panel in a popup keeps no handle on it. The panel's
+// own OAuth popups still report back: -allow-popups is about those.
+header('Cross-Origin-Opener-Policy: same-origin-allow-popups');
 
 // PWA manifest. Served through the panel entry (not as a static file) so
 // start_url always matches how this install is reached — /admin.php, the

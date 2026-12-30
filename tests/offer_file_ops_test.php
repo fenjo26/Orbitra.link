@@ -24,10 +24,13 @@ eval($extractFunction('orbitraOfferFilePath'));
 eval($extractFunction('orbitraOfferEditableExtensions'));
 eval($extractFunction('orbitraLandingEditableExtensions'));
 eval($extractFunction('orbitraFileTypeRefusal'));
+eval($extractFunction('orbitraMayWritePhp'));
 eval($extractFunction('orbitraGuardPhpWrite'));
 eval($extractFunction('orbitraGuardedWriteOk'));
 eval($extractFunction('orbitraGuardPhpFile'));
 require_once $repoRoot . '/core/PhpLanding.php';
+// PHP writes are admin-only; tests/security_report_265_test.php covers the refusal.
+$_SESSION = ['role' => 'admin'];
 
 $testOfferId = 99999;
 $testDir = $repoRoot . '/offers/' . $testOfferId;

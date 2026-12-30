@@ -16,6 +16,10 @@ A user limited to selected items cannot reshape what was shared with them: creat
 
 Permissions are enforced on the server. Actions not assigned to any resource are admin-only (full list in [REST API](api.md#action-catalog)). Globally dangerous operations (clearing statistics, Keitaro import, conversion import, retro-remapping) are unavailable to users limited to selected campaigns.
 
+PHP files in landings and offers can be added and changed only by an admin: they run on the server. Other users edit HTML, CSS, JS and images. When the install has non-admin users, landings and offers opened in a browser signed in to the panel run in a sandbox, so browser storage and cookies do not work there; to test an order form or a PWA, open the link in a private window.
+
+Clearing **Active** signs the user out at once and stops their API keys. You cannot do this to your own account or to the last active admin.
+
 ### Profile
 
 Login, email, interface language, time zone (about 250 zones with the current UTC offset), first day of the week, password change (requires the current password; minimum 8 characters).
@@ -36,7 +40,7 @@ Failed-attempt limits: 5 per 5 minutes from one IP, and 20 per 15 minutes per ac
 
 | Tab | What's there |
 |---|---|
-| **General** | Postback key, default currency, manual server IP, PHP landings permission (off by default) and their 1–9 s timeout |
+| **General** | Postback key, default currency, manual server IP, PHP landings permission (on by default) and their 1–9 s timeout |
 | **Bots** | [Browser check](browser-check.md) mode (Off / Observe only / Soft / Strict), bot IPs and signatures, the global Bot ISP list, datacenter ranges, VPN ASN as a bot signal — see [Cloaking](cloaking.md#global-settings-settings--bots) |
 | **Conversion types** | Custom statuses and what they mean, unmapped statuses — see [Postbacks](postbacks.md#conversion-types) |
 | **Custom metrics** | Custom formulas for reports |

@@ -11,6 +11,7 @@
 // does. The api.php case owns authentication; this code only reads.
 
 require_once __DIR__ . '/ReportMetrics.php';
+require_once __DIR__ . '/resource_access.php';
 
 final class ExtensionStats
 {
@@ -25,14 +26,20 @@ final class ExtensionStats
         'campaign' => 'campaign_id',
     ];
 
+    /** Campaigns the current caller may see (every query takes it through safeFilter()). */
+    private static ?array $campaignScope = null;
+
     /**
      * @param string $valueColumn conversions payout column ('payout'|'revenue'|'amount'|null)
      * @param string $dateFrom    YYYY-MM-DD, UTC day bounds
      * @param string $dateTo      YYYY-MM-DD
      * @param array  $entities    [['type' => 'ad'|'adset'|'campaign', 'id' => '123'], ...]
+     * @param array|null $campaignScope orbitraCampaignScope() of the caller; null = every campaign.
+     *                                  Entity ids are the ad network's, so the clicks are what is narrowed.
      */
-    public static function deepStats(PDO $pdo, ?string $valueColumn, string $dateFrom, string $dateTo, array $entities): array
+    public static function deepStats(PDO $pdo, ?string $valueColumn, string $dateFrom, string $dateTo, array $entities, ?array $campaignScope = null): array
     {
+        self::$campaignScope = $campaignScope;
         $from = $dateFrom . ' 00:00:00';
         $to = $dateTo . ' 23:59:59';
         $convAgg = orbitraConversionAggregateSql($valueColumn);
@@ -104,7 +111,8 @@ final class ExtensionStats
      */
     private static function safeFilter(string $prefix = 'clicks.'): string
     {
-        return ' AND ' . orbitraSafePagePredicate($prefix);
+        $scopeSql = orbitraCampaignScopeInSql(self::$campaignScope, $prefix . 'campaign_id');
+        return ' AND ' . orbitraSafePagePredicate($prefix) . ($scopeSql !== '' ? ' AND ' . $scopeSql : '');
     }
 
     /** @return array|null null when the entity never received a click */

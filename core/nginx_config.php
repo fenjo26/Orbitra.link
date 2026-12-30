@@ -324,13 +324,9 @@ function orbitraNginxCommonBody(string $fpmSocket): string
     $b .= "        root /var/www/orbitra;\n";
     $b .= "        expires 1h;\n";
     $b .= "        add_header Cache-Control \"public, immutable\";\n";
-    $b .= "        # X-Accel-Redirect drops the response headers PHP set that\n";
-    $b .= "        # nginx does not know, so they are restored here. A PWA bound\n";
-    $b .= "        # to a domain registers its sw.js with { scope: '/' }, which\n";
-    $b .= "        # the browser refuses without Service-Worker-Allowed. (PHP\n";
-    $b .= "        # also streams sw.js itself now — this is the belt to that\n";
-    $b .= "        # brace, and it costs nothing on the other assets.)\n";
-    $b .= "        add_header Service-Worker-Allowed \"/\" always;\n";
+    $b .= "        # No Service-Worker-Allowed here: it would let any uploaded script\n";
+    $b .= "        # control the whole host. index.php streams worker files itself and\n";
+    $b .= "        # decides per host (core/panel_isolation.php).\n";
     $b .= "        add_header X-Content-Type-Options \"nosniff\" always;\n";
     $b .= "    }\n\n";
 
@@ -412,13 +408,13 @@ function orbitraNginxCommonBody(string $fpmSocket): string
     $b .= "    # real directory under the web root, so try_files used to hand them out\n";
     $b .= "    # straight off disk: no click macros, no <base>, no browser pixel and no\n";
     $b .= "    # Lead on the thank-you page. index.php serves them (orbitraServeOfferPath).\n";
-    $b .= "    location ~ ^/offers/[^/]+/.*\\.html?\$ {\n";
+    $b .= "    location ~ ^/offers/[^/]+/.*\\.(?:s?html?|xhtml|svg|xml)\$ {\n";
     $b .= "        rewrite ^ /index.php last;\n";
     $b .= "    }\n\n";
 
     $b .= "    # /landings/<id>/ is the storage directory behind /lander/<slug>/, not a\n";
-    $b .= "    # public route. Nothing under it is ever executed.\n";
-    $b .= "    location ~ ^/landings/.*\\.php\$ {\n";
+    $b .= "    # public route: a page opened from here would skip index.php.\n";
+    $b .= "    location ~ ^/landings/ {\n";
     $b .= "        return 404;\n";
     $b .= "    }\n\n";
 
@@ -434,6 +430,11 @@ function orbitraNginxCommonBody(string $fpmSocket): string
     $b .= "        try_files \$uri =404;\n";
     $b .= "    }\n\n";
     $b .= "    location ~ ^/(?:cli|tests|core|vendor|migrations|aggregator_engines|var|geo|data)/ {\n";
+    $b .= "        return 404;\n";
+    $b .= "    }\n\n";
+
+    $b .= "    # Command-line scripts in the web root (cron workers, one-off tools).\n";
+    $b .= "    location ~ ^/(?:[a-z_]+_cron|migrate_archive|check_google_ads_oauth)\\.php\$ {\n";
     $b .= "        return 404;\n";
     $b .= "    }\n\n";
 

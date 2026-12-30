@@ -235,7 +235,7 @@ class AdminPushNotify
                  JOIN (SELECT DISTINCT user_id FROM admin_push_subs WHERE is_active = 1) d
                      ON d.user_id = u.id
                  LEFT JOIN admin_push_settings s ON s.user_id = u.id
-                 WHERE (s.conv_enabled IS NULL OR s.conv_enabled = 1)"
+                 WHERE u.is_active = 1 AND (s.conv_enabled IS NULL OR s.conv_enabled = 1)"
             )->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Throwable $e) {
             return 0; // pre-migration database
@@ -362,7 +362,7 @@ class AdminPushNotify
             $rows = $pdo->query(
                 "SELECT s.*, u.language, u.timezone FROM admin_push_settings s
                  JOIN users u ON u.id = s.user_id
-                 WHERE s.digest_daily = 1 OR s.digest_weekly = 1 OR s.digest_monthly = 1"
+                 WHERE u.is_active = 1 AND (s.digest_daily = 1 OR s.digest_weekly = 1 OR s.digest_monthly = 1)"
             )->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Throwable $e) {
             return 0;

@@ -9,6 +9,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+Fixes for an external security report. The serious findings need an account on the panel; an install used by admins only was not exposed to them.
+
+No migrations.
+
+### Security
+
+- **Only an admin can add or change PHP in landings and offers**, in the editor and in ZIP archives. Write access to landings used to be enough to run code on the server. Everyone else keeps editing HTML, CSS, JS and images.
+- **A landing or offer cannot act on behalf of the admin who opens it.** Editor previews are sandboxed. On installs with non-admin users, so is any uploaded page opened in a browser signed in to the panel. Visitors get the pages unchanged.
+- **A landing no longer gets a service worker over the whole domain**, except a PWA or site bound to that domain.
+- **Deactivating a user works.** The checkbox was ignored. Now it ends open sessions at once and stops the user's API keys, MCP and notifications. You cannot deactivate yourself or the last active admin.
+- **Cron scripts and one-off tools in the web root no longer run from a browser.** `check_google_ads_oauth.php` showed parts of the Google Ads keys to anyone.
+- **The Ads Manager extension and the cost API (Dolphin / Fbtool) follow the key owner's campaign access.**
+- **GET requests that change data need the CSRF token**, and the session id changes on sign-in.
+- **The development router no longer serves the database and source files.** Production nginx never did.
+
 ## [2.6.5] — 2026-12-30
 
 The KClient JS code with the Base64 option works.

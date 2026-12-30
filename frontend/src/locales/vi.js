@@ -2143,6 +2143,8 @@ export default {
         "alreadyMapped": "Trạng thái này đã được ánh xạ tới loại này"
     },
     "users": {
+        "cannotDeactivateSelf": "Bạn không thể vô hiệu hóa tài khoản của chính mình.",
+        "lastActiveAdmin": "Không thể vô hiệu hóa quản trị viên đang hoạt động cuối cùng.",
         "usersAndProfile": "Người dùng & Hồ sơ",
         "apiKeys": "API Key",
         "roleHint": "Chỉ có hai vai trò. Quản trị viên có toàn quyền; không thể xóa tài khoản tạo lúc cài đặt (id 1), cũng như quản trị viên cuối cùng còn lại. Người dùng chỉ có các mục bạn cấp trong Quyền (biểu tượng khiên) — mẫu ở trên chỉ điền sẵn một bộ quyền thường dùng.",

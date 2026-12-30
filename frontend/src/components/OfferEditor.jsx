@@ -779,6 +779,8 @@ const OfferEditor = ({ offerId, onClose, onCreated }) => {
                                 key={`${previewNonce}-${useLiveDocument ? 'live' : 'saved'}`}
                                 src={useLiveDocument ? undefined : `/offers/${currentOfferId}/?_preview=${previewNonce}`}
                                 srcDoc={useLiveDocument ? livePreviewHtml : undefined}
+                                // No allow-same-origin: the page's scripts must not reach the panel.
+                                sandbox="allow-scripts allow-forms allow-popups allow-modals"
                                 title={t('landingEditor.viewPreview', 'Preview')}
                                 className="h-full min-h-0 w-full flex-1"
                                 style={{ border: 'none', minHeight: split ? '320px' : '400px' }}

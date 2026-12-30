@@ -2143,6 +2143,8 @@ export default {
         "alreadyMapped": "Este estado ya está mapeado a este tipo"
     },
     "users": {
+        "cannotDeactivateSelf": "No puedes desactivar tu propia cuenta.",
+        "lastActiveAdmin": "No se puede desactivar al último administrador activo.",
         "usersAndProfile": "Usuarios y perfil",
         "apiKeys": "Claves de API",
         "roleHint": "Solo hay dos roles. El administrador tiene acceso total; la cuenta creada durante la instalación (id 1) no se puede eliminar, tampoco al último administrador restante. El usuario ve solo las secciones que conceda en Permisos (el icono de escudo); la plantilla de arriba solo rellena un conjunto típico.",

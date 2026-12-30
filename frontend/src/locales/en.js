@@ -2143,6 +2143,8 @@ export default {
         "alreadyMapped": "This status is already mapped to this type"
     },
     "users": {
+        "cannotDeactivateSelf": "You cannot deactivate your own account.",
+        "lastActiveAdmin": "You cannot deactivate the last active administrator.",
         "usersAndProfile": "Users & Profile",
         "apiKeys": "API Keys",
         "roleHint": "Only two roles exist. Admin has full access; the account created during installation (id 1) cannot be deleted, and neither can the very last remaining admin. User gets only the sections you grant under Permissions (the shield icon) — the template above just pre-fills a typical set.",
