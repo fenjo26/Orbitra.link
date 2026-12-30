@@ -14,6 +14,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/admin_access.php';
+
 function orbitraKeitaroLoadSqlDump(string $path, int $maxBytes = 104857600): string
 {
     if (!is_file($path)) {
@@ -1475,8 +1477,8 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
                 if ($doDomains) {
                     $stmtIns = $pdo->prepare("
                         INSERT OR IGNORE INTO domains
-                        (name, index_campaign_id, catch_404, group_id, is_noindex, https_only)
-                        VALUES (?, NULL, ?, NULL, ?, ?)
+                        (name, index_campaign_id, catch_404, group_id, is_noindex, https_only, admin_access)
+                        VALUES (?, NULL, ?, NULL, ?, ?, ?)
                     ");
                 }
                 $stmtUpdK = null;
@@ -1495,7 +1497,7 @@ function orbitraKeitaroImportSqlDump(PDO $pdo, string $path, array $opts = []): 
                     $isNoindex = $allowIndexing ? 0 : 1;
 
                     if ($doDomains && $stmtIns) {
-                        $stmtIns->execute([$name, $catch404, $isNoindex, $httpsOnly]);
+                        $stmtIns->execute([$name, $catch404, $isNoindex, $httpsOnly, orbitraNewDomainAdminAccess($name)]);
                     }
 
                     $stmtFind->execute([$name]);

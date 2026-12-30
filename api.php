@@ -14757,11 +14757,10 @@ try {
                 $groupId = orbitraScopedGroupId($pdo, 'domains', $id, !empty($data['group_id']) ? (int) $data['group_id'] : null);
                 $isNoindex = !empty($data['is_noindex']) ? 1 : 0;
                 $httpsOnly = !empty($data['https_only']) ? 1 : 0;
-                // Programmatic callers (Namecheap import, MCP) omit the panel
-                // toggles; absent means "keep the current behavior", which for
-                // admin access is allowed — a silent Deny would 404 the panel
-                // on hosts the operator did not opt out of.
-                $adminAccess = array_key_exists('admin_access', $data) ? (!empty($data['admin_access']) ? 1 : 0) : 1;
+                // Programmatic callers (API, MCP) omit the panel toggles. Absent
+                // (null) keeps the stored value on update; a new domain then
+                // starts closed, see orbitraNewDomainAdminAccess().
+                $adminAccess = array_key_exists('admin_access', $data) ? (!empty($data['admin_access']) ? 1 : 0) : null;
                 $cfProxy = !empty($data['cloudflare_proxy']) ? 1 : 0;
                 $registrar = mb_substr(trim((string)($data['registrar'] ?? '')), 0, 120);
                 $dnsProvider = mb_substr(trim((string)($data['dns_provider'] ?? '')), 0, 120);
@@ -14932,7 +14931,7 @@ try {
                         // without domains.pwa_landing_id keeps saving fine.
                         $pwaSetSql = $pwaBinding !== false ? ', pwa_landing_id=?' : '';
                         $rootSetSql = $rootLandingBinding !== false ? ', root_landing_id=?' : '';
-                        $stmt = $pdo->prepare("UPDATE domains SET name=?, index_campaign_id=?, catch_404=?, group_id=?, is_noindex=?, https_only=?, admin_access=?, cloudflare_proxy=?, registrar=?, dns_provider=?, dns_account_id=?, status=?, custom_ssl_cert=?, custom_ssl_key=?, ssl_source=?{$pwaSetSql}{$rootSetSql} WHERE id=?");
+                        $stmt = $pdo->prepare("UPDATE domains SET name=?, index_campaign_id=?, catch_404=?, group_id=?, is_noindex=?, https_only=?, admin_access=COALESCE(?, admin_access), cloudflare_proxy=?, registrar=?, dns_provider=?, dns_account_id=?, status=?, custom_ssl_cert=?, custom_ssl_key=?, ssl_source=?{$pwaSetSql}{$rootSetSql} WHERE id=?");
                         $updateParams = [$name, $indexCampId, $catch404, $groupId, $isNoindex, $httpsOnly, $adminAccess, $cfProxy, $registrar, $dnsProvider, $dnsAccountId, $domainStatus, $customSslCert, $customSslKey, $sslSource];
                         if ($pwaBinding !== false) {
                             $updateParams[] = $pwaBinding;
@@ -15056,7 +15055,7 @@ try {
                                 // append root_landing_id only when sent so a
                                 // pre-migration DB keeps creating domains.
                                 $insertCols = 'name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, cloudflare_proxy, registrar, dns_provider, dns_account_id, status, custom_ssl_cert, custom_ssl_key, ssl_source, pwa_landing_id';
-                                $insertVals = [$domainName, $indexCampId, $catch404, $groupId, $isNoindex, $httpsOnly, $sslStatus, $adminAccess, $cfProxy, $registrar, $dnsProvider, $dnsAccountId, $domainStatus, $customSslCert, $customSslKey, $sslSource, $pwaBinding !== false ? $pwaBinding : null];
+                                $insertVals = [$domainName, $indexCampId, $catch404, $groupId, $isNoindex, $httpsOnly, $sslStatus, $adminAccess ?? orbitraNewDomainAdminAccess($domainName), $cfProxy, $registrar, $dnsProvider, $dnsAccountId, $domainStatus, $customSslCert, $customSslKey, $sslSource, $pwaBinding !== false ? $pwaBinding : null];
                                 if ($rootLandingBinding !== false) {
                                     $insertCols .= ', root_landing_id';
                                     $insertVals[] = $rootLandingBinding;
@@ -16055,8 +16054,8 @@ try {
                         // domain takes SSL from the CF edge and leaves certbot.
                         $sslStatus = !empty($cfgCf['proxied']) ? 'cloudflare' : 'pending';
                         try {
-                            $pdo->prepare("INSERT INTO domains (name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, cloudflare_proxy, registrar, dns_provider, dns_account_id, status) VALUES (?, NULL, 1, NULL, 1, 0, ?, 1, ?, 'cloudflare', 'cloudflare', ?, 'OK')")
-                                ->execute([$zoneName, $sslStatus, !empty($cfgCf['proxied']) ? 1 : 0, $idCf]);
+                            $pdo->prepare("INSERT INTO domains (name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, cloudflare_proxy, registrar, dns_provider, dns_account_id, status) VALUES (?, NULL, 1, NULL, 1, 0, ?, ?, ?, 'cloudflare', 'cloudflare', ?, 'OK')")
+                                ->execute([$zoneName, $sslStatus, orbitraNewDomainAdminAccess($zoneName), !empty($cfgCf['proxied']) ? 1 : 0, $idCf]);
                             $newId = (int) $pdo->lastInsertId();
                             logAudit($pdo, 'CREATE', 'Domain', $newId, "Cloudflare import: $zoneName");
                             $added[] = $zoneName;
@@ -16520,8 +16519,8 @@ try {
                     // The purchase pins the domain to the account it was
                     // bought through — later one-click syncs hit it directly
                     // instead of searching every account.
-                    $pdo->prepare("INSERT INTO domains (name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, registrar, dns_provider, dns_account_id) VALUES (?, NULL, 1, NULL, 1, 0, 'pending', 1, 'namecheap', 'namecheap', ?)")
-                        ->execute([$domain, !empty($cfgNc['account_id']) ? (int) $cfgNc['account_id'] : null]);
+                    $pdo->prepare("INSERT INTO domains (name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, registrar, dns_provider, dns_account_id) VALUES (?, NULL, 1, NULL, 1, 0, 'pending', ?, 'namecheap', 'namecheap', ?)")
+                        ->execute([$domain, orbitraNewDomainAdminAccess($domain), !empty($cfgNc['account_id']) ? (int) $cfgNc['account_id'] : null]);
                     $newId = (int) $pdo->lastInsertId();
                     logAudit($pdo, 'CREATE', 'Domain', $newId, "Namecheap purchase: $domain");
 
@@ -16805,8 +16804,8 @@ try {
                         break;
                     }
 
-                    $pdo->prepare("INSERT INTO domains (name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, registrar, dns_provider, dns_account_id) VALUES (?, NULL, 1, NULL, 1, 0, 'pending', 1, 'dynadot', 'dynadot', ?)")
-                        ->execute([$domain, (int) $cfgDd['account_id']]);
+                    $pdo->prepare("INSERT INTO domains (name, index_campaign_id, catch_404, group_id, is_noindex, https_only, ssl_status, admin_access, registrar, dns_provider, dns_account_id) VALUES (?, NULL, 1, NULL, 1, 0, 'pending', ?, 'dynadot', 'dynadot', ?)")
+                        ->execute([$domain, orbitraNewDomainAdminAccess($domain), (int) $cfgDd['account_id']]);
                     $newId = (int) $pdo->lastInsertId();
                     logAudit($pdo, 'CREATE', 'Domain', $newId, "Dynadot purchase: $domain");
 

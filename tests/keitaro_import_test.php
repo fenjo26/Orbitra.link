@@ -147,7 +147,7 @@ if (!class_exists(PDO::class) || !in_array('sqlite', PDO::getAvailableDrivers(),
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP, is_archived INTEGER DEFAULT 0, archived_at DATETIME,
         state TEXT DEFAULT 'active', keitaro_id INTEGER)";
     $domainsDdl = "CREATE TABLE domains (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, index_campaign_id INTEGER,
-        catch_404 INTEGER, group_id INTEGER, is_noindex INTEGER, https_only INTEGER, keitaro_id INTEGER)";
+        catch_404 INTEGER, group_id INTEGER, is_noindex INTEGER, https_only INTEGER, admin_access INTEGER DEFAULT 1, keitaro_id INTEGER)";
     $groupsDdl = "CREATE TABLE campaign_groups (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)";
     // Importers for entities this test does not exercise are switched off, so
     // only the tables above are needed.

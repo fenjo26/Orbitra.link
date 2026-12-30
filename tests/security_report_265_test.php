@@ -261,6 +261,17 @@ try {
     $r = $call('admin', 'save_user', ['id' => $adminId, 'username' => 'r_admin', 'is_active' => 0]);
     check(($r['json']['code'] ?? '') === 'cannot_deactivate_self' && $active($adminId) === 1, 'M1: nobody locks themselves out');
 
+    // --- Panel access of domains added without an explicit choice --------------
+    $access = static fn(string $n): int => (int) $pdo->query('SELECT admin_access FROM domains WHERE name = ' . $pdo->quote($n))->fetchColumn();
+    $panelHost = '127.0.0.1';
+    foreach (['new.test' => 0, $panelHost => 1] as $n => $expected) {
+        check($ok($call('admin', 'save_domain', ['name' => $n])) && $access($n) === $expected, "domains: $n is added with admin_access=$expected");
+    }
+    $newId = (int) $pdo->query("SELECT id FROM domains WHERE name = 'new.test'")->fetchColumn();
+    check($ok($call('admin', 'save_domain', ['id' => $newId, 'name' => 'new.test'])) && $access('new.test') === 0, 'domains: an update without admin_access keeps the denial');
+    check($ok($call('admin', 'save_domain', ['id' => $newId, 'name' => 'new.test', 'admin_access' => 1])) && $access('new.test') === 1, 'domains: an explicit choice is stored');
+    check($ok($call('admin', 'save_domain', ['id' => $newId, 'name' => 'new.test'])) && $access('new.test') === 1, 'domains: and kept as well');
+
     // --- L2 -------------------------------------------------------------------
     foreach (glob($dir . '/*.sqlite') as $f) {
         check($request($base . '/' . basename($f))['code'] === 404, 'L2: the dev router does not serve ' . basename($f));

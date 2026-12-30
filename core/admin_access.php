@@ -41,6 +41,18 @@ function orbitraHostAdminAllowed(PDO $pdo, $host): bool
     return $adminAccess === false || (int) $adminAccess === 1;
 }
 
+/**
+ * admin_access for a domain being added without an explicit choice (imports,
+ * registrar purchases, API and MCP): closed, as in the panel's own form. The
+ * one exception is the host this very request came through — closing it would
+ * lock the operator out of the panel they are using.
+ */
+function orbitraNewDomainAdminAccess($name): int
+{
+    $name = orbitraNormalizeHost($name);
+    return $name !== '' && $name === orbitraNormalizeHost($_SERVER['HTTP_HOST'] ?? '') ? 1 : 0;
+}
+
 /** The 404 a host with admin_access=0 gets for every admin-surface request. */
 function orbitraDenyAdminHost(): void
 {

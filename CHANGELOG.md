@@ -21,6 +21,7 @@ No migrations.
 - **Deactivating a user works.** The checkbox was ignored. Now it ends open sessions at once and stops the user's API keys, MCP and notifications. You cannot deactivate yourself or the last active admin.
 - **Cron scripts and one-off tools in the web root no longer run from a browser.** `check_google_ads_oauth.php` showed parts of the Google Ads keys to anyone.
 - **The Ads Manager extension and the cost API (Dolphin / Fbtool) follow the key owner's campaign access.**
+- **New domains no longer open the panel unless you allow it**, however they are added: Cloudflare import, purchase, Keitaro or Binom import, API or MCP. Only the panel's form did this. Domains you already have are not changed. An API update that omits `admin_access` now keeps it instead of allowing access.
 - **GET requests that change data need the CSRF token**, and the session id changes on sign-in.
 - **The development router no longer serves the database and source files.** Production nginx never did.
 

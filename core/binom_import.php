@@ -41,6 +41,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/keitaro_import.php';
+require_once __DIR__ . '/admin_access.php';
 
 /**
  * Validate a tracker base URL and check the host resolves to a public
@@ -508,7 +509,7 @@ function orbitraBinomImport(PDO $pdo, string $baseUrl, string $apiKey, array $op
         // ---- Domains (Binom uuid -> in-memory map; cross-run by name) ----
         $domainUuidToId = [];
         $stmtFindDomain = $pdo->prepare('SELECT id FROM domains WHERE name = ? LIMIT 1');
-        $stmtInsDomain = $pdo->prepare('INSERT INTO domains (name, catch_404, is_noindex, https_only) VALUES (?, 0, 0, ?)');
+        $stmtInsDomain = $pdo->prepare('INSERT INTO domains (name, catch_404, is_noindex, https_only, admin_access) VALUES (?, 0, 0, ?, ?)');
         foreach ((array) ($data['domains'] ?? []) as $d) {
             if (!is_array($d)) {
                 continue;
@@ -527,7 +528,7 @@ function orbitraBinomImport(PDO $pdo, string $baseUrl, string $apiKey, array $op
                 continue;
             }
             if ($o['import_domains']) {
-                $stmtInsDomain->execute([$name, (int) ($d['isSsl'] ?? 0) ? 1 : 0]);
+                $stmtInsDomain->execute([$name, (int) ($d['isSsl'] ?? 0) ? 1 : 0, orbitraNewDomainAdminAccess($name)]);
                 $oid = (int) ($pdo->lastInsertId() ?: 0);
                 $result['imported']['domains']['inserted']++;
             }
