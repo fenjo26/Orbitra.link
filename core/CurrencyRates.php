@@ -28,7 +28,7 @@ class CurrencyRates
     // dead rate source every time.
     private const RETRY_SECONDS = 600;
     /** Crypto codes that look like ISO ones or that people count in. */
-    public const CRYPTO = ['USDT', 'USDC', 'BTC', 'ETH', 'TON', 'TRX', 'BNB', 'SOL', 'LTC'];
+    public const CRYPTO = ['USDT', 'USDC', 'BTC', 'ETH', 'TON', 'TRX', 'BNB', 'SOL', 'LTC', 'XNO'];
 
     /** A postback takes stored rates up to this old before it goes to the network itself. */
     public const HOT_PATH_AGE = 7 * 86400;

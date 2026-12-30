@@ -58,6 +58,9 @@ try {
         && ($save(['fx_rates_manual_json' => ''])['code'] ?? '') === 'currency_rate_required' && $get('fx_rates_manual_json') === '{"COIN":4}', 'the rate of the currency in use cannot be erased');
     $put('fx_rates_json', json_encode(['USD' => 1, 'EUR' => 0.9, 'UAH' => 45, 'VND' => 26000, 'USDT' => 1.001, 'BTC' => 0.00002]));
     check(($save(['currency' => 'BTC'])['code'] ?? '') === 'currency_unit_too_large', 'bitcoin is refused: cents of it are thousands of dollars');
+    $put('fx_rates_json', json_encode(['USD' => 1, 'EUR' => 0.9, 'UAH' => 45, 'VND' => 26000, 'USDT' => 1.001, 'BTC' => 0.00002, 'XNO' => 4.7]));
+    check(($save(['currency' => 'XNO'])['status'] ?? '') === 'success' && $get('currency') === 'XNO'
+        && ($save(['currency' => 'COIN'])['status'] ?? '') === 'success', 'Nano (XNO) is accepted: one is worth well under ten dollars');
     $other = json_decode($harness->postWithHeaders('/api.php?action=save_settings', json_encode(['currency' => 'BAD!CODE', 'fx_rates_manual_json' => 'x']),
         ['Content-Type: application/json', 'Authorization: Bearer curkey_1234567890'])['body'], true);
     check(($other['code'] ?? '') === 'invalid_currency' && $get('currency') === 'COIN', 'save_settings checks the same');
@@ -65,6 +68,7 @@ try {
     check(CurrencyRates::storedRate($pdo, 'VND') === 26000.0 && CurrencyRates::storedRate($pdo, 'QQQ') === null, 'stored rate');
     $r = json_decode($harness->getWithHeaders('/api.php?action=currency_rates', ['Authorization: Bearer curkey_1234567890'])['body'], true);
     check(($r['data']['rates']['VND'] ?? 0) == 26000 && !isset($r['data']['rates']['COIN']) && !empty($r['data']['updated_at']), 'the list of rates for the panel');
+    check(in_array('XNO', $r['data']['crypto'] ?? [], true) && in_array('USDT', $r['data']['crypto'] ?? [], true), 'the panel offers Nano (XNO) among the crypto people count in');
 } catch (\Throwable $e) {
     check(false, 'unexpected exception: ' . $e->getMessage() . ' @' . $e->getLine());
 } finally {
