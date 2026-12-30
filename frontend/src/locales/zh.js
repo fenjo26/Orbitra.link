@@ -648,6 +648,7 @@ export default {
         "partnerGooproxyDesc": "Gooproxy 提供优质代理，低至 $0.35/GB，新用户可免费领取测试流量。",
         "partnerDidglobalDesc": "DID Global 提供虚拟号码、SIP 中继、云电话交换机和短信服务，覆盖 150+ 个国家——面向呼叫中心和快速成长团队的 VoIP。首月使用代码 Orbita10 立减 10%。",
         "partnerExstruDesc": "EXSTRU 可自动生成多页 HTML/PHP 网站，覆盖 27 个国家和 14 种语言：约一分钟即可获得含本地法律页面的干净压缩包，并提供团队工作区和 REST API。使用代码 ORBITRA，注册后无需充值即可免费获得 1 个 Standard 套餐网站。",
+        "partnerAresloginDesc": "AresLogin——免费反检测浏览器：在一台电脑上运行多个账户，每个账户都有独立的指纹、代理和存储。支持 Windows、macOS 和 Linux。5 个配置文件免费，无需银行卡，无时间限制；单台电脑不限数量，每月 5 美元。",
     },
     "profile": {
         "title": "配置文件设置",

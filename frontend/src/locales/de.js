@@ -648,6 +648,7 @@ export default {
         "partnerGooproxyDesc": "Gooproxy bietet Premium-Proxys ab 0,35 $/GB, mit kostenlosem Test-Traffic für neue Nutzer.",
         "partnerDidglobalDesc": "DID Global bietet virtuelle Nummern, SIP-Trunking, Cloud-Telefonanlage und SMS in über 150 Ländern — VoIP für Callcenter und schnell wachsende Teams. 10 % Rabatt auf den ersten Monat mit Code Orbita10.",
         "partnerExstruDesc": "EXSTRU erstellt autonom mehrseitige HTML/PHP-Websites für 27 Länder und 14 Sprachen: sauberes Archiv mit lokalen Rechtstexten in etwa einer Minute, Team-Bereich und REST API. Mit Code ORBITRA eine Website im Standard-Tarif gratis, ohne Aufladung nach der Registrierung.",
+        "partnerAresloginDesc": "AresLogin — kostenloser Antidetect-Browser: viele Konten auf einem Computer, jedes mit eigenem Fingerprint, Proxy und Speicher. Für Windows, macOS und Linux. 5 Profile kostenlos, ohne Karte und ohne Zeitlimit; unbegrenzt auf einem PC für 5 $/Monat.",
     },
     "profile": {
         "title": "Profileinstellungen",

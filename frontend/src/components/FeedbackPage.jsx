@@ -247,6 +247,13 @@ const partners = [
         descKey: 'feedback.partnerExstruDesc',
         logoChip: '#0A0A0B',
     },
+    {
+        name: 'AresLogin',
+        url: 'https://areslogin.io/?utm_source=orbitra&utm_medium=partner_listing',
+        logo: '/partners/areslogin-logo.png',
+        descKey: 'feedback.partnerAresloginDesc',
+        logoChip: '#FFFFFF',
+    },
 ];
 
 const FeedbackPage = () => {

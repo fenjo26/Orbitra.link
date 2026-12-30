@@ -648,6 +648,7 @@ export default {
         "partnerGooproxyDesc": "Gooproxy는 GB당 $0.35부터 프리미엄 프록시를 제공하며, 신규 사용자에게 무료 테스트 트래픽을 제공합니다.",
         "partnerDidglobalDesc": "DID Global는 150개 이상의 국가에서 가상 번호, SIP 트렁크, 클라우드 PBX, SMS 서비스를 제공합니다 — 콜센터와 빠르게 성장하는 팀을 위한 VoIP입니다. 코드 Orbita10으로 첫 달 10% 할인.",
         "partnerExstruDesc": "EXSTRU는 27개국 14개 언어용 멀티페이지 HTML/PHP 사이트를 자동으로 만들어 줍니다: 현지 법률 페이지가 포함된 깔끔한 아카이브를 약 1분 만에 제공하며, 팀 워크스페이스와 REST API를 지원합니다. 코드 ORBITRA로 가입 후 충전 없이 Standard 요금제 사이트 1개 무료.",
+        "partnerAresloginDesc": "AresLogin — 무료 안티디텍트 브라우저: 컴퓨터 한 대에서 여러 계정을 운영하고, 계정마다 고유한 핑거프린트, 프록시, 저장소를 사용합니다. Windows, macOS, Linux 지원. 카드 등록과 기간 제한 없이 프로필 5개 무료, PC 한 대 무제한은 월 $5.",
     },
     "profile": {
         "title": "프로필 설정",

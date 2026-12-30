@@ -648,6 +648,7 @@ export default {
         "partnerGooproxyDesc": "Gooproxy cung cấp proxy cao cấp từ $0.35/GB, kèm lưu lượng thử nghiệm miễn phí cho người dùng mới.",
         "partnerDidglobalDesc": "DID Global cung cấp số ảo, SIP trunk, tổng đài đám mây và dịch vụ SMS tại hơn 150 quốc gia — giải pháp VoIP cho tổng đài và các đội ngũ đang phát triển nhanh. Giảm 10% tháng đầu tiên với mã Orbita10.",
         "partnerExstruDesc": "EXSTRU tự động tạo website HTML/PHP nhiều trang cho 27 quốc gia và 14 ngôn ngữ: tệp nén sạch kèm trang pháp lý địa phương trong khoảng một phút, không gian làm việc nhóm và REST API. Mã ORBITRA: miễn phí 1 website gói Standard, không cần nạp tiền sau khi đăng ký.",
+        "partnerAresloginDesc": "AresLogin — trình duyệt antidetect miễn phí: chạy nhiều tài khoản trên một máy tính, mỗi tài khoản có vân tay, proxy và bộ nhớ riêng. Cho Windows, macOS và Linux. Miễn phí 5 hồ sơ, không cần thẻ, không giới hạn thời gian; không giới hạn hồ sơ trên một PC với $5/tháng.",
     },
     "profile": {
         "title": "Cài đặt hồ sơ",
