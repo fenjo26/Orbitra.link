@@ -9,7 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Fixes for an external security report. The serious findings need an account on the panel; an install used by admins only was not exposed to them.
+## [2.6.6] — 2026-12-30
+
+Security update: fixes for an external security report. The serious findings need an account on the panel; an install used by admins only was not exposed to them.
 
 No migrations.
 

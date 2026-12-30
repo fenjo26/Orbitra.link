@@ -1,6 +1,6 @@
 {
-    "version": "2.6.5",
-    "release_notes": "Orbitra 2.6.5. The KClient JS code with the Base64 option works again: before, the browser stopped with an error and no clicks were recorded. If a site uses the Base64 code, copy it again from the Tracking tab of the campaign: updating the tracker does not change code already pasted into a site.",
+    "version": "2.6.6",
+    "release_notes": "Orbitra 2.6.6. Security update: install it soon if other people have accounts on your panel. PHP in landings and offers can be added and changed only by an admin; other users keep editing HTML, CSS, JS and images. A landing can no longer act on behalf of the admin who opens it. Deactivating a user now works and stops their sessions and API keys at once. New domains do not open the panel unless you allow it; domains you already have are not changed.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2026-12-30"
 }

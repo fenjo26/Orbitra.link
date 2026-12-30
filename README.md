@@ -1,4 +1,4 @@
-# Orbitra v2.6.5 Tracker
+# Orbitra v2.6.6 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,12 +11,16 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.6.5
+## 🆕 What's New in v2.6.6
 
-- 🔧 **KClient JS with Base64 works** — the code from the Tracking tab with this option stopped with a browser error and recorded no clicks. **If a site uses it, copy the code again**: updating the tracker does not change code already pasted into a site
-- 💡 **An honest hint next to the option** — Base64 hides the code from source scanners, not from ad blockers; against them, use a tracker domain of your own
+- 🔒 **PHP in landings and offers is for admins only** — other users keep editing HTML, CSS, JS and images. **If your team uploads PHP landings, an admin now has to do it**
+- 🛡️ **Landings are kept apart from the panel** — a page made by another user cannot act on behalf of the admin who opens it. Visitors see no difference
+- 👤 **Deactivating a user works** — it ends their sessions at once and stops their API keys, MCP and notifications
+- 🌐 **New domains do not open the panel unless you allow it**, however they are added. Domains you already have are not changed
 
-Previous release — v2.6.4: the panel's timezone in every report, the full campaign link in one click, macros in the Pixel Vault. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
+This is a security update: if other people have accounts on your panel, install it soon.
+
+Previous release — v2.6.5: the KClient JS code with Base64 works; sites that use it need the code copied again. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
