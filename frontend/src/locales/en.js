@@ -1564,6 +1564,7 @@ export default {
         "statsFreezeLastTick": "last freeze tick",
         "walCheckpointNever": "Background tasks are not configured: the checkpoint heartbeat file has never existed — cron is not installed or its jobs were never scheduled (typical on minimal images). Since installation, not a single background worker has run: click spool, WAL checkpoints, postback queue, SSL, geo databases, cost aggregation. Run the server setup with the command below.",
         "walCheckpointStale": "The background WAL checkpoint has not run for over 5 minutes — the every-minute cron is not working, so spooled clicks and WAL cleanup are stalled. Check the crontab (crontab -l must list cli/click_spool_cron.php) or re-run server setup — the command is in the banner at the top of the panel.",
+        "clicksParked": "{count} clicks could not be written to the database after 30 attempts and are kept in var/spool/clicks.dead.log. The cause is in var/logs/click_spool.log. Once it is fixed, put them back in the queue:",
         "walHuge": "The WAL file is over 1 GB: under sustained load background restarts cannot land, and web requests deliberately never wait on a checkpoint. It folds back automatically when the load drops; if it stays this large on an idle server, check the cron (crontab -l must list cli/click_spool_cron.php).",
         "walRestartsBg": "restarts",
         "walDiskFree": "disk free",

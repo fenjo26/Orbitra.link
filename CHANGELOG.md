@@ -9,6 +9,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+No migrations.
+
+### Added
+
+- **System Status shows clicks that could not be written** to the database after 30 attempts, with the command that puts them back in the queue: `sudo php cli/click_spool_cron.php --retry-dead`. Until now they sat in `var/spool/clicks.dead.log` unnoticed.
+- **Panel sections open faster**: resting the pointer on a menu item for 150 ms loads that section's code ahead. Passing over the menu loads nothing, and neither do slow connections (2G/3G) or a browser in data-saving mode.
+
+### Changed
+
+- **Campaigns, Offers and Landings lists on big databases**: clicks are summed in one pass instead of campaign by campaign. On a test database with 2 million clicks, a 7-day Campaigns list went from 25 s to 6.5 s, Offers from 36 s to 6.4 s.
+- **Settings sections load separately**: opening System Status downloads 7 KB instead of 142 KB.
+
+### Fixed
+
+- **Clicks lost from the queue**: a click that arrived while the database was busy was dropped if its User-Agent or another field held broken characters. It is now kept, with only those characters replaced.
+- **Queued clicks had the wrong time**: they were stamped with the moment they were written to the database, not the moment of the visit; after a long overload, statistics moved by hours.
+- **The queue could refill the database journal**: the safeguard that pauses the replay when the journal grows never worked because of an undefined variable.
+- **Healthy clicks were given up on** when the database took no writes for more than half an hour (compaction, full disk). Such waiting no longer counts as a failed attempt.
+- **System Status could fail while the click queue was large**: the whole queue file was read into memory.
+- **Offers and landings without traffic** showed 1 empty referrer instead of 0.
+
 ## [2.7.0] — 2027-01-01
 
 Orbitra in Brazilian Portuguese and Turkish: 11 interface languages. No migrations.

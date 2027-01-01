@@ -5026,19 +5026,8 @@ try {
             $scopeWhere = orbitraCampaignScopeInSql($campaignScope, 'c.id');
             $scopeWhere = $scopeWhere !== '' ? " AND $scopeWhere" : '';
 
-            $convAggSql = orbitraConversionAggregateSql(getConversionsValueColumn($pdo));
             $revRecordsCol = getRevenueRecordsValueColumn($pdo);
-            $realJoin = $revRecordsCol !== null
-                ? 'LEFT JOIN ' . orbitraRevenueRecordsAggregateSql($revRecordsCol) . ' rr ON rr.click_id = cl.id'
-                : '';
-            $realRevSelect = $revRecordsCol !== null ? 'COALESCE(SUM(rr.real_rev), 0)' : '0';
-            // Screen views pre-aggregated per click, same shape as the
-            // conversion/revenue aggregates above — the correlated
-            // SUM((SELECT COUNT(*) …)) version ran once per click row.
-            $pwaJoin = 'LEFT JOIN (SELECT click_id, COUNT(*) AS pv_cnt FROM pwa_screen_views GROUP BY click_id) pv ON pv.click_id = cl.id';
-
             $limitClause = isset($_GET['limit']) ? "LIMIT " . (int) $_GET['limit'] : "";
-            $havingClause = isset($_GET['limit']) ? "HAVING clicks > 0" : "";
 
             // ТЗ 2.1: a seam-crossing period reads frozen hours from the
             // rollups — the list's aggregates come from a per-campaign UNION
@@ -5120,8 +5109,23 @@ try {
                 }
             }
 
-            if ($campaignsSeamStats !== null) {
-                $stmt = $pdo->prepare("
+            if ($campaignsSeamStats === null) {
+                // The whole period is raw: the same per-campaign aggregate
+                // without the frozen half. Clicks are summed first and the
+                // campaigns joined to the totals; joining them to the clicks
+                // themselves read the table in random order and took half a
+                // minute on a couple of million clicks.
+                $campaignsSeamStats = orbitraStatsSeamListSql(
+                    getConversionsValueColumn($pdo),
+                    $revRecordsCol,
+                    'campaign_id',
+                    orbitraJoinConditionToList($joinCondition),
+                    null
+                );
+                $campaignsSeamParams = $paramsCl;
+            }
+
+            $stmt = $pdo->prepare("
                 SELECT c.*,
                        cg.name as group_name,
                        ts.name as source_name,
@@ -5136,9 +5140,9 @@ try {
                        COALESCE(ss.possible_bots, 0) as possible_bots,
                        COALESCE(ss.proxies, 0) as proxies,
                        COALESCE(ss.empty_referrers, 0) as empty_referrers,
-                       COALESCE(ss.avg_lp_seconds, 0) as avg_lp_seconds,
-                       COALESCE(ss.avg_lp_dwell, 0) as avg_lp_dwell,
-                       COALESCE(ss.avg_lp_scroll, 0) as avg_lp_scroll,
+                       ss.avg_lp_seconds as avg_lp_seconds,
+                       ss.avg_lp_dwell as avg_lp_dwell,
+                       ss.avg_lp_scroll as avg_lp_scroll,
                        COALESCE(ss.lp_dwell_samples, 0) as lp_dwell_samples,
                        COALESCE(ss.lp_bounces, 0) as lp_bounces,
                        COALESCE(ss.prelander_clicks, 0) as prelander_clicks,
@@ -5174,77 +5178,8 @@ try {
                 ORDER BY clicks DESC, c.created_at DESC
                 $limitClause
             ");
-                $stmt->execute($campaignsSeamParams ?? []);
-                $campaignsRows = $stmt->fetchAll();
-                $campaignsFromSeam = true;
-            } else {
-                $campaignsFromSeam = false;
-            }
-            if (!$campaignsFromSeam) {
-            $stmt = $pdo->prepare("
-                SELECT c.*,
-                       cg.name as group_name,
-                       ts.name as source_name,
-                       ts.parameters_json as source_parameters_json,
-                       d.name as domain_name,
-                       -- Keitaro semantics: clicks = every hit on the campaign
-                       -- (unique clicks are a subset). The offer funnel stays in
-                       -- offer_clicks / lp_clicks / real_offer_clicks.
-                       COUNT(cl.id) as clicks,
-                       SUM(cl.uniq_campaign) as unique_clicks,
-                       SUM(cl.uniq_stream) as unique_clicks_stream,
-                       SUM(cl.uniq_global) as unique_clicks_global,
-                       COUNT(cl.id) as visitors,
-                       SUM(cl.is_bot) as bots,
-                       SUM(CASE WHEN cl.pointer_activity = 0 THEN 1 ELSE 0 END) as possible_bots,
-                       SUM(cl.is_proxy) as proxies,
-                       SUM(CASE WHEN cl.referer IS NULL OR cl.referer = '' THEN 1 ELSE 0 END) as empty_referrers,
-                       AVG(CASE WHEN cl.landing_at IS NOT NULL AND cl.offer_at IS NOT NULL
-                           THEN CAST(strftime('%s', cl.offer_at) - strftime('%s', cl.landing_at) AS REAL) END) as avg_lp_seconds,
-                       AVG(cl.lp_seconds) as avg_lp_dwell,
-                       AVG(cl.lp_scroll) as avg_lp_scroll,
-                       SUM(CASE WHEN cl.lp_seconds IS NOT NULL THEN 1 ELSE 0 END) as lp_dwell_samples,
-                       SUM(CASE WHEN cl.lp_seconds IS NOT NULL AND cl.lp_seconds < 5 THEN 1 ELSE 0 END) as lp_bounces,
-                       SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 THEN 1 ELSE 0 END) as prelander_clicks,
-                       SUM(CASE WHEN (cl.offer_id > 0 OR COALESCE(cl.direct_offer, 0) = 1) THEN 1 ELSE 0 END) as offer_clicks,
-                       SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END) as lp_clicks,
-                       SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END) as real_lp_clicks,
-                       SUM(CASE WHEN (cl.offer_id > 0 OR COALESCE(cl.direct_offer, 0) = 1)
-                                AND (cl.landing_id IS NULL OR cl.landing_id = 0 OR cl.offer_at IS NOT NULL) THEN 1 ELSE 0 END) as real_offer_clicks,
-                       COALESCE(SUM(pv.pv_cnt), 0) as pwa_screen_views,
-                       COALESCE(SUM(cv.cnt_any), 0) as conversions,
-                       COALESCE(SUM(cv.cnt_sale), 0) as purchases,
-                       COALESCE(SUM(cv.cnt_hold), 0) as holds,
-                       COALESCE(SUM(cv.cnt_rejected), 0) as rejected,
-                       COALESCE(SUM(cv.cnt_trash), 0) as trash,
-                       COALESCE(SUM(cv.cnt_registration), 0) as registrations,
-                       COALESCE(SUM(cv.cnt_deposit), 0) as deposits,
-                       COALESCE(SUM(cl.cost), 0) as cost,
-                       COALESCE(SUM(cv.rev_all), 0) as revenue,
-                       COALESCE(SUM(cv.rev_sale), 0) as revenue_confirmed,
-                       COALESCE(SUM(cv.rev_hold), 0) as revenue_hold,
-                       COALESCE(SUM(cv.rev_rejected), 0) as revenue_rejected,
-                       COALESCE(SUM(cv.rev_trash), 0) as revenue_trash,
-                       COALESCE(SUM(cv.rev_registration), 0) as revenue_registration,
-                       COALESCE(SUM(cv.rev_deposit), 0) as revenue_deposit,
-                       $realRevSelect as real_revenue
-                FROM campaigns c
-                LEFT JOIN campaign_groups cg ON c.group_id = cg.id
-                LEFT JOIN traffic_sources ts ON c.source_id = ts.id
-                LEFT JOIN domains d ON c.domain_id = d.id
-                LEFT JOIN clicks cl ON c.id = cl.campaign_id $joinCondition
-                LEFT JOIN $convAggSql cv ON cv.click_id = cl.id
-                $realJoin
-                $pwaJoin
-                WHERE c.is_archived = 0 $groupWhere $scopeWhere
-                GROUP BY c.id
-                $havingClause
-                ORDER BY clicks DESC, c.created_at DESC
-                $limitClause
-            ");
-            $stmt->execute($paramsCl);
+            $stmt->execute($campaignsSeamParams);
             $campaignsRows = $stmt->fetchAll();
-            }
 
             $formattedCampaigns = [];
             foreach ($campaignsRows as $r) {
@@ -7498,9 +7433,9 @@ try {
                            COALESCE(ss.possible_bots, 0) as possible_bots,
                            COALESCE(ss.proxies, 0) as proxies,
                            COALESCE(ss.empty_referrers, 0) as empty_referrers,
-                           COALESCE(ss.avg_lp_seconds, 0) as avg_lp_seconds,
-                           COALESCE(ss.avg_lp_dwell, 0) as avg_lp_dwell,
-                           COALESCE(ss.avg_lp_scroll, 0) as avg_lp_scroll,
+                           ss.avg_lp_seconds as avg_lp_seconds,
+                           ss.avg_lp_dwell as avg_lp_dwell,
+                           ss.avg_lp_scroll as avg_lp_scroll,
                            COALESCE(ss.lp_dwell_samples, 0) as lp_dwell_samples,
                            COALESCE(ss.lp_bounces, 0) as lp_bounces,
                            COALESCE(ss.lp_clicks, 0) as lp_clicks,
@@ -11383,9 +11318,9 @@ try {
                            COALESCE(ss.possible_bots, 0) as possible_bots,
                            COALESCE(ss.proxies, 0) as proxies,
                            COALESCE(ss.empty_referrers, 0) as empty_referrers,
-                           COALESCE(ss.avg_lp_seconds, 0) as avg_lp_seconds,
-                           COALESCE(ss.avg_lp_dwell, 0) as avg_lp_dwell,
-                           COALESCE(ss.avg_lp_scroll, 0) as avg_lp_scroll,
+                           ss.avg_lp_seconds as avg_lp_seconds,
+                           ss.avg_lp_dwell as avg_lp_dwell,
+                           ss.avg_lp_scroll as avg_lp_scroll,
                            COALESCE(ss.lp_dwell_samples, 0) as lp_dwell_samples,
                            COALESCE(ss.lp_bounces, 0) as lp_bounces,
                            COALESCE(ss.prelander_clicks, 0) as prelander_clicks,
@@ -20508,6 +20443,17 @@ try {
                     $warnings[] = ['level' => 'warning', 'messageKey' => 'walHuge'];
                 }
 
+                // Clicks the spool worker gave up on sit in a file nobody opens.
+                $clickSpool = orbitraClickSpoolStats();
+                if ($clickSpool['dead'] > 0) {
+                    $warnings[] = [
+                        'level' => 'warning',
+                        'messageKey' => 'clicksParked',
+                        'params' => ['count' => $clickSpool['dead']],
+                        'command' => 'sudo php ' . __DIR__ . '/cli/click_spool_cron.php --retry-dead',
+                    ];
+                }
+
                 // Estimate capacity
                 $capacityScore = 100;
                 if ($diskUsedPercent > 80)
@@ -20559,7 +20505,9 @@ try {
                         'wal_divert_active' => (bool) ($walState['divert_active'] ?? false),
                         'wal_divert_on_total' => (int) ($walState['divert_on_total'] ?? 0),
                         'wal_divert_off_total' => (int) ($walState['divert_off_total'] ?? 0),
-                        'click_spool_queue' => (int) (is_file(__DIR__ . '/var/spool/clicks.log') ? count(file(__DIR__ . '/var/spool/clicks.log')) : 0),
+                        'click_spool_queue' => $clickSpool['queued'],
+                        'click_spool_estimated' => $clickSpool['estimated'],
+                        'click_spool_dead' => $clickSpool['dead'],
                         'auto_vacuum_mode' => (int) $pdo->query('PRAGMA auto_vacuum')->fetchColumn(),
                         'db_freelist_count' => (int) $pdo->query('PRAGMA freelist_count')->fetchColumn(),
                         'db_page_size' => (int) $pdo->query('PRAGMA page_size')->fetchColumn(),

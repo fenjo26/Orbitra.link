@@ -128,17 +128,8 @@ try {
             'pending postback expires after spool drains');
     }
 
-    // --- 6. Anti-oscillation: spool replay chunks by WAL size ----------------
-    {
-        // The WAL throttling lives in the spool replay: every 5000 rows it
-        // checks the WAL; past 80% of the quiet threshold it requeues the
-        // rest. We verify the mechanism exists (constant + condition).
-        $src = file_get_contents(__DIR__ . '/../cli/click_spool_cron.php');
-        check(str_contains($src, 'walCheckCounter >= 5000') && str_contains($src, '858993459'),
-            'spool replay throttles at 5000-row chunks gated by WAL size');
-        check(str_contains($src, 'walBacklog'),
-            'spool replay has a WAL-backlog early-exit path');
-    }
+    // The replay's own WAL guard (anti-oscillation) is exercised for real in
+    // tests/click_spool_test.php, part 9.
 
     @unlink($divertFlag);
 } finally {

@@ -1564,6 +1564,7 @@ export default {
         "statsFreezeLastTick": "son dondurma tiki",
         "walCheckpointNever": "Arka plan görevleri yapılandırılmamış: checkpoint kalp atışı dosyası hiç var olmadı — cron kurulu değil veya işleri hiç zamanlanmamış (minimal imajlarda tipik). Kurulumdan bu yana tek bir arka plan işçisi bile çalışmadı: tıklama spool'u, WAL checkpoint'leri, postback kuyruğu, SSL, geo veritabanları, maliyet toplama. Aşağıdaki komutla sunucu kurulumunu çalıştırın.",
         "walCheckpointStale": "Arka plan WAL checkpoint'i 5 dakikadan uzun süredir çalışmadı — her dakika çalışan cron çalışmıyor, bu yüzden kuyruktaki tıklamalar ve WAL temizliği durmuş durumda. Crontab'ı kontrol edin (crontab -l çıktısında cli/click_spool_cron.php listelenmeli) veya sunucu kurulumunu yeniden çalıştırın — komut panelin en üstündeki banner'da.",
+        "clicksParked": "{count} tıklama 30 denemeden sonra veritabanına yazılamadı ve var/spool/clicks.dead.log dosyasında tutuluyor. Nedeni var/logs/click_spool.log dosyasında. Giderildikten sonra tıklamaları kuyruğa geri alın:",
         "walHuge": "WAL dosyası 1 GB'ın üzerinde: sürekli yük altında arka plan yeniden başlatmaları tutmaz ve web istekleri bilinçli olarak asla checkpoint beklemez. Yük düştüğünde kendiliğinden küçülür; boşta bir sunucuda bu boyutta kalıyorsa cron'u kontrol edin (crontab -l çıktısında cli/click_spool_cron.php listelenmeli).",
         "walRestartsBg": "yeniden başlatma",
         "walDiskFree": "boş disk",

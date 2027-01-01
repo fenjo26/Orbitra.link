@@ -122,8 +122,11 @@ function orbitraProcessPendingPostbacks(PDO $pdo, string $root, float $budgetSec
                 // replay at 5k rows/minute with 860k rows takes ~3 hours,
                 // far past the 2-hour TTL. Don't expire while the spool is
                 // non-empty; the postback replays once the click lands.
-                $spoolStillDraining = is_file($root . '/var/spool/clicks.log')
-                    && filesize($root . '/var/spool/clicks.log') > 0;
+                // A long replay keeps its rest in the batch files.
+                clearstatcache(true, $root . '/var/spool/clicks.log');
+                $spoolStillDraining = (is_file($root . '/var/spool/clicks.log')
+                        && filesize($root . '/var/spool/clicks.log') > 0)
+                    || (glob($root . '/var/spool/clicks.processing.*.log') ?: []) !== [];
                 if (!$spoolStillDraining && $age >= ORBITRA_PENDING_POSTBACK_TTL) {
                     $expireStmt->execute([$id]);
                     $stats['unmatched']++;

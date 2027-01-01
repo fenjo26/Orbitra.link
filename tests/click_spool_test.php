@@ -98,6 +98,90 @@ try {
     $fn = substr($src, strpos($src, 'function orbitraPersistClick'));
     $fn = substr($fn, 0, strpos($fn, "\n}\n"));
     check(strpos($fn, 'usleep') === false && strpos($fn, 'while') === false, 'orbitraPersistClick has no retry loop');
+
+    // --- 5. broken bytes do not lose the click ------------------------------------
+    @unlink($spool);
+    @unlink($dead);
+    check(orbitraSpoolClick($row('spool-bytes', ['user_agent' => "Mozilla \xE9\xFF end"])), 'a row with invalid UTF-8 is spooled');
+    $runCron();
+    $ua = (string) $pdo->query("SELECT user_agent FROM clicks WHERE id = 'spool-bytes'")->fetchColumn();
+    check(str_starts_with($ua, 'Mozilla ') && str_ends_with($ua, ' end'), 'it lands with only the broken bytes replaced');
+
+    // --- 6. the click keeps the time of the visit ------------------------------------
+    orbitraSpoolClick(['id' => 'spool-time', 'campaign_id' => 1, 'ip' => '203.0.113.7']);
+    $visitedAt = json_decode((string) file_get_contents($spool), true)['created_at'] ?? '';
+    check(preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', $visitedAt) === 1, 'the spooled row carries the visit time');
+    sleep(2);
+    $runCron();
+    check($pdo->query("SELECT created_at FROM clicks WHERE id = 'spool-time'")->fetchColumn() === $visitedAt,
+        'created_at is the visit, not the replay');
+
+    // --- 7. an unavailable database does not spend attempts -----------------------------
+    for ($i = 0; $i < 5; $i++) {
+        orbitraSpoolClick($row("spool-busy-$i"));
+    }
+    $batchesNow = static fn(): array => glob($work . '/var/spool/clicks.processing.*.log') ?: [];
+    file_put_contents($work . '/var/cache/vacuum.running', (string) getmypid());
+    $runCron();
+    check(!$clickExists('spool-busy-0') && count($batchesNow()) === 1, 'during a VACUUM the batch waits untouched');
+    $stats = orbitraClickSpoolStats($work . '/var/spool');
+    check($stats === ['queued' => 5, 'dead' => 0, 'estimated' => false], 'System status counts the waiting batch');
+    unlink($work . '/var/cache/vacuum.running');
+
+    // --- 8. a replay cut short continues from where it stopped ---------------------------
+    putenv('ORBITRA_SPOOL_TIME_BUDGET=0');
+    $runCron();
+    putenv('ORBITRA_SPOOL_TIME_BUDGET');
+    check(count($batchesNow()) === 1 && !$clickExists('spool-busy-0'), 'out of time: nothing lost, the batch stays');
+    $firstLine = strlen((string) fgets(fopen($batchesNow()[0], 'rb')));
+    file_put_contents($batchesNow()[0] . '.pos', (string) $firstLine);
+    check(orbitraClickSpoolStats($work . '/var/spool')['queued'] === 4, 'rows before the saved position are not counted');
+    $runCron();
+    check(!$clickExists('spool-busy-0') && $clickExists('spool-busy-1') && $clickExists('spool-busy-4'),
+        'the next tick starts at the saved position');
+    check((glob($work . '/var/spool/clicks.processing.*') ?: []) === [], 'batch and position file removed when done');
+
+    // --- 9. the WAL guard: folds and goes on, stops only when it cannot fold -------------
+    $many = '';
+    for ($i = 0; $i < 11000; $i++) {
+        $many .= json_encode($row("spool-wal-$i", ['user_agent' => str_repeat('u', 200)])) . "\n";
+    }
+    file_put_contents($spool, $many);
+    $countWal = static fn(): int => (int) $pdo->query("SELECT COUNT(*) FROM clicks WHERE id LIKE 'spool-wal-%'")->fetchColumn();
+    // A reader holding an old snapshot keeps the log from folding.
+    $reader = new PDO('sqlite:' . $pdo->query("SELECT file FROM pragma_database_list WHERE name = 'main'")->fetchColumn());
+    $reader->beginTransaction();
+    $reader->query('SELECT COUNT(*) FROM clicks')->fetchColumn();
+    putenv('ORBITRA_SPOOL_WAL_LIMIT=100000');
+    $runCron();
+    $partial = $countWal();
+    check($partial > 0 && $partial < 11000, "an unfoldable WAL pauses the replay ($partial of 11000 written)");
+    $reader->rollBack();
+    $reader = null;
+    $runCron();
+    putenv('ORBITRA_SPOOL_WAL_LIMIT');
+    check($countWal() === 11000, 'once it folds, one tick finishes the rest, though the file is still over the limit');
+
+    // --- 10. parked clicks can be given another try ------------------------------------
+    file_put_contents($dead, json_encode($row('spool-parked', ['_spool_attempts' => 30])) . "\n");
+    check(orbitraClickSpoolStats($work . '/var/spool')['dead'] === 1, 'parked clicks are counted');
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($work . '/cli/click_spool_cron.php') . ' --retry-dead', $out, $code);
+    $runCron();
+    check($code === 0 && !is_file($dead) && $clickExists('spool-parked'), '--retry-dead puts them back and the next tick writes them');
+
+    // --- 11. a huge spool is estimated, not loaded ----------------------------------------
+    $line = json_encode($row('spool-huge', ['user_agent' => str_repeat('u', 700)])) . "\n";
+    $fp = fopen($spool, 'wb');
+    for ($i = 0; $i < 300; $i++) {
+        fwrite($fp, str_repeat($line, 1000));
+    }
+    fclose($fp);
+    $before = memory_get_peak_usage();
+    $t0 = microtime(true);
+    $stats = orbitraClickSpoolStats($work . '/var/spool');
+    check($stats['estimated'] && abs($stats['queued'] - 300000) < 3000, "300k queued clicks estimated as {$stats['queued']}");
+    check(memory_get_peak_usage() - $before < 4194304 && microtime(true) - $t0 < 0.5, 'in little memory and time');
+    unlink($spool);
 } catch (\Throwable $e) {
     check(false, 'unexpected exception: ' . $e->getMessage());
 } finally {

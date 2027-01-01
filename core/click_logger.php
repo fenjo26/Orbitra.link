@@ -750,10 +750,20 @@ function orbitraSpoolClick(array $row): bool
     if (!is_dir($dir)) {
         @mkdir($dir, 0770, true);
     }
-    $line = json_encode($row, JSON_UNESCAPED_UNICODE);
+    // The visit time, not the replay time: the table's DEFAULT
+    // CURRENT_TIMESTAMP would stamp the click when the cron lands it, minutes
+    // or (after a long divert) hours after the visit. Same UTC format.
+    if (empty($row['created_at'])) {
+        $row['created_at'] = gmdate('Y-m-d H:i:s');
+    }
+    // Visitors send arbitrary bytes (a broken User-Agent, a cp1251 referer).
+    // Without the SUBSTITUTE flag json_encode refuses the whole row and the
+    // click is lost; with it only the broken bytes become U+FFFD.
+    $line = json_encode($row, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     if ($line === false) {
         return false;
     }
+    $line .= "\n";
     $path = $dir . '/clicks.log';
     // The replay cron renames the spool away before it touches the database,
     // so the lock here is only ever held for a rename, never for a replay. A
@@ -773,7 +783,12 @@ function orbitraSpoolClick(array $row): bool
         $live = @stat($path);
         $mine = fstat($fp);
         if ($live !== false && $mine !== false && $live['ino'] === $mine['ino']) {
-            $ok = fwrite($fp, $line . "\n") !== false;
+            $ok = fwrite($fp, $line) === strlen($line);
+            if (!$ok) {
+                // A full disk can take half a line; the next click would be
+                // glued to it and both would be unreadable.
+                @ftruncate($fp, (int) $mine['size']);
+            }
             flock($fp, LOCK_UN);
             fclose($fp);
             return $ok;
@@ -782,6 +797,49 @@ function orbitraSpoolClick(array $row): bool
         fclose($fp);
     }
     return false;
+}
+
+/**
+ * How many clicks wait in the spool and how many were given up on.
+ *
+ * For System status, so it must stay cheap exactly when the spool is huge:
+ * files are never loaded into memory, and past $exactBytes the count is
+ * extrapolated from the average line length of the first megabyte.
+ *
+ * @return array{queued:int,dead:int,estimated:bool}
+ */
+function orbitraClickSpoolStats(?string $dir = null, int $exactBytes = 16777216): array
+{
+    $dir = $dir ?? __DIR__ . '/../var/spool';
+    $estimated = false;
+    $count = static function (string $file, int $offset = 0) use ($exactBytes, &$estimated): int {
+        clearstatcache(true, $file);
+        $left = (is_file($file) ? (int) @filesize($file) : 0) - $offset;
+        $fp = $left > 0 ? @fopen($file, 'rb') : false;
+        if (!$fp) {
+            return 0;
+        }
+        fseek($fp, $offset);
+        $limit = $left > $exactBytes ? 1048576 : $left;
+        $lines = 0;
+        $read = 0;
+        while ($read < $limit && ($chunk = fread($fp, min(262144, $limit - $read))) !== false && $chunk !== '') {
+            $lines += substr_count($chunk, "\n");
+            $read += strlen($chunk);
+        }
+        fclose($fp);
+        if ($read > 0 && $read < $left) {
+            $estimated = true;
+            return (int) round($lines * ($left / $read));
+        }
+        return $lines;
+    };
+    $queued = $count($dir . '/clicks.log');
+    foreach (glob($dir . '/clicks.processing.*.log') ?: [] as $batch) {
+        $queued += $count($batch, (int) @file_get_contents($batch . '.pos'));
+    }
+    $dead = $count($dir . '/clicks.dead.log');
+    return ['queued' => $queued, 'dead' => $dead, 'estimated' => $estimated];
 }
 
 /**
@@ -807,7 +865,11 @@ function orbitraPersistClick(PDO $pdo, array $row): bool
     $vacuumFlag = dirname(__DIR__) . '/var/cache/vacuum.running';
     $walDivertFlag = dirname(__DIR__) . '/var/cache/wal_divert';
     if (is_file($vacuumFlag) || is_file($walDivertFlag)) {
-        return orbitraSpoolClick($row);
+        if (orbitraSpoolClick($row)) {
+            return true;
+        }
+        error_log('Orbitra click lost: the spool is not writable, id=' . (string) ($row['id'] ?? ''));
+        return false;
     }
 
     $columns = array_keys($row);
@@ -834,6 +896,8 @@ function orbitraPersistClick(PDO $pdo, array $row): bool
         error_log('Orbitra click logging failed: ' . $e->getMessage());
         if (orbitraSpoolClick($row)) {
             error_log('Orbitra click spooled for retry: id=' . (string) ($row['id'] ?? ''));
+        } else {
+            error_log('Orbitra click lost: the spool is not writable, id=' . (string) ($row['id'] ?? ''));
         }
         return false;
     }

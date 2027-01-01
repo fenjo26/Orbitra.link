@@ -199,89 +199,59 @@ if (!function_exists('orbitraConversionStatusGroups')) {
      */
     function orbitraOffersWithStatsSql(string $joinCondition, ?string $valueColumn, ?string $realValueColumn = null): string
     {
-        $agg = orbitraConversionAggregateSql($valueColumn);
-        $realJoin = $realValueColumn !== null
-            ? 'LEFT JOIN ' . orbitraRevenueRecordsAggregateSql($realValueColumn) . ' rr ON rr.click_id = cl.id'
-            : '';
-        // The aggregate runs in the OUTER query, over the subquery's bare
-        // real_rev column — the rr alias only exists inside the subquery.
-        $realSelect = $realValueColumn !== null ? 'COALESCE(SUM(real_rev), 0)' : '0';
-        $realInner = $realValueColumn !== null ? 'rr.real_rev' : 'NULL as real_rev';
+        // Clicks are summed per offer first, then the offers join the totals —
+        // see the note on the GROUP BY in orbitraStatsSeamListSql(). The outer
+        // SELECT leaves one unambiguous set of names for the caller's ORDER BY.
+        $stats = orbitraStatsSeamListSql($valueColumn, $realValueColumn, 'offer_id', orbitraJoinConditionToList($joinCondition), null);
         return "
-            SELECT id, name, group_id, affiliate_network_id, url, redirect_type,
-                   is_local, geo, payout_type, payout_value, payout_auto,
-                   allow_rebills, capping_limit, capping_timezone, alt_offer_id,
-                   notes, state, created_at, group_name, affiliate_network_name,
-                   -- Keitaro semantics: every click row bound to the offer
-                   -- (COUNT skips the LEFT JOIN's null row of a zero-traffic
-                   -- offer). The completed-transition count stays in
-                   -- real_offer_clicks / lp_clicks.
-                   COUNT(click_id) as clicks,
-                   COALESCE(SUM(uniq_campaign), 0) as unique_clicks,
-                   COALESCE(SUM(uniq_stream), 0) as unique_clicks_stream,
-                   COALESCE(SUM(uniq_global), 0) as unique_clicks_global,
-                   COUNT(click_id) as visitors,
-                   COALESCE(SUM(is_bot), 0) as bots,
-                   COALESCE(SUM(CASE WHEN pointer_activity = 0 THEN 1 ELSE 0 END), 0) as possible_bots,
-                   COALESCE(SUM(is_proxy), 0) as proxies,
-                   COALESCE(SUM(CASE WHEN click_referer IS NULL OR click_referer = '' THEN 1 ELSE 0 END), 0) as empty_referrers,
-                   AVG(CASE WHEN landing_at IS NOT NULL AND offer_at IS NOT NULL
-                       THEN CAST(strftime('%s', offer_at) - strftime('%s', landing_at) AS REAL) END) as avg_lp_seconds,
-                   AVG(lp_seconds) as avg_lp_dwell,
-                   AVG(lp_scroll) as avg_lp_scroll,
-                   COALESCE(SUM(CASE WHEN lp_seconds IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_dwell_samples,
-                   COALESCE(SUM(CASE WHEN lp_seconds IS NOT NULL AND lp_seconds < 5 THEN 1 ELSE 0 END), 0) as lp_bounces,
-                   COALESCE(SUM(CASE WHEN via_landing = 1 AND offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_clicks,
-                   COALESCE(SUM(CASE WHEN via_landing = 1 AND offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as real_lp_clicks,
-                   COALESCE(SUM(CASE WHEN click_id IS NOT NULL
-                                          AND (via_landing = 0 OR offer_at IS NOT NULL)
-                                     THEN 1 ELSE 0 END), 0) as real_offer_clicks,
-                   COALESCE(SUM(pwa_screen_views), 0) as pwa_screen_views,
-                   COALESCE(SUM(cnt_any), 0) as conversions,
-                   COALESCE(SUM(rev_all), 0) as revenue,
-                   COALESCE(SUM(rev_sale), 0) as revenue_confirmed,
-                   COALESCE(SUM(cnt_sale), 0) as sales,
-                   COALESCE(SUM(cnt_hold), 0) as leads,
-                   COALESCE(SUM(cnt_rejected), 0) as rejected,
-                   COALESCE(SUM(cnt_trash), 0) as trash,
-                   COALESCE(SUM(cnt_registration), 0) as registrations,
-                   COALESCE(SUM(cnt_deposit), 0) as deposits,
-                   COALESCE(SUM(rev_hold), 0) as revenue_hold,
-                   COALESCE(SUM(rev_rejected), 0) as revenue_rejected,
-                   COALESCE(SUM(rev_trash), 0) as revenue_trash,
-                   COALESCE(SUM(rev_registration), 0) as revenue_registration,
-                   COALESCE(SUM(rev_deposit), 0) as revenue_deposit,
-                   COALESCE(SUM(click_cost), 0) as cost,
-                   $realSelect as real_revenue
-            FROM (
+            SELECT * FROM (
                 SELECT o.id, o.name, o.group_id, o.affiliate_network_id, o.url, o.redirect_type,
-                       o.is_local, o.geo, o.payout_type, o.payout_value, o.payout_auto,
-                       o.allow_rebills, o.capping_limit, o.capping_timezone, o.alt_offer_id,
-                       o.notes, o.state, o.created_at,
-                       og.name as group_name,
-                       an.name as affiliate_network_name,
-                       cl.id as click_id,
-                       cl.ip as click_ip,
-                       cl.cost as click_cost,
-                       cl.uniq_campaign, cl.uniq_stream, cl.uniq_global,
-                       cl.is_bot, cl.is_proxy, cl.pointer_activity,
-                       cl.referer as click_referer,
-                       cl.landing_at, cl.offer_at,
-                       cl.lp_seconds, cl.lp_scroll,
-                       CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 THEN 1 ELSE 0 END as via_landing,
-                       (SELECT COUNT(*) FROM pwa_screen_views v WHERE v.click_id = cl.id) as pwa_screen_views,
-                       cva.cnt_any, cva.rev_all, cva.rev_sale,
-                       cva.cnt_sale, cva.cnt_hold, cva.cnt_rejected, cva.cnt_trash,
-                       cva.cnt_registration, cva.cnt_deposit,
-                       cva.rev_hold, cva.rev_rejected, cva.rev_trash,
-                       cva.rev_registration, cva.rev_deposit,
-                       $realInner
+                   o.is_local, o.geo, o.payout_type, o.payout_value, o.payout_auto,
+                   o.allow_rebills, o.capping_limit, o.capping_timezone, o.alt_offer_id,
+                   o.notes, o.state, o.created_at,
+                   og.name as group_name,
+                   an.name as affiliate_network_name,
+                   -- Keitaro semantics: every click row bound to the offer.
+                   -- The completed-transition count stays in
+                   -- real_offer_clicks / lp_clicks.
+                   COALESCE(ss.clicks, 0) as clicks,
+                   COALESCE(ss.unique_clicks, 0) as unique_clicks,
+                   COALESCE(ss.unique_clicks_stream, 0) as unique_clicks_stream,
+                   COALESCE(ss.unique_clicks_global, 0) as unique_clicks_global,
+                   COALESCE(ss.clicks, 0) as visitors,
+                   COALESCE(ss.bots, 0) as bots,
+                   COALESCE(ss.possible_bots, 0) as possible_bots,
+                   COALESCE(ss.proxies, 0) as proxies,
+                   COALESCE(ss.empty_referrers, 0) as empty_referrers,
+                   ss.avg_lp_seconds,
+                   ss.avg_lp_dwell,
+                   ss.avg_lp_scroll,
+                   COALESCE(ss.lp_dwell_samples, 0) as lp_dwell_samples,
+                   COALESCE(ss.lp_bounces, 0) as lp_bounces,
+                   COALESCE(ss.lp_clicks, 0) as lp_clicks,
+                   COALESCE(ss.real_lp_clicks, 0) as real_lp_clicks,
+                   COALESCE(ss.real_offer_clicks, 0) as real_offer_clicks,
+                   COALESCE(ss.pwa_screen_views, 0) as pwa_screen_views,
+                   COALESCE(ss.conversions, 0) as conversions,
+                   COALESCE(ss.revenue, 0) as revenue,
+                   COALESCE(ss.revenue_confirmed, 0) as revenue_confirmed,
+                   COALESCE(ss.purchases, 0) as sales,
+                   COALESCE(ss.holds, 0) as leads,
+                   COALESCE(ss.rejected, 0) as rejected,
+                   COALESCE(ss.trash, 0) as trash,
+                   COALESCE(ss.registrations, 0) as registrations,
+                   COALESCE(ss.deposits, 0) as deposits,
+                   COALESCE(ss.revenue_hold, 0) as revenue_hold,
+                   COALESCE(ss.revenue_rejected, 0) as revenue_rejected,
+                   COALESCE(ss.revenue_trash, 0) as revenue_trash,
+                   COALESCE(ss.revenue_registration, 0) as revenue_registration,
+                   COALESCE(ss.revenue_deposit, 0) as revenue_deposit,
+                   COALESCE(ss.cost, 0) as cost,
+                   COALESCE(ss.real_revenue, 0) as real_revenue
                 FROM offers o
                 LEFT JOIN offer_groups og ON o.group_id = og.id
                 LEFT JOIN affiliate_networks an ON an.id = o.affiliate_network_id
-                LEFT JOIN clicks cl ON o.id = cl.offer_id $joinCondition
-                LEFT JOIN $agg cva ON cva.click_id = cl.id
-                $realJoin
+                LEFT JOIN $stats ss ON ss.offer_id = o.id
                 WHERE o.is_archived = 0
             )
             GROUP BY id
@@ -299,88 +269,65 @@ if (!function_exists('orbitraConversionStatusGroups')) {
      */
     function orbitraLandingsWithStatsSql(string $joinCondition, ?string $valueColumn, ?string $realValueColumn = null): string
     {
-        $agg = orbitraConversionAggregateSql($valueColumn);
-        $realJoin = $realValueColumn !== null
-            ? 'LEFT JOIN ' . orbitraRevenueRecordsAggregateSql($realValueColumn) . ' rr ON rr.click_id = cl.id'
-            : '';
-        // The aggregate runs in the OUTER query, over the subquery's bare
-        // real_rev column — the rr alias only exists inside the subquery.
-        $realSelect = $realValueColumn !== null ? 'COALESCE(SUM(real_rev), 0)' : '0';
-        $realInner = $realValueColumn !== null ? 'rr.real_rev' : 'NULL as real_rev';
+        $stats = orbitraStatsSeamListSql(
+            $valueColumn,
+            $realValueColumn,
+            'landing_id',
+            orbitraJoinConditionToList($joinCondition),
+            null,
+            ['last_event' => 'MAX(cl.created_at)']
+        );
         return "
-            SELECT id, name, group_id, type, url, state, group_name, config_json,
-                   COUNT(click_id) as clicks,
-                   COALESCE(SUM(uniq_campaign), 0) as unique_clicks,
-                   COALESCE(SUM(uniq_stream), 0) as unique_clicks_stream,
-                   COALESCE(SUM(uniq_global), 0) as unique_clicks_global,
-                   COUNT(click_id) as visitors,
-                   COALESCE(SUM(is_bot), 0) as bots,
-                   COALESCE(SUM(CASE WHEN pointer_activity = 0 THEN 1 ELSE 0 END), 0) as possible_bots,
-                   COALESCE(SUM(is_proxy), 0) as proxies,
-                   COALESCE(SUM(CASE WHEN click_referer IS NULL OR click_referer = '' THEN 1 ELSE 0 END), 0) as empty_referrers,
-                   AVG(CASE WHEN landing_at IS NOT NULL AND offer_at IS NOT NULL
-                       THEN CAST(strftime('%s', offer_at) - strftime('%s', landing_at) AS REAL) END) as avg_lp_seconds,
-                   AVG(lp_seconds) as avg_lp_dwell,
-                   AVG(lp_scroll) as avg_lp_scroll,
-                   COALESCE(SUM(CASE WHEN lp_seconds IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_dwell_samples,
-                   COALESCE(SUM(CASE WHEN lp_seconds IS NOT NULL AND lp_seconds < 5 THEN 1 ELSE 0 END), 0) as lp_bounces,
+            SELECT * FROM (
+                SELECT l.id, l.name, l.group_id, l.type, l.url, l.state,
+                   lg.name as group_name, l.config_json,
+                   COALESCE(ss.clicks, 0) as clicks,
+                   COALESCE(ss.unique_clicks, 0) as unique_clicks,
+                   COALESCE(ss.unique_clicks_stream, 0) as unique_clicks_stream,
+                   COALESCE(ss.unique_clicks_global, 0) as unique_clicks_global,
+                   COALESCE(ss.clicks, 0) as visitors,
+                   COALESCE(ss.bots, 0) as bots,
+                   COALESCE(ss.possible_bots, 0) as possible_bots,
+                   COALESCE(ss.proxies, 0) as proxies,
+                   COALESCE(ss.empty_referrers, 0) as empty_referrers,
+                   ss.avg_lp_seconds,
+                   ss.avg_lp_dwell,
+                   ss.avg_lp_scroll,
+                   COALESCE(ss.lp_dwell_samples, 0) as lp_dwell_samples,
+                   COALESCE(ss.lp_bounces, 0) as lp_bounces,
+                   COALESCE(ss.lp_clicks, 0) as lp_clicks,
+                   COALESCE(ss.real_lp_clicks, 0) as real_lp_clicks,
                    -- Honest LP clicks only: a landing row whose visitor
                    -- actually left through the offer link (offer_at recorded).
                    -- The pre-bound offer_id of legacy 'before' streams says
                    -- nothing about the CTA.
-                   COALESCE(SUM(CASE WHEN offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_clicks,
-                   COALESCE(SUM(CASE WHEN offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as real_lp_clicks,
-                   COALESCE(SUM(CASE WHEN offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as real_offer_clicks,
-                   COALESCE(SUM(CASE WHEN pwa_intent_at IS NOT NULL THEN 1 ELSE 0 END), 0) as pwa_intents,
-                   COALESCE(SUM(CASE WHEN pwa_install_at IS NOT NULL THEN 1 ELSE 0 END), 0) as pwa_installs,
-                   COALESCE(SUM(CASE WHEN pwa_install_at IS NOT NULL AND is_bot = 0 THEN 1 ELSE 0 END), 0) as pwa_installs_real,
-                   COALESCE(SUM(COALESCE(pwa_open_count, 0)), 0) as pwa_opens,
-                   COALESCE(SUM(CASE WHEN push_subscribed_at IS NOT NULL THEN 1 ELSE 0 END), 0) as push_subscribed,
-                   COALESCE(SUM(pwa_screen_views), 0) as pwa_screen_views,
-                   COALESCE(SUM(cnt_any), 0) as conversions,
-                   COALESCE(SUM(rev_all), 0) as revenue,
-                   COALESCE(SUM(rev_sale), 0) as revenue_confirmed,
-                   COALESCE(SUM(cnt_sale), 0) as sales,
-                   COALESCE(SUM(cnt_hold), 0) as leads,
-                   COALESCE(SUM(cnt_rejected), 0) as rejected,
-                   COALESCE(SUM(cnt_trash), 0) as trash,
-                   COALESCE(SUM(cnt_registration), 0) as registrations,
-                   COALESCE(SUM(cnt_deposit), 0) as deposits,
-                   COALESCE(SUM(rev_hold), 0) as revenue_hold,
-                   COALESCE(SUM(rev_rejected), 0) as revenue_rejected,
-                   COALESCE(SUM(rev_trash), 0) as revenue_trash,
-                   COALESCE(SUM(rev_registration), 0) as revenue_registration,
-                   COALESCE(SUM(rev_deposit), 0) as revenue_deposit,
-                   COALESCE(SUM(click_cost), 0) as cost,
-                   $realSelect as real_revenue,
-                   MAX(click_created) as last_event
-            FROM (
-                SELECT l.id, l.name, l.group_id, l.type, l.url, l.state, l.config_json,
-                       lg.name as group_name,
-                       cl.id as click_id,
-                       cl.ip as click_ip,
-                       cl.cost as click_cost,
-                       cl.created_at as click_created,
-                       cl.uniq_campaign, cl.uniq_stream, cl.uniq_global,
-                       cl.is_bot, cl.is_proxy, cl.pointer_activity,
-                       cl.referer as click_referer,
-                       cl.landing_at, cl.offer_at,
-                       cl.lp_seconds, cl.lp_scroll,
-                       cl.pwa_intent_at, cl.pwa_install_at, cl.pwa_open_count,
-                       cl.push_subscribed_at,
-                       (SELECT COUNT(*) FROM pwa_screen_views v WHERE v.click_id = cl.id) as pwa_screen_views,
-                       CASE WHEN (cl.offer_id > 0 OR COALESCE(cl.direct_offer, 0) = 1) THEN 1 ELSE 0 END as offer_clicked,
-                       cva.cnt_any, cva.rev_all, cva.rev_sale,
-                       cva.cnt_sale, cva.cnt_hold, cva.cnt_rejected, cva.cnt_trash,
-                       cva.cnt_registration, cva.cnt_deposit,
-                       cva.rev_hold, cva.rev_rejected, cva.rev_trash,
-                       cva.rev_registration, cva.rev_deposit,
-                       $realInner
+                   COALESCE(ss.lp_clicks, 0) as real_offer_clicks,
+                   COALESCE(ss.pwa_intents, 0) as pwa_intents,
+                   COALESCE(ss.pwa_installs, 0) as pwa_installs,
+                   COALESCE(ss.pwa_installs_real, 0) as pwa_installs_real,
+                   COALESCE(ss.pwa_opens, 0) as pwa_opens,
+                   COALESCE(ss.push_subscribed, 0) as push_subscribed,
+                   COALESCE(ss.pwa_screen_views, 0) as pwa_screen_views,
+                   COALESCE(ss.conversions, 0) as conversions,
+                   COALESCE(ss.revenue, 0) as revenue,
+                   COALESCE(ss.revenue_confirmed, 0) as revenue_confirmed,
+                   COALESCE(ss.purchases, 0) as sales,
+                   COALESCE(ss.holds, 0) as leads,
+                   COALESCE(ss.rejected, 0) as rejected,
+                   COALESCE(ss.trash, 0) as trash,
+                   COALESCE(ss.registrations, 0) as registrations,
+                   COALESCE(ss.deposits, 0) as deposits,
+                   COALESCE(ss.revenue_hold, 0) as revenue_hold,
+                   COALESCE(ss.revenue_rejected, 0) as revenue_rejected,
+                   COALESCE(ss.revenue_trash, 0) as revenue_trash,
+                   COALESCE(ss.revenue_registration, 0) as revenue_registration,
+                   COALESCE(ss.revenue_deposit, 0) as revenue_deposit,
+                   COALESCE(ss.cost, 0) as cost,
+                   COALESCE(ss.real_revenue, 0) as real_revenue,
+                   ss.last_event
                 FROM landings l
                 LEFT JOIN landing_groups lg ON l.group_id = lg.id
-                LEFT JOIN clicks cl ON l.id = cl.landing_id $joinCondition
-                LEFT JOIN $agg cva ON cva.click_id = cl.id
-                $realJoin
+                LEFT JOIN $stats ss ON ss.landing_id = l.id
                 WHERE l.is_archived = 0
             )
             GROUP BY id
@@ -1090,6 +1037,15 @@ if (!function_exists('orbitraDashboardMetricsSqlSeam')) {
     }
 }
 
+if (!function_exists('orbitraJoinConditionToList')) {
+    /** "AND a AND b" (a JOIN fragment) as the condition list orbitraStatsSeamListSql() takes. */
+    function orbitraJoinConditionToList(string $joinCondition): array
+    {
+        $condition = preg_replace('/^\s*AND\s+/i', '', $joinCondition, 1);
+        return trim($condition) !== '' ? [$condition] : [];
+    }
+}
+
 if (!function_exists('orbitraCampaignsSeamStatsSql')) {
     /**
      * ТЗ 2.1: per-entity stats across the raw/rollup seam for the resource
@@ -1107,7 +1063,8 @@ if (!function_exists('orbitraCampaignsSeamStatsSql')) {
         ?string $realRevenueColumn,
         string $dim,            // 'campaign_id' | 'offer_id' | 'landing_id' | 'source_id'
         array $rawConds,        // WHERE fragments over cl.*, with NAMED placeholders (:r_*)
-        array $frozenConds      // WHERE fragments over the rollup, placeholders (:f_*)
+        ?array $frozenConds,    // WHERE fragments over the rollup, placeholders (:f_*); null = no frozen half
+        array $rawExtra = []    // name => aggregate over cl.*, only without a frozen half
     ): string {
         $cvAggregate = orbitraConversionAggregateSql($valueColumn);
         $rrAggregate = $realRevenueColumn !== null
@@ -1169,16 +1126,34 @@ if (!function_exists('orbitraCampaignsSeamStatsSql')) {
         foreach ($pairs as [$name]) {
             $outer[] = "COALESCE(SUM($name), 0) AS $name";
         }
-        $avgSeconds = "COALESCE(SUM(lp_time_sum) * 1.0 / NULLIF(SUM(lp_time_cnt), 0), 0) AS avg_lp_seconds";
-        $avgDwell = "COALESCE(SUM(lp_dwell_sum) * 1.0 / NULLIF(SUM(lp_dwell_cnt), 0), 0) AS avg_lp_dwell";
-        $avgScroll = "COALESCE(SUM(lp_scroll_sum) * 1.0 / NULLIF(SUM(lp_scroll_cnt), 0), 0) AS avg_lp_scroll";
+        foreach ($rawExtra as $name => $rawExpr) {
+            $rawSelects[] = "$rawExpr AS $name";
+            $outer[] = "MAX($name) AS $name"; // one raw row per entity
+        }
+        // NULL with no samples: the lists show "—", not a measured zero.
+        $avgSeconds = "SUM(lp_time_sum) * 1.0 / NULLIF(SUM(lp_time_cnt), 0) AS avg_lp_seconds";
+        $avgDwell = "SUM(lp_dwell_sum) * 1.0 / NULLIF(SUM(lp_dwell_cnt), 0) AS avg_lp_dwell";
+        $avgScroll = "SUM(lp_scroll_sum) * 1.0 / NULLIF(SUM(lp_scroll_cnt), 0) AS avg_lp_scroll";
 
         // Every value crosses the statement boundary as a NAMED placeholder
         // (:r_* raw half, :f_* frozen half) — nothing from the request is
         // ever interpolated, not even pre-validated literals.
         $rawCond = $rawConds ? 'WHERE ' . implode(' AND ', $rawConds) : '';
-        $frozenCond = $frozenConds ? 'WHERE ' . implode(' AND ', $frozenConds) : '';
+        $frozenHalf = '';
+        if ($frozenConds !== null) {
+            $frozenCond = $frozenConds ? 'WHERE ' . implode(' AND ', $frozenConds) : '';
+            $frozenHalf = "
+                UNION ALL
+                SELECT {$dim}, " . implode(', ', $frozenSelects) . "
+                 FROM stats_place_country
+                 $frozenCond
+                 GROUP BY {$dim}";
+        }
 
+        // The unary plus in GROUP BY keeps SQLite off the (campaign_id,
+        // created_at) kind of index: it would save the sort by visiting the
+        // clicks of one entity at a time, all over the file. On a 2M-click
+        // week that was 25 s against 3 s for reading them in order of time.
         return "(SELECT {$dim}, " . implode(', ', $outer) . ", $avgSeconds, $avgDwell, $avgScroll, "
             . "COALESCE(SUM(lp_dwell_cnt), 0) AS lp_dwell_samples
               FROM (
@@ -1188,12 +1163,7 @@ if (!function_exists('orbitraCampaignsSeamStatsSql')) {
                  {$rrAggregate}
                  LEFT JOIN (SELECT click_id, COUNT(*) AS pv_cnt FROM pwa_screen_views GROUP BY click_id) pv ON pv.click_id = cl.id
                  $rawCond
-                 GROUP BY cl.{$dim}
-                UNION ALL
-                SELECT {$dim}, " . implode(', ', $frozenSelects) . "
-                 FROM stats_place_country
-                 $frozenCond
-                 GROUP BY {$dim}
+                 GROUP BY +cl.{$dim}{$frozenHalf}
               ) GROUP BY {$dim})";
     }
 }

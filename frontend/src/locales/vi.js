@@ -1564,6 +1564,7 @@ export default {
         "statsFreezeLastTick": "lần chốt gần nhất",
         "walCheckpointNever": "Tác vụ nền chưa được cấu hình: tệp heartbeat của checkpoint chưa từng được tạo — cron chưa được cài hoặc các job chưa từng được lập lịch (thường gặp trên image tối giản). Từ lúc cài đặt đến nay, chưa có worker nền nào chạy: hàng đợi click, WAL checkpoint, hàng đợi postback, SSL, cơ sở dữ liệu geo, tổng hợp chi phí. Hãy chạy lệnh thiết lập máy chủ bên dưới.",
         "walCheckpointStale": "WAL checkpoint nền đã hơn 5 phút không chạy — cron chạy mỗi phút không hoạt động, nên click trong hàng đợi và việc dọn WAL đang bị đình trệ. Hãy kiểm tra crontab (crontab -l phải có cli/click_spool_cron.php) hoặc chạy lại thiết lập máy chủ — lệnh nằm trong banner ở đầu bảng quản trị.",
+        "clicksParked": "{count} lượt nhấp không ghi được vào cơ sở dữ liệu sau 30 lần thử và được giữ trong var/spool/clicks.dead.log. Nguyên nhân nằm trong var/logs/click_spool.log. Sau khi khắc phục, hãy đưa chúng trở lại hàng đợi:",
         "walHuge": "Tệp WAL vượt quá 1 GB: khi tải cao kéo dài, các lần khởi động lại trong nền không thực hiện được, còn các yêu cầu web được thiết kế để không bao giờ chờ checkpoint. Tệp sẽ tự thu gọn khi tải giảm; nếu vẫn lớn như vậy khi máy chủ rảnh, hãy kiểm tra cron (crontab -l phải có cli/click_spool_cron.php).",
         "walRestartsBg": "lần khởi động lại",
         "walDiskFree": "ổ đĩa trống",

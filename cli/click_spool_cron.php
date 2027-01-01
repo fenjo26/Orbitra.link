@@ -25,6 +25,26 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
+$options = getopt('', ['quiet', 'checkpoint-budget:', 'freeze-budget:', 'retry-dead']);
+
+// --retry-dead: give the parked clicks another 30 attempts, after the cause is
+// fixed. Only a rename, before the database is opened: the operator runs this
+// as root, and files created by root in var/ would lock the web user out. The
+// regular cron tick does the work.
+if (isset($options['retry-dead'])) {
+    $deadFile = __DIR__ . '/../var/spool/clicks.dead.log';
+    if (!is_file($deadFile) || filesize($deadFile) === 0) {
+        echo "No parked clicks.\n";
+        exit(0);
+    }
+    if (!@rename($deadFile, dirname($deadFile) . '/clicks.processing.' . date('YmdHis') . '.retry.log')) {
+        fwrite(STDERR, "Cannot move clicks.dead.log; run with sudo.\n");
+        exit(1);
+    }
+    echo "Parked clicks are back in the queue; the next cron tick (within a minute) writes them.\n";
+    exit(0);
+}
+
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../core/click_logger.php';
 require_once __DIR__ . '/../core/PostbackPending.php';
@@ -36,6 +56,8 @@ const SPOOL_DEAD_FILE    = SPOOL_DIR . '/clicks.dead.log';
 const SPOOL_LOCK_FILE    = __DIR__ . '/../var/locks/click_spool.lock';
 const SPOOL_TIME_BUDGET  = 50;   // seconds per run; the rest waits for the next tick
 const SPOOL_MAX_ATTEMPTS = 30;   // failed replays before a row is parked as dead
+const SPOOL_WAL_CHECK_ROWS = 5000;      // replayed rows between two looks at the WAL
+const SPOOL_WAL_LIMIT      = 858993459; // 80% of the 1 GB quiet threshold
 
 // Background WAL checkpoint (TZ_LOAD_PERFORMANCE_2, stage 2). Web requests do
 // not checkpoint anymore (persistent connections + wal_autocheckpoint as a
@@ -71,8 +93,9 @@ const WAL_FORCED_BUSY_MS    = 1000;       // the ONLY other wait, 1 s per minute
 const WAL_FORCED_INTERVAL   = 60.0;       // seconds between forced attempts
 const WAL_TICK_BUDGET       = 55.0;       // seconds from tick start, tops
 
-$options = getopt('', ['quiet', 'checkpoint-budget:', 'freeze-budget:']);
 $isQuiet = isset($options['quiet']);
+$spoolTimeBudgetEnv = getenv('ORBITRA_SPOOL_TIME_BUDGET'); // tests
+$spoolTimeBudget = is_numeric($spoolTimeBudgetEnv) ? max(0, (int) $spoolTimeBudgetEnv) : SPOOL_TIME_BUDGET;
 // Tests drive one short tick; a zero budget still runs a single PASSIVE pass
 // and refreshes the heartbeat file.
 $walBudgetOpt = $options['checkpoint-budget'] ?? getenv('ORBITRA_WAL_CHECKPOINT_BUDGET');
@@ -673,69 +696,116 @@ $inserted = 0;
 $requeued = 0;
 $dead = 0;
 
-$requeue = static function (array $row) use (&$requeued, &$dead): void {
+$stopReason = '';
+
+$requeue = static function (array $row) use (&$requeued, &$dead): bool {
     $row['_spool_attempts'] = (int) ($row['_spool_attempts'] ?? 0) + 1;
-    if ($row['_spool_attempts'] >= SPOOL_MAX_ATTEMPTS) {
-        @file_put_contents(SPOOL_DEAD_FILE, json_encode($row, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
-        $dead++;
-        return;
-    }
-    if (orbitraSpoolClick($row)) {
+    if ($row['_spool_attempts'] < SPOOL_MAX_ATTEMPTS && orbitraSpoolClick($row)) {
         $requeued++;
-    } else {
-        @file_put_contents(SPOOL_DEAD_FILE, json_encode($row, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
-        $dead++;
+        return true;
     }
+    $line = json_encode($row, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . "\n";
+    if (@file_put_contents(SPOOL_DEAD_FILE, $line, FILE_APPEND | LOCK_EX) === strlen($line)) {
+        $dead++;
+        return true;
+    }
+    return false; // nowhere to write: the row stays in its batch
 };
 
+// The WAL file the replay itself is filling.
+$replayWalFile = '';
+foreach ($pdo->query('PRAGMA database_list')->fetchAll(PDO::FETCH_ASSOC) as $dbRow) {
+    if (($dbRow['name'] ?? '') === 'main' && !empty($dbRow['file'])) {
+        $replayWalFile = $dbRow['file'] . '-wal';
+        break;
+    }
+}
+$replayWalLimit = SPOOL_WAL_LIMIT;
+$replayWalLimitEnv = getenv('ORBITRA_SPOOL_WAL_LIMIT'); // tests
+if (is_numeric($replayWalLimitEnv) && (int) $replayWalLimitEnv > 0) {
+    $replayWalLimit = (int) $replayWalLimitEnv;
+}
+
+// WAL-divert feedback loop: after a divert lifted with ~860k rows in the
+// spool, replaying them all at once would re-inflate the WAL past the quiet
+// threshold and re-trigger the divert (oscillation). The file SIZE alone
+// cannot decide: a folded WAL keeps its size and is reused from the start, so
+// a file parked above the limit would hold the replay back forever. Past the
+// limit, fold (PASSIVE blocks nobody); only frames that could not be folded
+// (a long reader, a slow disk) mean the log really is growing.
+$walIsBacklogged = static function () use ($pdo, $replayWalFile, $replayWalLimit): bool {
+    clearstatcache(true, $replayWalFile);
+    if ($replayWalFile === '' || !is_file($replayWalFile) || (int) filesize($replayWalFile) <= $replayWalLimit) {
+        return false;
+    }
+    try {
+        $fold = $pdo->query('PRAGMA wal_checkpoint(PASSIVE)')->fetch(PDO::FETCH_NUM) ?: [1, -1, -1];
+    } catch (\Throwable $e) {
+        return true;
+    }
+    $pageSize = (int) $pdo->query('PRAGMA page_size')->fetchColumn();
+    return (int) $fold[0] !== 0 || ((int) $fold[1] - (int) $fold[2]) * $pageSize > $replayWalLimit;
+};
+
+// A database that takes no writes at all right now (locked by a VACUUM,
+// disk full, read-only) says nothing about the row: stop and keep the queue.
+// Spending attempts on it would park healthy clicks after half an hour.
+$databaseUnavailable = static function (\Throwable $e): bool {
+    $code = $e instanceof PDOException ? (int) ($e->errorInfo[1] ?? 0) : 0;
+    return in_array($code & 0xFF, [5, 6, 8, 10, 13, 14], true); // BUSY LOCKED READONLY IOERR FULL CANTOPEN
+};
+
+$vacuumRunning = is_file(__DIR__ . '/../var/cache/vacuum.running');
+if ($vacuumRunning) {
+    $stopReason = 'VACUUM is running';
+}
+
 foreach ($batches as $batchFile) {
+    if ($stopReason !== '') {
+        break; // untouched batches simply wait, oldest first
+    }
     $in = @fopen($batchFile, 'rb');
     if (!$in) {
         orbitraSpoolLogError('Cannot open ' . basename($batchFile));
         continue;
     }
-    // WAL-divert feedback loop: after a divert lifted with ~860k rows in the
-    // spool, replaying them all at once would re-inflate the WAL past the
-    // quiet threshold and re-trigger the divert (oscillation). Replay in
-    // chunks, checking the WAL size every SPOOL_WAL_CHECK_ROWS inserts;
-    // when the WAL approaches the quiet threshold, park the remaining rows
-    // back in the spool for the next tick (the WAL loop below folds it).
+    // Where the previous tick stopped. A missing or stale position only
+    // replays rows again, and INSERT OR IGNORE skips those.
+    $posFile = $batchFile . '.pos';
+    $position = (int) @file_get_contents($posFile);
+    if ($position > 0) {
+        fseek($in, $position);
+    }
+    $isRetryBatch = str_ends_with($batchFile, '.retry.log');
     $walCheckCounter = 0;
-    $walBacklog = false;
-    while (($line = fgets($in)) !== false) {
+    while (true) {
+        $position = (int) ftell($in); // the row about to be read
+        if ((time() - $startedAt) >= $spoolTimeBudget) {
+            $stopReason = 'time budget used';
+        } elseif (++$walCheckCounter >= SPOOL_WAL_CHECK_ROWS) {
+            $walCheckCounter = 0;
+            if ($walIsBacklogged()) {
+                $stopReason = 'the WAL journal is not folding';
+            }
+        }
+        if ($stopReason !== '' || ($line = fgets($in)) === false) {
+            break;
+        }
         $line = rtrim($line, "\r\n");
         if ($line === '') {
             continue;
         }
         $row = json_decode($line, true);
         if (!is_array($row) || empty($row['id']) || !is_string($row['id'])) {
-            @file_put_contents(SPOOL_DEAD_FILE, $line . "\n", FILE_APPEND | LOCK_EX);
+            if (@file_put_contents(SPOOL_DEAD_FILE, $line . "\n", FILE_APPEND | LOCK_EX) !== strlen($line) + 1) {
+                $stopReason = 'the spool directory is not writable';
+                break;
+            }
             $dead++;
             continue;
         }
-        // WAL feedback: every N rows, check the WAL size; past 80% of the
-        // quiet threshold → stop replaying, requeue the rest.
-        if (++$walCheckCounter >= 5000) {
-            $walCheckCounter = 0;
-            clearstatcache(true, $dbFile . '-wal');
-            $walNow = is_file($dbFile . '-wal') ? (int) filesize($dbFile . '-wal') : 0;
-            if ($walNow > 858993459) {   // 80% of 1 GB quiet threshold
-                $walBacklog = true;
-            }
-        }
-        if ($walBacklog || (time() - $startedAt) >= SPOOL_TIME_BUDGET) {
-            // Out of time or WAL growing: hand the row back to the live spool
-            // untouched (no attempt spent) for the next tick.
-            if (!orbitraSpoolClick($row)) {
-                @file_put_contents(SPOOL_DEAD_FILE, $line . "\n", FILE_APPEND | LOCK_EX);
-                $dead++;
-            } else {
-                $requeued++;
-            }
-            continue;
-        }
 
-        $attempts = (int) ($row['_spool_attempts'] ?? 0);
+        $attempts = $isRetryBatch ? 0 : (int) ($row['_spool_attempts'] ?? 0);
         unset($row['_spool_attempts']);
         try {
             $columns = array_keys($row);
@@ -746,13 +816,28 @@ foreach ($batches as $batchFile) {
             $stmt->execute(array_values($row));
             $inserted++;
         } catch (\Throwable $e) {
+            if ($databaseUnavailable($e)) {
+                $stopReason = 'the database is not writable now: ' . $e->getMessage();
+                break;
+            }
             orbitraSpoolLogError('Replay failed for click ' . $row['id'] . ': ' . $e->getMessage());
             $row['_spool_attempts'] = $attempts;
-            $requeue($row);
+            if (!$requeue($row)) {
+                $stopReason = 'the spool directory is not writable';
+                break;
+            }
         }
     }
     fclose($in);
-    @unlink($batchFile);
+    if ($stopReason !== '') {
+        @file_put_contents($posFile, (string) $position);
+    } else {
+        @unlink($batchFile);
+        @unlink($posFile);
+    }
+}
+if ($stopReason !== '') {
+    orbitraSpoolLogError("Spool replay paused ($stopReason); the rest continues on the next tick");
 }
 
 $replayPendingPostbacks();

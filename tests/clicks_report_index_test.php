@@ -7,8 +7,9 @@
  *
  * Pins: the migration leaves the build flag (and builds nothing itself), the
  * spool-worker step builds one index per call and finishes on 'done', the
- * production offers/landings SQL then SEARCHes the new indexes, a locked
- * build fails quietly, and a back-off window is respected.
+ * production offers/landings SQL reads clicks once by time (it no longer
+ * depends on these indexes), a locked build fails quietly, and a back-off
+ * window is respected.
  *
  * Usage: php tests/clicks_report_index_test.php
  */
@@ -101,10 +102,14 @@ try {
 
     $offersPlan = $plan($offersSql);
     $landingsPlan = $plan($landingsSql);
-    check(str_contains($offersPlan, 'idx_clicks_offer_created') && !preg_match('/AUTOMATIC[^\n]*\(offer_id=/', $offersPlan),
-        "the production offers SQL searches idx_clicks_offer_created\n$offersPlan");
-    check(str_contains($landingsPlan, 'idx_clicks_landing_created'),
-        "the production landings SQL searches idx_clicks_landing_created\n$landingsPlan");
+    // The lists read the period's clicks once, in order of time, and join the
+    // entities to the totals. Searching (or walking) a per-entity index visits
+    // the table in random order: 36 s against 6 s on 2M clicks.
+    foreach (['offers' => $offersPlan, 'landings' => $landingsPlan] as $list => $listPlan) {
+        check(preg_match('/(SCAN cl\b(?! USING INDEX)|SEARCH cl USING INDEX idx_clicks_created_at)/', $listPlan) === 1
+            && !preg_match('/AUTOMATIC[^\n]*\((offer|landing)_id=.*\n.*\bcl\b/', $listPlan),
+            "the production $list SQL reads clicks by time, not per entity\n$listPlan");
+    }
 } catch (\Throwable $e) {
     check(false, 'unexpected exception: ' . $e->getMessage());
 } finally {

@@ -1564,6 +1564,7 @@ export default {
         "statsFreezeLastTick": "마지막 고정 틱",
         "walCheckpointNever": "백그라운드 작업이 설정되지 않았습니다. 체크포인트 하트비트 파일이 한 번도 생성되지 않았습니다. cron이 설치되지 않았거나 작업이 예약되지 않은 상태입니다(최소 이미지에서 흔합니다). 설치 이후 백그라운드 작업(클릭 스풀, WAL 체크포인트, 포스트백 큐, SSL, Geo 데이터베이스, 비용 집계)이 단 한 번도 실행되지 않았습니다. 아래 명령으로 서버 설정을 실행하세요.",
         "walCheckpointStale": "백그라운드 WAL 체크포인트가 5분 넘게 실행되지 않았습니다. 1분마다 도는 cron이 동작하지 않아 스풀된 클릭과 WAL 정리가 멈춰 있습니다. crontab을 확인하거나(crontab -l에 cli/click_spool_cron.php가 있어야 합니다) 서버 설정을 다시 실행하세요. 명령어는 패널 상단 배너에 있습니다.",
+        "clicksParked": "클릭 {count}건을 30번 시도한 뒤에도 데이터베이스에 기록하지 못해 var/spool/clicks.dead.log에 보관했습니다. 원인은 var/logs/click_spool.log에 있습니다. 해결한 뒤 대기열로 되돌리세요:",
         "walHuge": "WAL 파일이 1GB를 넘었습니다. 부하가 지속되면 백그라운드 재시작을 적용할 수 없고, 웹 요청은 의도적으로 체크포인트를 기다리지 않습니다. 부하가 내려가면 자동으로 정리됩니다. 유휴 서버에서도 계속 크다면 cron을 확인하세요(crontab -l에 cli/click_spool_cron.php가 있어야 합니다).",
         "walRestartsBg": "재시작",
         "walDiskFree": "디스크 여유 공간",
