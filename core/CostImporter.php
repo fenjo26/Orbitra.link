@@ -93,7 +93,7 @@ class CostImporter
             ? (bool) $options['exclude_safe_page']
             : self::safePageExclusionNeeded($pdo);
 
-        $findExisting = $pdo->prepare("SELECT id, amount, is_matched FROM cost_records WHERE connection_id = ? AND external_id = ?");
+        $findExisting = $pdo->prepare("SELECT id, amount, fee_amount, is_matched FROM cost_records WHERE connection_id = ? AND external_id = ?");
         $insertCost = $pdo->prepare("
             INSERT INTO cost_records
                 (connection_id, external_id, source_campaign_id, ad_id, adset_id, zone_id, amount, fee_amount, currency, click_date, impressions, platform_clicks, raw_json, is_matched)
@@ -105,6 +105,8 @@ class CostImporter
                 click_date = ?, impressions = ?, platform_clicks = ?, raw_json = ?, is_matched = ?
             WHERE id = ?
         ");
+
+        $setMatched = $pdo->prepare("UPDATE cost_records SET is_matched = ? WHERE id = ?");
 
         // clicks.cost carries spend WITH the agency fee (honest ROI/CPC the
         // moment spend lands); clicks.fee carries the fee share so reports can
@@ -128,9 +130,17 @@ class CostImporter
         // Adset" drill path); flushed once after the record loop.
         $entities = [];
 
-        // Zone-less fallback click sets shared by several zone rows (see
-        // resolveClickSet()); keyed by the click set, flushed after the loop.
+        // Fallback click sets shared by several rows - zone-less, ad-less or
+        // adset-less clicks (see resolveClickSet()); keyed by the click set,
+        // flushed after the loop.
         $sharedSets = [];
+
+        // Unchanged rows wait here. A shared set's cost is the SUM of its rows,
+        // so once any row of a platform campaign's day is re-attributed, the
+        // unchanged siblings of that day have to be too. Untouched days stay
+        // skipped.
+        $deferred = [];
+        $touchedDays = [];
 
         $stats = [
             'fetched'   => count($records),
@@ -147,7 +157,20 @@ class CostImporter
             'fee'        => 0.0,
         ];
 
-        foreach ($records as $rec) {
+        $queue = (static function () use ($records, &$deferred, &$touchedDays, &$stats) {
+            foreach ($records as $rec) {
+                yield [$rec, false];
+            }
+            foreach ($deferred as [$rec, $dayKey]) {
+                if (isset($touchedDays[$dayKey])) {
+                    yield [$rec, true];
+                } else {
+                    $stats['matched']++;
+                }
+            }
+        })();
+
+        foreach ($queue as [$rec, $isSibling]) {
             $externalId = $rec['external_id'] ?? null;
             $adId       = (string) ($rec['ad_id'] ?? '');
             $campaignId = (string) ($rec['source_campaign_id'] ?? '');
@@ -176,7 +199,7 @@ class CostImporter
             $sourceCurrency = strtoupper((string) ($rec['currency'] ?? 'USD'));
             $sourceAmount   = (float) ($rec['amount'] ?? 0);
             $amount = CurrencyRates::convert($pdo, $sourceAmount, $sourceCurrency, $trackerCurrency);
-            if ($sourceCurrency !== $trackerCurrency) {
+            if ($sourceCurrency !== $trackerCurrency && !$isSibling) {
                 $stats['converted']++;
             }
 
@@ -188,6 +211,7 @@ class CostImporter
 
             $existingId = null;
             $existingAmount = null;
+            $existingFee = 0.0;
             $existingMatched = false;
             if ($externalId) {
                 $findExisting->execute([$connectionId, $externalId]);
@@ -195,6 +219,7 @@ class CostImporter
                 if ($existingRow) {
                     $existingId = (int) $existingRow['id'];
                     $existingAmount = (float) $existingRow['amount'];
+                    $existingFee = (float) ($existingRow['fee_amount'] ?? 0);
                     $existingMatched = (int) ($existingRow['is_matched'] ?? 0) === 1;
                 }
             }
@@ -210,9 +235,18 @@ class CostImporter
             // campaign's zone-less clicks shares that click set with its sibling
             // zones, and the set's cost is their SUM — recomputing it needs
             // every sibling's amount, changed or not (see resolveClickSet()).
-            if ($existingId !== null && $existingMatched && $zoneId === '' && abs($existingAmount - $amount) < 0.0000001) {
-                $stats['matched']++;
+            // Ad and adset rows can share a fallback set the same way; those are
+            // deferred and come back only if their day was touched.
+            $dayKey = $campaignId . '|' . $clickDate;
+            if (!$isSibling && $existingId !== null && $existingMatched && $zoneId === '' && abs($existingAmount - $amount) < 0.0000001) {
+                $deferred[] = [$rec, $dayKey];
                 continue;
+            }
+            if ($isSibling) {
+                // Re-spread only: the stored fee stays, a percent change must
+                // not rewrite history.
+                $fee = $existingFee;
+                $amountWithFee = $amount + $fee;
             }
 
             // Resolve the click set this spend belongs to. Most specific level first:
@@ -231,8 +265,8 @@ class CostImporter
 
             $isMatched = 0;
             if (!empty($clickIds) && $amount > 0 && !empty($resolved['shared'])) {
-                // Shared zone-less fallback set: defer — summed and assigned
-                // once after the loop, so sibling zones do not overwrite
+                // Shared fallback set: defer — summed and assigned once
+                // after the loop, so sibling rows do not overwrite
                 // each other's spend on the same clicks.
                 self::addSharedCost($sharedSets, $clickIds, $amountWithFee, $fee);
                 if ($reached !== null) {
@@ -241,7 +275,7 @@ class CostImporter
                 }
                 $isMatched = 1;
                 $stats['matched']++;
-                $stats['fee'] += $fee;
+                $stats['fee'] += $isSibling ? 0.0 : $fee;
             } elseif (!empty($clickIds) && $amount > 0) {
                 // Assign rather than accumulate: the platform reports a running total for
                 // the day, so each sync must land on the same answer. Using += here is what
@@ -258,9 +292,19 @@ class CostImporter
                 }
                 $isMatched = 1;
                 $stats['matched']++;
-                $stats['fee'] += $fee;
+                $stats['fee'] += $isSibling ? 0.0 : $fee;
             } else {
                 $stats['unmatched']++;
+            }
+
+            if ($isSibling) {
+                $setMatched->execute([$isMatched, $existingId]);
+                continue;
+            }
+            // A retried row that still finds nothing changes no click, so it
+            // must not wake its siblings on every sync.
+            if ($isMatched === 1 || $existingMatched) {
+                $touchedDays[$dayKey] = true;
             }
 
             if ($existingId !== null) {
@@ -339,12 +383,14 @@ class CostImporter
      * vetted (DEFAULT_KEYS literals or resolveKeys()'s identifier whitelist);
      * the strip inside is belt-and-braces. The tz modifier is generated from an
      * integer minute count, never from user input, so it is safe to inline.
+     *
+     * $unclaimed is an optional extra condition from unclaimedSql().
      */
     private static function clickLookupFactory(PDO $pdo): \Closure
     {
         $cache = [];
-        return function (string $param, string $tzModifier, bool $moneyOnly) use ($pdo, &$cache) {
-            $cacheKey = $param . '|' . $tzModifier . '|' . ($moneyOnly ? '1' : '0');
+        return function (string $param, string $tzModifier, bool $moneyOnly, string $unclaimed = '') use ($pdo, &$cache) {
+            $cacheKey = $param . '|' . $tzModifier . '|' . ($moneyOnly ? '1' : '0') . '|' . $unclaimed;
             if (!isset($cache[$cacheKey])) {
                 $safe = preg_replace('/[^A-Za-z0-9_]/', '', $param);
                 $dateExpr = $tzModifier === '' ? 'date(created_at)' : "date(created_at, '{$tzModifier}')";
@@ -355,11 +401,32 @@ class CostImporter
                 $cache[$cacheKey] = $pdo->prepare(
                     "SELECT id FROM clicks
                      WHERE json_extract(parameters_json, '$." . $safe . "') = ?
-                       AND {$dateExpr} = ?" . $safeCond
+                       AND {$dateExpr} = ?" . $unclaimed . $safeCond
                 );
             }
             return $cache[$cacheKey];
         };
+    }
+
+    /**
+     * " AND NOT (...)" keeping only clicks that carry no real id in any of the
+     * given keys: empty, missing, or a macro the platform never expanded. A
+     * click with a real id belongs to that id's own spend row.
+     *
+     * `creative` and `adgroup` are also where people put names
+     * (creative=summer_video); only a numeric value counts as an id there.
+     */
+    private static function unclaimedSql(array $keys): string
+    {
+        $parts = [];
+        foreach ($keys as $key) {
+            $real = self::attributionValuePredicateSql([$key], 'real', '');
+            if (in_array($key, ['creative', 'adgroup'], true)) {
+                $real = "({$real} AND json_extract(parameters_json, '$.{$key}') NOT GLOB '*[^0-9]*')";
+            }
+            $parts[] = $real;
+        }
+        return $parts ? ' AND NOT (' . implode(' OR ', $parts) . ')' : '';
     }
 
     /**
@@ -426,6 +493,11 @@ class CostImporter
      *    and its cost is the SUM of those rows, assigned once by the caller —
      *    row by row, only the last zone's spend would survive.
      *
+     * Ad and adset rows follow the same rule when they fall back (#36): an ad
+     * with spend but no clicks may only take clicks carrying no real ad id
+     * (and, at campaign level, no real adset id), and that set is `shared`.
+     * With every click claimed by its own ad the row stays unmatched.
+     *
      * @return array{ids:string[], fallback:bool, shared:bool} fallback marks a match made on
      *               the all-clicks pass after the money-side pass found nothing
      *               (pure crawler day / cloaking misconfigured) — import()
@@ -436,28 +508,31 @@ class CostImporter
         $clickIds = [];
         $fallback = false;
         $shared = false;
-        foreach ([['ad', $adId], ['adset', $adsetId]] as $level) {
-            [$levelName, $value] = $level;
+        $sansAd = $adId !== '' ? self::unclaimedSql($keys['ad']) : '';
+        $sansAdset = $adsetId !== '' ? self::unclaimedSql($keys['adset']) : '';
+        foreach ([['ad', $adId, ''], ['adset', $adsetId, $sansAd]] as [$levelName, $value, $unclaimed]) {
             if ($value === '' || !empty($clickIds)) {
                 continue;
             }
             foreach ($keys[$levelName] as $param) {
                 if ($excludeSafePage) {
-                    $stmt = $lookup($param, $tzModifier, true);
+                    $stmt = $lookup($param, $tzModifier, true, $unclaimed);
                     $stmt->execute([$value, $clickDate]);
                     $found = $stmt->fetchAll(PDO::FETCH_COLUMN);
                     if (!empty($found)) {
                         $clickIds = $found;
+                        $shared = $unclaimed !== '';
                         break;
                     }
                 }
                 // Fallback: a period with no money-side clicks at all still gets
                 // its spend attributed rather than silently dropped as unmatched.
-                $stmt = $lookup($param, $tzModifier, false);
+                $stmt = $lookup($param, $tzModifier, false, $unclaimed);
                 $stmt->execute([$value, $clickDate]);
                 $found = $stmt->fetchAll(PDO::FETCH_COLUMN);
                 if (!empty($found)) {
                     $clickIds = $found;
+                    $shared = $unclaimed !== '';
                     $fallback = true;
                     break;
                 }
@@ -520,22 +595,25 @@ class CostImporter
         // Plain campaign level — only for rows that are NOT zone-scoped
         // (FB/Google/TikTok, HilltopAds campaign totals). A zone row must not
         // land here, see the method note.
-        if (empty($clickIds) && $zoneId === '') {
+        if (empty($clickIds) && $zoneId === '' && $campaignId !== '') {
+            $unclaimed = $sansAd . $sansAdset;
             foreach ($keys['campaign'] as $param) {
                 if ($excludeSafePage) {
-                    $stmt = $lookup($param, $tzModifier, true);
+                    $stmt = $lookup($param, $tzModifier, true, $unclaimed);
                     $stmt->execute([$campaignId, $clickDate]);
                     $found = $stmt->fetchAll(PDO::FETCH_COLUMN);
                     if (!empty($found)) {
                         $clickIds = $found;
+                        $shared = $unclaimed !== '';
                         break;
                     }
                 }
-                $stmt = $lookup($param, $tzModifier, false);
+                $stmt = $lookup($param, $tzModifier, false, $unclaimed);
                 $stmt->execute([$campaignId, $clickDate]);
                 $found = $stmt->fetchAll(PDO::FETCH_COLUMN);
                 if (!empty($found)) {
                     $clickIds = $found;
+                    $shared = $unclaimed !== '';
                     $fallback = true;
                     break;
                 }
@@ -789,7 +867,7 @@ class CostImporter
     }
 
     /**
-     * Accumulate one zone row's spend onto a shared zone-less fallback set.
+     * Accumulate one row's spend onto a shared fallback set.
      * Keyed by the exact click set, so two rows land together only when they
      * resolved to the very same clicks.
      */

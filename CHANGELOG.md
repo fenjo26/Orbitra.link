@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **An ad with spend but no clicks no longer wipes out the cost of other ads in its ad set** ([#36](https://github.com/fenjo26/Orbitra.link/issues/36)). Its spend was written over the clicks of its neighbours, so a day that cost 24.00 could show 0.01. Such spend now goes only to clicks that carry no ad ID, where the spend of several ads is added up; if there are none, the row stays unmatched. Affects Facebook, TikTok and Google Ads. A day whose spend is still changing corrects itself on the next sync; for past days run `php aggregator_cron.php --rematch --days=30` once.
+
 ## [2.6.7] — 2027-01-01
 
 A proxy per pixel: set it once in the Pixel Vault, and campaigns and AI agents use it.
