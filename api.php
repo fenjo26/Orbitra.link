@@ -6775,7 +6775,7 @@ try {
                     $sourcesWhere = "WHERE c.source_id IS NOT NULL $joinCondition";
                     if ($sourcesHot !== null) {
                         $sourcesHalves = orbitraHotHalves($sourcesHot, 'c.source_id AS source_id, ', $sourcesPairs,
-                            orbitraHotConversions($sourcesHot, $sourcesConv), $sourcesWhere, 'GROUP BY c.source_id', 'cl', 'stats_hot_place', $sourcesCampaigns);
+                            orbitraHotConversions($sourcesHot, $sourcesConv), $sourcesWhere, 'GROUP BY c.source_id', 'cl', $sourcesCampaigns);
                     } else {
                         $sourcesHalves = 'SELECT c.source_id AS source_id, '
                             . implode(', ', array_map(static fn($pair) => "{$pair[1]} AS {$pair[0]}", $sourcesPairs))
@@ -18584,6 +18584,7 @@ try {
                         if (!$sqlExpr) {
                             continue;
                         }
+                        $allowed_dimensions[$field] = $sqlExpr;
 
                         if ($op === 'in' || $op === 'not_in') {
                             $rawItems = is_array($val) ? $val : preg_split('/[\r\n,]+/', (string) $val);
@@ -18657,7 +18658,6 @@ try {
             $reportSeamInfo = null;
             $reportSeamLayers = null;   // replacement SQL when fully compatible
             $reportSeamParams = [];
-            $reportHot = null;
             $rFromBound = $date_from ? orbitraLocalDayBoundsUtc($date_from, $dbTzOffset)[0] : null;
             $rToBound = $date_to ? orbitraLocalDayBoundsUtc($date_to, $dbTzOffset)[1] : null;
             $rFromHour = $rFromBound !== null ? (int) (strtotime($rFromBound . ' UTC') / 3600) : null;
@@ -18693,24 +18693,17 @@ try {
                     }
                 }
             }
-            // The recent-hours rollup (core/HotStats.php) knows local days and
-            // hours too, besides the dimensions of the frozen one.
-            $reportFields = array_merge($layers, array_column($reportFilters, 0));
-            $byTime = array_intersect($reportFields, ['day', 'hour']) !== [];
-            foreach ([
-                'stats_hot_place' => ['campaign_id', 'stream_id', 'offer_id', 'landing_id', 'source_id', 'country', 'day', 'hour'],
-                'stats_hot_device' => ['campaign_id', 'device_type', 'os', 'browser', 'day', 'hour'],
-            ] as $reportHotTable => $hotDims) {
-                if (!array_diff($reportFields, $hotDims)) {
-                    $reportHot = orbitraHotPeriod($pdo, $rFromBound, $rToBound, $byTime ? $dbTzOffset : null);
-                    break;
-                }
-            }
+            // The recent-hours rollup (core/HotStats.php): any fields, once it
+            // has seen a report with them.
+            $reportHot = orbitraHotPlan($pdo, 'clicks', array_map(
+                static fn($field) => $allowed_dimensions[$field],
+                array_merge($layers, array_column($reportFilters, 0))
+            ), $rFromBound, $rToBound, $dbTzOffset);
             if ($reportHot !== null && $reportSeamLayers === null) {
                 if ($reportSeamInfo === null) {
                     $reportSeam = null;     // nothing of the period is frozen
                 }
-                $reportSeamLayers = [null, $hotDims];   // no frozen half
+                $reportSeamLayers = [null, null];   // no frozen half
             }
 
             $where = $conds ? implode(' AND ', $conds) : '1=1';
@@ -24180,6 +24173,7 @@ try {
                 orbitraLocalDayLowerBoundSql('cl.created_at', (string) $dateFrom, $dbTzOffset),
                 orbitraLocalDayUpperBoundSql('cl.created_at', (string) $dateTo, $dbTzOffset),
             ];
+            $cohortFields = [];
             $cohortScopeIn = orbitraCampaignScopeInSql(orbitraCampaignScope($pdo), 'cl.campaign_id');
             if ($cohortScopeIn !== '') {
                 $clickWhere[] = $cohortScopeIn;
@@ -24202,6 +24196,7 @@ try {
                 if (!isset($allowedFilterFields[$field])) { continue; }
                 if (!in_array($operator, $allowedOperators, true)) { continue; }
                 $col = $allowedFilterFields[$field];
+                $cohortFields[] = $col;
                 switch ($operator) {
                     case 'in':
                         $ids = array_filter(array_map('intval', explode(',', $value)));
@@ -24223,17 +24218,29 @@ try {
 
             // --- Source 1: clicks (volume + cost), bucketed by CLICK period ---
             $clickPeriodExpr = $periodExpr('cl.created_at');
-            $clickSql = "SELECT $cohortLabel AS cohort_label, $cohortPeriod AS cohort_period,
-                            $clickPeriodExpr AS event_period,
-                            COUNT(cl.id) AS clicks,
-                            COALESCE(SUM(cl.uniq_campaign), 0) AS unique_clicks,
-                            COALESCE(SUM(cl.cost), 0) AS cost,
-                            COUNT(DISTINCT cl.campaign_id) AS campaigns_active
-                         FROM clicks cl JOIN campaigns c ON cl.campaign_id = c.id
-                         WHERE $clickWhereSQL$groupClause
-                         GROUP BY cohort_label, cohort_period, event_period";
+            $cohortHot = orbitraHotPlan($pdo, 'cl', array_merge($cohortFields, ['cl.created_at']),
+                orbitraLocalDayBoundsUtc((string) $dateFrom, $dbTzOffset)[0], orbitraLocalDayBoundsUtc((string) $dateTo, $dbTzOffset)[1],
+                $dbTzOffset, false);
+            $clickColumns = [
+                ['clicks', 'COUNT(cl.id)', 'SUM(clicks)'],
+                ['unique_clicks', 'COALESCE(SUM(cl.uniq_campaign), 0)', 'SUM(uniq_campaign)'],
+                ['cost', 'COALESCE(SUM(cl.cost), 0)', 'SUM(cost)'],
+            ];
+            $clickKeys = "$cohortLabel AS cohort_label, $cohortPeriod AS cohort_period, $clickPeriodExpr AS event_period, cl.campaign_id AS campaign, ";
+            $clickGroup = 'GROUP BY cohort_label, cohort_period, event_period, campaign';
+            $clickFrom = 'JOIN campaigns c ON c.id = cl.campaign_id';
+            $clickSql = "SELECT cohort_label, cohort_period, event_period, SUM(clicks) AS clicks, SUM(unique_clicks) AS unique_clicks,
+                            SUM(cost) AS cost, COUNT(DISTINCT campaign) AS campaigns_active
+                         FROM (" . ($cohortHot !== null
+                ? orbitraHotHalves($cohortHot, $clickKeys, $clickColumns, '', "WHERE $clickWhereSQL$groupClause", $clickGroup, 'cl', $clickFrom)
+                : "SELECT $clickKeys" . implode(', ', array_map(static fn($c) => "{$c[1]} AS {$c[0]}", $clickColumns))
+                    . " FROM clicks cl $clickFrom WHERE $clickWhereSQL$groupClause $clickGroup") . ")
+                         GROUP BY cohort_label, cohort_period, event_period
+                         HAVING SUM(clicks) > 0";
+            // Conversions and revenue below start from the clicks that have any.
+            $cohortClicks = $cohortHot !== null && !isset($cohortHot['view']) ? orbitraHotEventClicks($cohortHot, 'cl') : 'clicks cl';
             $clickStmt = $pdo->prepare($clickSql);
-            $clickStmt->execute($params);
+            $clickStmt->execute($cohortHot !== null ? array_merge($params, $params, $params) : $params);
             $clickRows = $clickStmt->fetchAll(PDO::FETCH_ASSOC);
 
             // --- Source 2: conversions (count + revenue), bucketed by CONVERSION period ---
@@ -24242,9 +24249,8 @@ try {
             $convRows = [];
             if ($conversionsValueColumn !== null) {
                 $convPeriodExpr = $periodExpr('cv.created_at');
-                // Re-resolve the filtered clicks via a subquery on click_id, so
-                // a conversion outside the click date range still lands in its
-                // own period as long as its click is in the cohort.
+                // The date range is the click's: a conversion outside it still
+                // lands in its own period as long as its click is in the cohort.
                 $convSql = "SELECT $cohortLabel AS cohort_label, $cohortPeriod AS cohort_period,
                                 $convPeriodExpr AS event_period,
                                 COUNT(*) AS conversions,
@@ -24252,9 +24258,9 @@ try {
                                 COALESCE(SUM(cv.$conversionsValueColumn), 0) AS revenue,
                                 COUNT(DISTINCT cl.campaign_id) AS campaigns_active
                              FROM conversions cv
-                             JOIN clicks cl ON cv.click_id = cl.id
+                             JOIN $cohortClicks ON cv.click_id = cl.id
                              JOIN campaigns c ON cl.campaign_id = c.id
-                             WHERE cl.id IN (SELECT cl2.id FROM clicks cl2 JOIN campaigns c2 ON cl2.campaign_id = c2.id WHERE $clickWhereSQL$groupClause)
+                             WHERE $clickWhereSQL$groupClause
                              GROUP BY cohort_label, cohort_period, event_period";
                 $convStmt = $pdo->prepare($convSql);
                 $convStmt->execute($params);
@@ -24280,9 +24286,9 @@ try {
                                 $realPeriodExpr AS event_period,
                                 COALESCE(SUM(rr.$revenueRecordsValueColumn), 0) AS real_revenue
                              FROM revenue_records rr
-                             JOIN clicks cl ON rr.click_id = cl.id
+                             JOIN $cohortClicks ON rr.click_id = cl.id
                              JOIN campaigns c ON cl.campaign_id = c.id
-                             WHERE cl.id IN (SELECT cl2.id FROM clicks cl2 JOIN campaigns c2 ON cl2.campaign_id = c2.id WHERE $clickWhereSQL$groupClause)
+                             WHERE $clickWhereSQL$groupClause
                              GROUP BY cohort_label, cohort_period, event_period";
                 $realStmt = $pdo->prepare($realSql);
                 $realStmt->execute($params);

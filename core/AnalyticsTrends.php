@@ -50,7 +50,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
      * scope, the Safe Page rule and the user's conditions. Shared by Trends,
      * Compare and the insight reports, so one filter means one thing.
      *
-     * @return array{ok:bool, clauses?:string[], params?:array, code?:string, pattern?:string, message?:string}
+     * @return array{ok:bool, clauses?:string[], params?:array, fields?:string[], code?:string, pattern?:string, message?:string}
      */
     function orbitraAnalyticsFilterSql(PDO $pdo, array $filters): array
     {
@@ -73,6 +73,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
 
         $entityClauses = [];
         $entityParams = [];
+        $fields = [];   // the expressions filtered by, for orbitraHotPlan()
 
         $trendScopeIn = orbitraCampaignScopeInSql(orbitraCampaignScope($pdo), 'cl.campaign_id');
         if ($trendScopeIn !== '') {
@@ -102,6 +103,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
                 } else {
                     $placeholders = implode(',', array_fill(0, count($adRefs), '?'));
                     $entityClauses[] = "cl.ad_ref IN ($placeholders)";
+                    $fields[] = 'cl.ad_ref';
                     array_push($entityParams, ...$adRefs);
                 }
                 continue;
@@ -123,6 +125,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             }
 
             $col = $allowedTrendFields[$field];
+            $fields[] = $col;
             $valStr = is_array($value) ? implode(',', $value) : (string) $value;
 
             switch ($operator) {
@@ -187,7 +190,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             }
         }
 
-        return ['ok' => true, 'clauses' => $entityClauses, 'params' => $entityParams];
+        return ['ok' => true, 'clauses' => $entityClauses, 'params' => $entityParams, 'fields' => $fields];
     }
 
     /**
@@ -328,6 +331,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
         if ($pacingToUtc !== null) {
             $afterSelects = [
                 $afterSql('1') . ' as a_clicks',
+                $afterSql("cl.{$trendUniqCol}") . ' as a_unique_clicks',
                 $afterSql('cl.is_conversion') . ' as a_conversions',
                 $afterSql('cl.cost') . ' as a_cost',
                 $afterSql($cvExpr) . ' as a_revenue',
@@ -340,26 +344,13 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             $sqlParams = array_merge(array_fill(0, count($afterSelects), $pacingToUtc), $params);
         }
 
-        // The recent-hours rollup (core/HotStats.php) when every filter is a
-        // dimension it keeps; its counters are the same expressions.
-        $trendHot = null;
-        $trendHotTable = 'stats_hot_place';
-        $trendFilterFields = array_column(array_filter($filters, static fn($f) => ($f['value'] ?? '') !== '' && ($f['value'] ?? null) !== null), 'field');
-        foreach ([
-            'stats_hot_place' => ['country_code', 'campaign_id', 'offer_id', 'landing_id', 'source_id'],
-            'stats_hot_device' => ['campaign_id', 'device_type', 'os', 'browser'],
-        ] as $trendHotTable => $hotFields) {
-            if (!array_diff($trendFilterFields, $hotFields)) {
-                $trendHot = orbitraHotPeriod($pdo, $trendFromUtc, $trendToUtc, $dbTzOffset, false);
-                break;
-            }
-        }
+        $trendHot = orbitraHotPlan($pdo, 'cl', array_merge($filterSql['fields'], ['cl.created_at']), $trendFromUtc, $trendToUtc, $dbTzOffset, false);
         if ($trendHot !== null) {
             $landed = 'cl.landing_id IS NOT NULL AND cl.landing_id > 0';
             $trendColumns = [   // name => [per click, rollup counter]
                 'clicks' => ['1', 'clicks'],
                 'unique_clicks' => ["cl.{$trendUniqCol}", $trendUniqCol],
-                'conversions' => ['cl.is_conversion', 'conv_clicks'],
+                'conversions' => ['cl.is_conversion', '0'],
                 'cost' => ['cl.cost', 'cost'],
                 'revenue' => [$cvExpr, '0'],
                 'real_revenue' => [$rrExpr, '0'],
@@ -369,14 +360,14 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             $hotColumns = [];
             foreach ($trendColumns as $name => [$perClick, $counter]) {
                 $hotColumns[] = [$name, $trendSumSql($perClick), $trendSumSql($counter)];
-                if ($pacingToUtc !== null && $name !== 'unique_clicks') {
+                if ($pacingToUtc !== null) {
                     // The cutoff is a whole hour here (half-hour zones read raw).
                     $after = static fn(string $expr): string => "COALESCE(SUM(CASE WHEN cl.created_at >= '$pacingToUtc' THEN $expr ELSE 0 END), 0)";
                     $hotColumns[] = ["a_$name", $after($perClick), $after($counter)];
                 }
             }
             $sql = 'SELECT period, ' . implode(', ', array_map(static fn($c) => "SUM({$c[0]}) AS {$c[0]}", $hotColumns)) . ' FROM ('
-                . orbitraHotHalves($trendHot, "$trendPeriodExpr AS period, ", $hotColumns, $trendJoins, "WHERE $whereSQL", 'GROUP BY period', 'cl', $trendHotTable)
+                . orbitraHotHalves($trendHot, "$trendPeriodExpr AS period, ", $hotColumns, $trendJoins, "WHERE $whereSQL", 'GROUP BY period')
                 . ') GROUP BY period ORDER BY period ASC';
             $sqlParams = array_merge($params, $params, $params);
         } else {
@@ -459,7 +450,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
         $trendCpa     = fn(float $cost, int $conv) => $conv > 0 ? round($cost / $conv, 2) : 0;
 
         $trendSums = [
-            'clicks' => 0, 'conversions' => 0, 'revenue' => 0.0, 'real_revenue' => 0.0,
+            'clicks' => 0, 'unique_clicks' => 0, 'conversions' => 0, 'revenue' => 0.0, 'real_revenue' => 0.0,
             'cost' => 0.0, 'prelander_clicks' => 0, 'lp_clicks' => 0,
         ];
         // The same sums over the rows at or after the pacing cutoff (the a_ columns).
@@ -497,7 +488,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             $epc = $trendEpc($revenue, $clicks);
             $cpa = $trendCpa($cost, $conversions);
 
-            foreach (['clicks', 'conversions', 'revenue', 'real_revenue', 'cost', 'prelander_clicks', 'lp_clicks'] as $sumKey) {
+            foreach (array_keys($trendSums) as $sumKey) {
                 $trendSums[$sumKey] += (float) ($row[$sumKey] ?? 0);
             }
             if ($pacingToUtc !== null) {
@@ -534,23 +525,9 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             }
         }
 
-        // Range-wide unique visitors: COUNT(DISTINCT ip) — the rows above sum the
-        // insert-time flags, a different question. With a cutoff in the past the
-        // same pass counts them before the cutoff too: uniques cannot be
-        // subtracted from the totals the way money can. This used to be two
-        // passes, and with the primary range's own pacing pass a period
-        // comparison read the clicks of the range three times over.
-        $uniqSelects = ['COUNT(DISTINCT cl.ip) as unique_clicks'];
-        $uniqParams = $params;
-        if ($pacingToUtc !== null) {
-            $uniqSelects[] = 'COUNT(DISTINCT CASE WHEN cl.created_at < ? THEN cl.ip END) as p_unique_clicks';
-            // The SELECT-list placeholder comes before the WHERE ones in the SQL text.
-            $uniqParams = array_merge([$pacingToUtc], $params);
-        }
-        $uniqStmt = $pdo->prepare('SELECT ' . implode(', ', $uniqSelects) . " FROM clicks cl WHERE $whereSQL");
-        $uniqStmt->execute($uniqParams);
-        $uniqRow = $uniqStmt->fetch(PDO::FETCH_ASSOC) ?: [];
-        $uniqClicks = (int) ($uniqRow['unique_clicks'] ?? 0);
+        // Unique clicks are the flags set when the click arrived, as on the
+        // dashboard and in the rows above, so the rows add up to the total.
+        $uniqClicks = (int) $trendSums['unique_clicks'];
 
         $totClicks = (int) $trendSums['clicks'];
         $totConversions = (int) $trendSums['conversions'];
@@ -595,7 +572,7 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             $pacedMoney = static fn(float $total, float $after): float => round($total - $after, 2) + 0.0;
             $pacingTotals = [
                 'clicks'        => $pClicks,
-                'unique_clicks' => (int) ($uniqRow['p_unique_clicks'] ?? 0),
+                'unique_clicks' => $uniqClicks - (int) $afterSums['unique_clicks'],
                 'conversions'   => $pConv,
                 'revenue'       => $pacedMoney($totRevenue, $afterSums['revenue']),
                 'real_revenue'  => $pacedMoney($totRealRevenue, $afterSums['real_revenue']),

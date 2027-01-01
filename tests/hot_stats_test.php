@@ -70,7 +70,8 @@ try {
             'pwa_intent_at' => $chance(10, $at($ts)), 'pwa_install_at' => $chance(5, $at($ts)), 'pwa_open_count' => $chance(10, 2, 0),
             'push_subscribed_at' => $chance(5, $at($ts)), 'external_install_at' => $chance(5, $at($ts)),
             'popup_shown' => $chance(20, 1), 'popup_clicked' => $chance(10, 1), 'popup_closed' => $chance(10, 1),
-            'parameters_json' => '{"sub_id_1":"z' . mt_rand(1, 9) . '"}', 'created_at' => $at($ts),
+            'city' => $chance(80, ['Paris', 'Rome'][mt_rand(0, 1)]), 'ad_ref' => $chance(70, (string) mt_rand(1, 5), ''), 'domain' => $chance(50, 'T.example.com'),
+            'parameters_json' => json_encode(['sub_id_1' => 'z' . mt_rand(1, 9), 'sub_id_2' => $chance(50, mt_rand(1, 4)), 'zone' => $chance(80, 'q' . mt_rand(1, 6), ''), 'ad_id' => (string) mt_rand(1, 5)]), 'created_at' => $at($ts),
         ];
         $stmt ??= $pdo->prepare('INSERT INTO clicks (' . implode(', ', array_keys($row)) . ') VALUES (' . implode(', ', array_fill(0, count($row), '?')) . ')');
         $stmt->execute(array_values($row));
@@ -108,10 +109,12 @@ try {
     foreach (['campaigns', 'offers', 'landings'] as $action) {
         $requests["$action/dates"] = [$action, ['date_from' => $day(8), 'date_to' => $day(1), 'limit' => 5]];
     }
-    foreach (['country', 'campaign_id,offer_id', 'stream_id', 'source_id', 'landing_id', 'device_type,os', 'browser', 'day', 'hour', 'campaign_id,day', 'sub_id_1', 'day,sub_id_1'] as $group) {
+    foreach (['country', 'campaign_id,offer_id', 'stream_id', 'source_id', 'landing_id', 'device_type,os', 'browser', 'day', 'hour', 'campaign_id,day', 'sub_id_1', 'day,sub_id_1',
+        'sub_id_2', 'param_zone', 'campaign_id,param_zone,country', 'city', 'isp', 'creative', 'domain', 'lp_dwell', 'country,device_type'] as $group) {
         $requests["report/$group"] = ['campaign_report', ['group_by' => $group, 'date_from' => $day(8), 'date_to' => $day(0)]];
     }
-    foreach ([['field' => 'country', 'op' => 'eq', 'value' => 'US'], ['field' => 'offer_id', 'op' => 'in', 'value' => '101,102'], ['field' => 'browser', 'op' => 'neq', 'value' => 'Safari']] as $i => $filter) {
+    foreach ([['field' => 'country', 'op' => 'eq', 'value' => 'US'], ['field' => 'offer_id', 'op' => 'in', 'value' => '101,102'], ['field' => 'browser', 'op' => 'neq', 'value' => 'Safari'],
+        ['field' => 'sub_id_2', 'op' => 'eq', 'value' => '3'], ['field' => 'sub_id_1', 'op' => 'in', 'value' => 'z1,z2'], ['field' => 'param_zone', 'op' => 'contains', 'value' => 'q']] as $i => $filter) {
         $requests["report/filter$i"] = ['campaign_report', ['group_by' => 'campaign_id', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([$filter])]];
     }
     foreach (['day', 'hour', 'day_of_week', 'month'] as $group) {
@@ -119,6 +122,17 @@ try {
     }
     $requests['trends/filter'] = ['trends', ['group_by' => 'day', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'offer_id', 'operator' => 'in', 'value' => '101,103']])]];
     $requests['trends/device'] = ['trends', ['group_by' => 'day', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'device_type', 'operator' => 'equals', 'value' => 'mobile']])]];
+    $requests['trends/param'] = ['trends', ['group_by' => 'day', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'param_zone', 'operator' => 'equals', 'value' => 'q2']])]];
+    foreach (['summary', 'heatmap', 'funnel', 'advice', 'significance', 'fatigue', 'delay', 'payback', 'forecast'] as $report) {
+        $requests["insights/$report"] = ['analytics_insights', ['report' => $report, 'date_from' => $day(4), 'date_to' => $day(0)]];
+    }
+    foreach (['sub_id_1', 'country', 'param_zone'] as $dimension) {
+        $requests["insights/advice-$dimension"] = ['analytics_insights', ['report' => 'advice', 'dimension' => $dimension, 'date_from' => $day(4), 'date_to' => $day(0)]];
+    }
+    $requests['insights/funnel-offer'] = ['analytics_insights', ['report' => 'funnel', 'date_from' => $day(4), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'offer_id', 'operator' => 'in', 'value' => '101,103']])]];
+    $requests['cohort'] = ['cohort', ['granularity' => 'month', 'date_from' => $day(8), 'date_to' => $day(0)]];
+    $requests['cohort/filter'] = ['cohort', ['granularity' => 'quarter', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'country_code', 'operator' => 'equals', 'value' => 'US']])]];
+    $requests['cohort/param'] = ['cohort', ['granularity' => 'month', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'param_zone', 'operator' => 'equals', 'value' => 'q2']])]];
     $requests['compare'] = ['analytics_compare', ['group_by' => 'day', 'date_from' => $day(3), 'date_to' => $day(0), 'compare_from' => $day(8), 'compare_to' => $day(5), 'pacing_cutoff_hour' => 12]];
 
     $ask = static function (array $requests) use ($work): array {
@@ -197,7 +211,7 @@ try {
 
     // --- a small tracker has none of it ---------------------------------------
     $cron();
-    check((int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'stats_hot%' OR name LIKE 'hot_clicks%'")->fetchColumn() === 0,
+    check((int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE '%stats_hot%' OR name LIKE 'hot_%'")->fetchColumn() === 0,
         'few clicks: no tables, no triggers');
 
     // --- first build -------------------------------------------------------------
@@ -205,6 +219,13 @@ try {
     $log = $cron();
     check($hours('state = 1') > 200 && $hours('state != 1') === 0, 'every closed hour is ready (' . $hours('state = 1') . ') ' . (str_contains($log, 'deferred') ? $log : ''));
     $compare('after the build');
+    $asked = $pdo->query('SELECT fields FROM stats_hot_views')->fetchAll(PDO::FETCH_COLUMN);
+    check(count($asked) >= 8, 'reports by other fields asked for ' . count($asked) . ' field sets');
+    $cron();
+    $views = $pdo->query('SELECT COUNT(*) FROM stats_hot_views WHERE status = 1')->fetchColumn();
+    check($hours('state = 1') * $views === (int) $pdo->query('SELECT COUNT(*) FROM stats_hot_view_hours WHERE state = 1')->fetchColumn() && $views >= 8,
+        "a tick later all hours of $views sets are ready");
+    $compare('with field sets');
 
     // --- changes behind its back ------------------------------------------------
     $pick = static fn(): string => 'hot-' . mt_rand(0, 3999);
@@ -212,7 +233,19 @@ try {
         $addConversion($pick());
     }
     check($hours('state != 1') === 0, 'conversions do not make an hour stale');
-    $compare('after conversions', '~/(7d|camp)$|^trends|report/(country|device_type,os|day)$~');
+    check((int) $pdo->query('SELECT COUNT(*) FROM stats_hot_view_hours WHERE state != 1')->fetchColumn() === 0, 'nor the field sets');
+    $compare('after conversions', '~/(7d|camp)$|^trends|^insights|^cohort|report/(country|device_type,os|day|sub_id_2|param_zone)$~');
+    // A parameter that arrives later changes its own field sets only.
+    $pdo->exec("UPDATE clicks SET parameters_json = json_set(parameters_json, '$.zone', 'late') WHERE id IN ('{$pick()}', '{$pick()}')");
+    $pdo->exec("UPDATE clicks SET parameters_json = json_set(parameters_json, '$.unrelated', 1) WHERE id = '{$pick()}'");
+    $staleSets = (int) $pdo->query('SELECT COUNT(DISTINCT view_id) FROM stats_hot_view_hours WHERE state != 1')->fetchColumn();
+    $zoneSets = (int) $pdo->query("SELECT COUNT(*) FROM stats_hot_views WHERE status = 1 AND fields LIKE '%zone%'")->fetchColumn();
+    check($hours('state != 1') === 0 && $staleSets === $zoneSets && $zoneSets > 0, "a late parameter makes only its field sets stale ($staleSets of $views)");
+    $compare('after a late parameter', '~zone|param~');
+    $pdo->exec("UPDATE clicks SET parameters_json = '{broken' WHERE id = '{$pick()}'");
+    check(true, 'broken JSON does not refuse the click');
+    $pdo->exec("UPDATE clicks SET parameters_json = '{}' WHERE parameters_json = '{broken'");
+    $pdo->exec("UPDATE clicks SET is_conversion = 1 WHERE id = '{$pick()}'");
     $pdo->exec("UPDATE conversions SET status = 'sale', payout = payout + 1 WHERE id % 9 = 0");
     $pdo->exec('DELETE FROM conversions WHERE id % 11 = 0');
     $orphan = (string) $pdo->query('SELECT click_id FROM conversions ORDER BY id DESC LIMIT 1 OFFSET 20')->fetchColumn();
@@ -247,11 +280,8 @@ try {
     $hour = (int) $pdo->query('SELECT hour_utc FROM stats_hot_hours ORDER BY hour_utc LIMIT 1 OFFSET 50')->fetchColumn();
     $clickId = $addClick($hour * 3600 + 5);
     $pdo->exec("UPDATE stats_hot_hours SET state = 2 WHERE hour_utc = $hour");
-    $pdo->exec("UPDATE clicks SET is_conversion = 1 WHERE id = '$clickId'");
-    check($hours("hour_utc = $hour AND state = 0") === 1, 'a conversion during the build sends the hour back');
-    $pdo->exec("UPDATE stats_hot_hours SET state = 2 WHERE hour_utc = $hour");
     $pdo->exec("UPDATE clicks SET lp_scroll = 77 WHERE id = '$clickId'");
-    check($hours("hour_utc = $hour AND state = 0") === 1, 'so does any other change');
+    check($hours("hour_utc = $hour AND state = 0") === 1, 'a change during the build sends the hour back');
 
     // --- an hour that cannot be rolled up is read raw -----------------------------
     $pdo->exec("UPDATE clicks SET created_at = replace(created_at, ' ', 'T') WHERE id = '$clickId'");
@@ -329,7 +359,7 @@ try {
 
     // --- a half-hour timezone --------------------------------------------------
     $pdo->exec("UPDATE users SET timezone = 'Asia/Kolkata'");
-    $compare('in a half-hour timezone', '~/(7d|today|custom|dates)$|report/(country|day|hour)$|^trends~');
+    $compare('in a half-hour timezone', '~/(7d|today|custom|dates)$|report/(country|day|hour|sub_id_1)$|^trends|^cohort|^insights~');
 
     // --- lost triggers, switching off --------------------------------------------
     $pdo->exec('DROP TRIGGER hot_event_conv');
@@ -340,7 +370,7 @@ try {
     $cron();
     check($hours('1') === 0 && orbitraHotEnabled($pdo) === false, 'off: not used any more');
     $cron();
-    check((int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'stats_hot%' OR name LIKE 'hot_clicks%'")->fetchColumn() === 0,
+    check((int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE '%stats_hot%' OR name LIKE 'hot_%'")->fetchColumn() === 0,
         'a tick later the tables and triggers are gone');
 } catch (\Throwable $e) {
     check(false, 'unexpected exception: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());

@@ -13,13 +13,15 @@ No migrations.
 
 ### Added
 
-- **Fast reports for recent days on big trackers.** From about 300,000 clicks a week, closed hours are kept as hourly totals, and the dashboard, the Campaigns / Offers / Landings / Sources lists, countries, Trends and the campaign report (by campaign, stream, offer, landing, source, country, device, OS, browser, day, hour) read those instead of every click. On a test database with 4 million clicks in 7 days, reports that took 7–16 s take 0.2–0.5 s. The numbers do not change: an hour whose clicks changed is read raw until it is rebuilt, and conversions and revenue are always live. Switches on by itself; `cli/db_maintenance.php fix --fast-reports=off` switches it off.
+- **Fast reports for recent days on big trackers.** From about 300,000 clicks a week, closed hours are kept as hourly totals, and reports read those instead of every click: the dashboard, the Campaigns / Offers / Landings / Sources lists, countries, the campaign report and all of Analytics (Trends, Compare, Cohorts, Insights except Organic). Any report field works, your own URL parameters included: a new set of fields is noted on the first report and built in the background. On a test database with 4 million clicks in 7 days, reports that took 7–20 s take 0.2–1 s. An hour whose clicks changed is read raw until it is rebuilt; conversions and revenue are always live. Switches on by itself; `cli/db_maintenance.php fix --fast-reports=off` switches it off.
 - **System Status shows clicks that could not be written** to the database after 30 attempts, with the command that puts them back in the queue: `sudo php cli/click_spool_cron.php --retry-dead`. Until now they sat in `var/spool/clicks.dead.log` unnoticed.
 - **Panel sections open faster**: resting the pointer on a menu item for 150 ms loads that section's code ahead. Passing over the menu loads nothing, and neither do slow connections (2G/3G) or a browser in data-saving mode.
 
 ### Changed
 
 - **Campaigns, Offers and Landings lists on big databases**: clicks are summed in one pass instead of campaign by campaign. On a test database with 2 million clicks, a 7-day Campaigns list went from 25 s to 6.5 s, Offers from 36 s to 6.4 s.
+- **Unique clicks in the Trends and Compare totals** are now counted as on the dashboard and in the rows above them: a click is marked unique when it arrives. The total used to count different IP addresses over the whole period, so it disagreed with both. The number changes for past periods too.
+- **Cohorts** no longer read every click of the period three times.
 - **Settings sections load separately**: opening System Status downloads 7 KB instead of 142 KB.
 
 ### Fixed

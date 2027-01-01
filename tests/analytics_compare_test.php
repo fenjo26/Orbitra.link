@@ -136,9 +136,8 @@ try {
     assertEquals(12.0, (float) ($tRes['totals']['epc'] ?? -1), 'Trends derived EPC: 12/1 = 12.0');
     assertEquals(2.0, (float) ($tRes['totals']['cpa'] ?? -1), 'Trends derived CPA: 2/1 = 2.0');
 
-    // Range-wide uniques (COUNT(DISTINCT ip)) and the paced totals come from
-    // one pass over the range.
-    assertEquals(2, (int) ($tRes['compare']['totals']['unique_clicks'] ?? -1), 'Trends compare: full yesterday unique clicks (two IPs) = 2');
+    // Uniques are the flags set at the click, like on the dashboard.
+    assertEquals(2, (int) ($tRes['compare']['totals']['unique_clicks'] ?? -1), 'Trends compare: full yesterday unique clicks = 2');
     assertEquals(1, (int) ($tRes['compare']['pacing_totals']['unique_clicks'] ?? -1), 'Trends compare: paced yesterday unique clicks = 1');
     assertEquals(7.0, (float) ($tRes['compare']['totals']['real_revenue'] ?? -1), 'Trends compare: real revenue is summed from revenue_records');
     assertEquals(7.0, (float) ($tRes['compare']['pacing_totals']['real_revenue'] ?? -1), 'Trends compare: paced real revenue = 7.0');

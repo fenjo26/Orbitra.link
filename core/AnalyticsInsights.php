@@ -221,6 +221,16 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         ];
     }
 
+    /**
+     * The recent-hours rollup for one range of a report, or null: read the clicks.
+     * The bounds are those of orbitraInsightWhere(). See orbitraHotPlan().
+     */
+    function orbitraInsightPlan(PDO $pdo, array $ctx, array $fields, string $from, string $to, ?string $asOf = null, bool $anyFields = false): ?array
+    {
+        [, $bounds] = orbitraInsightWhere($ctx, $from, $to, $asOf);
+        return orbitraHotPlan($pdo, 'cl', array_merge($ctx['fields'], $fields), $bounds[0], $bounds[1], $ctx['tz'], false, $anyFields);
+    }
+
     function orbitraInsightAddDays(string $day, int $n): string
     {
         return gmdate('Y-m-d', strtotime($day . ' 00:00:00 UTC') + $n * 86400);
@@ -239,6 +249,21 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         $net = orbitraInsightNetRevenueSql($pdo, $asOf);
         $sale = orbitraInsightSaleSql($asOf);
         $conv = orbitraInsightConvertedSql($asOf);
+        $hot = orbitraInsightPlan($pdo, $ctx, [$expr], $from, $to, $asOf, true);
+        if ($hot !== null) {
+            $st = $pdo->prepare('SELECT dim, SUM(clicks) AS clicks, SUM(conversions) AS conversions, SUM(sales) AS sales,
+                       SUM(cost) AS cost, SUM(revenue) AS revenue, SUM(paid) AS paid FROM ('
+                . orbitraHotHalves($hot, "$expr AS dim, ", [
+                    ['clicks', 'COUNT(cl.id)', 'SUM(clicks)'],
+                    ['conversions', "COALESCE(SUM(CASE WHEN $conv THEN 1 ELSE 0 END), 0)", '0'],
+                    ['sales', "COALESCE(SUM(CASE WHEN cl.is_conversion = 1 THEN $sale ELSE 0 END), 0)", '0'],
+                    ['cost', 'COALESCE(SUM(cl.cost), 0)', 'SUM(cost)'],
+                    ['revenue', "COALESCE(SUM(CASE WHEN cl.is_conversion = 1 THEN $net ELSE 0 END), 0)", '0'],
+                    ['paid', "COALESCE(SUM(CASE WHEN cl.is_conversion = 1 AND $net > 0 THEN 1 ELSE 0 END), 0)", '0'],
+                ], '', "WHERE $where", 'GROUP BY dim')
+                . ') GROUP BY dim ORDER BY cost DESC, clicks DESC LIMIT ' . (int) $limit);
+            $st->execute(array_merge($params, $params, $params));
+        } else {
         // MATERIALIZED keeps SQLite from evaluating the per-click lookups once
         // per outer reference.
         $st = $pdo->prepare("
@@ -252,6 +277,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
                    SUM(cost) AS cost, SUM(net) AS revenue, SUM(CASE WHEN net > 0 THEN 1 ELSE 0 END) AS paid
             FROM x GROUP BY dim ORDER BY cost DESC, clicks DESC LIMIT " . (int) $limit);
         $st->execute($params);
+        }
         $rows = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $rows[] = [
@@ -280,14 +306,20 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
         $net = orbitraInsightNetRevenueSql($pdo);
         $tz = $ctx['tz'];
-        $st = $pdo->prepare("
-            SELECT CAST(strftime('%w', cl.created_at, '$tz') AS INTEGER) AS wd,
-                   CAST(strftime('%H', cl.created_at, '$tz') AS INTEGER) AS h,
-                   COUNT(*) AS clicks, SUM(COALESCE(cl.is_conversion, 0)) AS conversions,
-                   SUM(COALESCE(cl.cost, 0)) AS cost,
-                   SUM(CASE WHEN cl.is_conversion = 1 THEN $net ELSE 0 END) AS revenue
-            FROM clicks cl WHERE $where GROUP BY wd, h");
-        $st->execute($params);
+        $keys = "CAST(strftime('%w', cl.created_at, '$tz') AS INTEGER) AS wd, CAST(strftime('%H', cl.created_at, '$tz') AS INTEGER) AS h, ";
+        $columns = [
+            ['clicks', 'COUNT(cl.id)', 'SUM(clicks)'],
+            ['conversions', 'SUM(COALESCE(cl.is_conversion, 0))', '0'],
+            ['cost', 'SUM(COALESCE(cl.cost, 0))', 'SUM(cost)'],
+            ['revenue', "SUM(CASE WHEN cl.is_conversion = 1 THEN $net ELSE 0 END)", '0'],
+        ];
+        $hot = orbitraInsightPlan($pdo, $ctx, ['cl.created_at'], $ctx['from'], $ctx['to'], null, true);
+        $source = $hot !== null
+            ? orbitraHotHalves($hot, $keys, $columns, '', "WHERE $where", 'GROUP BY wd, h')
+            : "SELECT $keys" . implode(', ', array_map(static fn($c) => "{$c[1]} AS {$c[0]}", $columns)) . " FROM clicks cl WHERE $where GROUP BY wd, h";
+        $st = $pdo->prepare("SELECT wd, h, SUM(clicks) AS clicks, SUM(conversions) AS conversions, SUM(cost) AS cost, SUM(revenue) AS revenue
+            FROM ($source) GROUP BY wd, h");
+        $st->execute($hot !== null ? array_merge($params, $params, $params) : $params);
         $cells = [];
         $total = ['clicks' => 0, 'conversions' => 0, 'cost' => 0.0, 'revenue' => 0.0];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
@@ -366,15 +398,22 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             // landing's own form went at least as far, so it counts too —
             // otherwise the next step could be larger than this one.
             $offer = "(($lp AND cl.offer_at IS NOT NULL) OR (NOT COALESCE($lp, 0) AND (cl.offer_id > 0 OR COALESCE(cl.direct_offer, 0) = 1)) OR $conv)";
-            $st = $pdo->prepare("
-                SELECT COUNT(*) AS clicks,
-                       SUM(CASE WHEN $lp THEN 1 ELSE 0 END) AS landing_views,
-                       SUM(CASE WHEN $lp AND $offer THEN 1 ELSE 0 END) AS landing_passed,
-                       SUM(CASE WHEN $offer THEN 1 ELSE 0 END) AS offer,
-                       SUM(CASE WHEN $conv THEN 1 ELSE 0 END) AS conversion,
-                       SUM(CASE WHEN $conv AND $sale THEN 1 ELSE 0 END) AS sale
-                FROM clicks cl WHERE $where");
-            $st->execute($params);
+            // Already counted by the rollup; a converted click adds itself otherwise.
+            $reached = "COALESCE(($lp AND cl.offer_at IS NOT NULL) OR (NOT COALESCE($lp, 0) AND (cl.offer_id > 0 OR COALESCE(cl.direct_offer, 0) = 1)), 0)";
+            $columns = [
+                ['clicks', 'COUNT(cl.id)', 'SUM(clicks)'],
+                ['landing_views', "SUM(CASE WHEN $lp THEN 1 ELSE 0 END)", 'SUM(prelander_clicks)'],
+                ['landing_passed', "SUM(CASE WHEN $lp AND $offer THEN 1 ELSE 0 END)", 'SUM(lp_clicks)', "SUM(CASE WHEN $lp AND NOT $reached AND $conv THEN 1 ELSE 0 END)"],
+                ['offer', "SUM(CASE WHEN $offer THEN 1 ELSE 0 END)", 'SUM(lp_clicks) + SUM(straight_offers)', "SUM(CASE WHEN NOT $reached AND $conv THEN 1 ELSE 0 END)"],
+                ['conversion', "SUM(CASE WHEN $conv THEN 1 ELSE 0 END)", '0'],
+                ['sale', "SUM(CASE WHEN $conv AND $sale THEN 1 ELSE 0 END)", '0'],
+            ];
+            $hot = orbitraInsightPlan($pdo, $ctx, [], $from, $to, $asOf);
+            $source = $hot !== null
+                ? orbitraHotHalves($hot, '', $columns, '', "WHERE $where", '')
+                : 'SELECT ' . implode(', ', array_map(static fn($c) => "{$c[1]} AS {$c[0]}", $columns)) . " FROM clicks cl WHERE $where";
+            $st = $pdo->prepare('SELECT ' . implode(', ', array_map(static fn($c) => "SUM({$c[0]}) AS {$c[0]}", $columns)) . " FROM ($source)");
+            $st->execute($hot !== null ? array_merge($params, $params, $params) : $params);
             return array_map('intval', $st->fetch(PDO::FETCH_ASSOC) ?: []);
         };
         $cur = $load($ctx['from'], $ctx['to']);
@@ -866,9 +905,10 @@ if (!function_exists('orbitraAnalyticsInsights')) {
     function orbitraInsightDelay(PDO $pdo, array $ctx): array
     {
         [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
+        $hot = orbitraInsightPlan($pdo, $ctx, [], $ctx['from'], $ctx['to']);
         // julianday(), not strftime('%s'): imported rows may carry fractions.
         $st = $pdo->prepare("SELECT MAX(0, (julianday(cv.created_at) - julianday(cl.created_at)) * 1440.0) AS d
-                             FROM clicks cl JOIN conversions cv ON cv.click_id = cl.id
+                             FROM " . ($hot !== null ? orbitraHotEventClicks($hot, 'cl') : 'clicks cl') . " JOIN conversions cv ON cv.click_id = cl.id
                              WHERE $where AND julianday(cv.created_at) IS NOT NULL ORDER BY d");
         $st->execute($params);
         $minutes = array_map('floatval', $st->fetchAll(PDO::FETCH_COLUMN));
@@ -896,9 +936,13 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         $value = getConversionsValueColumn($pdo) ?? '0';
         [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
         $tz = $ctx['tz'];
-        $st = $pdo->prepare("SELECT date(cl.created_at, '$tz') AS day, COUNT(*) AS clicks, SUM(COALESCE(cl.cost, 0)) AS cost
-                             FROM clicks cl WHERE $where GROUP BY day ORDER BY day");
-        $st->execute($params);
+        $hot = orbitraInsightPlan($pdo, $ctx, ['cl.created_at'], $ctx['from'], $ctx['to']);
+        $source = $hot !== null
+            ? orbitraHotHalves($hot, "date(cl.created_at, '$tz') AS day, ",
+                [['clicks', 'COUNT(cl.id)', 'SUM(clicks)'], ['cost', 'SUM(COALESCE(cl.cost, 0))', 'SUM(cost)']], '', "WHERE $where", 'GROUP BY day')
+            : "SELECT date(cl.created_at, '$tz') AS day, COUNT(*) AS clicks, SUM(COALESCE(cl.cost, 0)) AS cost FROM clicks cl WHERE $where GROUP BY day";
+        $st = $pdo->prepare("SELECT day, SUM(clicks) AS clicks, SUM(cost) AS cost FROM ($source) GROUP BY day HAVING SUM(clicks) > 0 ORDER BY day");
+        $st->execute($hot !== null ? array_merge($params, $params, $params) : $params);
         $days = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $days[$r['day']] = ['clicks' => (int) $r['clicks'], 'cost' => (float) $r['cost'], 'rev' => []];
@@ -909,7 +953,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             SELECT date(cl.created_at, '$tz') AS day,
                    MAX(0, CAST(julianday(date(cv.created_at, '$tz')) - julianday(date(cl.created_at, '$tz')) AS INTEGER)) AS age,
                    SUM($money) AS rev
-            FROM clicks cl JOIN conversions cv ON cv.click_id = cl.id
+            FROM " . ($hot !== null ? orbitraHotEventClicks($hot, 'cl') : 'clicks cl') . " JOIN conversions cv ON cv.click_id = cl.id
             WHERE $where AND NOT ($bad) GROUP BY day, age");
         $st->execute($params);
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
@@ -1173,6 +1217,28 @@ if (!function_exists('orbitraAnalyticsInsights')) {
         $dim = orbitraInsightDimensionSql($pdo, $report === 'fatigue' ? $data['dimension'] : $ctx['dimension']);
         [$where, $params] = orbitraInsightWhere($ctx, $ctx['from'], $ctx['to']);
         $net = orbitraInsightNetRevenueSql($pdo);
+        $hot = $report === 'organic' ? null : orbitraInsightPlan($pdo, $ctx, [$dim], $ctx['from'], $ctx['to'], null, true);
+        if ($hot !== null) {
+            $st = $pdo->prepare('SELECT SUM(clicks) AS clicks, SUM(cost) AS cost, SUM(conversions) AS conversions, SUM(paid) AS paid, SUM(ad_id) AS ad_id,
+                       SUM(CASE WHEN dim IS NOT NULL THEN clicks ELSE 0 END) AS dimension, COUNT(DISTINCT CASE WHEN clicks > 0 THEN dim END) AS variants
+                FROM (SELECT dim, SUM(clicks) AS clicks, SUM(cost) AS cost, SUM(conversions) AS conversions, SUM(paid) AS paid, SUM(ad_id) AS ad_id FROM ('
+                . orbitraHotHalves($hot, "$dim AS dim, ", [
+                    ['clicks', 'COUNT(cl.id)', 'SUM(clicks)'],
+                    ['cost', 'SUM(CASE WHEN cl.cost > 0 THEN 1 ELSE 0 END)', 'SUM(cost_clicks)'],
+                    ['conversions', 'SUM(COALESCE(cl.is_conversion, 0))', '0'],
+                    ['paid', "SUM(CASE WHEN cl.is_conversion = 1 AND $net > 0 THEN 1 ELSE 0 END)", '0'],
+                    ['ad_id', "SUM(CASE WHEN COALESCE(cl.ad_ref, '') <> '' THEN 1 ELSE 0 END)", 'SUM(ad_clicks)'],
+                ], '', "WHERE $where", 'GROUP BY dim') . ') GROUP BY dim)');
+            $st->execute(array_merge($params, $params, $params));
+            $f = array_map('intval', $st->fetch(PDO::FETCH_ASSOC) ?: []);
+            // The share of moves inside the site is a hint shown from 5% up: on
+            // a tracker this big the latest clicks are sample enough.
+            $st = $pdo->prepare('SELECT COUNT(*), SUM(moved) FROM (SELECT ' . orbitraInsightInternalSql($pdo) . " AS moved
+                FROM clicks cl WHERE $where ORDER BY cl.created_at DESC LIMIT 20000)");
+            $st->execute($params);
+            [$sampled, $moved] = array_map('intval', $st->fetch(PDO::FETCH_NUM));
+            $f['internal'] = $sampled > 0 ? (int) round($f['clicks'] * $moved / $sampled) : 0;
+        } else {
         $st = $pdo->prepare("
             SELECT COUNT(*) AS clicks, SUM(CASE WHEN cl.cost > 0 THEN 1 ELSE 0 END) AS cost,
                    SUM(COALESCE(cl.is_conversion, 0)) AS conversions,
@@ -1183,6 +1249,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             FROM clicks cl WHERE $where");
         $st->execute($params);
         $f = array_map('intval', $st->fetch(PDO::FETCH_ASSOC) ?: []);
+        }
         // Whether money is spent at all is a money answer too.
         $noSpend = $finance ? $f['clicks'] > 0 && $f['cost'] === 0 : null;
         if ($f['clicks'] === 0) {
@@ -1287,7 +1354,7 @@ if (!function_exists('orbitraAnalyticsInsights')) {
             'prev_from' => orbitraInsightAddDays($from, -$span), 'prev_to' => orbitraInsightAddDays($from, -1),
             // The previous period seen at the same age as the current one is now.
             'prev_as_of' => gmdate('Y-m-d H:i:s', time() - $span * 86400),
-            'filters' => $filters, 'clauses' => $filterSql['clauses'], 'params' => $filterSql['params'],
+            'filters' => $filters, 'clauses' => $filterSql['clauses'], 'params' => $filterSql['params'], 'fields' => $filterSql['fields'],
             'dimension' => $dim, 'goal' => ($opts['goal'] ?? '') === 'sale' ? 'sale' : 'conversion',
             'finance' => ($opts['finance'] ?? true) !== false,
             'horizon' => max(1, min(30, (int) ($opts['horizon'] ?? 14) ?: 14)),

@@ -99,8 +99,7 @@ try {
     assertEquals(3, $sumClicks($hour2), 'Hourly two days: second day click included');
 
     // 5: the Total row. Additive counts sum, ratios are recomputed from the
-    // sums, and unique clicks are counted once over the whole range — the
-    // same IP on two days is one unique visitor, not two.
+    // sums, and unique clicks add up the flags of the rows, as the dashboard does.
     // [UTC created_at, ip, landing_id, offer_at?, is_conversion, cost]
     $totalRows = [
         ['2026-11-12 09:00:00', '10.9.0.1', 5, true, 0, 0.5],  // 12th MSK: landing → offer
@@ -120,7 +119,7 @@ try {
     $totals = $tot['totals'] ?? [];
     assertEquals(3, (int) ($totals['clicks'] ?? -1), 'Totals: clicks are the sum of the rows');
     assertEquals(3, array_sum(array_map(fn($r) => (int) $r['unique_clicks'], $tot['table'] ?? [])), 'Rows: per-day uniques add up to 3');
-    assertEquals(2, (int) ($totals['unique_clicks'] ?? -1), 'Totals: unique clicks counted once over the range (2, not 3)');
+    assertEquals(3, (int) ($totals['unique_clicks'] ?? -1), 'Totals: unique clicks are the sum of the rows');
     assertEquals(1, (int) ($totals['conversions'] ?? -1), 'Totals: conversions summed');
     assertEquals(2.0, (float) ($totals['cost'] ?? -1), 'Totals: cost summed');
     assertEquals(33.33, (float) ($totals['cr'] ?? -1), 'Totals: CR recomputed from the sums, not averaged (0% and 100%)');
@@ -154,7 +153,7 @@ try {
         'metrics' => 'clicks,unique_clicks', 'timezone' => 'Europe/Moscow']);
     assertEquals(2, (int) ($rowOf($noFilter)['clicks'] ?? -1), 'Uniq mode: campaign B clicks visible without a filter');
     assertEquals(1, (int) ($rowOf($noFilter)['unique_clicks'] ?? -1), 'Uniq mode: rows sum uniq_global without a campaign filter (returning visitor not unique)');
-    assertEquals(2, (int) ($noFilter['totals']['unique_clicks'] ?? -1), 'Uniq mode: totals still COUNT(DISTINCT ip)');
+    assertEquals(1, (int) ($noFilter['totals']['unique_clicks'] ?? -1), 'Uniq mode: the total agrees with the rows');
     $withB = $api(['action' => 'trends', 'group_by' => 'day', 'date_from' => '2026-11-14', 'date_to' => '2026-11-14',
         'metrics' => 'clicks,unique_clicks', 'timezone' => 'Europe/Moscow',
         'filters' => json_encode([['field' => 'campaign_id', 'operator' => 'equals', 'value' => (string) $campaignB]])]);

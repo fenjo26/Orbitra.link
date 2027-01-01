@@ -110,7 +110,9 @@ From about 300,000 clicks a week the tracker keeps hourly totals of recent click
 
 The numbers are the same as without it. When something changes in an hour (a visitor reaches the offer, ad spend is imported), that hour is read from the clicks again until its totals are rebuilt, usually within a few minutes. Conversions and revenue are always read live.
 
-Served from the totals: campaign, stream, offer, landing, source, country, device, OS, browser, day and hour. Two sets cannot be mixed in one report: device / OS / browser combine only with campaign, day and hour. Reports by `sub_id`, URL parameters, ads, cities, IP and other dimensions read the clicks. So does the number of unique visitors in the Trends totals: it counts different IP addresses over the whole period.
+Campaign, stream, offer, landing, source, country, device, OS, browser, day and hour are ready from the start. Any other field or combination works too: `sub_id`, your own URL parameters, creatives, cities, country + zone. The first report with a new set of fields reads the clicks and the tracker notes the set; its totals are then built in the background, latest hours first, and the next reports get faster as it goes. Up to 12 sets of up to 4 fields are kept, and a set nobody has opened for 30 days is dropped.
+
+Still read from the clicks: fields with almost a different value per click (a click ID passed in a `sub_id`), referrers and their domains, and the Organic insight.
 
 Progress is shown in **System status → Statistics rollup**. To switch it off or force it on: `sudo php cli/db_maintenance.php fix --fast-reports=off` (`on`, `auto`).
 

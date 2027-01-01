@@ -387,8 +387,7 @@ if ($reportHot !== null) {
         orbitraHotConversions($reportHot, "LEFT JOIN $convAggSql cv ON cv.click_id = clicks.id $realJoin"),
         "WHERE $rawWhereSeam",
         'GROUP BY ' . implode(', ', $dimGroupBy),
-        'clicks',
-        $reportHotTable
+        'clicks'
     );
 }
 $sql = "
