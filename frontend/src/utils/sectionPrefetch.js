@@ -13,6 +13,7 @@ export const createSectionPrefetcher = (loadersFor, getConnection = () => global
     const requested = new Set();
     let timer = null;
     let running = 0;
+    let opening = 0;
 
     const cancel = () => {
         clearTimeout(timer);
@@ -37,9 +38,24 @@ export const createSectionPrefetcher = (loadersFor, getConnection = () => global
         timer = setTimeout(() => load(tab), PREFETCH_DELAY_MS);
     };
 
+    // Loads a section the user opened (React.lazy calls it on render).
+    const open = async (loader) => {
+        cancel(); // a menu that closed on click never sends mouseleave
+        opening++;
+        try {
+            return await loader();
+        } finally {
+            opening--;
+        }
+    };
+
     return {
         // Spread onto a menu item.
         handlers: (tab) => ({ onMouseEnter: () => schedule(tab), onMouseLeave: cancel }),
-        isRunning: () => running > 0,
+        open,
+        // True while only a prefetch is loading: nobody waits for that code,
+        // so its failure is nobody's problem. Once a section is being opened
+        // the answer is false, even if a prefetch of it is still in flight.
+        isBackgroundOnly: () => running > 0 && opening === 0,
     };
 };

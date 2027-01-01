@@ -30,7 +30,7 @@ connection = undefined;
 
 fail = true;
 await hover('b', PREFETCH_DELAY_MS + 50);
-assert.equal(prefetch.isRunning(), false, 'a failed prefetch is finished');
+assert.equal(prefetch.isBackgroundOnly(), false, 'a failed prefetch is finished');
 fail = false;
 await hover('b', PREFETCH_DELAY_MS + 50);
 assert.equal(calls.filter((c) => c === 'b').length, 2, 'and may be tried again');
@@ -40,4 +40,22 @@ assert.equal(connectionAllowsPrefetch({ effectiveType: '4g' }), true);
 assert.equal(connectionAllowsPrefetch({ effectiveType: '3g' }), false);
 assert.equal(connectionAllowsPrefetch({ effectiveType: 'slow-2g' }), false);
 assert.equal(connectionAllowsPrefetch(undefined), true);
+// A failed chunk reloads the page only when somebody is waiting for it.
+const gate = () => { let reject; const p = new Promise((_, r) => { reject = r; }); return { loader: () => p, reject: () => reject(new Error('404')) }; };
+const slow = gate();
+const pf = createSectionPrefetcher(() => [slow.loader], () => undefined);
+pf.handlers('x').onMouseEnter();
+await wait(PREFETCH_DELAY_MS + 30);
+assert.equal(pf.isBackgroundOnly(), true, 'prefetch alone is background');
+const opened = pf.open(slow.loader).catch(() => 'failed');
+assert.equal(pf.isBackgroundOnly(), false, 'hover, then click while it loads: the user waits');
+slow.reject();
+assert.equal(await opened, 'failed');
+
+let late = 0;
+const pf2 = createSectionPrefetcher(() => [async () => { late++; }], () => undefined);
+pf2.handlers('x').onMouseEnter();
+await pf2.open(async () => {});
+await wait(PREFETCH_DELAY_MS + 30);
+assert.equal(late, 0, 'a quick click cancels the pending prefetch');
 console.log('section prefetch: ok');

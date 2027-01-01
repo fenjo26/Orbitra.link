@@ -40,7 +40,7 @@ if (typeof Node === 'function' && Node.prototype) {
 window.addEventListener('vite:preloadError', (event) => {
     // A prefetch on menu hover that fails must not reload the page under the
     // user; the click that follows loads the chunk again and lands here.
-    if (menuPrefetch.isRunning()) return;
+    if (menuPrefetch.isBackgroundOnly()) return;
     try {
         if (sessionStorage.getItem('orbitra_chunk_reload') === '1') return;
         sessionStorage.setItem('orbitra_chunk_reload', '1');

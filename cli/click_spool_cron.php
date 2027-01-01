@@ -698,14 +698,34 @@ $dead = 0;
 
 $stopReason = '';
 
-$requeue = static function (array $row) use (&$requeued, &$dead): bool {
+// Park one line in clicks.dead.log: whole or not at all. Half a line left by a
+// full disk would swallow the next parked click.
+$park = static function (string $line): bool {
+    $line .= "\n";
+    $fp = @fopen(SPOOL_DEAD_FILE, 'ab');
+    if (!$fp) {
+        return false;
+    }
+    $ok = false;
+    if (flock($fp, LOCK_EX)) {
+        $size = (int) fstat($fp)['size'];
+        $ok = @fwrite($fp, $line) === strlen($line);
+        if (!$ok) {
+            @ftruncate($fp, $size);
+        }
+        flock($fp, LOCK_UN);
+    }
+    fclose($fp);
+    return $ok;
+};
+
+$requeue = static function (array $row) use (&$requeued, &$dead, $park): bool {
     $row['_spool_attempts'] = (int) ($row['_spool_attempts'] ?? 0) + 1;
     if ($row['_spool_attempts'] < SPOOL_MAX_ATTEMPTS && orbitraSpoolClick($row)) {
         $requeued++;
         return true;
     }
-    $line = json_encode($row, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . "\n";
-    if (@file_put_contents(SPOOL_DEAD_FILE, $line, FILE_APPEND | LOCK_EX) === strlen($line)) {
+    if ($park((string) json_encode($row, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))) {
         $dead++;
         return true;
     }
@@ -725,6 +745,13 @@ $replayWalLimitEnv = getenv('ORBITRA_SPOOL_WAL_LIMIT'); // tests
 if (is_numeric($replayWalLimitEnv) && (int) $replayWalLimitEnv > 0) {
     $replayWalLimit = (int) $replayWalLimitEnv;
 }
+// While clicks are diverted to save the disk, the replay may only reuse a
+// journal that folds, never grow it. It is not stopped outright: on a small
+// server with under 2 GB free the divert can last for days, and the clicks
+// would stay out of the statistics all that time.
+if (is_file(__DIR__ . '/../var/cache/wal_divert')) {
+    $replayWalLimit = min($replayWalLimit, WAL_RESTART_THRESHOLD);
+}
 
 // WAL-divert feedback loop: after a divert lifted with ~860k rows in the
 // spool, replaying them all at once would re-inflate the WAL past the quiet
@@ -740,10 +767,10 @@ $walIsBacklogged = static function () use ($pdo, $replayWalFile, $replayWalLimit
     }
     try {
         $fold = $pdo->query('PRAGMA wal_checkpoint(PASSIVE)')->fetch(PDO::FETCH_NUM) ?: [1, -1, -1];
+        $pageSize = (int) $pdo->query('PRAGMA page_size')->fetchColumn();
     } catch (\Throwable $e) {
         return true;
     }
-    $pageSize = (int) $pdo->query('PRAGMA page_size')->fetchColumn();
     return (int) $fold[0] !== 0 || ((int) $fold[1] - (int) $fold[2]) * $pageSize > $replayWalLimit;
 };
 
@@ -759,6 +786,10 @@ $vacuumRunning = is_file(__DIR__ . '/../var/cache/vacuum.running');
 if ($vacuumRunning) {
     $stopReason = 'VACUUM is running';
 }
+
+// Across batches, and due before the first row: many small per-minute batches
+// must not slip under the check, nor each tick add rows to a stuck journal.
+$walCheckCounter = SPOOL_WAL_CHECK_ROWS;
 
 foreach ($batches as $batchFile) {
     if ($stopReason !== '') {
@@ -777,7 +808,6 @@ foreach ($batches as $batchFile) {
         fseek($in, $position);
     }
     $isRetryBatch = str_ends_with($batchFile, '.retry.log');
-    $walCheckCounter = 0;
     while (true) {
         $position = (int) ftell($in); // the row about to be read
         if ((time() - $startedAt) >= $spoolTimeBudget) {
@@ -797,7 +827,7 @@ foreach ($batches as $batchFile) {
         }
         $row = json_decode($line, true);
         if (!is_array($row) || empty($row['id']) || !is_string($row['id'])) {
-            if (@file_put_contents(SPOOL_DEAD_FILE, $line . "\n", FILE_APPEND | LOCK_EX) !== strlen($line) + 1) {
+            if (!$park($line)) {
                 $stopReason = 'the spool directory is not writable';
                 break;
             }

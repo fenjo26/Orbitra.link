@@ -4,25 +4,26 @@ import { useLanguage } from '../contexts/LanguageContext';
 
 import { hourCycleOptions } from '../utils/timeFormat';
 import { adminSectionLoaders } from '../utils/sectionLoaders';
+import { lazySection } from '../utils/menuPrefetch';
 import PageChunkSpinner from './common/PageChunkSpinner';
 
 const API_URL = '/api.php';
 
 // Each section is its own chunk: opening System status must not download the
 // integrations page, which is as big as all the others together.
-const UsersPage = React.lazy(adminSectionLoaders.admin_users);
-const BrandingPage = React.lazy(adminSectionLoaders.admin_branding);
-const GeoProfilesPage = React.lazy(adminSectionLoaders.admin_geo_profiles);
-const Settings = React.lazy(adminSectionLoaders.admin_settings);
-const IntegrationsPage = React.lazy(adminSectionLoaders.admin_integrations);
-const LogsPage = React.lazy(adminSectionLoaders.admin_logs);
-const ArchivePage = React.lazy(adminSectionLoaders.admin_archive);
-const GeoDBPage = React.lazy(adminSectionLoaders.admin_geo_dbs);
-const McpPage = React.lazy(adminSectionLoaders.admin_mcp);
-const MigrationsPage = React.lazy(adminSectionLoaders.admin_migrations);
-const UpdatePage = React.lazy(adminSectionLoaders.admin_update);
-const AggregatorPage = React.lazy(adminSectionLoaders.admin_aggregator);
-const FeedbackPage = React.lazy(adminSectionLoaders.admin_feedback);
+const UsersPage = lazySection(adminSectionLoaders.admin_users);
+const BrandingPage = lazySection(adminSectionLoaders.admin_branding);
+const GeoProfilesPage = lazySection(adminSectionLoaders.admin_geo_profiles);
+const Settings = lazySection(adminSectionLoaders.admin_settings);
+const IntegrationsPage = lazySection(adminSectionLoaders.admin_integrations);
+const LogsPage = lazySection(adminSectionLoaders.admin_logs);
+const ArchivePage = lazySection(adminSectionLoaders.admin_archive);
+const GeoDBPage = lazySection(adminSectionLoaders.admin_geo_dbs);
+const McpPage = lazySection(adminSectionLoaders.admin_mcp);
+const MigrationsPage = lazySection(adminSectionLoaders.admin_migrations);
+const UpdatePage = lazySection(adminSectionLoaders.admin_update);
+const AggregatorPage = lazySection(adminSectionLoaders.admin_aggregator);
+const FeedbackPage = lazySection(adminSectionLoaders.admin_feedback);
 
 const StatusContent = () => {
     const { t } = useLanguage();

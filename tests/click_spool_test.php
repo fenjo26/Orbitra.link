@@ -155,12 +155,40 @@ try {
     putenv('ORBITRA_SPOOL_WAL_LIMIT=100000');
     $runCron();
     $partial = $countWal();
-    check($partial > 0 && $partial < 11000, "an unfoldable WAL pauses the replay ($partial of 11000 written)");
+    check($partial < 11000, "an unfoldable WAL pauses the replay ($partial of 11000 written)");
+    $runCron();
+    check($countWal() === $partial, 'the next tick adds nothing while it still cannot fold');
     $reader->rollBack();
     $reader = null;
     $runCron();
     putenv('ORBITRA_SPOOL_WAL_LIMIT');
     check($countWal() === 11000, 'once it folds, one tick finishes the rest, though the file is still over the limit');
+
+    // Many small batches count together.
+    $reader = new PDO('sqlite:' . $pdo->query("SELECT file FROM pragma_database_list WHERE name = 'main'")->fetchColumn());
+    $pdo->query('PRAGMA wal_checkpoint(TRUNCATE)')->fetchAll();
+    $reader->beginTransaction();
+    $reader->query('SELECT COUNT(*) FROM clicks')->fetchColumn();
+    foreach ([1, 2, 3] as $b) {
+        $many = '';
+        for ($i = 0; $i < 3000; $i++) {
+            $many .= json_encode($row("spool-small-$b-$i")) . "\n";
+        }
+        file_put_contents($work . "/var/spool/clicks.processing.2026010100000$b.1.log", $many);
+    }
+    $countSmall = static fn(): int => (int) $pdo->query("SELECT COUNT(*) FROM clicks WHERE id LIKE 'spool-small-%'")->fetchColumn();
+    putenv('ORBITRA_SPOOL_WAL_LIMIT=100000');
+    $runCron();
+    $partial = $countSmall();
+    check($partial > 0 && $partial < 9000, "three 3000-row batches do not slip under the check ($partial of 9000 written)");
+    $reader->rollBack();
+    $reader = null;
+    // A divert does not keep clicks out of a database whose WAL folds.
+    touch($work . '/var/cache/wal_divert');
+    $runCron();
+    putenv('ORBITRA_SPOOL_WAL_LIMIT');
+    @unlink($work . '/var/cache/wal_divert');
+    check($countSmall() === 9000, 'during a divert the replay goes on while the WAL folds');
 
     // --- 10. parked clicks can be given another try ------------------------------------
     file_put_contents($dead, json_encode($row('spool-parked', ['_spool_attempts' => 30])) . "\n");
