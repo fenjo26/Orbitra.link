@@ -9,6 +9,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.7.0] — 2027-01-01
+
+Orbitra in Brazilian Portuguese and Turkish: 11 interface languages. No migrations.
+
+### Added
+
+- **Portuguese (Brazil) and Turkish**: the whole panel, with dates and numbers in the local format. Switch in Profile → Settings, in the setup wizard, or for a user in Users. A new install opens in the browser's language.
+- **The same languages on the server side**: the Telegram bot (`/lang pt`, `/lang tr`), automation and link-check alerts, Telegram funnel bots, the push unsubscribe page and the AI assistant's answers.
+
+### Fixed
+
+- **Documentation**: the `/lang` command reference listed 7 languages instead of all of them.
+
 ## [2.6.8] — 2027-01-01
 
 Ad spend no longer disappears because of an ad without clicks. No migrations.
