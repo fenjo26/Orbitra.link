@@ -1,79 +1,48 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { buildProxyAddress, parseProxyAddress } from '../../utils/proxyAddress';
 
 /**
  * Dual-mode proxy entry. Vendors hand out proxies either as a ready URL
  * (http://user:pass@host:port) or as columns / ip:port:user:pass — so the
  * component keeps one canonical URL string in the form state (what the
  * engines' parse_url()-based applyProxy expects) and lets the operator work
- * in whichever shape they received. Pasting a colon-format string converts
- * on the fly; the separate fields stay in sync for free.
+ * in whichever shape they received. The string is rewritten to that form on
+ * paste or when the field is left, never under the cursor while typing; a line
+ * below says how it was understood.
  */
 export const ProxyInput = ({ value, onChange, label }) => {
     const { t } = useLanguage();
     const [mode, setMode] = useState('string'); // 'string' | 'blocks'
     const [parts, setParts] = useState({ protocol: 'http', host: '', port: '', user: '', pass: '' });
+    const [typing, setTyping] = useState(false);
 
-    // Parse the canonical string into the separate fields (best effort — a
-    // half-typed URL simply leaves them as they were).
+    // Parse the string into the separate fields (best effort — a half-typed
+    // address simply leaves them as they were).
     useEffect(() => {
         if (!value) {
             setParts(prev => (prev.host === '' && prev.port === '' ? prev : { protocol: prev.protocol, host: '', port: '', user: '', pass: '' }));
             return;
         }
-        try {
-            if (value.includes('://')) {
-                const url = new URL(value);
-                setParts({
-                    protocol: url.protocol.replace(':', '') || 'http',
-                    host: url.hostname || '',
-                    port: url.port || '',
-                    user: decodeURIComponent(url.username || ''),
-                    pass: decodeURIComponent(url.password || '')
-                });
-                return;
-            }
-            const segments = value.split(':');
-            if (segments.length === 4) {
-                // ip:port:user:pass
-                setParts({ protocol: 'http', host: segments[0], port: segments[1], user: segments[2], pass: segments[3] });
-            }
-        } catch {
-            // Incomplete input while typing — keep the fields as they are.
-        }
+        const parsed = parseProxyAddress(value);
+        if (parsed) setParts(parsed);
     }, [value]);
 
     const handlePartChange = (key, val) => {
         const next = { ...parts, [key]: val };
         setParts(next);
-
-        if (!next.host) {
-            onChange('');
-            return;
-        }
-        let full = `${next.protocol || 'http'}://`;
-        if (next.user || next.pass) {
-            full += `${encodeURIComponent(next.user || '')}:${encodeURIComponent(next.pass || '')}@`;
-        }
-        full += next.host;
-        if (next.port) {
-            full += `:${next.port}`;
-        }
-        onChange(full);
+        onChange(buildProxyAddress(next));
     };
 
-    const handleStringChange = (str) => {
-        let clean = str.trim();
-        const segments = clean.split(':');
-        if (segments.length === 4 && !clean.includes('://')) {
-            // ip:port:user:pass → canonical URL, so the engines' parse_url() sees it
-            clean = `http://${segments[2]}:${segments[3]}@${segments[0]}:${segments[1]}`;
-        }
-        onChange(clean);
+    const canonical = (str) => {
+        const parsed = parseProxyAddress(str);
+        return parsed ? buildProxyAddress(parsed) : str.trim();
     };
+
+    const parsedValue = parseProxyAddress(value);
 
     return (
-        <div className="space-y-2">
+        <div className="space-y-2" onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}>
             <div className="flex justify-between items-center gap-2">
                 {label !== undefined && <label className="form-label mb-0">{label}</label>}
                 <div className="flex p-0.5 rounded-lg border text-[11px]" style={{ backgroundColor: 'var(--color-bg-soft)', borderColor: 'var(--color-border)' }}>
@@ -105,13 +74,14 @@ export const ProxyInput = ({ value, onChange, label }) => {
                     <input
                         type="text"
                         value={value || ''}
-                        onChange={(e) => handleStringChange(e.target.value)}
+                        onChange={(e) => onChange(e.nativeEvent.inputType === 'insertFromPaste' ? canonical(e.target.value) : e.target.value)}
+                        onBlur={(e) => { if (canonical(e.target.value) !== (value || '')) onChange(canonical(e.target.value)); }}
                         className="form-input font-mono text-xs"
-                        placeholder="http://user:pass@1.2.3.4:8080"
+                        placeholder="1.2.3.4:8080:user:pass"
                         spellCheck="false"
                     />
                     <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>
-                        {t('proxy.hint', 'Supports http://user:pass@ip:port and ip:port:user:pass formats')}
+                        {t('proxy.hint')}
                     </p>
                 </div>
             ) : (
@@ -126,6 +96,9 @@ export const ProxyInput = ({ value, onChange, label }) => {
                             <option value="http">HTTP</option>
                             <option value="https">HTTPS</option>
                             <option value="socks5">SOCKS5</option>
+                            {!['http', 'https', 'socks5'].includes(parts.protocol) && (
+                                <option value={parts.protocol}>{parts.protocol.toUpperCase()}</option>
+                            )}
                         </select>
                     </div>
                     <div className="col-span-9 sm:col-span-4">
@@ -170,6 +143,17 @@ export const ProxyInput = ({ value, onChange, label }) => {
                         />
                     </div>
                 </div>
+            )}
+
+            {value && parsedValue && (
+                <p className="text-[11px]" style={{ color: 'var(--color-success, #10b981)', wordBreak: 'break-all' }}>
+                    ✓ {parsedValue.protocol.toUpperCase()} · {parsedValue.host}:{parsedValue.port} · {parsedValue.user
+                        ? `${t('proxy.username')}: ${parsedValue.user}`
+                        : t('proxy.noLogin')}
+                </p>
+            )}
+            {value && !parsedValue && !typing && (
+                <p className="text-[11px]" role="alert" style={{ color: 'var(--color-danger, #ef4444)' }}>{t('proxy.invalid')}</p>
             )}
         </div>
     );

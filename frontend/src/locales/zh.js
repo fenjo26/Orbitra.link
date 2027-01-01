@@ -5131,7 +5131,9 @@ export default {
     "proxy": {
         "singleString": "单行文本",
         "separateFields": "分项填报",
-        "hint": "支持 http://user:pass@ip:port 和 ip:port:user:pass 格式",
+        "hint": "粘贴代理商提供的那一行：ip:port:user:pass 或 http://user:pass@ip:port。如果是 SOCKS5，请在前面加 socks5://。只填一个代理，不是列表。",
+        "noLogin": "无需登录",
+        "invalid": "这不像代理地址。至少需要地址和端口，例如 1.2.3.4:8080",
         "host": "主机 / IP",
         "port": "端口",
         "username": "用户名",

@@ -5131,7 +5131,9 @@ export default {
     "proxy": {
         "singleString": "Einzelne Zeile",
         "separateFields": "Getrennte Felder",
-        "hint": "Unterstützt http://user:pass@ip:port und ip:port:user:pass",
+        "hint": "Fügen Sie die Zeile Ihres Proxy-Anbieters ein: ip:port:user:pass oder http://user:pass@ip:port. Bei SOCKS5 socks5:// voranstellen. Ein Proxy, keine Liste.",
+        "noLogin": "ohne Login",
+        "invalid": "Das sieht nicht nach einem Proxy aus. Nötig sind mindestens Adresse und Port, z. B. 1.2.3.4:8080",
         "host": "Host / IP",
         "port": "Port",
         "username": "Benutzer",

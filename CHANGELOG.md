@@ -16,8 +16,13 @@ One migration (104), applied automatically.
 - **Proxy in Pixel Vault profiles** (#35). Set it once and every campaign the pixel is attached to sends its server-side events through it. Changing it in the profile updates those campaigns; a proxy set in a campaign is kept. "Send test event" uses it, saved or not. The campaign's pixel card shows which proxy is in use and whose it is; TikTok pixels get the proxy field in the campaign too.
 - **Pixel Vault for AI agents**: the MCP server and the built-in assistant can list pixels, save a pixel and its proxy, attach it to a campaign and send a test event (4 new tools, 79 in total). Tokens and proxy passwords are never shown to them in lists or test results.
 
+### Changed — proxy field
+
+- **Every proxy field explains itself**: a plain hint on what to paste, a line showing how the address was understood (type, address, login), and a message when it is not a proxy.
+
 ### Fixed
 
+- **Typing a proxy as `ip:port:user:pass` by hand** no longer garbles it after the first letter of the password; `socks5://ip:port:user:pass` works, and port 80 is not lost in "Separate fields".
 - **Re-attaching the same Pixel Vault profile to a campaign** no longer erases the campaign's own proxy and event mapping.
 - **The Pixel Vault test no longer returns the proxy password** to the browser, and the MCP write journal stores proxies without login and password.
 - **Editing a Pixel Vault profile through the API** changes only the fields sent; the others used to be reset to defaults.

@@ -5131,7 +5131,9 @@ export default {
     "proxy": {
         "singleString": "Chuỗi đơn",
         "separateFields": "Các trường riêng",
-        "hint": "Hỗ trợ định dạng http://user:pass@ip:port và ip:port:user:pass",
+        "hint": "Dán dòng mà nhà cung cấp proxy đưa cho bạn: ip:port:user:pass hoặc http://user:pass@ip:port. Nếu là SOCKS5, thêm socks5:// ở đầu. Chỉ một proxy, không phải danh sách.",
+        "noLogin": "không có đăng nhập",
+        "invalid": "Đây không giống proxy. Cần ít nhất địa chỉ và cổng, ví dụ 1.2.3.4:8080",
         "host": "Host / IP",
         "port": "Cổng",
         "username": "Người dùng",

@@ -5131,7 +5131,9 @@ export default {
     "proxy": {
         "singleString": "단일 문자열",
         "separateFields": "개별 필드",
-        "hint": "다음 형식을 지원해요: http://user:pass@ip:port, ip:port:user:pass",
+        "hint": "프록시 업체에서 받은 줄을 그대로 붙여넣으세요: ip:port:user:pass 또는 http://user:pass@ip:port. SOCKS5라면 앞에 socks5://를 붙이세요. 목록이 아닌 프록시 하나만 입력해요.",
+        "noLogin": "로그인 없음",
+        "invalid": "프록시 주소가 아닌 것 같아요. 최소한 주소와 포트가 필요해요. 예: 1.2.3.4:8080",
         "host": "호스트 / IP",
         "port": "포트",
         "username": "사용자",
