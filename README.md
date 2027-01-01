@@ -1,4 +1,4 @@
-# Orbitra v2.6.6 Tracker
+# Orbitra v2.6.7 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,16 +11,14 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.6.6
+## 🆕 What's New in v2.6.7
 
-- 🔒 **PHP in landings and offers is for admins only** — other users keep editing HTML, CSS, JS and images. **If your team uploads PHP landings, an admin now has to do it**
-- 🛡️ **Landings are kept apart from the panel** — a page made by another user cannot act on behalf of the admin who opens it. Visitors see no difference
-- 👤 **Deactivating a user works** — it ends their sessions at once and stops their API keys, MCP and notifications
-- 🌐 **New domains do not open the panel unless you allow it**, however they are added. Domains you already have are not changed
+- 🌍 **A proxy for every pixel** — set it once in the Pixel Vault, and each campaign with this pixel sends its server-side events through it. Change it in one place; a campaign can still have its own
+- 👀 **You see which proxy works** — the pixel's card in the campaign shows the address and whether it comes from the profile. TikTok pixels have the field too
+- ✍️ **The proxy field explains itself** — paste the line from your provider as is; the field shows how it understood it or says what is missing
+- 🤖 **AI agents manage pixels** — the MCP server and the built-in assistant can save a pixel and its proxy, attach it to a campaign and send a test event
 
-This is a security update: if other people have accounts on your panel, install it soon.
-
-Previous release — v2.6.5: the KClient JS code with Base64 works; sites that use it need the code copied again. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
+Previous release — v2.6.6: a security update; install it soon if other people have accounts on your panel. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 

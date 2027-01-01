@@ -1,6 +1,6 @@
 {
-    "version": "2.6.6",
-    "release_notes": "Orbitra 2.6.6. Security update: install it soon if other people have accounts on your panel. PHP in landings and offers can be added and changed only by an admin; other users keep editing HTML, CSS, JS and images. A landing can no longer act on behalf of the admin who opens it. Deactivating a user now works and stops their sessions and API keys at once. New domains do not open the panel unless you allow it; domains you already have are not changed.",
+    "version": "2.6.7",
+    "release_notes": "Orbitra 2.6.7. A proxy for every pixel: set it once in the Pixel Vault and every campaign with this pixel sends its server-side events through it; a campaign can still have its own. The proxy field now explains what to paste and shows how it understood the address. AI agents and the built-in assistant can manage pixels and their proxies. If you typed a SOCKS5 proxy as ip:port:user:pass, check that it starts with socks5://.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2026-12-30"
+    "released_at": "2027-01-01"
 }

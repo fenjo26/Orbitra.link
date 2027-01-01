@@ -9,16 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.6.7] — 2027-01-01
+
+A proxy per pixel: set it once in the Pixel Vault, and campaigns and AI agents use it.
+
 One migration (104), applied automatically.
 
 ### Added
 
-- **Proxy in Pixel Vault profiles** (#35). Set it once and every campaign the pixel is attached to sends its server-side events through it. Changing it in the profile updates those campaigns; a proxy set in a campaign is kept. "Send test event" uses it, saved or not. The campaign's pixel card shows which proxy is in use and whose it is; TikTok pixels get the proxy field in the campaign too.
+- **Proxy in Pixel Vault profiles** ([#35](https://github.com/fenjo26/Orbitra.link/issues/35)). Set it once and every campaign the pixel is attached to sends its server-side events through it. Changing it in the profile updates those campaigns; a proxy set in a campaign is kept. "Send test event" uses it, saved or not. The campaign's pixel card shows which proxy is in use and whose it is; TikTok pixels get the proxy field in the campaign too.
 - **Pixel Vault for AI agents**: the MCP server and the built-in assistant can list pixels, save a pixel and its proxy, attach it to a campaign and send a test event (4 new tools, 79 in total). Tokens and proxy passwords are never shown to them in lists or test results.
-
-### Changed — proxy field
-
-- **Every proxy field explains itself**: a plain hint on what to paste, a line showing how the address was understood (type, address, login), and a message when it is not a proxy.
 
 ### Fixed
 
@@ -29,6 +29,7 @@ One migration (104), applied automatically.
 
 ### Changed
 
+- **Every proxy field explains itself**: a plain hint on what to paste, a line showing how the address was understood (type, address, login), and a message when it is not a proxy.
 - **TON is no longer on the list of known crypto currencies**: the rate source stopped serving it, so it had no automatic rate. It can still be the tracker's currency: Settings → General → Other currency, code `TON`, and your own rate.
 
 ## [2.6.6] — 2026-12-30
