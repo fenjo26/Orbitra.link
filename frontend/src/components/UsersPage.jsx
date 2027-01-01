@@ -609,7 +609,9 @@ const UsersPage = ({ user, subTabHint = null }) => {
                                                 fr: 'Français',
                                                 de: 'Deutsch',
                                                 ko: '한국어',
-                                                vi: 'Tiếng Việt'
+                                                vi: 'Tiếng Việt',
+                                                pt: 'Português (Brasil)',
+                                                tr: 'Türkçe'
                                             }[user.language] || user.language}
                                         </span>
                                     </td>
@@ -766,6 +768,8 @@ const UsersPage = ({ user, subTabHint = null }) => {
                                             <option value="de">Deutsch</option>
                                             <option value="ko">한국어</option>
                                             <option value="vi">Tiếng Việt</option>
+                                            <option value="pt">Português (Brasil)</option>
+                                            <option value="tr">Türkçe</option>
                                         </select>
                                     </div>
                                 </div>

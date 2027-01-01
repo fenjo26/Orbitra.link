@@ -1518,7 +1518,8 @@ const CampaignReports = ({ campaignId, campaignName, onClose, embedded = false }
                                                             data-active={isSortedBy ? 'true' : 'false'}
                                                             onClick={() => requestSort(colId)}
                                                         >
-                                                            <span>{def?.shortLabel || def?.label || colId}</span>
+                                                            {/* English label: lang keeps Turkish uppercasing (i → İ) off it */}
+                                                            <span lang="en">{def?.shortLabel || def?.label || colId}</span>
                                                             <SortIcon sortBy={activeSort} colId={colId} />
                                                         </button>
                                                     </div>

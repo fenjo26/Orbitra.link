@@ -80,7 +80,7 @@ class TelegramFunnel
 
     public static function languages(): array
     {
-        return ['ru', 'en', 'uk', 'es', 'zh', 'fr', 'de', 'ko', 'vi'];
+        return ['ru', 'en', 'uk', 'es', 'zh', 'fr', 'de', 'ko', 'vi', 'pt', 'tr'];
     }
 
     /** Visitor-facing texts. Kept here, not in the admin bot's botText(). */
@@ -140,6 +140,18 @@ class TelegramFunnel
                 'join_button'  => 'Tham gia kênh',
                 'link_expired' => 'Link này đã hết hạn. Vui lòng mở lại từ trang bạn vừa truy cập.',
                 'start_plain'  => 'Để tham gia kênh, hãy mở link trên trang bạn vừa truy cập.',
+            ],
+            'pt' => [
+                'welcome'      => 'Boas-vindas! Falta só um passo — entre no canal:',
+                'join_button'  => 'Entrar no canal',
+                'link_expired' => 'Este link expirou. Abra-o novamente na página de onde você veio.',
+                'start_plain'  => 'Para entrar no canal, abra o link na página de onde você veio.',
+            ],
+            'tr' => [
+                'welcome'      => 'Hoş geldiniz! Tek bir adım kaldı — kanala katılın:',
+                'join_button'  => 'Kanala katıl',
+                'link_expired' => 'Bu linkin süresi doldu. Geldiğiniz sayfadan yeniden açın.',
+                'start_plain'  => 'Kanala katılmak için geldiğiniz sayfadaki linki açın.',
             ],
         ];
         return $texts[$lang][$key] ?? $texts['en'][$key] ?? $key;

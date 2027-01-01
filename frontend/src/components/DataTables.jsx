@@ -53,8 +53,8 @@ const DEFAULT_SORT = { key: 'clicks', dir: 'desc' };
 // instead of squeezing the columns into each other.
 const COLUMNS = [
     { key: 'name', labelKey: 'dashboard.tableName', align: 'left', width: 150 },
-    { key: 'clicks', labelKey: 'metrics.clicks', align: 'right', width: 84 },
-    { key: 'unique_clicks', labelKey: 'dashboard.tableUnique', align: 'right', width: 72 },
+    { key: 'clicks', labelKey: 'metrics.clicks', align: 'right', width: 90 },
+    { key: 'unique_clicks', labelKey: 'dashboard.tableUnique', align: 'right', width: 82 },
     { key: 'conversions', labelKey: 'dashboard.tableConv', align: 'right', width: 76 },
     { key: 'cost', labelKey: 'metrics.cost', align: 'right', width: 88, money: true },
     { key: 'revenue', labelKey: 'metrics.revenue', align: 'right', width: 96, money: true },

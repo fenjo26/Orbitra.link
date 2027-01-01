@@ -1,6 +1,6 @@
 # Telegram bot
 
-The bot sends conversion notifications and a daily digest, and answers commands with statistics. It speaks the same nine languages as the panel.
+The bot sends conversion notifications and a daily digest, and answers commands with statistics. It speaks the same eleven languages as the panel.
 
 ## Connecting
 
@@ -41,7 +41,7 @@ sudo -u www-data php /var/www/orbitra/telegram_poll_cron.php --once
 | `/conversions` | Last 10 conversions |
 | `/notify on\|off` | Conversion notifications; without an argument — current state, a button and the status filter buttons |
 | `/daily on\|off` | Daily digest |
-| `/lang en\|ru\|uk\|es\|zh\|fr\|de` | Bot language; without an argument — choose with buttons |
+| `/lang en\|ru\|uk\|es\|zh\|fr\|de\|ko\|vi\|pt\|tr` | Bot language; without an argument — choose with buttons |
 | `/sources` | Traffic sources and the status of their URL check |
 | `/checksources` | Check all sources' URLs |
 | `/allow ID` | Allow one more chat by its ID |

@@ -102,6 +102,8 @@ const SetupWizard = ({ onComplete }) => {
                     <option value="de">🇩🇪 Deutsch</option>
                     <option value="ko">🇰🇷 한국어</option>
                     <option value="vi">🇻🇳 Tiếng Việt</option>
+                    <option value="pt">🇧🇷 Português (Brasil)</option>
+                    <option value="tr">🇹🇷 Türkçe</option>
                 </select>
             </div>
 
@@ -276,6 +278,8 @@ const SetupWizard = ({ onComplete }) => {
                                         <option value="de">Deutsch</option>
                                         <option value="ko">한국어</option>
                                         <option value="vi">Tiếng Việt</option>
+                                        <option value="pt">Português (Brasil)</option>
+                                        <option value="tr">Türkçe</option>
                                     </select>
                                 </div>
 

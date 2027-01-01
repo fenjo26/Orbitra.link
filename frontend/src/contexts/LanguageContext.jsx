@@ -2,7 +2,7 @@ import React, { createContext, useContext } from 'react';
 import en from '../locales/en';
 
 // Only English (the fallback every missing key resolves to) ships in the main
-// bundle. The other locales are 400–560 KB each; bundling all nine made the
+// bundle. The other locales are 400–560 KB each; bundling them all made the
 // panel's entry script 6 MB, re-parsed on every full reload. Each one is now
 // its own chunk, fetched once for the language actually in use.
 const LOCALE_LOADERS = {
@@ -14,6 +14,8 @@ const LOCALE_LOADERS = {
     de: () => import('../locales/de'),
     ko: () => import('../locales/ko'),
     vi: () => import('../locales/vi'),
+    pt: () => import('../locales/pt'),
+    tr: () => import('../locales/tr'),
 };
 
 // Loaded dictionaries by code. Filled by loadLocale(); t() reads it.

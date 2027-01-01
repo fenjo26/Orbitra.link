@@ -1160,7 +1160,7 @@ const Domains = ({ campaigns, user }) => {
                     value={selectedGroupId}
                     onChange={(e) => setSelectedGroupId(e.target.value)}
                     className="form-select text-xs py-1.5 px-3 rounded-xl tb-release"
-                    style={{ width: '150px' }}
+                    style={{ width: '170px' }}
                 >
                     <option value="">{t('domains.allGroups', 'All Groups')}</option>
                     {domainGroups.map(g => (

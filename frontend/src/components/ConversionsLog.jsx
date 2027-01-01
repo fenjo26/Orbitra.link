@@ -22,7 +22,7 @@ const API_URL = '/api.php';
 // language of the panel, not always in the Russian format.
 const LOCALE_TAGS = {
     ru: 'ru-RU', en: 'en-US', uk: 'uk-UA', es: 'es-ES',
-    zh: 'zh-CN', fr: 'fr-FR', de: 'de-DE', ko: 'ko-KR', vi: 'vi-VN',
+    zh: 'zh-CN', fr: 'fr-FR', de: 'de-DE', ko: 'ko-KR', vi: 'vi-VN', pt: 'pt-BR', tr: 'tr-TR',
 };
 
 // One labelled <select> of the filters row. options: [{ value, label }].

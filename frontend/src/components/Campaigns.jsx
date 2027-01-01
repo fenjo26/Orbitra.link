@@ -1272,7 +1272,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                         value={selectedGroupId}
                         onChange={(e) => setSelectedGroupId(e.target.value)}
                         className="form-select text-xs py-1.5 px-3 rounded-xl tb-release"
-                        style={{ width: '150px' }}
+                        style={{ width: '170px' }}
                     >
                         <option value="">{t('campaigns.allGroups', 'All groups')}</option>
                         {groups.map(g => (
@@ -1285,7 +1285,7 @@ const Campaigns = ({ campaigns: initialCampaigns, refreshData, setActiveTab, set
                         value={selectedSourceId}
                         onChange={(e) => setSelectedSourceId(e.target.value)}
                         className="form-select text-xs py-1.5 px-3 rounded-xl tb-release"
-                        style={{ width: '170px' }}
+                        style={{ width: '200px' }}
                     >
                         <option value="">{t('campaigns.allSources', 'All traffic sources')}</option>
                         {uniqueSources.map(s => (

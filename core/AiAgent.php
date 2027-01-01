@@ -35,6 +35,7 @@ class AiAgent
         'en' => 'English', 'ru' => 'Russian', 'uk' => 'Ukrainian', 'es' => 'Spanish',
         'de' => 'German', 'fr' => 'French', 'zh' => 'Simplified Chinese',
         'ko' => 'Korean', 'vi' => 'Vietnamese',
+        'pt' => 'Brazilian Portuguese', 'tr' => 'Turkish',
     ];
 
     // ---- chats --------------------------------------------------------------

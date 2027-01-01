@@ -55,7 +55,7 @@ $check(strpos($profile, 'stayInEditor') === false && strpos($profile, 'StayInEdi
 $check(!file_exists($src . '/utils/editorPreferences.js'),
     'the stay-after-save helper module is gone');
 
-foreach (['de', 'en', 'es', 'fr', 'ko', 'ru', 'uk', 'vi', 'zh'] as $locale) {
+foreach (['de', 'en', 'es', 'fr', 'ko', 'ru', 'uk', 'vi', 'zh', 'pt', 'tr'] as $locale) {
     $strings = (string) @file_get_contents($src . '/locales/' . $locale . '.js');
     $check($strings !== '' && strpos($strings, 'saveAndClose') === false
         && strpos($strings, 'stayInEditor') === false,

@@ -122,7 +122,7 @@ Key indexes on `clicks`: `(campaign_id, created_at)` for reports, `(ip, ua_hash,
 
 - `App.jsx` — page navigation (no router), session and theme loading;
 - `components/` — pages and editors (about 80), shared components in `components/common/` (tables, drag-and-drop and column widths, MediaPicker, etc.);
-- `contexts/LanguageContext.jsx` + `locales/*.js` — 9 languages; all UI strings go exclusively through `t()`;
+- `contexts/LanguageContext.jsx` + `locales/*.js` — 11 languages; all UI strings go exclusively through `t()`;
 - `utils/` — permissions, conversion colors, integration snippets.
 
 Styling is theme CSS variables in `index.css` plus Tailwind; layout (display, widths, spacing) lives in Tailwind's base layer, so classes in markup work on top of the panel styles.
@@ -153,7 +153,9 @@ follows the others by itself. For every new language:
    `{placeholders}`. Register it in `contexts/LanguageContext.jsx` and add it
    to the language pickers (`ProfileSettings`, `SetupWizard`, `UsersPage`).
 2. The language-to-locale maps that format dates and numbers: `INTL_LOCALES`
-   in `MainChart.jsx`, `LOCALE_TAGS` in `TrendsPage.jsx` and `CohortView.jsx`.
+   in `MainChart.jsx`, `LOCALE_TAGS` in `TrendsPage.jsx`, `CohortView.jsx`,
+   `ConversionsLog.jsx`, `AnalyticsCompareView.jsx` and
+   `AnalyticsInsightsView.jsx`.
 3. The server-side tables that speak the interface language: the bot
    (`botText()` and `orbitraTelegramLanguages()` in `telegram_bot.php`, plus
    the `/lang` code lists in its help texts), the automation notifications

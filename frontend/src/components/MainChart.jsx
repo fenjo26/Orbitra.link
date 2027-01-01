@@ -74,7 +74,7 @@ class ChartErrorBoundary extends Component {
 }
 
 // UI language → a locale Intl formats dates with.
-const INTL_LOCALES = { en: 'en-GB', ru: 'ru', uk: 'uk', es: 'es', de: 'de', fr: 'fr', zh: 'zh-CN', ko: 'ko-KR', vi: 'vi-VN' };
+const INTL_LOCALES = { en: 'en-GB', ru: 'ru', uk: 'uk', es: 'es', de: 'de', fr: 'fr', zh: 'zh-CN', ko: 'ko-KR', vi: 'vi-VN', pt: 'pt-BR', tr: 'tr-TR' };
 
 const LINE_DASH = {
     solid: [],
