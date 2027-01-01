@@ -4493,6 +4493,12 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                 <span> • {t('pixels.gadsServerSide')}: {costConns.find(c => String(c.id) === String(px.connection_id))?.name || `#${px.connection_id}`}</span>
                                                             )}
                                                         </div>
+                                                        {px.proxy_masked && (
+                                                            <div style={{ marginTop: '3px', fontSize: '12px', color: 'var(--color-text-muted)', wordBreak: 'break-all' }}>
+                                                                {t('pixelVault.proxyShort')}: <span style={{ fontFamily: 'monospace' }}>{px.proxy_masked}</span>
+                                                                {px.pixel_profile_id ? ` (${px.proxy_source === 'profile' ? t('pixelVault.proxyFromProfile') : t('pixelVault.proxyOwn')})` : ''}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 );
                                             })}
@@ -4627,6 +4633,19 @@ const CampaignEditor = ({ campaignId, onClose }) => {
 
                                                         {/* Conversions API — server-side delivery. Only meaningful for Meta,
                                                             and only once a Conversions API token is present. */}
+                                                        {pixelForm.type === 'tiktok' && (
+                                                            <div style={{ marginTop: '12px' }}>
+                                                                <ProxyInput
+                                                                    label={t('pixels.proxy')}
+                                                                    value={pixelForm.proxy_url}
+                                                                    onChange={(val) => setPixelForm({ ...pixelForm, proxy_url: val })}
+                                                                />
+                                                                {pixels.find(px => px.id === pixelForm.id)?.pixel_profile_id ? (
+                                                                    <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>{t('pixelVault.proxyInherit')}</p>
+                                                                ) : null}
+                                                            </div>
+                                                        )}
+
                                                         {pixelForm.type === 'facebook' && (
                                                             <div style={{ borderTop: '1px dashed var(--color-border)', paddingTop: '12px' }}>
                                                                 <div style={{ fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>{t('pixels.capiTitle')}</div>

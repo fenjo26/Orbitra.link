@@ -3449,6 +3449,8 @@ export default {
         "proxyHint": "이 픽셀의 서버 이벤트는 연결된 모든 캠페인에서 이 프록시를 거쳐 전송돼요. 캠페인에서 직접 설정한 프록시는 유지돼요.",
         "proxyInherit": "비워두면 Pixel Vault 프로필의 프록시를 사용해요.",
         "proxyShort": "프록시",
+        "proxyFromProfile": "프로필에서 가져옴",
+        "proxyOwn": "캠페인 자체 설정",
         "testEventCode": "테스트 이벤트 코드 (선택)",
         "active": "활성",
         "sendTestEvent": "테스트 이벤트 보내기",

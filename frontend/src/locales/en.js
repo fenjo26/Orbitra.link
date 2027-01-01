@@ -3449,6 +3449,8 @@ export default {
         "proxyHint": "Server-side events of this pixel go through this proxy in every campaign it is attached to. A proxy set in a campaign is kept.",
         "proxyInherit": "Empty = the proxy of the Pixel Vault profile.",
         "proxyShort": "Proxy",
+        "proxyFromProfile": "from the profile",
+        "proxyOwn": "this campaign's own",
         "testEventCode": "Test Event Code (optional)",
         "active": "Active",
         "sendTestEvent": "Send Test Event",

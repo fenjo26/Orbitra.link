@@ -61,6 +61,16 @@ function orbitraPixelProxyMask(string $proxy): string
     return (string) preg_replace('~^([a-z0-9+.-]+://)[^@]*@~', '$1***@', $url);
 }
 
+/** Whose proxy a campaign's pixel uses: 'profile', 'campaign' (its own) or 'none'. */
+function orbitraPixelProxySource(string $campaignProxy, string $profileProxy): string
+{
+    if (trim($campaignProxy) === '') {
+        return 'none';
+    }
+    $canonical = static fn(string $p): string => orbitraPixelProxyNormalize($p) ?? trim($p);
+    return $canonical($campaignProxy) === $canonical($profileProxy) ? 'profile' : 'campaign';
+}
+
 /**
  * Proxy a campaign keeps when its Vault profile is edited or replaced: its own
  * stays, one inherited from the profile (or none) follows the profile.

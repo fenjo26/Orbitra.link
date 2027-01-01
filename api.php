@@ -24881,14 +24881,22 @@ try {
                 break;
             }
             $stmt = $pdo->prepare("
-                SELECT cp.*, pp.name AS profile_name, pp.niche AS profile_niche
+                SELECT cp.*, pp.name AS profile_name, pp.niche AS profile_niche, pp.proxy_url AS profile_proxy
                 FROM campaign_pixels cp
                 LEFT JOIN pixel_profiles pp ON pp.id = cp.pixel_profile_id
                 WHERE cp.campaign_id = ?
                 ORDER BY cp.type, cp.id
             ");
             $stmt->execute([$campaign_id]);
-            echo json_encode(['status' => 'success', 'data' => $stmt->fetchAll()]);
+            require_once __DIR__ . '/core/pixel_proxy.php';
+            $campaignPixels = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($campaignPixels as &$campaignPixel) {
+                $campaignPixel['proxy_source'] = orbitraPixelProxySource((string) $campaignPixel['proxy_url'], (string) $campaignPixel['profile_proxy']);
+                $campaignPixel['proxy_masked'] = orbitraPixelProxyMask((string) $campaignPixel['proxy_url']);
+                unset($campaignPixel['profile_proxy']);
+            }
+            unset($campaignPixel);
+            echo json_encode(['status' => 'success', 'data' => $campaignPixels]);
             break;
 
         case 'save_campaign_pixel':
@@ -25184,8 +25192,7 @@ try {
                         'campaign_id' => (int) $row['campaign_id'],
                         'campaign_name' => (string) $row['campaign_name'],
                         'is_active' => (int) $row['is_active'],
-                        'proxy_source' => $campaignProxy === '' ? 'none'
-                            : ($campaignProxy === trim((string) $row['profile_proxy']) ? 'profile' : 'campaign'),
+                        'proxy_source' => orbitraPixelProxySource($campaignProxy, (string) $row['profile_proxy']),
                         'proxy_masked' => orbitraPixelProxyMask($campaignProxy),
                     ];
                 }

@@ -3449,6 +3449,8 @@ export default {
         "proxyHint": "Sự kiện phía máy chủ của pixel này đi qua proxy này trong mọi chiến dịch được gắn. Proxy đặt trong chiến dịch được giữ nguyên.",
         "proxyInherit": "Để trống = proxy của hồ sơ Pixel Vault.",
         "proxyShort": "Proxy",
+        "proxyFromProfile": "từ hồ sơ",
+        "proxyOwn": "riêng của chiến dịch",
         "testEventCode": "Mã sự kiện thử nghiệm (tùy chọn)",
         "active": "Hoạt động",
         "sendTestEvent": "Gửi sự kiện thử nghiệm",

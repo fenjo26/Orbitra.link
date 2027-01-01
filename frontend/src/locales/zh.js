@@ -3449,6 +3449,8 @@ export default {
         "proxyHint": "此像素的服务器端事件在所有已关联的广告系列中都通过该代理发送。广告系列中单独设置的代理会保留。",
         "proxyInherit": "留空 = 使用 Pixel Vault 配置的代理。",
         "proxyShort": "代理",
+        "proxyFromProfile": "来自配置",
+        "proxyOwn": "广告系列单独设置",
         "testEventCode": "测试事件代码（可选）",
         "active": "启用",
         "sendTestEvent": "发送测试事件",

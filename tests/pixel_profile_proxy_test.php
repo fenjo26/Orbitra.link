@@ -123,6 +123,9 @@ try {
     $form = ['campaign_id' => 902, 'id' => $px['id'], 'type' => 'facebook', 'pixel_id' => '111', 'token' => 'EAATEST', 'events' => 'Lead', 'mapping_json' => '{"lead":"Lead"}'];
     $call('save_campaign_pixel', $form + ['proxy_url' => $own]);
     $check('a campaign can have its own proxy', $proxyOf(902) === $own, $row(902));
+    $card = static fn(int $cid): array => $call("campaign_pixels&campaign_id=$cid")['data'][0] ?? [];
+    $check('the campaign shows whose proxy is in use', ($card(901)['proxy_source'] ?? '') === 'profile' && ($card(902)['proxy_source'] ?? '') === 'campaign'
+        && ($card(902)['proxy_masked'] ?? '') === 'socks5://***@9.9.9.9:1080' && !array_key_exists('profile_proxy', $card(902)), $card(902));
     $call('attach_pixel_profile', ['campaign_id' => 902, 'pixel_profile_id' => $p1]);
     $check('re-attaching the same profile keeps it and the mapping', $proxyOf(902) === $own && $row(902)['mapping_json'] === '{"lead":"Lead"}', $row(902));
 
