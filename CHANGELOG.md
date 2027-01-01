@@ -9,6 +9,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+One migration (104), applied automatically.
+
+### Added
+
+- **Proxy in Pixel Vault profiles** (#35). Set it once and every campaign the pixel is attached to sends its server-side events through it. Changing it in the profile updates those campaigns; a proxy set in a campaign is kept. "Send test event" uses it, saved or not.
+- **Pixel Vault for AI agents**: the MCP server and the built-in assistant can list pixels, save a pixel and its proxy, attach it to a campaign and send a test event (4 new tools, 79 in total). Tokens and proxy passwords are never shown to them in lists or test results.
+
+### Fixed
+
+- **Re-attaching the same Pixel Vault profile to a campaign** no longer erases the campaign's own proxy and event mapping.
+- **The Pixel Vault test no longer returns the proxy password** to the browser, and the MCP write journal stores proxies without login and password.
+- **Editing a Pixel Vault profile through the API** changes only the fields sent; the others used to be reset to defaults.
+
 ### Changed
 
 - **TON is no longer on the list of known crypto currencies**: the rate source stopped serving it, so it had no automatic rate. It can still be the tracker's currency: Settings → General → Other currency, code `TON`, and your own rate.

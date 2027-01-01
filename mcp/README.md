@@ -115,6 +115,7 @@ Quit Claude Desktop completely (⌘Q on macOS) and reopen it — the config is o
 | `orbitra_telegram_status` | Telegram bot state (webhook/polling, last error) |
 | `orbitra_integrations_status` | What is connected: Cloudflare, Telegram, traffic sources (FB/TikTok/Google Ads) |
 | `orbitra_list_traffic_sources` | Traffic sources |
+| `orbitra_list_pixel_profiles` | Pixel Vault: saved pixels, their masked proxy and the campaigns they are attached to |
 | `orbitra_list_landings` | Landing pages |
 | `orbitra_list_affiliate_networks` | Affiliate/CPA networks |
 | `orbitra_list_conversions` | Conversion log (filter/paginate) |
@@ -134,6 +135,7 @@ Quit Claude Desktop completely (⌘Q on macOS) and reopen it — the config is o
 | `orbitra_create_domain` / `orbitra_delete_domain` / `orbitra_check_domain_dns` | Domains |
 | `orbitra_reissue_ssl` / `orbitra_run_ssl_worker` | Issue Let's Encrypt certificates: one domain now (synchronous, slow) / work the pending queue (up to 5 per call). Admin key |
 | `orbitra_save_app_config` | Create / update an App Config (mints a config_key on create) |
+| `orbitra_save_pixel_profile` / `orbitra_attach_pixel_profile` / `orbitra_test_pixel_profile` | Pixel Vault: save a pixel and its proxy, attach it to a campaign, send a test event through that proxy. Admin key |
 | `orbitra_create_traffic_source` / `orbitra_list_traffic_source_templates` | Sources |
 | `orbitra_create_landing` | Landing entries |
 

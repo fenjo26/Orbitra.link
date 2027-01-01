@@ -270,7 +270,7 @@ const IntegrationsPage = () => {
     // means "keep the existing secret".
     const emptyPixelProfileForm = {
         traffic_source: 'facebook', niche: 'General', name: '', pixel_id: '', token: '',
-        event_url: '', test_event_code: '', events: 'PageView,Lead,Purchase', is_active: 1, browser_pixel: 1
+        event_url: '', test_event_code: '', events: 'PageView,Lead,Purchase', is_active: 1, browser_pixel: 1, proxy_url: ''
     };
     const [pixelProfiles, setPixelProfiles] = useState([]);
     const [pixelProfilesLoading, setPixelProfilesLoading] = useState(false);
@@ -3437,6 +3437,7 @@ const IntegrationsPage = () => {
         events: profile.events || 'PageView,Lead,Purchase',
         is_active: profile.is_active ? 1 : 0,
         browser_pixel: profile.browser_pixel ? 1 : 0,
+        proxy_url: profile.proxy_url || '',
         has_token: !!profile.has_token,
     });
     // Browser code exists for Meta and TikTok; a profile needs a token or the
@@ -3517,6 +3518,10 @@ const IntegrationsPage = () => {
                     event_url: pixelProfileForm.event_url,
                     test_event_code: pixelProfileForm.test_event_code,
                 };
+            // An unsaved proxy is tested as typed. Left alone, it is not sent, so
+            // the test also covers campaigns that have a proxy of their own.
+            const savedProxy = pixelProfiles.find(p => String(p.id) === String(pixelProfileEditing))?.proxy_url || '';
+            if (!profile && pixelProfileForm.proxy_url !== savedProxy) payload.proxy_url = pixelProfileForm.proxy_url;
             const res = await axios.post(`${API_URL}?action=pixel_profile_test_event`, payload);
             setPixelProfileMessage({
                 type: res.data.status === 'success' ? 'success' : 'error',
@@ -3631,6 +3636,14 @@ const IntegrationsPage = () => {
                                         placeholder="TEST12345" />
                                 </div>
                             </div>
+                            <div>
+                                <ProxyInput
+                                    label={t('pixels.proxy')}
+                                    value={pixelProfileForm.proxy_url}
+                                    onChange={(val) => setPixelProfileForm(prev => ({ ...prev, proxy_url: val }))}
+                                />
+                                <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>{t('pixelVault.proxyHint')}</p>
+                            </div>
                             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
                                 <input type="checkbox" checked={!!pixelProfileForm.is_active}
                                     onChange={e => setPixelProfileForm({ ...pixelProfileForm, is_active: e.target.checked ? 1 : 0 })} />
@@ -3736,6 +3749,7 @@ const IntegrationsPage = () => {
                                                             {' · '}{t('pixelVault.token')}: <span style={{ fontFamily: 'monospace' }}>{profile.token_masked || '—'}</span>
                                                             {profile.browser_pixel ? <>{' · '}{t('pixelVault.browserPixelShort')}</> : null}
                                                         </div>
+                                                        {profile.proxy_masked && <div style={{ marginTop: '3px', fontSize: '11px', color: 'var(--color-text-muted)', wordBreak: 'break-all' }}>{t('pixelVault.proxyShort')}: <span style={{ fontFamily: 'monospace' }}>{profile.proxy_masked}</span></div>}
                                                         {profile.event_url && <div style={{ marginTop: '3px', fontSize: '11px', color: 'var(--color-text-muted)', wordBreak: 'break-all' }}>{profile.event_url}</div>}
                                                     </div>
                                                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -3942,6 +3956,9 @@ const IntegrationsPage = () => {
                                         value={capiForm.proxy_url}
                                         onChange={(val) => setCapiForm({ ...capiForm, proxy_url: val })}
                                     />
+                                    {capiForm.pixel_profile_id ? (
+                                        <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '4px' }}>{t('pixelVault.proxyInherit')}</p>
+                                    ) : null}
                                 </div>
                             </div>
 

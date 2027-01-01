@@ -791,7 +791,7 @@ try {
             $pdo->exec("CREATE INDEX IF NOT EXISTS idx_campaign_rule_log_campaign ON campaign_rule_log(campaign_id, id)");
         }
     }
-    $LATEST_SCHEMA_VERSION = 103;
+    $LATEST_SCHEMA_VERSION = 104;
 
     $schemaVersion = 0;
     try {
@@ -4828,6 +4828,16 @@ try {
                 // (language, city, URL parameters) — core/conversion_clicks.php.
                 require_once __DIR__ . '/core/conversion_clicks.php';
                 orbitraConversionClicksSchema($pdo);
+            }
+
+            if ($schemaVersion < 104) {
+                // Migration 104: a Pixel Vault profile's own proxy, inherited by
+                // the campaigns it is attached to — core/pixel_proxy.php.
+                try {
+                    $pdo->exec("ALTER TABLE pixel_profiles ADD COLUMN proxy_url TEXT NOT NULL DEFAULT ''");
+                } catch (\Throwable $e) {
+                    // Column already present on a half-migrated DB.
+                }
             }
 
             // Mark schema as up-to-date. This must be last.

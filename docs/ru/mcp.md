@@ -110,12 +110,13 @@ https://ваш-трекер.example.com/mcp.php?k=ВАШ_КЛЮЧ
 - **Ключ или URL неверны.** Проверьте отдельно: `ORBITRA_URL=... ORBITRA_API_KEY=... npm run smoke -- --ping`.
 - **`403 API key is read-only`** на создание или изменение — нужен Write-ключ, Read-ключ отдаёт только аналитику.
 
-## Инструменты (75)
+## Инструменты (79)
 
 **Чтение:** `orbitra_ping`, `orbitra_get_metrics`, `orbitra_get_chart`, `orbitra_list_campaigns`,
 `orbitra_campaigns_stats`, `orbitra_get_campaign`, `orbitra_campaign_report`, `orbitra_list_offers`, `orbitra_get_offer`,
 `orbitra_all_offers`, `orbitra_list_domains`, `orbitra_ssl_environment`, `orbitra_get_integration_code`,
 `orbitra_list_app_configs`, `orbitra_telegram_status`, `orbitra_integrations_status`, `orbitra_list_traffic_sources`,
+`orbitra_list_pixel_profiles`,
 `orbitra_list_landings`, `orbitra_list_affiliate_networks`, `orbitra_list_conversions`,
 `orbitra_recent_clicks`, `orbitra_system_status`,
 `orbitra_campaign_rules`, `orbitra_text_tests`, `orbitra_text_test_candidates`,
@@ -131,6 +132,7 @@ https://ваш-трекер.example.com/mcp.php?k=ВАШ_КЛЮЧ
 `orbitra_list_landing_files`, `orbitra_read_landing_file`, `orbitra_create_local_landing`, `orbitra_write_landing_file`,
 `orbitra_list_offer_files`, `orbitra_read_offer_file`, `orbitra_create_local_offer`, `orbitra_write_offer_file`,
 `orbitra_crm_leads`, `orbitra_crm_lead_evidence`, `orbitra_crm_update_lead`,
+`orbitra_save_pixel_profile`, `orbitra_attach_pixel_profile`, `orbitra_test_pixel_profile`,
 `orbitra_create_traffic_source`,
 `orbitra_list_traffic_source_templates`, `orbitra_create_landing`.
 

@@ -4601,6 +4601,9 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                             value={pixelForm.proxy_url}
                                                                             onChange={(val) => setPixelForm({ ...pixelForm, proxy_url: val })}
                                                                         />
+                                                                        {pixels.find(px => px.id === pixelForm.id)?.pixel_profile_id ? (
+                                                                            <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>{t('pixelVault.proxyInherit')}</p>
+                                                                        ) : null}
 
                                                                         <div style={{ marginTop: '10px' }}>
                                                                             <button
@@ -4677,6 +4680,9 @@ const CampaignEditor = ({ campaignId, onClose }) => {
                                                                             value={pixelForm.proxy_url}
                                                                             onChange={(val) => setPixelForm({ ...pixelForm, proxy_url: val })}
                                                                         />
+                                                                        {pixels.find(px => px.id === pixelForm.id)?.pixel_profile_id ? (
+                                                                            <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>{t('pixelVault.proxyInherit')}</p>
+                                                                        ) : null}
                                                                     </div>
                                                                 </div>
 

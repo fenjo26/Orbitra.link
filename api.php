@@ -24945,6 +24945,34 @@ try {
                     }
                 }
 
+                // Proxy: empty means the Vault profile's. The campaign editor does
+                // not send the profile id, so the row's own link counts too; on a
+                // switch to another profile the old one's proxy is not carried over.
+                require_once __DIR__ . '/core/pixel_proxy.php';
+                $proxy_url = orbitraPixelProxyNormalize($proxy_url) ?? $proxy_url;
+                $linkedProfileId = 0;
+                if ($id) {
+                    $linkedStmt = $pdo->prepare("SELECT pixel_profile_id FROM campaign_pixels WHERE id = ? AND campaign_id = ? LIMIT 1");
+                    $linkedStmt->execute([$id, $campaign_id]);
+                    $linkedProfileId = (int) $linkedStmt->fetchColumn();
+                    $linkedStmt->closeCursor();
+                }
+                $proxyProfileId = $profileIdProvided ? $pixelProfileId : $linkedProfileId;
+                if ($proxyProfileId > 0) {
+                    $profileProxyStmt = $pdo->prepare("SELECT proxy_url FROM pixel_profiles WHERE id = ? LIMIT 1");
+                    $profileProxy = static function (int $pid) use ($profileProxyStmt): string {
+                        $profileProxyStmt->execute([$pid]);
+                        $value = (string) $profileProxyStmt->fetchColumn();
+                        $profileProxyStmt->closeCursor();
+                        return $value;
+                    };
+                    $proxy_url = orbitraPixelProxyAfterSync(
+                        $proxy_url,
+                        $linkedProfileId > 0 ? $profileProxy($linkedProfileId) : '',
+                        $profileProxy($proxyProfileId)
+                    );
+                }
+
                 // Pixel Vault credentials never travel to React. Selecting a
                 // saved profile sends only its id; resolve the full token here.
                 if ($pixelProfileId > 0) {
@@ -25129,12 +25157,39 @@ try {
 
             $stmt = $pdo->query("
                 SELECT id, traffic_source, niche, name, pixel_id, token, event_url,
-                       test_event_code, events, is_active, browser_pixel, created_at, updated_at
+                       test_event_code, events, is_active, browser_pixel, proxy_url, created_at, updated_at
                 FROM pixel_profiles
                 ORDER BY lower(niche), lower(name), id
             ");
             $profiles = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $groupedProfiles = [];
+            // The proxy carries a password. Only an admin's own browser session
+            // gets it whole, for the edit form; API keys (MCP, the assistant)
+            // and other users see the address.
+            require_once __DIR__ . '/core/pixel_proxy.php';
+            $isAdminCaller = ($_SESSION['role'] ?? '') === 'admin';
+            $showProxySecret = $isAdminCaller && $apiKeyAuth === null && ($_SESSION['auth_via'] ?? '') !== 'api_key';
+            // Which campaigns each profile is attached to, and whose proxy they use.
+            $attachedCampaigns = [];
+            if ($isAdminCaller) {
+                foreach ($pdo->query("
+                    SELECT cp.pixel_profile_id, cp.campaign_id, c.name AS campaign_name, cp.is_active, cp.proxy_url, pp.proxy_url AS profile_proxy
+                    FROM campaign_pixels cp
+                    JOIN pixel_profiles pp ON pp.id = cp.pixel_profile_id
+                    JOIN campaigns c ON c.id = cp.campaign_id
+                    ORDER BY cp.id
+                ")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    $campaignProxy = trim((string) $row['proxy_url']);
+                    $attachedCampaigns[(int) $row['pixel_profile_id']][] = [
+                        'campaign_id' => (int) $row['campaign_id'],
+                        'campaign_name' => (string) $row['campaign_name'],
+                        'is_active' => (int) $row['is_active'],
+                        'proxy_source' => $campaignProxy === '' ? 'none'
+                            : ($campaignProxy === trim((string) $row['profile_proxy']) ? 'profile' : 'campaign'),
+                        'proxy_masked' => orbitraPixelProxyMask($campaignProxy),
+                    ];
+                }
+            }
             foreach ($profiles as &$profile) {
                 $token = trim((string) ($profile['token'] ?? ''));
                 $profile['has_token'] = $token !== '';
@@ -25144,6 +25199,13 @@ try {
                 unset($profile['token']);
                 $profile['is_active'] = (int) ($profile['is_active'] ?? 0);
                 $profile['browser_pixel'] = (int) ($profile['browser_pixel'] ?? 0);
+                $profile['proxy_masked'] = orbitraPixelProxyMask((string) $profile['proxy_url']);
+                if (!$showProxySecret) {
+                    unset($profile['proxy_url']);
+                }
+                if ($isAdminCaller) {
+                    $profile['campaigns'] = $attachedCampaigns[(int) $profile['id']] ?? [];
+                }
 
                 $niche = trim((string) ($profile['niche'] ?? '')) ?: 'General';
                 $source = trim((string) ($profile['traffic_source'] ?? '')) ?: 'facebook';
@@ -25198,8 +25260,8 @@ try {
                 $copyName = trim((string) ($data['name'] ?? '')) ?: ((string) $sourceProfile['name'] . ' Copy');
                 $insertCopy = $pdo->prepare("
                     INSERT INTO pixel_profiles
-                        (traffic_source, niche, name, pixel_id, token, event_url, test_event_code, events, is_active, browser_pixel)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        (traffic_source, niche, name, pixel_id, token, event_url, test_event_code, events, is_active, browser_pixel, proxy_url)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 $insertCopy->execute([
                     $sourceProfile['traffic_source'],
@@ -25212,6 +25274,7 @@ try {
                     $sourceProfile['events'],
                     $sourceProfile['is_active'],
                     (int) ($sourceProfile['browser_pixel'] ?? 0),
+                    (string) ($sourceProfile['proxy_url'] ?? ''),
                 ]);
                 $newId = (int) $pdo->lastInsertId();
                 logAudit($pdo, 'CREATE', 'Pixel Profile', (string) $newId, ['duplicated_from' => $duplicateFromId]);
@@ -25220,6 +25283,14 @@ try {
             }
 
             $id = (int) ($data['id'] ?? 0);
+            // An edit changes only the fields it names: an API client that sets
+            // a proxy must not reset the niche, events or status on the way.
+            if ($id > 0) {
+                $storedStmt = $pdo->prepare("SELECT traffic_source, niche, name, pixel_id, event_url, test_event_code, events, is_active, proxy_url FROM pixel_profiles WHERE id = ? LIMIT 1");
+                $storedStmt->execute([$id]);
+                $data += $storedStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $storedStmt->closeCursor();
+            }
             $allowedSources = ['facebook', 'tiktok', 'google_ads', 'snapchat', 'pinterest'];
             $trafficSource = strtolower(trim((string) ($data['traffic_source'] ?? 'facebook')));
             if ($trafficSource === 'google') {
@@ -25250,6 +25321,12 @@ try {
                 echo json_encode(['status' => 'error', 'message' => 'Name and Pixel ID are required']);
                 break;
             }
+            require_once __DIR__ . '/core/pixel_proxy.php';
+            $proxyUrl = orbitraPixelProxyNormalize((string) ($data['proxy_url'] ?? ''));
+            if ($proxyUrl === null) {
+                echo json_encode(['status' => 'error', 'message' => 'Proxy must be scheme://user:pass@host:port (http, https, socks5, socks4) or host:port:user:pass']);
+                break;
+            }
             require_once __DIR__ . '/core/event_url.php';
             if ($eventUrl !== '' && !orbitraEventUrlIsValid($eventUrl)) {
                 echo json_encode(['status' => 'error', 'message' => 'Event URL must be a valid URL or use the macros {campaign_url}, {landing_url}, {offer_url}, {clickid}']);
@@ -25259,7 +25336,7 @@ try {
             try {
                 $pdo->beginTransaction();
                 if ($id > 0) {
-                    $currentStmt = $pdo->prepare("SELECT token, event_url FROM pixel_profiles WHERE id = ? LIMIT 1");
+                    $currentStmt = $pdo->prepare("SELECT token, event_url, proxy_url FROM pixel_profiles WHERE id = ? LIMIT 1");
                     $currentStmt->execute([$id]);
                     $currentProfile = $currentStmt->fetch(PDO::FETCH_ASSOC);
                     $existingToken = $currentProfile['token'] ?? '';
@@ -25286,27 +25363,29 @@ try {
                     $update = $pdo->prepare("
                         UPDATE pixel_profiles
                         SET traffic_source=?, niche=?, name=?, pixel_id=?, token=?, event_url=?,
-                            test_event_code=?, events=?, is_active=?, browser_pixel=?, updated_at=CURRENT_TIMESTAMP
+                            test_event_code=?, events=?, is_active=?, browser_pixel=?, proxy_url=?, updated_at=CURRENT_TIMESTAMP
                         WHERE id=?
                     ");
-                    $update->execute([$trafficSource, $niche, $name, $pixelId, $token, $eventUrl, $testEventCode, $events, $isActive, $browserPixel, $id]);
+                    $update->execute([$trafficSource, $niche, $name, $pixelId, $token, $eventUrl, $testEventCode, $events, $isActive, $browserPixel, $proxyUrl, $id]);
 
                     // Keep every attached campaign in sync with the central
                     // record. campaign_pixels remains the runtime snapshot used
                     // by postback.php and the existing delivery queue. An Event
-                    // URL set on the campaign itself is not overwritten.
-                    $attachedStmt = $pdo->prepare("SELECT id, event_source_url FROM campaign_pixels WHERE pixel_profile_id = ?");
+                    // URL or proxy set on the campaign itself is not overwritten.
+                    $attachedStmt = $pdo->prepare("SELECT id, event_source_url, proxy_url FROM campaign_pixels WHERE pixel_profile_id = ?");
                     $attachedStmt->execute([$id]);
                     $sync = $pdo->prepare("
                         UPDATE campaign_pixels
                         SET type=?, pixel_id=?, token=?, events=?, test_event_code=?,
-                            event_source_url=?, is_active=?, browser_pixel=?
+                            event_source_url=?, is_active=?, browser_pixel=?, proxy_url=?
                         WHERE id=?
                     ");
                     foreach ($attachedStmt->fetchAll(PDO::FETCH_ASSOC) as $attached) {
                         $sync->execute([$trafficSource, $pixelId, $token, $events, $testEventCode,
                             orbitraEventUrlAfterSync((string) $attached['event_source_url'], (string) $currentProfile['event_url'], $eventUrl),
-                            $isActive, $browserPixel, $attached['id']]);
+                            $isActive, $browserPixel,
+                            orbitraPixelProxyAfterSync((string) $attached['proxy_url'], (string) $currentProfile['proxy_url'], $proxyUrl),
+                            $attached['id']]);
                     }
                 } else {
                     // Without a token the profile can only be a browser pixel.
@@ -25320,10 +25399,10 @@ try {
                     }
                     $insert = $pdo->prepare("
                         INSERT INTO pixel_profiles
-                            (traffic_source, niche, name, pixel_id, token, event_url, test_event_code, events, is_active, browser_pixel)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            (traffic_source, niche, name, pixel_id, token, event_url, test_event_code, events, is_active, browser_pixel, proxy_url)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ");
-                    $insert->execute([$trafficSource, $niche, $name, $pixelId, $token, $eventUrl, $testEventCode, $events, $isActive, (int) ($browserPixel ?? 0)]);
+                    $insert->execute([$trafficSource, $niche, $name, $pixelId, $token, $eventUrl, $testEventCode, $events, $isActive, (int) ($browserPixel ?? 0), $proxyUrl]);
                     $id = (int) $pdo->lastInsertId();
                 }
                 $pdo->commit();
@@ -25394,6 +25473,16 @@ try {
                 echo json_encode(['status' => 'error', 'message' => 'Campaign not found']);
                 break;
             }
+            // Optional: a proxy of this campaign's own; '' goes back to the profile's.
+            require_once __DIR__ . '/core/pixel_proxy.php';
+            $ownProxy = null;
+            if (isset($data['proxy_url'])) {
+                $ownProxy = orbitraPixelProxyNormalize((string) $data['proxy_url']);
+                if ($ownProxy === null) {
+                    echo json_encode(['status' => 'error', 'message' => 'Proxy must be scheme://user:pass@host:port (http, https, socks5, socks4) or host:port:user:pass']);
+                    break;
+                }
+            }
 
             try {
                 $pdo->beginTransaction();
@@ -25401,9 +25490,12 @@ try {
                 // pixels remain untouched; changing the selector replaces only
                 // the previously attached Vault profile. An Event URL set on
                 // the campaign itself carries over to a profile of the same source.
+                // A proxy belongs to an ad account, so the campaign's own one
+                // (like its event mapping) survives only re-attaching the same profile.
                 require_once __DIR__ . '/core/event_url.php';
                 $previousStmt = $pdo->prepare("
-                    SELECT cp.type, cp.event_source_url, pp.event_url AS profile_url
+                    SELECT cp.type, cp.event_source_url, pp.event_url AS profile_url,
+                           cp.pixel_profile_id, cp.proxy_url, cp.mapping_json, cp.api_version, pp.proxy_url AS profile_proxy
                     FROM campaign_pixels cp LEFT JOIN pixel_profiles pp ON pp.id = cp.pixel_profile_id
                     WHERE cp.campaign_id = ? AND cp.pixel_profile_id IS NOT NULL
                     ORDER BY cp.id DESC LIMIT 1
@@ -25433,8 +25525,17 @@ try {
                         INSERT INTO campaign_pixels
                             (campaign_id, pixel_profile_id, type, pixel_id, token, events, is_active,
                              mapping_json, test_event_code, proxy_url, api_version, event_source_url, browser_pixel)
-                        VALUES (?, ?, ?, ?, ?, ?, 1, NULL, ?, '', '', ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
                     ");
+                    $sameProfile = $previousPixel && (int) $previousPixel['pixel_profile_id'] === $profileId;
+                    $attachProxy = (string) ($profile['proxy_url'] ?? '');
+                    if ($ownProxy !== null) {
+                        $attachProxy = $ownProxy !== '' ? $ownProxy : $attachProxy;
+                    } elseif ($sameProfile) {
+                        $attachProxy = orbitraPixelProxyAfterSync(
+                            (string) $previousPixel['proxy_url'], (string) $previousPixel['profile_proxy'], $attachProxy
+                        );
+                    }
                     $attachEventUrl = (string) $profile['event_url'];
                     if ($previousPixel && $previousPixel['type'] === $profile['traffic_source']) {
                         $attachEventUrl = orbitraEventUrlAfterSync(
@@ -25448,7 +25549,10 @@ try {
                         $profile['pixel_id'],
                         $profile['token'],
                         $profile['events'],
+                        $sameProfile ? $previousPixel['mapping_json'] : null,
                         $profile['test_event_code'],
+                        $attachProxy,
+                        $sameProfile ? (string) $previousPixel['api_version'] : '',
                         $attachEventUrl,
                         (int) ($profile['browser_pixel'] ?? 0),
                     ]);
@@ -25459,6 +25563,7 @@ try {
                 echo json_encode(['status' => 'success', 'data' => [
                     'pixel_profile_id' => $profileId ?: null,
                     'campaign_pixel_id' => $campaignPixelId,
+                    'proxy_masked' => orbitraPixelProxyMask($attachProxy ?? ''),
                 ]]);
             } catch (\Throwable $e) {
                 if ($pdo->inTransaction()) {
@@ -25501,11 +25606,13 @@ try {
                 break;
             }
 
-            // A test that does not use the production transport is not a test. The
-            // profile itself carries no proxy; the campaign pixels attached to it do,
-            // and that is the path a real conversion takes. Test every distinct
-            // transport the profile is actually delivered through, so a dead proxy
-            // fails here instead of silently in production.
+            // A test that does not use the production transport is not a test: the
+            // campaign pixels attached to the profile are the path a real
+            // conversion takes, each through the profile's proxy or its own. Test
+            // every distinct transport, and the profile's proxy even before it is
+            // attached anywhere, so a dead proxy fails here instead of silently in
+            // production.
+            require_once __DIR__ . '/core/pixel_proxy.php';
             $transports = [];
             if ($id > 0) {
                 try {
@@ -25522,10 +25629,19 @@ try {
                     $transports = [];
                 }
             }
-            if (array_key_exists('proxy_url', $data)) {
+            $profileProxy = trim((string) ($profile['proxy_url'] ?? ''));
+            if ($profileProxy !== '' && !in_array($profileProxy, array_column($transports, 'proxy_url'), true)) {
+                array_unshift($transports, ['proxy_url' => $profileProxy, 'api_version' => '']);
+            }
+            if (isset($data['proxy_url'])) {
                 // Explicit override from the editor form wins.
+                $formProxy = orbitraPixelProxyNormalize((string) $data['proxy_url']);
+                if ($formProxy === null) {
+                    echo json_encode(['status' => 'error', 'message' => 'Proxy must be scheme://user:pass@host:port (http, https, socks5, socks4) or host:port:user:pass']);
+                    break;
+                }
                 $transports = [[
-                    'proxy_url'   => trim((string) $data['proxy_url']),
+                    'proxy_url'   => $formProxy,
                     'api_version' => trim((string) ($data['api_version'] ?? '')),
                 ]];
             }
@@ -25546,14 +25662,13 @@ try {
                 $testCampaignUrl = orbitraEventCampaignUrl($pdo, (int) $testCampaignStmt->fetchColumn());
             }
 
-            // Proxy credentials must not travel back to the browser.
+            // proxy_url in a result is already masked: credentials must not travel back.
             $describeResult = static function (array $r): string {
                 $proxy = (string) ($r['proxy_url'] ?? '');
                 if ($proxy === '') {
                     return $r['message'] . ' (direct, no proxy)';
                 }
-                $safe = preg_replace('#^([a-z0-9+.-]+://)[^@/]*@#i', '$1', $proxy);
-                return $r['message'] . ' (via proxy ' . $safe . ')';
+                return $r['message'] . ' (via proxy ' . $proxy . ')';
             };
             $summariseResults = static function (array $results) use ($describeResult): array {
                 $failed = array_values(array_filter($results, static fn($r) => empty($r['success'])));
@@ -25604,7 +25719,7 @@ try {
                         'campaign_url' => $testCampaignUrl,
                     ]);
                     $result = FacebookConversions::send($pixel, $payload);
-                    $result['proxy_url'] = $pixel['proxy_url'];
+                    $result['proxy_url'] = orbitraPixelProxyMask($pixel['proxy_url']);
                     $results[] = $result;
                 }
                 echo json_encode($summariseResults($results));
@@ -25635,7 +25750,7 @@ try {
                         'campaign_url' => $testCampaignUrl,
                     ]);
                     $result = TikTokConversions::send($pixel, $payload);
-                    $result['proxy_url'] = $pixel['proxy_url'];
+                    $result['proxy_url'] = orbitraPixelProxyMask($pixel['proxy_url']);
                     $results[] = $result;
                 }
                 echo json_encode($summariseResults($results));
@@ -27352,7 +27467,7 @@ try {
                         'token' => $profile['token'],
                         'mapping_json' => $data['mapping_json'] ?? null,
                         'test_event_code' => $profile['test_event_code'] ?? '',
-                        'proxy_url' => $data['proxy_url'] ?? '',
+                        'proxy_url' => trim((string) ($data['proxy_url'] ?? '')) ?: (string) ($profile['proxy_url'] ?? ''),
                         'api_version' => $data['api_version'] ?? '',
                         'event_source_url' => $profile['event_url'] ?? '',
                     ];

@@ -204,7 +204,7 @@ its own **Integrations** tab → **Facebook Pixel** — the same record):
 | Conversions API token | **this is what turns server-side sending on** |
 | Status → Meta event | which tracker status produces which Meta event |
 | Test event code | optional, from Events Manager → *Test events* |
-| Proxy | optional, same format as the cost connection |
+| Proxy | optional, same format as the cost connection. For a pixel from the Pixel Vault, empty = the profile's proxy: set it once in the profile and every attached campaign follows, unless it has its own |
 | Event source URL | actual page where the event happens; required by Meta for website events |
 
 A pixel row **without** a token stays browser-only — the list marks it *Browser

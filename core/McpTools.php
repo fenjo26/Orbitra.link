@@ -10,6 +10,7 @@
 // Moved out of mcp.php unchanged except for paths (this file lives in core/).
 
 require_once __DIR__ . '/StreamFilters.php';
+require_once __DIR__ . '/pixel_proxy.php';
 
 if (!function_exists('mcpTools')) {
 
@@ -702,6 +703,8 @@ function mcpRedactArgs($args)
     foreach ($args as $k => $v) {
         if (is_string($k) && preg_match('/pass(word)?|secret|token|api_?key|private_?key/i', $k) && is_scalar($v) && $v !== '') {
             $out[$k] = '***';
+        } elseif (is_string($k) && stripos($k, 'proxy') !== false && is_string($v) && $v !== '') {
+            $out[$k] = orbitraPixelProxyMask($v); // the address without its login and password
         } else {
             $out[$k] = is_array($v) ? mcpRedactArgs($v) : $v;
         }

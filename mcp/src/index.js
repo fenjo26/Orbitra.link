@@ -773,6 +773,56 @@ tool(
   }
 );
 
+// ---- Pixel Vault -----------------------------------------------------------
+
+tool(
+  'orbitra_list_pixel_profiles',
+  'Pixel Vault: saved ad pixels (Facebook, TikTok, ...) with id, name, pixel_id, status, masked token and proxy, and the campaigns each is attached to (proxy_source: profile = inherited, campaign = its own, none = events leave from the tracker server IP). Secrets are never returned.',
+  {},
+  async () => asText(await apiGet('pixel_profiles_list'))
+);
+
+tool(
+  'orbitra_save_pixel_profile',
+  'Create or edit a Pixel Vault profile, including the proxy its server-side events (Conversions API) go through. With id only the passed fields change: to set a proxy send {id, proxy_url}. Every attached campaign follows, except one with its own proxy. Needs an admin key to edit.',
+  {
+    id: z.number().int().optional().describe('Profile id to edit; omit to create.'),
+    name: z.string().optional().describe('Required to create.'),
+    pixel_id: z.string().optional().describe('Required to create.'),
+    traffic_source: z.enum(['facebook', 'tiktok', 'google_ads', 'snapchat', 'pinterest']).optional(),
+    niche: z.string().optional().describe('Free-form tag for grouping.'),
+    token: z.string().optional().describe('Conversions API token. Omit to keep the saved one.'),
+    proxy_url: z.string().optional().describe('scheme://user:pass@host:port (http, https, socks5, socks4) or host:port:user:pass. "" removes it.'),
+    event_url: z.string().optional(),
+    test_event_code: z.string().optional(),
+    events: z.string().optional().describe('Comma-separated, e.g. PageView,Lead,Purchase.'),
+    is_active: z.boolean().optional(),
+    browser_pixel: z.boolean().optional().describe('Also put the browser pixel on pages the tracker serves.'),
+  },
+  async (a) => asText(await apiPost('save_pixel_profile', a))
+);
+
+tool(
+  'orbitra_attach_pixel_profile',
+  'Attach a Pixel Vault profile to a campaign; it replaces the profile attached before. The profile proxy is inherited unless proxy_url gives this campaign its own. Admin key.',
+  {
+    campaign_id: z.number().int(),
+    pixel_profile_id: z.number().int().describe('Profile id; 0 detaches the current one.'),
+    proxy_url: z.string().optional().describe('Own proxy for this campaign only; "" returns to the profile proxy.'),
+  },
+  async (a) => asText(await apiPost('attach_pixel_profile', a))
+);
+
+tool(
+  'orbitra_test_pixel_profile',
+  'Send a test event to Facebook or TikTok through the proxy of the profile (and of each attached campaign with its own) and report per proxy whether it was accepted. Without a test_event_code on a Facebook profile the event counts as a real one. Admin key.',
+  {
+    id: z.number().int().describe('Pixel Vault profile id.'),
+    event_name: z.string().optional().describe('Default: Lead (Facebook), CompleteRegistration (TikTok).'),
+  },
+  async (a) => asText(await apiPost('pixel_profile_test_event', a))
+);
+
 // ---- Traffic sources -------------------------------------------------------
 
 tool(
