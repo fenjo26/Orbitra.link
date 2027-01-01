@@ -1,6 +1,6 @@
 {
-    "version": "2.6.7",
-    "release_notes": "Orbitra 2.6.7. A proxy for every pixel: set it once in the Pixel Vault and every campaign with this pixel sends its server-side events through it; a campaign can still have its own. The proxy field now explains what to paste and shows how it understood the address. AI agents and the built-in assistant can manage pixels and their proxies. If you typed a SOCKS5 proxy as ip:port:user:pass, check that it starts with socks5://.",
+    "version": "2.6.8",
+    "release_notes": "Orbitra 2.6.8. Fixes ad spend that could disappear from reports: in Facebook, TikTok and Google Ads, an ad with spend but no clicks overwrote the cost of the other ads in its ad set. A day whose spend is still changing corrects itself on the next sync. To fix earlier days, run once on the server in the Orbitra folder: php aggregator_cron.php --rematch --days=30",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
     "released_at": "2027-01-01"
 }

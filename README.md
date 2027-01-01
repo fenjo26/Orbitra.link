@@ -1,4 +1,4 @@
-# Orbitra v2.6.7 Tracker
+# Orbitra v2.6.8 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,14 +11,12 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.6.7
+## 🆕 What's New in v2.6.8
 
-- 🌍 **A proxy for every pixel** — set it once in the Pixel Vault, and each campaign with this pixel sends its server-side events through it. Change it in one place; a campaign can still have its own
-- 👀 **You see which proxy works** — the pixel's card in the campaign shows the address and whether it comes from the profile. TikTok pixels have the field too
-- ✍️ **The proxy field explains itself** — paste the line from your provider as is; the field shows how it understood it or says what is missing
-- 🤖 **AI agents manage pixels** — the MCP server and the built-in assistant can save a pixel and its proxy, attach it to a campaign and send a test event
+- 💸 **Ad spend no longer disappears** — in Facebook, TikTok and Google Ads, an ad with spend but no clicks could overwrite the cost of the other ads in its ad set, so a day that cost 24.00 could show 0.01. Each ad now keeps its own spend
+- 🔧 **Fix past days** — a day whose spend is still changing corrects itself on the next sync. For earlier days run this once on the server, in the Orbitra folder: `php aggregator_cron.php --rematch --days=30`
 
-Previous release — v2.6.6: a security update; install it soon if other people have accounts on your panel. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
+Previous releases — v2.6.7: a proxy for every pixel, set once in the Pixel Vault. v2.6.6: a security update; install it soon if other people have accounts on your panel. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
