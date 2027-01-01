@@ -2,22 +2,27 @@ import React from 'react';
 import { UserCog, Palette, Map, Link, Settings as SettingsIcon, Plug, Server, FileStack, Archive, Upload, Trash2, Database, ArrowRightLeft, RefreshCw, AlertCircle, HardDrive, MessageSquare, Sparkles } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
-import UsersPage from './UsersPage';
+import { hourCycleOptions } from '../utils/timeFormat';
+import { adminSectionLoaders } from '../utils/sectionLoaders';
+import PageChunkSpinner from './common/PageChunkSpinner';
 
 const API_URL = '/api.php';
-import BrandingPage from './BrandingPage';
-import GeoProfilesPage from './GeoProfilesPage';
-import Settings from './Settings';
-import IntegrationsPage from './IntegrationsPage';
-import LogsPage from './LogsPage';
-import ArchivePage from './ArchivePage';
-import GeoDBPage from './GeoDBPage';
-import McpPage from './McpPage';
-import MigrationsPage from './MigrationsPage';
-import UpdatePage from './UpdatePage';
-import AggregatorPage from './AggregatorPage';
-import FeedbackPage from './FeedbackPage';
-import { hourCycleOptions } from '../utils/timeFormat';
+
+// Each section is its own chunk: opening System status must not download the
+// integrations page, which is as big as all the others together.
+const UsersPage = React.lazy(adminSectionLoaders.admin_users);
+const BrandingPage = React.lazy(adminSectionLoaders.admin_branding);
+const GeoProfilesPage = React.lazy(adminSectionLoaders.admin_geo_profiles);
+const Settings = React.lazy(adminSectionLoaders.admin_settings);
+const IntegrationsPage = React.lazy(adminSectionLoaders.admin_integrations);
+const LogsPage = React.lazy(adminSectionLoaders.admin_logs);
+const ArchivePage = React.lazy(adminSectionLoaders.admin_archive);
+const GeoDBPage = React.lazy(adminSectionLoaders.admin_geo_dbs);
+const McpPage = React.lazy(adminSectionLoaders.admin_mcp);
+const MigrationsPage = React.lazy(adminSectionLoaders.admin_migrations);
+const UpdatePage = React.lazy(adminSectionLoaders.admin_update);
+const AggregatorPage = React.lazy(adminSectionLoaders.admin_aggregator);
+const FeedbackPage = React.lazy(adminSectionLoaders.admin_feedback);
 
 const StatusContent = () => {
     const { t } = useLanguage();
@@ -85,7 +90,7 @@ const StatusContent = () => {
                             <div key={idx} className={`alert ${w.level === 'critical' ? 'alert-danger' : 'alert-warning'} flex items-start gap-2`}>
                                 <span>{w.level === 'critical' ? '🔴' : '🟡'}</span>
                                 <span style={{ minWidth: 0, flex: 1 }}>
-                                    {w.messageKey ? t(`admin.${w.messageKey}`) : w.message}
+                                    {w.messageKey ? t(`admin.${w.messageKey}`, w.params || {}) : w.message}
                                     {/* "Background tasks not configured" travels with the
                                         same SSH command the server-setup banner shows,
                                         plus what the server said about its own cron */}
@@ -969,7 +974,9 @@ const AdminPage = ({ page, user, subTabHint = null }) => {
                     <p className="text-gray-500">{t('admin.comingSoonText')}</p>
                 </div>
             ) : (
-                config.content
+                <React.Suspense fallback={<PageChunkSpinner />}>
+                    {config.content}
+                </React.Suspense>
             )}
         </div>
     );

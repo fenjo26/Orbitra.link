@@ -25,6 +25,8 @@ import { useAiContext } from './components/ai/aiContext';
 import { canAccessTab, firstAllowedTab, canWriteResource, financeVisibility, financeHiddenMetric } from './utils/permissions';
 import { applyCustomThemeVars, clearInverseText } from './utils/themeContrast';
 import { syncModeWithPref } from './utils/themeMode';
+import { adminFrameLoader, sectionLoaders } from './utils/sectionLoaders';
+import PageChunkSpinner from './components/common/PageChunkSpinner';
 import { useTimezone, adoptProfileTimezone } from './utils/useTimezone';
 import { CHART_METRIC_IDS, EMPTY_CHART_PREFS, sanitizeChartPrefs } from './utils/chartMetrics';
 import { ChangeLogModal } from './components/CampaignChangeLog';
@@ -33,24 +35,24 @@ import { formatDateTime, hourCycleOptions, useTimeFormat } from './utils/timeFor
 // Every section but the dashboard is its own chunk, fetched the first time
 // it is opened. The dashboard (the page a reload lands on most) stays in the
 // entry bundle; the rest no longer has to be downloaded and parsed before it.
-const Domains = lazy(() => import('./components/Domains'));
-const BackorderDomains = lazy(() => import('./components/BackorderDomains'));
-const Campaigns = lazy(() => import('./components/Campaigns'));
-const TrafficSimulation = lazy(() => import('./components/TrafficSimulation'));
-const Landings = lazy(() => import('./components/Landings'));
-const Offers = lazy(() => import('./components/Offers'));
-const TrafficSources = lazy(() => import('./components/TrafficSources'));
-const ConversionsLog = lazy(() => import('./components/ConversionsLog'));
-const PostbackSettings = lazy(() => import('./components/PostbackSettings'));
-const AffiliateNetworks = lazy(() => import('./components/AffiliateNetworks'));
-const AdminPage = lazy(() => import('./components/AdminPage'));
-const TrendsPage = lazy(() => import('./components/TrendsPage'));
+const Domains = lazy(sectionLoaders.domains);
+const BackorderDomains = lazy(sectionLoaders.backorder);
+const Campaigns = lazy(sectionLoaders.campaigns);
+const TrafficSimulation = lazy(sectionLoaders.simulation);
+const Landings = lazy(sectionLoaders.landings);
+const Offers = lazy(sectionLoaders.offers);
+const TrafficSources = lazy(sectionLoaders.sources);
+const ConversionsLog = lazy(sectionLoaders.conversions);
+const PostbackSettings = lazy(sectionLoaders.postback);
+const AffiliateNetworks = lazy(sectionLoaders.networks);
+const AdminPage = lazy(adminFrameLoader);
+const TrendsPage = lazy(sectionLoaders.trends);
 const CampaignEditor = lazy(() => import('./components/CampaignEditor'));
-const LeadForgePage = lazy(() => import('./components/LeadForgePage'));
-const CRMPage = lazy(() => import('./components/CRMPage'));
-const GalleryPage = lazy(() => import('./components/GalleryPage'));
-const PushBasePage = lazy(() => import('./components/PushBasePage'));
-const NotificationsPage = lazy(() => import('./components/NotificationsPage'));
+const LeadForgePage = lazy(sectionLoaders.leadforge);
+const CRMPage = lazy(sectionLoaders.crm);
+const GalleryPage = lazy(sectionLoaders.media);
+const PushBasePage = lazy(sectionLoaders.push);
+const NotificationsPage = lazy(sectionLoaders.notifications);
 const AiAssistant = lazy(() => import('./components/ai/AiAssistant'));
 
 // In development, Vite runs on port 5173 and the API on 8080.
@@ -142,15 +144,6 @@ const loadActiveMetrics = (user) => {
   }
 };
 
-
-// Shown while a section's chunk downloads (first open after a reload).
-function PageChunkSpinner() {
-  return (
-    <div className="flex items-center justify-center h-64">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--color-primary)]"></div>
-    </div>
-  );
-}
 
 function App() {
   const { t } = useLanguage();

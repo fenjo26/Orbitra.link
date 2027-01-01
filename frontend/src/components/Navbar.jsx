@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { canAccessTab, isAdminUser } from '../utils/permissions';
 import { useLinkChecksSummary } from './linkchecks/useLinkChecks';
 import { toggleNightMode, isDarkMode } from '../utils/themeMode';
+import { menuPrefetch } from '../utils/menuPrefetch';
 
 // Horizontal spacing for the tracker navigation row (px).
 // The links sit centered in the middle slot between the brand/suite group
@@ -389,32 +390,32 @@ const Navbar = ({ activeTab, setActiveTab, user, onLogout }) => {
                             label widths still on their old values — and the row would be
                             judged ~55px wider than it really is. */}
                         <div key={navCompact ? `icons:${activeTab}` : 'full'} data-nav-links className="flex h-full items-center shrink-0" style={{ columnGap: navGap, transition: 'none' }}>
-                            <NavItem compact={navCompact} icon={<LayoutDashboard size={18} />} label={t('nav.dashboard')} active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
+                            <NavItem compact={navCompact} tab="dashboard" icon={<LayoutDashboard size={18} />} label={t('nav.dashboard')} active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
                             {canAccessTab(user, 'campaigns') && (
-                                <NavItem compact={navCompact} icon={<Tag size={18} />} label={t('nav.campaigns')} active={activeTab === 'campaigns'} onClick={() => setActiveTab('campaigns')} />
+                                <NavItem compact={navCompact} tab="campaigns" icon={<Tag size={18} />} label={t('nav.campaigns')} active={activeTab === 'campaigns'} onClick={() => setActiveTab('campaigns')} />
                             )}
                             {canAccessTab(user, 'landings') && (
-                                <NavItem compact={navCompact} icon={<LayoutTemplate size={18} />} label={t('nav.landings')} active={activeTab === 'landings'} onClick={() => setActiveTab('landings')} />
+                                <NavItem compact={navCompact} tab="landings" icon={<LayoutTemplate size={18} />} label={t('nav.landings')} active={activeTab === 'landings'} onClick={() => setActiveTab('landings')} />
                             )}
                             {canAccessTab(user, 'offers') && (
-                                <NavItem compact={navCompact} icon={<DollarSign size={18} />} label={t('nav.offers')} active={activeTab === 'offers'} onClick={() => setActiveTab('offers')} />
+                                <NavItem compact={navCompact} tab="offers" icon={<DollarSign size={18} />} label={t('nav.offers')} active={activeTab === 'offers'} onClick={() => setActiveTab('offers')} />
                             )}
                             {canAccessTab(user, 'media') && (
-                                <NavItem compact={navCompact} icon={<Images size={18} />} label={t('nav.mediaGallery')} active={activeTab === 'media'} onClick={() => setActiveTab('media')} />
+                                <NavItem compact={navCompact} tab="media" icon={<Images size={18} />} label={t('nav.mediaGallery')} active={activeTab === 'media'} onClick={() => setActiveTab('media')} />
                             )}
                             {canAccessTab(user, 'push') && (
-                                <NavItem compact={navCompact} icon={<Bell size={18} />} label={t('push.navLabel')} active={activeTab === 'push'} onClick={() => setActiveTab('push')} />
+                                <NavItem compact={navCompact} tab="push" icon={<Bell size={18} />} label={t('push.navLabel')} active={activeTab === 'push'} onClick={() => setActiveTab('push')} />
                             )}
                             {canAccessTab(user, 'networks') && (
-                                <NavItem compact={navCompact} icon={<Users size={18} />} label={t('nav.networks')} active={activeTab === 'networks'} onClick={() => setActiveTab('networks')} />
+                                <NavItem compact={navCompact} tab="networks" icon={<Users size={18} />} label={t('nav.networks')} active={activeTab === 'networks'} onClick={() => setActiveTab('networks')} />
                             )}
                             {canAccessTab(user, 'sources') && (
-                                <NavItem compact={navCompact} icon={<Link size={18} />} label={t('nav.sources')} active={activeTab === 'sources'} onClick={() => setActiveTab('sources')} />
+                                <NavItem compact={navCompact} tab="sources" icon={<Link size={18} />} label={t('nav.sources')} active={activeTab === 'sources'} onClick={() => setActiveTab('sources')} />
                             )}
                             {/* Also lit while the gear menu's "Conversions" entry is open: Conversions is part of Reports inside Analytics. */}
-                            <NavItem compact={navCompact} icon={<TrendingUp size={18} />} label={t('nav.analytics')} active={activeTab === 'trends' || activeTab === 'conversions'} onClick={() => setActiveTab('trends')} />
+                            <NavItem compact={navCompact} tab="trends" icon={<TrendingUp size={18} />} label={t('nav.analytics')} active={activeTab === 'trends' || activeTab === 'conversions'} onClick={() => setActiveTab('trends')} />
                             {canAccessTab(user, 'domains') && (
-                                <NavItem compact={navCompact} icon={<Globe size={18} />} label={t('nav.domains')} active={activeTab === 'domains'} onClick={() => setActiveTab('domains')} />
+                                <NavItem compact={navCompact} tab="domains" icon={<Globe size={18} />} label={t('nav.domains')} active={activeTab === 'domains'} onClick={() => setActiveTab('domains')} />
                             )}
                         </div>
                     </div>
@@ -472,6 +473,7 @@ const Navbar = ({ activeTab, setActiveTab, user, onLogout }) => {
                                             <button
                                                 key={item.tab}
                                                 onClick={() => handleMenuClick(item.tab)}
+                                                {...menuPrefetch.handlers(item.tab)}
                                                 title={item.label}
                                                 className={`w-full flex items-center gap-3 px-4 py-2 text-sm text-left transition border-l-2 ${activeTab === item.tab
                                                     ? 'bg-[var(--color-primary-light)] border-[var(--color-primary)] text-[var(--color-primary)]'
@@ -774,13 +776,14 @@ const Navbar = ({ activeTab, setActiveTab, user, onLogout }) => {
     );
 };
 
-const NavItem = ({ icon, label, active, onClick, compact = false }) => {
+const NavItem = ({ tab, icon, label, active, onClick, compact = false }) => {
     // Compact row: inactive tabs are icon-only and name themselves in a
     // hover label (same look as the suite capsule's); the active tab keeps
     // its label so the bar still says where you are.
     const iconOnly = compact && !active;
     return (
         <div
+            {...menuPrefetch.handlers(tab)}
             onClick={(e) => {
                 // Lets a page close an overlay of its own (the campaign report)
                 // when its tab is clicked again — setActiveTab to the same tab

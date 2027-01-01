@@ -1,3 +1,4 @@
+import { menuPrefetch } from './utils/menuPrefetch'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -37,6 +38,9 @@ if (typeof Node === 'function' && Node.prototype) {
 // build instead of leaving a blank section. The session flag stops a loop if
 // the chunk is missing for another reason.
 window.addEventListener('vite:preloadError', (event) => {
+    // A prefetch on menu hover that fails must not reload the page under the
+    // user; the click that follows loads the chunk again and lands here.
+    if (menuPrefetch.isRunning()) return;
     try {
         if (sessionStorage.getItem('orbitra_chunk_reload') === '1') return;
         sessionStorage.setItem('orbitra_chunk_reload', '1');
