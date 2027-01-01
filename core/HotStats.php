@@ -89,6 +89,15 @@ if (!function_exists('orbitraHotEnabled')) {
             orbitraHotKeys('stats_hot_place'), orbitraHotKeys('stats_hot_device'))));
     }
 
+    /**
+     * 1 when a click time is a real 'Y-m-d H:i:s', else 0 (also for NULL). Only
+     * then do "the hour it sorts into" and "the hour it means" agree.
+     */
+    function orbitraHotCanonicalSql(string $column): string
+    {
+        return "COALESCE($column = strftime('%Y-%m-%d %H:%M:%S', $column), 0)";
+    }
+
     /** @return array<string,string> trigger name => DDL */
     function orbitraHotTriggers(): array
     {
@@ -99,7 +108,7 @@ if (!function_exists('orbitraHotEnabled')) {
         $stale = static fn(string $row): string => "UPDATE stats_hot_hours SET state = 0
                 WHERE state != 0 AND hour_utc = CAST(strftime('%s', $row.created_at) AS INTEGER) / 3600;
             UPDATE stats_hot_hours SET state = 0
-                WHERE hour_utc >= CASE WHEN $row.created_at NOT GLOB '????-??-?? ??:??:??' THEN 0 ELSE 9223372036854775807 END AND state != 0;";
+                WHERE hour_utc >= CASE WHEN " . orbitraHotCanonicalSql("$row.created_at") . " THEN 9223372036854775807 ELSE 0 END AND state != 0;";
         $move = static fn(string $table): string => "UPDATE $table SET conv_clicks = conv_clicks + COALESCE(NEW.is_conversion, 0) - COALESCE(OLD.is_conversion, 0)
                 WHERE hour_utc = CAST(strftime('%s', NEW.created_at) AS INTEGER) / 3600 AND "
             . implode(' AND ', array_map(static fn($k) => "$k IS NEW.$k", orbitraHotKeys($table))) . '; ';
@@ -107,13 +116,15 @@ if (!function_exists('orbitraHotEnabled')) {
         $changed = implode(' OR ', array_map(static fn($c) => "OLD.$c IS NOT NEW.$c", $columns));
         // A later event of a click that is already there needs nothing: were its
         // dimensions changed, its hour would be stale and the rebuild renew it.
+        // A click with a malformed time is skipped: its hour is never ready.
         $columnsSql = implode(', ', orbitraHotClickColumns());
         $event = "INSERT INTO stats_hot_clicks (hour_utc, $columnsSql)
                 SELECT CAST(strftime('%s', created_at) AS INTEGER) / 3600, $columnsSql FROM clicks
-                WHERE id = NEW.click_id AND NOT EXISTS (SELECT 1 FROM stats_hot_clicks WHERE id = NEW.click_id);";
+                WHERE id = NEW.click_id AND " . orbitraHotCanonicalSql('created_at') . " AND NOT EXISTS (SELECT 1 FROM stats_hot_clicks WHERE id = NEW.click_id);";
         return [
             'hot_event_conv' => "CREATE TRIGGER IF NOT EXISTS hot_event_conv AFTER INSERT ON conversions BEGIN $event END",
-            'hot_event_conv_upd' => "CREATE TRIGGER IF NOT EXISTS hot_event_conv_upd AFTER UPDATE OF click_id ON conversions BEGIN $event END",
+            'hot_event_conv_upd' => "CREATE TRIGGER IF NOT EXISTS hot_event_conv_upd AFTER UPDATE OF click_id ON conversions BEGIN $event
+                UPDATE conversions SET click_created_at = (SELECT created_at FROM clicks WHERE id = NEW.click_id) WHERE id = NEW.id; END",
             'hot_event_rev' => "CREATE TRIGGER IF NOT EXISTS hot_event_rev AFTER INSERT ON revenue_records BEGIN $event END",
             'hot_event_rev_upd' => "CREATE TRIGGER IF NOT EXISTS hot_event_rev_upd AFTER UPDATE OF click_id ON revenue_records BEGIN $event END",
             'hot_event_screen' => "CREATE TRIGGER IF NOT EXISTS hot_event_screen AFTER INSERT ON pwa_screen_views BEGIN $event END",
@@ -121,10 +132,14 @@ if (!function_exists('orbitraHotEnabled')) {
             'hot_clicks_del' => "CREATE TRIGGER IF NOT EXISTS hot_clicks_del AFTER DELETE ON clicks BEGIN {$stale('OLD')} END",
             'hot_clicks_upd' => 'CREATE TRIGGER IF NOT EXISTS hot_clicks_upd AFTER UPDATE OF ' . implode(', ', $columns)
                 . " ON clicks WHEN $changed BEGIN {$stale('OLD')} {$stale('NEW')} END",
+            // Conversions carry a copy of the click's time; reports pick them by it.
+            'hot_clicks_moved' => 'CREATE TRIGGER IF NOT EXISTS hot_clicks_moved AFTER UPDATE OF created_at ON clicks
+                WHEN OLD.created_at IS NOT NEW.created_at BEGIN
+                UPDATE conversions SET click_created_at = NEW.created_at WHERE click_id = NEW.id; END',
             // Ready hour: move the counter of the click's bucket. An hour being
             // built may or may not have read the change, so it starts over.
             'hot_clicks_conv' => 'CREATE TRIGGER IF NOT EXISTS hot_clicks_conv AFTER UPDATE OF is_conversion ON clicks
-                WHEN OLD.is_conversion IS NOT NEW.is_conversion BEGIN
+                WHEN OLD.is_conversion IS NOT NEW.is_conversion AND ' . orbitraHotCanonicalSql('NEW.created_at') . ' BEGIN
                 UPDATE stats_hot_hours SET state = 0
                     WHERE state = 2 AND hour_utc = CAST(strftime(\'%s\', NEW.created_at) AS INTEGER) / 3600; '
                 . $move('stats_hot_place') . $move('stats_hot_device') . ' END',
@@ -155,6 +170,11 @@ if (!function_exists('orbitraHotEnabled')) {
                        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')")->execute([$state]);
     }
 
+    /**
+     * Stop using the rollup: short, so it may run under live traffic. The
+     * tables stay for reports that are already running (with no hours listed
+     * they read every click); orbitraHotPurge() removes them later.
+     */
     function orbitraHotDisable(PDO $pdo): void
     {
         $pdo->exec('BEGIN IMMEDIATE');
@@ -162,9 +182,7 @@ if (!function_exists('orbitraHotEnabled')) {
             foreach (array_keys(orbitraHotTriggers()) as $name) {
                 $pdo->exec("DROP TRIGGER IF EXISTS $name");
             }
-            foreach (ORBITRA_HOT_TABLES as $table) {
-                $pdo->exec("DROP TABLE IF EXISTS $table");
-            }
+            $pdo->exec('DELETE FROM stats_hot_hours');
             orbitraHotSetState($pdo, '');
             $pdo->exec('COMMIT');
         } catch (\Throwable $e) {
@@ -173,23 +191,48 @@ if (!function_exists('orbitraHotEnabled')) {
         }
     }
 
+    /** Delete rows in short transactions: clicks are written in between. True when none are left. */
+    function orbitraHotDeleteRows(PDO $pdo, string $table, string $where, float $until): bool
+    {
+        do {
+            $deleted = $pdo->exec("DELETE FROM $table WHERE rowid IN (SELECT rowid FROM $table WHERE $where LIMIT 5000)");
+        } while ($deleted > 0 && microtime(true) < $until);
+        return $deleted === 0;
+    }
+
+    /** Remove what a switched-off rollup left. True when nothing is left. */
+    function orbitraHotPurge(PDO $pdo, float $until): bool
+    {
+        $present = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('" . implode("', '", ORBITRA_HOT_TABLES) . "')")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($present as $table) {
+            if (!orbitraHotDeleteRows($pdo, $table, '1', $until)) {
+                return false;
+            }
+        }
+        foreach ($present as $table) {
+            $pdo->exec("DROP TABLE $table");
+        }
+        return true;
+    }
+
+    /**
+     * Start with no hour ready. Buckets a previous run left are not read, and
+     * each hour's are replaced when it is built.
+     */
     function orbitraHotEnable(PDO $pdo): void
     {
         $pdo->exec('BEGIN IMMEDIATE');
         try {
-            // From scratch: whatever is there was built by another version or
-            // ran without its triggers.
             foreach (array_keys(orbitraHotTriggers()) as $name) {
                 $pdo->exec("DROP TRIGGER IF EXISTS $name");
             }
-            foreach (ORBITRA_HOT_TABLES as $table) {
-                $pdo->exec("DROP TABLE IF EXISTS $table");
-            }
-            $pdo->exec('CREATE TABLE stats_hot_hours (
+            $pdo->exec('CREATE TABLE IF NOT EXISTS stats_hot_hours (
                 hour_utc INTEGER PRIMARY KEY,
                 state INTEGER NOT NULL DEFAULT 0,   -- 0 stale, 1 ready, 2 being built, 3 cannot be rolled up
                 built_at INTEGER NOT NULL DEFAULT 0
             )');
+            $pdo->exec('DELETE FROM stats_hot_hours');
+            $type = static fn(string $c): string => str_ends_with($c, '_id') || $c === 'is_safe_page' || $c === 'popup_clicked' ? ' INTEGER' : ' TEXT';
             $metrics = implode(', ', array_map(
                 static fn($m) => $m . (['cost' => ' REAL', 'fee' => ' REAL', 'last_click' => ' TEXT'][$m] ?? ' INTEGER') . ' NOT NULL DEFAULT 0',
                 array_keys(orbitraHotMetrics())
@@ -199,18 +242,13 @@ if (!function_exists('orbitraHotEnabled')) {
                 // (strftime over cl.created_at) run on a bucket as on a click.
                 // Keys have the types of the clicks columns: filters arrive
                 // from PDO as text and rely on the column to compare as a number.
-                $pdo->exec("CREATE TABLE $table (hour_utc INTEGER NOT NULL, created_at TEXT NOT NULL, "
-                    . implode(', ', array_map(static fn($k) => $k . (str_ends_with($k, '_id') || $k === 'is_safe_page' ? ' INTEGER' : ' TEXT'), orbitraHotKeys($table)))
-                    . ", $metrics)");
-                $pdo->exec("CREATE INDEX idx_{$table}_hour ON $table(hour_utc)");
+                $pdo->exec("CREATE TABLE IF NOT EXISTS $table (hour_utc INTEGER NOT NULL, created_at TEXT NOT NULL, "
+                    . implode(', ', array_map(static fn($k) => $k . $type($k), orbitraHotKeys($table))) . ", $metrics)");
+                $pdo->exec("CREATE INDEX IF NOT EXISTS idx_{$table}_hour ON $table(hour_utc)");
             }
-            $pdo->exec('CREATE TABLE stats_hot_clicks (hour_utc INTEGER NOT NULL, '
-                . implode(', ', array_map(static fn($c) => $c . match (true) {
-                    $c === 'id' => ' TEXT PRIMARY KEY',
-                    str_ends_with($c, '_id'), $c === 'is_safe_page', $c === 'popup_clicked' => ' INTEGER',
-                    default => ' TEXT',
-                }, orbitraHotClickColumns())) . ')');
-            $pdo->exec('CREATE INDEX idx_stats_hot_clicks_hour ON stats_hot_clicks(hour_utc)');
+            $pdo->exec('CREATE TABLE IF NOT EXISTS stats_hot_clicks (hour_utc INTEGER NOT NULL, '
+                . implode(', ', array_map(static fn($c) => $c === 'id' ? 'id TEXT PRIMARY KEY' : $c . $type($c), orbitraHotClickColumns())) . ')');
+            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_stats_hot_clicks_hour ON stats_hot_clicks(hour_utc)');
             foreach (orbitraHotTriggers() as $ddl) {
                 $pdo->exec($ddl);
             }
@@ -236,88 +274,84 @@ if (!function_exists('orbitraHotEnabled')) {
         return (bool) $probe->fetchColumn();
     }
 
-    /** Build one hour. Returns false when its clicks changed meanwhile (it stays stale). */
+    /**
+     * Build one hour. Returns false when its clicks changed meanwhile (it stays
+     * stale). Reports ignore the hour until the very last statement, so its rows
+     * are written in short transactions: clicks wait for none of this.
+     */
     function orbitraHotBuildHour(PDO $pdo, int $hour): bool
     {
-        // From here on any change of the hour's clicks turns 2 back into 0.
-        $pdo->exec("UPDATE stats_hot_hours SET state = 2, built_at = " . time() . " WHERE hour_utc = $hour");
+        $inBatches = static function (array $items, int $size, callable $write) use ($pdo): void {
+            foreach (array_chunk($items, $size) as $batch) {
+                $pdo->exec('BEGIN IMMEDIATE');
+                try {
+                    array_walk($batch, static fn($item) => $write($item));
+                    $pdo->exec('COMMIT');
+                } catch (\Throwable $e) {
+                    $pdo->exec('ROLLBACK');
+                    throw $e;
+                }
+            }
+        };
+
+        // From here on any change of the hour's clicks turns 2 back into 0, and
+        // the triggers add clicks that get an event.
+        $inBatches([1], 1, static function () use ($pdo, $hour): void {
+            $pdo->exec('UPDATE stats_hot_hours SET state = 2, built_at = ' . time() . " WHERE hour_utc = $hour");
+            foreach (['stats_hot_place', 'stats_hot_device', 'stats_hot_clicks'] as $table) {
+                $pdo->exec("DELETE FROM $table WHERE hour_utc = $hour");
+            }
+        });
         $from = gmdate('Y-m-d H:i:s', $hour * 3600);
         $to = gmdate('Y-m-d H:i:s', ($hour + 1) * 3600);
+        $insert = static function (string $table, array $columns) use ($pdo): callable {
+            $stmt = $pdo->prepare("INSERT OR REPLACE INTO $table (" . implode(', ', $columns) . ') VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')');
+            return static function (array $row) use ($stmt): void {
+                foreach (array_values($row) as $i => $value) {
+                    // Bound by type: '5' as text would not equal the id 5.
+                    $stmt->bindValue($i + 1, is_float($value) ? sprintf('%.17G', $value) : $value,
+                        $value === null ? PDO::PARAM_NULL : (is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR));
+                }
+                $stmt->execute();
+            };
+        };
 
-        // The heavy part is a plain read: clicks keep being written.
         $metrics = orbitraHotMetrics();
         $selects = [];
         foreach ($metrics as $name => $expr) {
             $selects[] = "$expr AS $name";
         }
-        $rows = [];
         $odd = 0;
         foreach (['stats_hot_place', 'stats_hot_device'] as $table) {
             $keys = orbitraHotKeys($table);
-            $stmt = $pdo->query('SELECT ' . implode(', ', array_map(static fn($k) => "cl.$k AS $k", $keys)) . ', ' . implode(', ', $selects)
-                . ", SUM(cl.created_at NOT GLOB '????-??-?? ??:??:??') AS odd
+            $rows = $pdo->query("SELECT $hour AS hour_utc, '$from' AS created_at, " . implode(', ', array_map(static fn($k) => "cl.$k AS $k", $keys)) . ', ' . implode(', ', $selects)
+                . ', SUM(NOT ' . orbitraHotCanonicalSql('cl.created_at') . ") AS odd
                 FROM clicks cl WHERE cl.created_at >= '$from' AND cl.created_at < '$to'
-                GROUP BY " . implode(', ', array_map(static fn($k) => "+cl.$k", $keys)));
-            $rows[$table] = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            foreach ($rows[$table] as &$row) {
+                GROUP BY " . implode(', ', array_map(static fn($k) => "+cl.$k", $keys)))->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as &$row) {
                 $odd += (int) $row['odd'];
                 unset($row['odd']);
             }
             unset($row);
+            $inBatches($rows, 2000, $insert($table, array_merge(['hour_utc', 'created_at'], $keys, array_keys($metrics))));
         }
 
-        // The clicks with events. Ones whose event arrives from now on are added
-        // by the triggers; here only what was there before.
+        // The clicks that already have an event.
         $hasEvents = [];
         foreach (['conversions', 'revenue_records', 'pwa_screen_views'] as $events) {
             if ($pdo->query("SELECT 1 FROM $events LIMIT 1")->fetchColumn()) {
                 $hasEvents[] = "EXISTS (SELECT 1 FROM $events e WHERE e.click_id = cl.id)";
             }
         }
-        $clickColumns = orbitraHotClickColumns();
-        $eventClicks = !$hasEvents ? [] : $pdo->query('SELECT ' . implode(', ', $clickColumns) . " FROM clicks cl
-            WHERE cl.created_at >= '$from' AND cl.created_at < '$to' AND (" . implode(' OR ', $hasEvents) . ')')->fetchAll(PDO::FETCH_NUM);
-
-        $bind = static function (PDOStatement $insert, array $values): void {
-            foreach ($values as $i => $value) {
-                // Bound by type: '5' as text would not equal the id 5.
-                $insert->bindValue($i + 1, is_float($value) ? sprintf('%.17G', $value) : $value,
-                    $value === null ? PDO::PARAM_NULL : (is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR));
-            }
-            $insert->execute();
-        };
-
-        $pdo->exec('BEGIN IMMEDIATE');
-        try {
-            $state = (int) $pdo->query("SELECT state FROM stats_hot_hours WHERE hour_utc = $hour")->fetchColumn();
-            $ready = $state === 2 && $odd === 0;
-            if ($ready) {
-                foreach ($rows as $table => $tableRows) {
-                    $pdo->exec("DELETE FROM $table WHERE hour_utc = $hour");
-                    $columns = array_merge(orbitraHotKeys($table), array_keys($metrics));
-                    $insert = $pdo->prepare("INSERT INTO $table (hour_utc, created_at, " . implode(', ', $columns) . ')
-                        VALUES (' . implode(', ', array_fill(0, count($columns) + 2, '?')) . ')');
-                    foreach ($tableRows as $row) {
-                        $bind($insert, array_merge([$hour, $from], array_values($row)));
-                    }
-                }
-                // A row without its click would count an orphaned conversion.
-                $pdo->exec("DELETE FROM stats_hot_clicks WHERE hour_utc = $hour AND NOT EXISTS (SELECT 1 FROM clicks WHERE clicks.id = stats_hot_clicks.id)");
-                $insert = $pdo->prepare('INSERT OR REPLACE INTO stats_hot_clicks (hour_utc, ' . implode(', ', $clickColumns) . ')
-                    VALUES (' . implode(', ', array_fill(0, count($clickColumns) + 1, '?')) . ')');
-                foreach ($eventClicks as $row) {
-                    $bind($insert, array_merge([$hour], $row));
-                }
-            }
-            if ($state === 2) {
-                $pdo->exec('UPDATE stats_hot_hours SET state = ' . ($ready ? 1 : 3) . " WHERE hour_utc = $hour");
-            }
-            $pdo->exec('COMMIT');
-            return $ready;
-        } catch (\Throwable $e) {
-            $pdo->exec('ROLLBACK');
-            throw $e;
+        if ($hasEvents && $odd === 0) {
+            $columns = orbitraHotClickColumns();
+            $clicks = $pdo->query("SELECT $hour AS hour_utc, " . implode(', ', $columns) . " FROM clicks cl
+                WHERE cl.created_at >= '$from' AND cl.created_at < '$to' AND (" . implode(' OR ', $hasEvents) . ')')->fetchAll(PDO::FETCH_NUM);
+            $inBatches($clicks, 2000, $insert('stats_hot_clicks', array_merge(['hour_utc'], $columns)));
         }
+
+        // Ready only if nothing touched the hour since the first statement.
+        return $pdo->exec('UPDATE stats_hot_hours SET state = ' . ($odd === 0 ? 1 : 3) . " WHERE hour_utc = $hour AND state = 2") === 1 && $odd === 0;
     }
 
     /**
@@ -334,14 +368,23 @@ if (!function_exists('orbitraHotEnabled')) {
         if (orbitraStatsSetting($pdo, 'conversions_rebuild_state', 'done') !== 'done') {
             return $result;
         }
+        $until = $startedAt + $budgetSeconds;
         $isOn = orbitraHotEnabled($pdo);
-        if (!orbitraHotWanted($pdo, $isOn)) {
-            if (orbitraStatsSetting($pdo, 'stats_hot_state', '') !== '') {
+        $version = orbitraStatsSetting($pdo, 'stats_hot_state', '');
+        $wanted = orbitraHotWanted($pdo, $isOn);
+        if (!$wanted || ($version !== '' && $version !== ORBITRA_HOT_VERSION)) {
+            if ($version !== '') {
                 orbitraHotDisable($pdo);
+                return $result;     // the tables go on a later tick
             }
+            orbitraHotPurge($pdo, $until);
             return $result;
         }
         if (!$isOn) {
+            // Tables of an older version first have to go.
+            if ($version === '' && !orbitraHotPurge($pdo, $until)) {
+                return $result;
+            }
             orbitraHotEnable($pdo);
         }
         $result['on'] = true;
@@ -357,10 +400,7 @@ if (!function_exists('orbitraHotEnabled')) {
         $first = $oldestAt ? intdiv($oldestAt, 3600) : $last + 1;
         $pdo->exec('BEGIN IMMEDIATE');
         try {
-            foreach (ORBITRA_HOT_TABLES as $table) {
-                // stats_hot_clicks already holds events of the running hour.
-                $pdo->exec("DELETE FROM $table WHERE hour_utc < $first" . ($table === 'stats_hot_clicks' ? '' : " OR hour_utc > $last"));
-            }
+            $pdo->exec("DELETE FROM stats_hot_hours WHERE hour_utc < $first OR hour_utc > $last");
             if ($first <= $last) {
                 $pdo->exec("WITH RECURSIVE h(n) AS (SELECT $first UNION ALL SELECT n + 1 FROM h WHERE n < $last)
                     INSERT OR IGNORE INTO stats_hot_hours (hour_utc) SELECT n FROM h");
@@ -369,6 +409,10 @@ if (!function_exists('orbitraHotEnabled')) {
         } catch (\Throwable $e) {
             $pdo->exec('ROLLBACK');
             throw $e;
+        }
+
+        foreach (['stats_hot_place', 'stats_hot_device', 'stats_hot_clicks'] as $table) {
+            orbitraHotDeleteRows($pdo, $table, "hour_utc < $first", $until);
         }
 
         $next = $pdo->prepare('SELECT hour_utc FROM stats_hot_hours WHERE state != 1 AND built_at < ?
@@ -420,24 +464,29 @@ if (!function_exists('orbitraHotEnabled')) {
         if ($fromTs === false || $toTs === false || $toTs <= $fromTs) {
             return null;
         }
+        if ($from === '' && $toUtc === null && $pdo->query('SELECT 1 FROM clicks WHERE created_at IS NULL LIMIT 1')->fetchColumn()) {
+            return null;    // "all time" counts clicks without a date, the parts would not
+        }
         // Whole hours only; a day edge inside an hour is read from the clicks.
         $ready = 'hour_utc >= ' . (int) ceil($fromTs / 3600) . ' AND hour_utc < ' . intdiv($toTs, 3600) . ' AND state = 1';
         if (!$pdo->query("SELECT 1 FROM stats_hot_hours WHERE $ready LIMIT 1")->fetchColumn()) {
             return null;
         }
         $start = static fn(string $hour): string => "strftime('%Y-%m-%d %H:%M:%S', ($hour) * 3600, 'unixepoch')";
+        // Should the hours be reset before the report runs, the list is empty and
+        // the second range alone covers the whole period.
         $ranges = "SELECT MAX({$start('hour_utc')}, '$from') AS lo, MIN({$start('hour_utc + 1')}, '$to') AS hi
                        FROM stats_hot_hours WHERE NOT ($ready) AND hour_utc >= " . intdiv($fromTs, 3600) . ' AND hour_utc * 3600 < ' . $toTs . "
-                   UNION ALL SELECT MAX({$start('last')}, '$from'), '$to' FROM (SELECT MAX(hour_utc) + 1 AS last FROM stats_hot_hours)
-                   UNION ALL SELECT '$from', MIN({$start('first')}, '$to') FROM (SELECT MIN(hour_utc) AS first FROM stats_hot_hours)";
+                   UNION ALL SELECT MAX(COALESCE({$start('last')}, ''), '$from'), '$to' FROM (SELECT MAX(hour_utc) + 1 AS last FROM stats_hot_hours)
+                   UNION ALL SELECT '$from', MIN(COALESCE({$start('first')}, '$from'), '$to') FROM (SELECT MIN(hour_utc) AS first FROM stats_hot_hours)";
         return ['ready' => $ready, 'ranges' => $ranges, 'from' => $from, 'to' => $to];
     }
 
-    /** A per-click conversion aggregate limited to clicks of the period (rows without a known click time stay in). */
+    /** A per-click conversion aggregate limited to clicks of the period (rows without a usable click time stay in). */
     function orbitraHotConversions(array $hot, string $aggregateSql): string
     {
         return str_replace('FROM conversions', "FROM (SELECT * FROM conversions
-            WHERE (click_created_at >= '{$hot['from']}' AND click_created_at < '{$hot['to']}') OR click_created_at IS NULL)", $aggregateSql);
+            WHERE (click_created_at >= '{$hot['from']}' AND click_created_at < '{$hot['to']}') OR click_created_at IS NULL OR click_created_at < '1')", $aggregateSql);
     }
 
     /**
@@ -493,7 +542,8 @@ if (!function_exists('orbitraHotEnabled')) {
     ): string {
         $raw = $rollup = $event = [];
         foreach ($columns as [$name, $rawExpr, $frozenExpr]) {
-            $isEvent = preg_match('/\b(cv|cva|cvt|rr|rra|pv)\.|pwa_screen_views/', $rawExpr) === 1;
+            $isEvent = preg_match('/\b(cv|cva|cvt|rr|rra|pv)\.|pwa_screen_views/', $rawExpr) === 1
+                || str_contains($frozenExpr, 'real_rev');     // a plain 0 without revenue records
             $raw[] = "$rawExpr AS $name";
             $rollup[] = ($isEvent || $rawExpr === '0' ? '0' : orbitraHotExpr($frozenExpr)) . " AS $name";
             $event[] = ($isEvent ? $rawExpr : '0') . " AS $name";

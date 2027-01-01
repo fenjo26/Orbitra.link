@@ -732,7 +732,9 @@ if (!function_exists('orbitraDashboardAnchorDay')) {
     {
         // $now is injectable so the chart axis (core/DashboardChart.php) and
         // its tests share this exact arithmetic instead of copying it.
-        $now = $now ?? time();
+        // One "now" per web request: the parts of a report must not disagree on
+        // what today is when midnight passes between them.
+        $now = $now ?? (PHP_SAPI === 'cli' ? time() : (int) ($_SERVER['REQUEST_TIME'] ?? time()));
         switch ($preset) {
             case 'today':
                 $t = $now;

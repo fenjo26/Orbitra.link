@@ -261,8 +261,65 @@ try {
     check($hours('state = 3') === 1 && $hours('state = 1') > 200, 'its hour stays raw, the others are rebuilt');
     $compare('with an odd date', '~/(7d|all)$~');
 
-    // --- next to the frozen rollup ---------------------------------------------
+    // --- a conversion on that click must not land in the hour its date names -----
+    $addConversion($clickId);
+    $compare('a conversion on the odd click', '~/(7d|all)$|^trends/day~');
+
+    // --- leftovers of a click whose events changed ---------------------------------
     $pdo->exec("DELETE FROM clicks WHERE id = '$clickId'");
+    $rebuild = static function () use ($pdo, $cron): void {
+        $pdo->exec('UPDATE stats_hot_hours SET built_at = 0');
+        $cron();
+    };
+    $rebuild();
+    check($hours('state != 1') === 0, 'all hours ready again');
+    $moved = $addClick($hour * 3600 + 7);
+    $kept = $addClick($hour * 3600 + 9);
+    $pdo->exec("UPDATE clicks SET offer_id = 101, campaign_id = 101, is_safe_page = 0, popup_clicked = NULL WHERE id IN ('$moved', '$kept')");
+    $addConversion($moved);
+    $addConversion($kept);
+    $rebuild();
+    $pdo->exec("DELETE FROM conversions WHERE click_id = '$kept'");
+    $pdo->exec("UPDATE clicks SET offer_id = 102, is_safe_page = 1, popup_clicked = 1 WHERE id = '$kept'");
+    $pdo->exec("UPDATE clicks SET created_at = '" . gmdate('Y-m-d H:i:s') . "' WHERE id = '$moved'");
+    $rebuild();
+    $addConversion($kept);
+    $compare('a click with new dimensions, another in a new hour', '~/(7d|all|camp)$|report/(campaign_id,offer_id|day)$~');
+
+    // --- a conversion moved to another click ----------------------------------------
+    $old = $addClick(time() - 30 * 86400);
+    $addConversion($old);
+    $pdo->exec("UPDATE conversions SET click_id = '{$pick()}' WHERE click_id = '$old'");
+    $pdo->exec("DELETE FROM clicks WHERE id = '$old'");
+    $compare('a conversion moved to a recent click', '~/7d$~');
+
+    // --- clicks without any date ------------------------------------------------------
+    $undated = $addClick(time() - 86400);
+    $pdo->exec("UPDATE clicks SET created_at = NULL WHERE id = '$undated'");
+    check($hours('state = 1') === 0, 'losing the date distrusts every hour');
+    $addConversion($undated);
+    $rebuild();
+    $compare('with an undated click', '~/(7d|all)$~');
+    $pdo->exec("DELETE FROM clicks WHERE id = '$undated'");
+    $rebuild();
+
+    // --- the hours reset between planning a report and running it -------------------
+    require_once $work . '/core/ReportMetrics.php';
+    $plan = orbitraHotPeriod($pdo, null, null);
+    $count = static fn(): int => (int) $pdo->query(orbitraDashboardMetricsSqlSeam('payout', 'amount', null, '', '', 'global', null, '+00:00', $plan))->fetch(PDO::FETCH_ASSOC)['clicks'];
+    $all = (int) $pdo->query('SELECT COUNT(*) FROM clicks')->fetchColumn();
+    check($count() === $all, 'planned report counts every click');
+    orbitraHotDisable($pdo);
+    check($count() === $all, 'and still does when the rollup is switched off under it');
+    orbitraHotEnable($pdo);
+    check($count() === $all, 'and when it starts over');
+    $rebuild();
+
+    // --- no value column in revenue_records --------------------------------------------
+    check(str_contains(orbitraHotHalves($plan, '', [['real', 'COALESCE(SUM(0), 0)', 'SUM(real_rev_micro) / 1000000.0']], '', '', ''), 'real_rev_micro') === false,
+        'without revenue records nothing asks the rollup for them');
+
+    // --- next to the frozen rollup ---------------------------------------------
     $set('stats_raw_retention_days', '5');
     $pdo->exec('UPDATE stats_hot_hours SET built_at = 0');
     $cron();
@@ -281,8 +338,10 @@ try {
     check(orbitraHotEnabled($pdo) === true && $hours('state = 1') > 100, 'the cron starts it from scratch' . (orbitraHotEnabled($pdo) ? '' : "\n$log"));
     $set('stats_hot_rollup', 'off');
     $cron();
+    check($hours('1') === 0 && orbitraHotEnabled($pdo) === false, 'off: not used any more');
+    $cron();
     check((int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'stats_hot%' OR name LIKE 'hot_clicks%'")->fetchColumn() === 0,
-        'off: tables and triggers are gone');
+        'a tick later the tables and triggers are gone');
 } catch (\Throwable $e) {
     check(false, 'unexpected exception: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {
