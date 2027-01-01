@@ -78,7 +78,7 @@ Orbitra — PHP + SQLite без фреймворка и React-панель. Ни
 | Клоака и боты | `CloakDetector.php`, `IpRanges.php`, `CloudDetector.php`, `data/asn_blocklist.json`, `geo_databases.php`, `SxGeo.php` |
 | Конверсии | `ConversionAttribution.php`, `PostbackMacros.php`, `PostbackDelivery.php`, `CurrencyRates.php`, `ConversionMonitor.php`, `FacebookConversions.php`, `TikTokConversions.php`, `MetaCapiResponse.php`, `MetaMatching.php` |
 | Расходы | `CostImporter.php`, `google_ads_tree.php`, `TikTokMcpClient.php`, `../aggregator_engines/*` |
-| Отчёты | `ReportMetrics.php`, `logs_query.php`, `ExtensionStats.php`, `ExtensionAdsStats.php`, `finance_masking.php` |
+| Отчёты | `HotStats.php` (почасовые итоги свежих кликов на больших трекерах), `ReportMetrics.php`, `logs_query.php`, `ExtensionStats.php`, `ExtensionAdsStats.php`, `finance_masking.php` |
 | Домены и сервер | `ssl_manager.php`, `SslConfig.php`, `nginx_config.php`, `server_ip.php`, `server_setup.php`, `DomainDnsResolver.php`, `CloudflareApi.php`, `NamecheapClient.php`, `DynadotClient.php`, `backorder.php`, `shell.php`, `git_update.php` |
 | PWA и пуши | `PwaLanding.php`, `PushBase.php`, `PushQueue.php`, `PushSender.php`, `PushMacros.php` |
 | Доступ и безопасность | `resource_access.php`, `admin_access.php`, `admin_path.php`, `ip_access.php`, `Totp.php`, `CrmVault.php`, `db_retry.php` |

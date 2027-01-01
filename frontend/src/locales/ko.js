@@ -1561,6 +1561,7 @@ export default {
         "statsFrozenThrough": "다음까지 고정됨",
         "statsFreezeBacklog": "백로그",
         "statsFreezeRebuild": "전환 재구축 진행 중",
+        "fastReportsReady": "빠른 보고서: 최근 {total}시간 중 {ready}시간 준비됨",
         "statsFreezeLastTick": "마지막 고정 틱",
         "walCheckpointNever": "백그라운드 작업이 설정되지 않았습니다. 체크포인트 하트비트 파일이 한 번도 생성되지 않았습니다. cron이 설치되지 않았거나 작업이 예약되지 않은 상태입니다(최소 이미지에서 흔합니다). 설치 이후 백그라운드 작업(클릭 스풀, WAL 체크포인트, 포스트백 큐, SSL, Geo 데이터베이스, 비용 집계)이 단 한 번도 실행되지 않았습니다. 아래 명령으로 서버 설정을 실행하세요.",
         "walCheckpointStale": "백그라운드 WAL 체크포인트가 5분 넘게 실행되지 않았습니다. 1분마다 도는 cron이 동작하지 않아 스풀된 클릭과 WAL 정리가 멈춰 있습니다. crontab을 확인하거나(crontab -l에 cli/click_spool_cron.php가 있어야 합니다) 서버 설정을 다시 실행하세요. 명령어는 패널 상단 배너에 있습니다.",

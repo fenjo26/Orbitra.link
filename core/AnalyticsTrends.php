@@ -340,24 +340,65 @@ if (!function_exists('orbitraAnalyticsRunTrendQuery')) {
             $sqlParams = array_merge(array_fill(0, count($afterSelects), $pacingToUtc), $params);
         }
 
-        $sql = "
-            SELECT
-                $trendPeriodExpr as period,
-                COUNT(cl.id) as clicks,
-                COALESCE(SUM(cl.{$trendUniqCol}), 0) as unique_clicks,
-                COALESCE(SUM(cl.is_conversion), 0) as conversions,
-                COALESCE(SUM(cl.cost), 0) as cost,
-                {$trendSumSql($cvExpr)} as revenue,
-                {$trendSumSql($rrExpr)} as real_revenue,
-                COALESCE(SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 THEN 1 ELSE 0 END), 0) as prelander_clicks,
-                COALESCE(SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0
-                                  AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_clicks$afterColumns
-            FROM clicks cl
-            $trendJoins
-            WHERE $whereSQL
-            GROUP BY period
-            ORDER BY period ASC
-        ";
+        // The recent-hours rollup (core/HotStats.php) when every filter is a
+        // dimension it keeps; its counters are the same expressions.
+        $trendHot = null;
+        $trendHotTable = 'stats_hot_place';
+        $trendFilterFields = array_column(array_filter($filters, static fn($f) => ($f['value'] ?? '') !== '' && ($f['value'] ?? null) !== null), 'field');
+        foreach ([
+            'stats_hot_place' => ['country_code', 'campaign_id', 'offer_id', 'landing_id', 'source_id'],
+            'stats_hot_device' => ['campaign_id', 'device_type', 'os', 'browser'],
+        ] as $trendHotTable => $hotFields) {
+            if (!array_diff($trendFilterFields, $hotFields)) {
+                $trendHot = orbitraHotPeriod($pdo, $trendFromUtc, $trendToUtc, $dbTzOffset, false);
+                break;
+            }
+        }
+        if ($trendHot !== null) {
+            $landed = 'cl.landing_id IS NOT NULL AND cl.landing_id > 0';
+            $trendColumns = [   // name => [per click, rollup counter]
+                'clicks' => ['1', 'clicks'],
+                'unique_clicks' => ["cl.{$trendUniqCol}", $trendUniqCol],
+                'conversions' => ['cl.is_conversion', 'conv_clicks'],
+                'cost' => ['cl.cost', 'cost'],
+                'revenue' => [$cvExpr, '0'],
+                'real_revenue' => [$rrExpr, '0'],
+                'prelander_clicks' => ["CASE WHEN $landed THEN 1 ELSE 0 END", 'prelander_clicks'],
+                'lp_clicks' => ["CASE WHEN $landed AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END", 'lp_clicks'],
+            ];
+            $hotColumns = [];
+            foreach ($trendColumns as $name => [$perClick, $counter]) {
+                $hotColumns[] = [$name, $trendSumSql($perClick), $trendSumSql($counter)];
+                if ($pacingToUtc !== null && $name !== 'unique_clicks') {
+                    // The cutoff is a whole hour here (half-hour zones read raw).
+                    $after = static fn(string $expr): string => "COALESCE(SUM(CASE WHEN cl.created_at >= '$pacingToUtc' THEN $expr ELSE 0 END), 0)";
+                    $hotColumns[] = ["a_$name", $after($perClick), $after($counter)];
+                }
+            }
+            $sql = 'SELECT period, ' . implode(', ', array_map(static fn($c) => "SUM({$c[0]}) AS {$c[0]}", $hotColumns)) . ' FROM ('
+                . orbitraHotHalves($trendHot, "$trendPeriodExpr AS period, ", $hotColumns, $trendJoins, "WHERE $whereSQL", 'GROUP BY period', 'cl', $trendHotTable)
+                . ') GROUP BY period ORDER BY period ASC';
+            $sqlParams = array_merge($params, $params, $params);
+        } else {
+            $sql = "
+                SELECT
+                    $trendPeriodExpr as period,
+                    COUNT(cl.id) as clicks,
+                    COALESCE(SUM(cl.{$trendUniqCol}), 0) as unique_clicks,
+                    COALESCE(SUM(cl.is_conversion), 0) as conversions,
+                    COALESCE(SUM(cl.cost), 0) as cost,
+                    {$trendSumSql($cvExpr)} as revenue,
+                    {$trendSumSql($rrExpr)} as real_revenue,
+                    COALESCE(SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0 THEN 1 ELSE 0 END), 0) as prelander_clicks,
+                    COALESCE(SUM(CASE WHEN cl.landing_id IS NOT NULL AND cl.landing_id > 0
+                                      AND cl.offer_at IS NOT NULL THEN 1 ELSE 0 END), 0) as lp_clicks$afterColumns
+                FROM clicks cl
+                $trendJoins
+                WHERE $whereSQL
+                GROUP BY period
+                ORDER BY period ASC
+            ";
+        }
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($sqlParams);

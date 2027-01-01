@@ -3783,6 +3783,21 @@ function getDashboardFilters($prefix = '')
     return [$whereClause, $params];
 }
 
+/** The recent-hours rollup for a list's period: explicit local days, else the dashboard preset. */
+function orbitraListHotPeriod(PDO $pdo, ?string $dateFrom, ?string $dateTo): ?array
+{
+    global $dbTzOffset;
+    $bounds = $dateFrom || $dateTo
+        ? orbitraDashboardBoundsUtc('custom', $dateFrom, $dateTo, $dbTzOffset)
+        : orbitraDashboardBoundsUtc(
+            (string) ($_GET['date_range'] ?? 'all'),
+            !empty($_GET['custom_from']) ? (string) $_GET['custom_from'] : null,
+            !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
+            $dbTzOffset
+        );
+    return orbitraHotPeriod($pdo, $bounds[0], $bounds[1]);
+}
+
 function getTableColumns($pdo, $tableName)
 {
     static $cache = [];
@@ -4049,6 +4064,13 @@ try {
                 !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
                 $dbTzOffset
             );
+            $hot = orbitraHotPeriod($pdo, ...orbitraDashboardBoundsUtc(
+                (string) ($_GET['date_range'] ?? 'all'),
+                !empty($_GET['custom_from']) ? (string) $_GET['custom_from'] : null,
+                !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
+                $dbTzOffset
+            ));
+            $rawParams = $hot !== null ? array_merge($paramsCl, $paramsCl, $paramsCl) : $paramsCl;
             if ($seam !== null && ($periodFromHour === null || $periodFromHour <= orbitraStatsSeamHour($pdo))) {
                 $frozenConds = [orbitraSafePagePredicateStats()];
                 $frozenParams = [];
@@ -4077,9 +4099,17 @@ try {
                     $seam,
                     $whereCl,
                     implode(' AND ', $frozenConds),
-                    $uniqMode
+                    $uniqMode,
+                    null,
+                    '+00:00',
+                    $hot
                 ));
-                $metricsStmt->execute(array_merge($paramsCl, $frozenParams));
+                $metricsStmt->execute(array_merge($rawParams, $frozenParams));
+            } elseif ($hot !== null) {
+                $metricsStmt = $pdo->prepare(orbitraDashboardMetricsSqlSeam(
+                    $conversionsValueColumn, $revenueRecordsValueColumn, null, $whereCl, '', $uniqMode, null, '+00:00', $hot
+                ));
+                $metricsStmt->execute($rawParams);
             } else {
                 $metricsStmt = $pdo->prepare(
                     orbitraDashboardMetricsSql($conversionsValueColumn, $revenueRecordsValueColumn, '', $uniqMode) . $whereCl
@@ -4143,6 +4173,13 @@ try {
                     $dbTzOffset
                 );
             }
+            $chartHot = orbitraHotPeriod($pdo, ...[...orbitraDashboardBoundsUtc(
+                (string) ($_GET['date_range'] ?? 'all'),
+                !empty($_GET['custom_from']) ? (string) $_GET['custom_from'] : null,
+                !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
+                $dbTzOffset
+            ), $dbTzOffset]);
+            $chartRawParams = $chartHot !== null ? array_merge($paramsCl, $paramsCl, $paramsCl) : $paramsCl;
             if ($chartSeam !== null && ($chartFromHour === null || $chartFromHour <= orbitraStatsSeamHour($pdo))) {
                 $chartFrozen = [orbitraSafePagePredicateStats()];
                 if (!empty($_GET['campaign_id'])) {
@@ -4167,15 +4204,22 @@ try {
                     implode(' AND ', $chartFrozen),
                     !empty($_GET['campaign_id']) ? 'campaign' : 'global',
                     $chartPlan['time_format'],
-                    $dbTzOffset
+                    $dbTzOffset,
+                    $chartHot
                 );
-                $chartParams = $paramsCl;
+                $chartParams = $chartRawParams;
                 if (!empty($_GET['campaign_id'])) {
                     $chartParams[] = (int) $_GET['campaign_id'];
                 }
                 foreach ($chartScopeParams as $sp) {
                     $chartParams[] = $sp;
                 }
+            } elseif ($chartHot !== null) {
+                $chartQuery = orbitraDashboardMetricsSqlSeam(
+                    getConversionsValueColumn($pdo), getRevenueRecordsValueColumn($pdo), null, $whereCl, '',
+                    !empty($_GET['campaign_id']) ? 'campaign' : 'global', $chartPlan['time_format'], $dbTzOffset, $chartHot
+                );
+                $chartParams = $chartRawParams;
             } else {
                 $chartQuery = orbitraDashboardMetricsSql(
                     getConversionsValueColumn($pdo),
@@ -4242,12 +4286,19 @@ try {
                 !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
                 $countryCampaignId
             );
+            $countryHot = orbitraHotPeriod($pdo, ...orbitraDashboardBoundsUtc(
+                (string) ($_GET['date_range'] ?? 'all'),
+                !empty($_GET['custom_from']) ? (string) $_GET['custom_from'] : null,
+                !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
+                $dbTzOffset
+            ));
             if ($countrySeam !== null) {
                 $stmt = $pdo->prepare(orbitraStatsSeamCountrySql(
                     getConversionsValueColumn($pdo),
                     $countryUniqMode,
                     $countrySeam['raw'],
-                    $countrySeam['frozen']
+                    $countrySeam['frozen'],
+                    $countryHot
                 ));
                 $stmt->execute($countrySeam['params']);
             } else {
@@ -4258,9 +4309,10 @@ try {
                     getConversionsValueColumn($pdo),
                     $countryUniqMode,
                     [$countryWhere !== '' ? substr($countryWhere, 6) : '1 = 1'],
-                    null
+                    null,
+                    $countryHot
                 ));
-                $stmt->execute($countryParams);
+                $stmt->execute($countryHot !== null ? array_merge($countryParams, $countryParams, $countryParams) : $countryParams);
             }
             $countryRows = [];
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $countryRow) {
@@ -5036,6 +5088,7 @@ try {
             $campaignsSeam = orbitraStatsSeamUtc($pdo);
             $campaignsSeamStats = null;
             $campaignsSeamParams = [];
+            $campaignsHot = orbitraListHotPeriod($pdo, $date_from, $date_to);
             if ($campaignsSeam !== null) {
                 if ($date_from || $date_to) {
                     $cFrom = null;
@@ -5103,7 +5156,9 @@ try {
                         $revRecordsCol,
                         'campaign_id',
                         $rawConds,
-                        $frozenConds
+                        $frozenConds,
+                        [],
+                        $campaignsHot
                     );
                     $campaignsSeamParams = $seamParams;
                 }
@@ -5120,9 +5175,11 @@ try {
                     $revRecordsCol,
                     'campaign_id',
                     orbitraJoinConditionToList($joinCondition),
-                    null
+                    null,
+                    [],
+                    $campaignsHot
                 );
-                $campaignsSeamParams = $paramsCl;
+                $campaignsSeamParams = $campaignsHot !== null ? array_merge($paramsCl, $paramsCl, $paramsCl) : $paramsCl;
             }
 
             $stmt = $pdo->prepare("
@@ -6685,6 +6742,7 @@ try {
                     !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
                     !empty($_GET['campaign_id']) ? (int) $_GET['campaign_id'] : null
                 );
+                $sourcesHot = orbitraListHotPeriod($pdo, null, null);
                 if ($sourcesSeamFilters !== null) {
                     $sourcesSeamRaw = array_merge($sourcesSeamFilters['raw'], ['cl.source_id IS NOT NULL']);
                     $sourcesSeam = orbitraStatsSeamListSql(
@@ -6692,7 +6750,9 @@ try {
                         null,
                         'source_id',
                         $sourcesSeamRaw,
-                        $sourcesSeamFilters['frozen']
+                        $sourcesSeamFilters['frozen'],
+                        [],
+                        $sourcesHot
                     );
                     $sourcesStatsJoin = "LEFT JOIN {$sourcesSeam} stats ON stats.source_id = ts.id";
                     $sourcesParams = $sourcesSeamFilters['params'];
@@ -6703,20 +6763,30 @@ try {
                     // not jump when the period starts crossing the seam
                     // (clicks.is_conversion is a per-click flag: it counts a
                     // click with three conversions once and outlives them).
+                    $sourcesPairs = [
+                        ['clicks', 'COUNT(cl.id)', 'SUM(clicks)'],
+                        ['unique_clicks', 'COALESCE(SUM(cl.uniq_campaign), 0)', 'SUM(uniq_campaign)'],
+                        ['conversions', 'COALESCE(SUM(cv.cnt_any), 0)', '0'],
+                        ['cost', 'COALESCE(SUM(cl.cost), 0)', 'SUM(cost)'],
+                        ['revenue', 'COALESCE(SUM(cv.rev_all), 0)', '0'],
+                    ];
+                    $sourcesConv = 'LEFT JOIN ' . orbitraConversionAggregateSql(getConversionsValueColumn($pdo)) . ' cv ON cv.click_id = cl.id';
+                    $sourcesCampaigns = 'JOIN campaigns c ON c.id = cl.campaign_id';
+                    $sourcesWhere = "WHERE c.source_id IS NOT NULL $joinCondition";
+                    if ($sourcesHot !== null) {
+                        $sourcesHalves = orbitraHotHalves($sourcesHot, 'c.source_id AS source_id, ', $sourcesPairs,
+                            orbitraHotConversions($sourcesHot, $sourcesConv), $sourcesWhere, 'GROUP BY c.source_id', 'cl', 'stats_hot_place', $sourcesCampaigns);
+                    } else {
+                        $sourcesHalves = 'SELECT c.source_id AS source_id, '
+                            . implode(', ', array_map(static fn($pair) => "{$pair[1]} AS {$pair[0]}", $sourcesPairs))
+                            . " FROM clicks cl $sourcesCampaigns $sourcesConv $sourcesWhere GROUP BY c.source_id";
+                    }
                     $sourcesStatsJoin = "LEFT JOIN (
-                        SELECT c.source_id AS source_id,
-                               COUNT(cl.id) AS clicks,
-                               COALESCE(SUM(cl.uniq_campaign), 0) AS unique_clicks,
-                               COALESCE(SUM(cv.cnt_any), 0) AS conversions,
-                               COALESCE(SUM(cl.cost), 0) AS cost,
-                               COALESCE(SUM(cv.rev_all), 0) AS revenue
-                        FROM clicks cl
-                        JOIN campaigns c ON c.id = cl.campaign_id
-                        LEFT JOIN " . orbitraConversionAggregateSql(getConversionsValueColumn($pdo)) . " cv ON cv.click_id = cl.id
-                        WHERE c.source_id IS NOT NULL $joinCondition
-                        GROUP BY c.source_id
+                        SELECT source_id, SUM(clicks) AS clicks, SUM(unique_clicks) AS unique_clicks,
+                               SUM(conversions) AS conversions, SUM(cost) AS cost, SUM(revenue) AS revenue
+                        FROM ($sourcesHalves) GROUP BY source_id
                     ) stats ON stats.source_id = ts.id";
-                    $sourcesParams = $paramsCl;
+                    $sourcesParams = $sourcesHot !== null ? array_merge($paramsCl, $paramsCl, $paramsCl) : $paramsCl;
                 }
                 $stmt = $pdo->prepare("
                     SELECT ts.*,
@@ -7413,6 +7483,7 @@ try {
                 !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
                 !empty($_GET['campaign_id']) ? (int) $_GET['campaign_id'] : null
             );
+            $landingsHot = orbitraListHotPeriod($pdo, $dateFrom, $dateTo);
             if ($landingsSeamFilters !== null) {
                 // Qualified: the bare `id` is ambiguous next to landing_groups.
                 $orderBySeam = isset($_GET['limit']) ? 'ORDER BY clicks DESC, l.id DESC' : 'ORDER BY l.id DESC';
@@ -7421,7 +7492,9 @@ try {
                     getRevenueRecordsValueColumn($pdo),
                     'landing_id',
                     $landingsSeamFilters['raw'],
-                    $landingsSeamFilters['frozen']
+                    $landingsSeamFilters['frozen'],
+                    [],
+                    $landingsHot
                 );
                 $stmt = $pdo->prepare("
                     SELECT l.id, l.name, l.group_id, l.type, l.url, l.state, lg.name as group_name, l.config_json,
@@ -7471,9 +7544,9 @@ try {
                 ");
                 $stmt->execute($landingsSeamFilters['params']);
             } else {
-                $stmt = $pdo->prepare(orbitraLandingsWithStatsSql($joinCondition, getConversionsValueColumn($pdo), getRevenueRecordsValueColumn($pdo))
+                $stmt = $pdo->prepare(orbitraLandingsWithStatsSql($joinCondition, getConversionsValueColumn($pdo), getRevenueRecordsValueColumn($pdo), $landingsHot)
                     . " $havingClause $orderBy $limitClause");
-                $stmt->execute($paramsCl);
+                $stmt->execute($landingsHot !== null ? array_merge($paramsCl, $paramsCl, $paramsCl) : $paramsCl);
             }
             $landingsData = $stmt->fetchAll();
             foreach ($landingsData as &$lRow) {
@@ -11291,6 +11364,7 @@ try {
                 !empty($_GET['custom_to']) ? (string) $_GET['custom_to'] : null,
                 !empty($_GET['campaign_id']) ? (int) $_GET['campaign_id'] : null
             );
+            $offersHot = orbitraListHotPeriod($pdo, $dateFrom, $dateTo);
             if ($offersSeamFilters !== null) {
                 // o.created_at: the bare name is ambiguous once the rollup
                 // subquery joins in (groups/networks carry created_at too).
@@ -11300,7 +11374,9 @@ try {
                     getRevenueRecordsValueColumn($pdo),
                     'offer_id',
                     $offersSeamFilters['raw'],
-                    $offersSeamFilters['frozen']
+                    $offersSeamFilters['frozen'],
+                    [],
+                    $offersHot
                 );
                 $stmt = $pdo->prepare("
                     SELECT o.id, o.name, o.group_id, o.affiliate_network_id, o.url, o.redirect_type,
@@ -11355,9 +11431,9 @@ try {
                 ");
                 $stmt->execute($offersSeamFilters['params']);
             } else {
-                $stmt = $pdo->prepare(orbitraOffersWithStatsSql($joinCondition, $conversionsValueColumn, getRevenueRecordsValueColumn($pdo))
+                $stmt = $pdo->prepare(orbitraOffersWithStatsSql($joinCondition, $conversionsValueColumn, getRevenueRecordsValueColumn($pdo), $offersHot)
                     . " $havingClause $orderBy $limitClause");
-                $stmt->execute($paramsCl);
+                $stmt->execute($offersHot !== null ? array_merge($paramsCl, $paramsCl, $paramsCl) : $paramsCl);
             }
             // Scope-limited users see their granted + own offers only.
             $offersData = orbitraScopeFilterRows(orbitraResourceScope($pdo, 'offers'), $stmt->fetchAll());
@@ -18581,12 +18657,13 @@ try {
             $reportSeamInfo = null;
             $reportSeamLayers = null;   // replacement SQL when fully compatible
             $reportSeamParams = [];
+            $reportHot = null;
+            $rFromBound = $date_from ? orbitraLocalDayBoundsUtc($date_from, $dbTzOffset)[0] : null;
+            $rToBound = $date_to ? orbitraLocalDayBoundsUtc($date_to, $dbTzOffset)[1] : null;
+            $rFromHour = $rFromBound !== null ? (int) (strtotime($rFromBound . ' UTC') / 3600) : null;
+            $rToHour = $rToBound !== null ? (int) (strtotime($rToBound . ' UTC') / 3600) : null;
             if ($reportSeam !== null) {
                 $seamHour = orbitraStatsSeamHour($pdo);
-                $rFromBound = $date_from ? orbitraLocalDayBoundsUtc($date_from, $dbTzOffset)[0] : null;
-                $rToBound = $date_to ? orbitraLocalDayBoundsUtc($date_to, $dbTzOffset)[1] : null;
-                $rFromHour = $rFromBound !== null ? (int) (strtotime($rFromBound . ' UTC') / 3600) : null;
-                $rToHour = $rToBound !== null ? (int) (strtotime($rToBound . ' UTC') / 3600) : null;
                 if ($rFromHour === null || $rFromHour <= $seamHour) {
                     $placeDims = ['campaign_id', 'stream_id', 'offer_id', 'landing_id', 'source_id', 'country'];
                     $deviceDims = ['campaign_id', 'device_type', 'os', 'browser'];
@@ -18615,6 +18692,25 @@ try {
                         ];
                     }
                 }
+            }
+            // The recent-hours rollup (core/HotStats.php) knows local days and
+            // hours too, besides the dimensions of the frozen one.
+            $reportFields = array_merge($layers, array_column($reportFilters, 0));
+            $byTime = array_intersect($reportFields, ['day', 'hour']) !== [];
+            foreach ([
+                'stats_hot_place' => ['campaign_id', 'stream_id', 'offer_id', 'landing_id', 'source_id', 'country', 'day', 'hour'],
+                'stats_hot_device' => ['campaign_id', 'device_type', 'os', 'browser', 'day', 'hour'],
+            ] as $reportHotTable => $hotDims) {
+                if (!array_diff($reportFields, $hotDims)) {
+                    $reportHot = orbitraHotPeriod($pdo, $rFromBound, $rToBound, $byTime ? $dbTzOffset : null);
+                    break;
+                }
+            }
+            if ($reportHot !== null && $reportSeamLayers === null) {
+                if ($reportSeamInfo === null) {
+                    $reportSeam = null;     // nothing of the period is frozen
+                }
+                $reportSeamLayers = [null, $hotDims];   // no frozen half
             }
 
             $where = $conds ? implode(' AND ', $conds) : '1=1';
@@ -20443,6 +20539,13 @@ try {
                     $warnings[] = ['level' => 'warning', 'messageKey' => 'walHuge'];
                 }
 
+                // Recent-hours rollup (core/HotStats.php): null = not in use.
+                $hotHours = null;
+                if (orbitraHotEnabled($pdo)) {
+                    $hotRow = $pdo->query('SELECT COALESCE(SUM(state = 1), 0), COUNT(*) FROM stats_hot_hours')->fetch(PDO::FETCH_NUM);
+                    $hotHours = ['ready' => (int) $hotRow[0], 'total' => (int) $hotRow[1]];
+                }
+
                 // Clicks the spool worker gave up on sit in a file nobody opens.
                 $clickSpool = orbitraClickSpoolStats();
                 if ($clickSpool['dead'] > 0) {
@@ -20529,6 +20632,7 @@ try {
                         'stats_frozen_through' => gmdate('Y-m-d H:i', ((int) orbitraStatsSetting($pdo, 'stats_frozen_through_hour', '0') + 1) * 3600) . ' UTC',
                         'stats_freeze_pending_hours' => max(0, (int) ((time() - max(1, (int) orbitraStatsSetting($pdo, 'stats_raw_retention_days', '60')) * 86400) / 3600) - 1
                             - (int) orbitraStatsSetting($pdo, 'stats_frozen_through_hour', '0')),
+                        'hot_hours' => $hotHours,
                         'stats_freeze_rebuild_pending' => in_array(orbitraStatsSetting($pdo, 'conversions_rebuild_state', ''), ['pending', 'copying'], true),
                         'stats_freeze_heartbeat_at' => (int) (($freezeState = json_decode((string) @file_get_contents(__DIR__ . '/var/cache/stats_freeze.json'), true)) ? ($freezeState['at'] ?? 0) : 0),
                         'status' => 'running',

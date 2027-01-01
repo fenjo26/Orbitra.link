@@ -247,6 +247,9 @@ const StatusContent = () => {
                                                 {comp.stats_freeze_pending_hours > 0
                                                     ? ` · ${t('admin.statsFreezeBacklog')} ${comp.stats_freeze_pending_hours}h`
                                                     : ''}
+                                                {comp.hot_hours
+                                                    ? ` · ${t('admin.fastReportsReady', comp.hot_hours)}`
+                                                    : ''}
                                                 {comp.stats_freeze_rebuild_pending
                                                     ? ` · ⏳ ${t('admin.statsFreezeRebuild')}`
                                                     : ''}

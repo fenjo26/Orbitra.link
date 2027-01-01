@@ -1561,6 +1561,7 @@ export default {
         "statsFrozenThrough": "eingefroren bis",
         "statsFreezeBacklog": "Rückstand",
         "statsFreezeRebuild": "Conversions-Neuaufbau läuft",
+        "fastReportsReady": "schnelle Berichte: {ready} von {total} letzten Stunden bereit",
         "statsFreezeLastTick": "letzter Freeze-Tick",
         "walCheckpointNever": "Hintergrundaufgaben sind nicht konfiguriert: die Pulsdatei des Checkpoints hat nie existiert — cron ist nicht installiert oder seine Jobs wurden nie eingetragen (typisch bei Minimal-Images). Seit der Installation lief kein einziger Hintergrund-Worker: Klick-Spool, WAL-Checkpoints, Postback-Warteschlange, SSL, Geo-Datenbanken, Kosten-Aggregation. Führen Sie das Server-Setup mit dem Befehl unten aus.",
         "walCheckpointStale": "Der Hintergrund-Checkpoint des WAL lief seit über 5 Minuten nicht — der Cron-Job jede Minute arbeitet nicht, deshalb stocken der Klick-Spool und die WAL-Bereinigung. Prüfen Sie die Crontab (crontab -l muss cli/click_spool_cron.php enthalten) oder führen Sie das Server-Setup erneut aus — der Befehl steht im Banner oben im Panel.",

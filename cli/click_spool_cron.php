@@ -105,6 +105,8 @@ $walBudgetSeconds = is_numeric($walBudgetOpt) ? max(0.0, (float) $walBudgetOpt) 
 // install needs a NEW crontab line to start freezing (this line already runs
 // every minute everywhere; a missing dedicated line would have left cleanup
 // watermark-gated forever = the database grows without bound).
+const SPOOL_HOT_BUDGET    = 12.0;   // seconds per minute for the recent-hours rollup
+const SPOOL_HOT_DEADLINE  = 35.0;   // ...and none later than this into the tick
 const SPOOL_FREEZE_BUDGET = 10.0;   // seconds per minute for the rollup freeze
 $freezeBudgetOpt = $options['freeze-budget'] ?? getenv('ORBITRA_FREEZE_BUDGET');
 $freezeBudgetSeconds = is_numeric($freezeBudgetOpt) ? max(0.0, (float) $freezeBudgetOpt) : SPOOL_FREEZE_BUDGET;
@@ -148,6 +150,19 @@ function orbitraSpoolPostSteps(PDO $pdo, float $tickStartedAt, float $freezeBudg
     // --- 2. Rollup freeze tick (no new crontab line anywhere) -------------
     require_once __DIR__ . '/../core/stats_freeze.php';
     orbitraStatsFreezeTick($pdo, $freezeBudgetSeconds, 0, $isQuiet ? null : 'orbitraSpoolLog');
+
+    // --- 2b. Recent-hours rollup for reports (core/HotStats.php) ------------
+    // Only on trackers with a lot of clicks. Skipped while the disk or a
+    // VACUUM needs the database for itself: reports then read raw clicks.
+    if (!is_file(__DIR__ . '/../var/cache/wal_divert') && !is_file(__DIR__ . '/../var/cache/vacuum.running')) {
+        try {
+            require_once __DIR__ . '/../core/HotStats.php';
+            orbitraHotTick($pdo, min(SPOOL_HOT_BUDGET, max(0.0, SPOOL_HOT_DEADLINE - (microtime(true) - $tickStartedAt))),
+                $isQuiet ? null : 'orbitraSpoolLog');
+        } catch (\Throwable $e) {
+            orbitraSpoolLogError('hot rollup deferred: ' . $e->getMessage());
+        }
+    }
 
     // --- 3. VACUUM worker spawn (nohup, separate process) ------------------
     try {

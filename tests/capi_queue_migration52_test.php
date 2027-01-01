@@ -9,7 +9,7 @@ mkdir($fixture . '/core', 0700, true);
 // report aggregates can never drift apart.
 // core/RevenueImporter.php (+ CurrencyRates, ClickRevenue): migration 92's
 // Revenue Aggregator data repair.
-foreach (['config.php', 'core/landing_path.php', 'core/admin_path.php', 'core/StreamFilters.php', 'core/ConversionAttribution.php', 'core/ReportMetrics.php',
+foreach (['config.php', 'core/landing_path.php', 'core/admin_path.php', 'core/StreamFilters.php', 'core/ConversionAttribution.php', 'core/ReportMetrics.php', 'core/HotStats.php',
           'core/RevenueImporter.php', 'core/CurrencyRates.php', 'core/ClickRevenue.php',
           // core/CampaignChanges.php: migration 93's change log table.
           'core/CampaignChanges.php',

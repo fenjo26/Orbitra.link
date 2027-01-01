@@ -104,6 +104,16 @@ Custom formulas — **Settings → Custom Metrics**. A beginner-friendly explana
 
 If "Exclude Safe Page clicks from reports" is enabled in the campaign, safe hits leave clicks, visits and everything computed from them ([Cloaking](cloaking.md#recording-and-reports)).
 
+## Fast reports on big trackers
+
+From about 300,000 clicks a week the tracker keeps hourly totals of recent clicks, and the dashboard, the Campaigns / Offers / Landings / Sources lists, Trends and the campaign report read those instead of every click. It switches on by itself; smaller trackers work as before.
+
+The numbers are the same as without it. When something changes in an hour (a visitor reaches the offer, ad spend is imported), that hour is read from the clicks again until its totals are rebuilt, usually within a few minutes. Conversions and revenue are always read live.
+
+Served from the totals: campaign, stream, offer, landing, source, country, device, OS, browser, day and hour. Two sets cannot be mixed in one report: device / OS / browser combine only with campaign, day and hour. Reports by `sub_id`, URL parameters, ads, cities, IP and other dimensions read the clicks. So does the number of unique visitors in the Trends totals: it counts different IP addresses over the whole period.
+
+Progress is shown in **System status → Statistics rollup**. To switch it off or force it on: `sudo php cli/db_maintenance.php fix --fast-reports=off` (`on`, `auto`).
+
 ## System status
 
 **⚙ → Status** — disk, CPU, RAM, database size and recommendations. On hostings that hide `/proc`, RAM shows as N/A.

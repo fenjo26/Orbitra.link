@@ -1560,6 +1560,7 @@ export default {
         "statsFrozenThrough": "冻结至",
         "statsFreezeBacklog": "积压",
         "statsFreezeRebuild": "转化表重建中",
+        "fastReportsReady": "快速报表：最近 {total} 小时中已就绪 {ready} 小时",
         "statsFreezeLastTick": "最近一次冻结",
         "walCheckpointNever": "后台任务未配置：检查点的心跳文件从未存在过——cron 未安装或其任务从未被写入（在最小化镜像上很常见）。自安装以来没有任何后台工作器运行过：点击队列、WAL 检查点、回发队列、SSL、地理数据库、成本汇总。请使用下面的命令执行服务器设置。",
         "walCheckpointStale": "后台 WAL 检查点已超过 5 分钟未运行——每分钟的 cron 没有工作，点击队列和 WAL 清理都已停滞。请检查 crontab（crontab -l 应包含 cli/click_spool_cron.php），或重新运行服务器设置——命令显示在面板顶部的横幅中。",

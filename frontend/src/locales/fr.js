@@ -1560,6 +1560,7 @@ export default {
         "statsFrozenThrough": "congelé jusqu'à",
         "statsFreezeBacklog": "en attente",
         "statsFreezeRebuild": "reconstruction des conversions en cours",
+        "fastReportsReady": "rapports rapides : {ready} heures récentes prêtes sur {total}",
         "statsFreezeLastTick": "dernier tick de gel",
         "walCheckpointNever": "Les tâches en arrière-plan ne sont pas configurées : le fichier de pulsation du checkpoint n'a jamais existé — cron n'est pas installé ou ses tâches n'ont jamais été planifiées (typique des images minimales). Depuis l'installation, aucun worker en arrière-plan n'a tourné : file des clics, checkpoints WAL, file des postbacks, SSL, bases geo, agrégation des coûts. Lancez la configuration du serveur avec la commande ci-dessous.",
         "walCheckpointStale": "Le checkpoint WAL en arrière-plan ne s'est pas exécuté depuis plus de 5 minutes — le cron minutiel ne fonctionne plus, donc la file des clics et le nettoyage du WAL sont bloqués. Vérifiez la crontab (crontab -l doit contenir cli/click_spool_cron.php) ou relancez la configuration du serveur — la commande est dans le bandeau en haut du panneau.",

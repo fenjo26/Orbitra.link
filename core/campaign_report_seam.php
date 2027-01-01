@@ -121,6 +121,26 @@ $rawMetricExprs = [
     'COALESCE(SUM(click_real_revenue), 0)',
 ];
 
+// The same expressions straight over a click row and its joins, for the
+// recent-hours rollup (core/HotStats.php): there the per-click subquery below
+// would hide which of them are click-side and which need the conversions.
+$rawDirect = static function (string $expr) use ($realRevSelect): string {
+    $money = ['click_cost' => 'clicks.cost', 'click_fee' => 'COALESCE(clicks.fee, 0)',
+        'click_revenue' => 'cv.rev_all', 'click_sale_revenue' => 'cv.rev_sale', 'click_hold_revenue' => 'cv.rev_hold',
+        'click_rej_revenue' => 'cv.rev_rejected', 'click_trash_revenue' => 'cv.rev_trash',
+        'click_reg_revenue' => 'cv.rev_registration', 'click_dep_revenue' => 'cv.rev_deposit',
+        'click_real_revenue' => $realRevSelect, 'click_id' => 'clicks.id',
+        'pwa_external_install' => 'clicks.external_install_at',
+        'pwa_screen_views' => '(SELECT COUNT(*) FROM pwa_screen_views v WHERE v.click_id = clicks.id)'];
+    return (string) preg_replace_callback("/'[^']*'|\\b[a-z][a-z_]*\\b(?!\\()/", static function (array $m) use ($money): string {
+        $word = $m[0];
+        if ($word[0] === "'") {
+            return $word;
+        }
+        return $money[$word] ?? (str_starts_with($word, 'cnt_') ? "cv.$word" : "clicks.$word");
+    }, $expr);
+};
+
 // --- frozen half: layers + filters over the rollup ----------------------------
 // Each dictionary JOIN is added at most once — the same dimension can appear
 // as both a layer and a filter without a duplicate alias.
@@ -176,8 +196,9 @@ foreach ($frozenMetricMap as $alias => $expr) {
     $i++;
 }
 
+$hasFrozen = $seamTable !== null;
 $frozenConds = [orbitraSafePagePredicateStats(), 'hour_utc <= :f_seam'];
-$reportSeamParams[':f_seam'] = (string) $seamHour;
+$reportSeamParams[':f_seam'] = (string) ($seamHour ?? 0);
 if ($campaign_id > 0) {
     $frozenConds[] = 'campaign_id = :f_camp';
     $reportSeamParams[':f_camp'] = $campaign_id;
@@ -226,10 +247,20 @@ foreach ($reportFilters as $fi => [$ff, $fop, $fval]) {
     }
 }
 $frozenWhereSql = implode(' AND ', $frozenConds);
+if (!$hasFrozen) {
+    $reportSeamParams = []; // the conditions above bind nothing
+}
 
 // --- raw half: legacy subquery, :r_* conditions --------------------------------
-$rawConds = ['clicks.created_at >= :r_seam', orbitraSafePagePredicate('clicks.')];
-$reportSeamParams[':r_seam'] = $reportSeam;
+$rawConds = [orbitraSafePagePredicate('clicks.')];
+if ($reportSeam !== null) {
+    $rawConds[] = 'clicks.created_at >= :r_seam';
+    $reportSeamParams[':r_seam'] = $reportSeam;
+}
+if ($rFromBound !== null && $reportHot !== null) {
+    $rawConds[] = 'clicks.created_at >= :r_from';
+    $reportSeamParams[':r_from'] = $rFromBound;
+}
 if ($campaign_id > 0) {
     $rawConds[] = 'clicks.campaign_id = :r_camp';
     $reportSeamParams[':r_camp'] = $campaign_id;
@@ -288,15 +319,8 @@ foreach ($hAliases as $hi => $alias) {
     $outerMetrics[] = "COALESCE(SUM(h_{$hi}), 0) as {$alias}";
 }
 
-$sql = "
-    SELECT
-        " . implode(', ', $dimOuter) . ",
-        COALESCE(SUM(h_{$idx['lp_time_sum']}) * 1.0 / NULLIF(SUM(h_{$idx['lp_time_cnt']}), 0), 0) as avg_lp_seconds,
-        COALESCE(SUM(h_{$idx['lp_dwell_sum']}) * 1.0 / NULLIF(SUM(h_{$idx['lp_dwell_cnt']}), 0), 0) as avg_lp_dwell,
-        COALESCE(SUM(h_{$idx['lp_scroll_sum']}) * 1.0 / NULLIF(SUM(h_{$idx['lp_scroll_cnt']}), 0), 0) as avg_lp_scroll,
-        COALESCE(SUM(h_{$idx['lp_dwell_cnt']}), 0) as lp_dwell_samples,
-        " . implode(', ', $outerMetrics) . "
-    FROM (
+// --- the halves ------------------------------------------------------------------
+$rawHalf = "
         SELECT " . implode(', ', $dimOuter) . ", " . implode(', ', $rawMetricSelects) . "
         FROM (
             SELECT clicks.id as click_id,
@@ -344,12 +368,39 @@ $sql = "
             $realJoin
             WHERE $rawWhereSeam
         )
-        GROUP BY " . implode(', ', $dimGroupBy) . "
+        GROUP BY " . implode(', ', $dimGroupBy) . "";
+$frozenHalf = $hasFrozen ? "
         UNION ALL
         SELECT " . implode(', ', $frozenSelects) . ", " . implode(', ', $frozenMetricSelects) . "
         FROM {$seamTable}{$dimJoinsF}
         WHERE $frozenWhereSql
-        GROUP BY " . implode(', ', $frozenGroupBy) . "
+        GROUP BY " . implode(', ', $frozenGroupBy) . "" : '';
+if ($reportHot !== null) {
+    $hotColumns = [];
+    foreach (array_values($frozenMetricMap) as $hi => $frozenExpr) {
+        $hotColumns[] = ["h_{$hi}", $rawDirect($rawMetricExprs[$hi]), $frozenExpr];
+    }
+    $rawHalf = orbitraHotHalves(
+        $reportHot,
+        implode(', ', $dimInner) . ', ',
+        $hotColumns,
+        orbitraHotConversions($reportHot, "LEFT JOIN $convAggSql cv ON cv.click_id = clicks.id $realJoin"),
+        "WHERE $rawWhereSeam",
+        'GROUP BY ' . implode(', ', $dimGroupBy),
+        'clicks',
+        $reportHotTable
+    );
+}
+$sql = "
+    SELECT
+        " . implode(', ', $dimOuter) . ",
+        SUM(h_{$idx['lp_time_sum']}) * 1.0 / NULLIF(SUM(h_{$idx['lp_time_cnt']}), 0) as avg_lp_seconds,
+        SUM(h_{$idx['lp_dwell_sum']}) * 1.0 / NULLIF(SUM(h_{$idx['lp_dwell_cnt']}), 0) as avg_lp_dwell,
+        SUM(h_{$idx['lp_scroll_sum']}) * 1.0 / NULLIF(SUM(h_{$idx['lp_scroll_cnt']}), 0) as avg_lp_scroll,
+        COALESCE(SUM(h_{$idx['lp_dwell_cnt']}), 0) as lp_dwell_samples,
+        " . implode(', ', $outerMetrics) . "
+    FROM (
+        {$rawHalf}{$frozenHalf}
     )
     GROUP BY " . implode(', ', $dimGroupBy) . "
     HAVING SUM(h_" . array_search('visitors', array_keys($frozenMetricMap), true) . ") > 0
@@ -357,5 +408,7 @@ $sql = "
     LIMIT " . ($reportLimit + 1);
 
 $params = $reportSeamParams;
-$reportSeamInfo = ['frozen_through' => $reportSeam];
+if ($hasFrozen) {
+    $reportSeamInfo = ['frozen_through' => $reportSeam];
+}
 $reportSeamBuilt = true;

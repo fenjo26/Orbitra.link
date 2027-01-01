@@ -8,6 +8,8 @@
 //   sudo php /var/www/orbitra/cli/db_maintenance.php fix             add missing crons
 //   sudo php /var/www/orbitra/cli/db_maintenance.php fix --retention=40
 //                                                                    + keep raw clicks 40 days
+//   sudo php /var/www/orbitra/cli/db_maintenance.php fix --fast-reports=off
+//                                                                    recent-hours rollup: auto (default), on, off
 //   sudo php /var/www/orbitra/cli/db_maintenance.php backup          compact copy of the database
 //   sudo php /var/www/orbitra/cli/db_maintenance.php compact         shrink the file (tracker off for minutes)
 //
@@ -191,6 +193,16 @@ function dbmStatus(string $root, string $dbFile): void
     }
 
     dbmOut();
+    dbmOut('Fast reports for recent days');
+    $mode = dbmSetting($pdo, 'stats_hot_rollup') ?: 'auto';
+    if ((dbmSetting($pdo, 'stats_hot_state') ?? '') === '') {
+        dbmInfo($mode === 'off' ? 'switched off (fix --fast-reports=auto)' : 'not needed yet: starts by itself from 300,000 clicks a week');
+    } else {
+        $hot = $pdo->query('SELECT COALESCE(SUM(state = 1), 0), COUNT(*) FROM stats_hot_hours')->fetch(PDO::FETCH_NUM);
+        dbmOk("$hot[0] of $hot[1] hours ready; reports read the others from the clicks");
+    }
+
+    dbmOut();
     dbmOut('Report indexes (2.4.1)');
     $state = dbmSetting($pdo, 'clicks_report_index_state');
     $have = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('idx_clicks_offer_created', 'idx_clicks_landing_created')")->fetchAll(PDO::FETCH_COLUMN);
@@ -258,6 +270,19 @@ function dbmFix(string $root, string $dbFile, array $opts): void
         } else {
             dbmOk('crons are already in place');
         }
+    }
+
+    if (isset($opts['fast-reports'])) {
+        if (!in_array($opts['fast-reports'], ['auto', 'on', 'off'], true)) {
+            dbmFail('--fast-reports must be auto, on or off');
+        }
+        $pdo = dbmPdo($dbFile);
+        $pdo->prepare("INSERT INTO settings (key, value, updated_at) VALUES ('stats_hot_rollup', ?, datetime('now'))
+                       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')")->execute([$opts['fast-reports']]);
+        foreach (['-wal', '-shm'] as $sfx) {
+            dbmChownLike($dbFile . $sfx, $dbFile);
+        }
+        dbmOk("fast reports: {$opts['fast-reports']}; applied by click_spool_cron.php within a minute");
     }
 
     if (isset($opts['retention'])) {
@@ -553,6 +578,6 @@ switch ($command) {
         dbmCompact($root, $dbFile, $opts);
         break;
     default:
-        dbmOut('Usage: sudo php ' . $root . '/cli/db_maintenance.php [status|fix [--retention=DAYS]|backup [--dir=PATH]|compact [--yes]|processes]');
+        dbmOut('Usage: sudo php ' . $root . '/cli/db_maintenance.php [status|fix [--retention=DAYS] [--fast-reports=auto|on|off]|backup [--dir=PATH]|compact [--yes]|processes]');
         exit(1);
 }

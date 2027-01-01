@@ -1561,6 +1561,7 @@ export default {
         "statsFrozenThrough": "đã chốt đến",
         "statsFreezeBacklog": "tồn đọng",
         "statsFreezeRebuild": "đang dựng lại chuyển đổi",
+        "fastReportsReady": "báo cáo nhanh: {ready}/{total} giờ gần đây đã sẵn sàng",
         "statsFreezeLastTick": "lần chốt gần nhất",
         "walCheckpointNever": "Tác vụ nền chưa được cấu hình: tệp heartbeat của checkpoint chưa từng được tạo — cron chưa được cài hoặc các job chưa từng được lập lịch (thường gặp trên image tối giản). Từ lúc cài đặt đến nay, chưa có worker nền nào chạy: hàng đợi click, WAL checkpoint, hàng đợi postback, SSL, cơ sở dữ liệu geo, tổng hợp chi phí. Hãy chạy lệnh thiết lập máy chủ bên dưới.",
         "walCheckpointStale": "WAL checkpoint nền đã hơn 5 phút không chạy — cron chạy mỗi phút không hoạt động, nên click trong hàng đợi và việc dọn WAL đang bị đình trệ. Hãy kiểm tra crontab (crontab -l phải có cli/click_spool_cron.php) hoặc chạy lại thiết lập máy chủ — lệnh nằm trong banner ở đầu bảng quản trị.",

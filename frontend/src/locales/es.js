@@ -1561,6 +1561,7 @@ export default {
         "statsFrozenThrough": "congelado hasta",
         "statsFreezeBacklog": "pendiente",
         "statsFreezeRebuild": "reconstrucción de conversiones en curso",
+        "fastReportsReady": "informes rápidos: {ready} de {total} horas recientes listas",
         "statsFreezeLastTick": "último tick de congelación",
         "walCheckpointNever": "Las tareas en segundo plano no están configuradas: el archivo de pulso del checkpoint nunca ha existido — cron no está instalado o sus tareas nunca se programaron (típico en imágenes mínimas). Desde la instalación no ha corrido ningún worker en segundo plano: cola de clics, checkpoints de WAL, cola de postbacks, SSL, bases de datos geo, agregación de costes. Ejecuta la configuración del servidor con el comando de abajo.",
         "walCheckpointStale": "El checkpoint de WAL en segundo plano no se ha ejecutado durante más de 5 minutos: el cron de cada minuto no funciona, así que la cola de clics y la limpieza del WAL están detenidas. Revisa el crontab (crontab -l debe incluir cli/click_spool_cron.php) o vuelve a ejecutar la configuración del servidor: el comando está en el banner de la parte superior del panel.",

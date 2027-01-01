@@ -13,6 +13,7 @@ No migrations.
 
 ### Added
 
+- **Fast reports for recent days on big trackers.** From about 300,000 clicks a week, closed hours are kept as hourly totals, and the dashboard, the Campaigns / Offers / Landings / Sources lists, countries, Trends and the campaign report (by campaign, stream, offer, landing, source, country, device, OS, browser, day, hour) read those instead of every click. On a test database with 4 million clicks in 7 days, reports that took 7–16 s take 0.2–0.5 s. The numbers do not change: an hour whose clicks changed is read raw until it is rebuilt, and conversions and revenue are always live. Switches on by itself; `cli/db_maintenance.php fix --fast-reports=off` switches it off.
 - **System Status shows clicks that could not be written** to the database after 30 attempts, with the command that puts them back in the queue: `sudo php cli/click_spool_cron.php --retry-dead`. Until now they sat in `var/spool/clicks.dead.log` unnoticed.
 - **Panel sections open faster**: resting the pointer on a menu item for 150 ms loads that section's code ahead. Passing over the menu loads nothing, and neither do slow connections (2G/3G) or a browser in data-saving mode.
 
@@ -29,6 +30,8 @@ No migrations.
 - **Healthy clicks were given up on** when the database took no writes for more than half an hour (compaction, full disk). Such waiting no longer counts as a failed attempt.
 - **System Status could fail while the click queue was large**: the whole queue file was read into memory.
 - **Offers and landings without traffic** showed 1 empty referrer instead of 0.
+- **The dashboard chart over a period older than the raw click retention** drew all those days as a single point.
+- **Average time on landing and scroll depth** were cut to a whole number on the dashboard for such periods.
 
 ## [2.7.0] — 2027-01-01
 

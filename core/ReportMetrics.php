@@ -197,12 +197,12 @@ if (!function_exists('orbitraConversionStatusGroups')) {
      * roi_confirmed (plus raw sales/leads/rejected/trash/revenue_confirmed/cost
      * and lp_clicks — clicks that reached the offer through a landing).
      */
-    function orbitraOffersWithStatsSql(string $joinCondition, ?string $valueColumn, ?string $realValueColumn = null): string
+    function orbitraOffersWithStatsSql(string $joinCondition, ?string $valueColumn, ?string $realValueColumn = null, ?array $hot = null): string
     {
         // Clicks are summed per offer first, then the offers join the totals —
         // see the note on the GROUP BY in orbitraStatsSeamListSql(). The outer
         // SELECT leaves one unambiguous set of names for the caller's ORDER BY.
-        $stats = orbitraStatsSeamListSql($valueColumn, $realValueColumn, 'offer_id', orbitraJoinConditionToList($joinCondition), null);
+        $stats = orbitraStatsSeamListSql($valueColumn, $realValueColumn, 'offer_id', orbitraJoinConditionToList($joinCondition), null, [], $hot);
         return "
             SELECT * FROM (
                 SELECT o.id, o.name, o.group_id, o.affiliate_network_id, o.url, o.redirect_type,
@@ -267,7 +267,7 @@ if (!function_exists('orbitraConversionStatusGroups')) {
      * Row extras after compute: lp_ctr, cr, approve_rate, epc/epv family, cpc/cpv,
      * profit, roi (plus raw sales/leads/rejected/trash/revenue_confirmed/cost).
      */
-    function orbitraLandingsWithStatsSql(string $joinCondition, ?string $valueColumn, ?string $realValueColumn = null): string
+    function orbitraLandingsWithStatsSql(string $joinCondition, ?string $valueColumn, ?string $realValueColumn = null, ?array $hot = null): string
     {
         $stats = orbitraStatsSeamListSql(
             $valueColumn,
@@ -275,7 +275,8 @@ if (!function_exists('orbitraConversionStatusGroups')) {
             'landing_id',
             orbitraJoinConditionToList($joinCondition),
             null,
-            ['last_event' => 'MAX(cl.created_at)']
+            ['last_event' => ['MAX(cl.created_at)', 'MAX(last_click)']],
+            $hot
         );
         return "
             SELECT * FROM (
@@ -814,6 +815,8 @@ if (!function_exists('orbitraDashboardDateCondition')) {
     }
 }
 
+require_once __DIR__ . '/HotStats.php';
+
 // ---- ТЗ 2.1: the raw/rollup seam ----------------------------------------------
 //
 // stats_frozen_through_hour is the last UTC hour fully folded into
@@ -895,6 +898,27 @@ if (!function_exists('orbitraDashboardPeriodHoursUtc')) {
     }
 }
 
+if (!function_exists('orbitraDashboardBoundsUtc')) {
+    /**
+     * The same period as orbitraDashboardDateCondition() as exact UTC bounds.
+     * @return array{0: ?string, 1: ?string} [from, to) — null = open
+     */
+    function orbitraDashboardBoundsUtc(string $date_range, ?string $custom_from, ?string $custom_to, string $dbTzOffset): array
+    {
+        if (in_array($date_range, ['today', 'yesterday', 'this_week', 'last_7_days', 'this_month', 'last_30_days'], true)) {
+            $day = orbitraLocalDayBoundsUtc(orbitraDashboardAnchorDay($date_range, $dbTzOffset), $dbTzOffset);
+            return $date_range === 'today' || $date_range === 'yesterday' ? $day : [$day[0], null];
+        }
+        if ($date_range === 'custom') {
+            return [
+                $custom_from ? orbitraLocalDayBoundsUtc($custom_from, $dbTzOffset)[0] : null,
+                $custom_to ? orbitraLocalDayBoundsUtc($custom_to, $dbTzOffset)[1] : null,
+            ];
+        }
+        return [null, null];
+    }
+}
+
 if (!function_exists('orbitraDashboardMetricsSqlSeam')) {
     /**
      * The dashboard card aggregate ACROSS the raw/rollup seam: the raw half
@@ -913,12 +937,13 @@ if (!function_exists('orbitraDashboardMetricsSqlSeam')) {
     function orbitraDashboardMetricsSqlSeam(
         ?string $valueColumn,
         ?string $realRevenueColumn,
-        string $seamUtc,
+        ?string $seamUtc,       // null: nothing of the period is frozen
         string $rawWhere,
         string $frozenWhere,
         string $uniqMode = 'global',
         ?string $periodFmt = null,
-        string $tzModifier = '+00:00'
+        string $tzModifier = '+00:00',
+        ?array $hot = null      // orbitraHotPeriod(): "?" parameters of $rawWhere go in three times
     ): string {
         $uniqCol = $uniqMode === 'campaign' ? 'campaign' : 'global';
         $conversionAggregate = orbitraConversionAggregateSql($valueColumn);
@@ -927,9 +952,10 @@ if (!function_exists('orbitraDashboardMetricsSqlSeam')) {
             : '';
         $rawReal = $realRevenueColumn !== null ? 'COALESCE(SUM(rra.real_rev), 0)' : '0';
 
-        $clamped = $rawWhere !== ''
-            ? $rawWhere . " AND cl.created_at >= '$seamUtc'"
-            : "WHERE cl.created_at >= '$seamUtc'";
+        $clamped = $rawWhere;
+        if ($seamUtc !== null) {
+            $clamped = ($rawWhere !== '' ? $rawWhere . ' AND ' : 'WHERE ') . "cl.created_at >= '$seamUtc'";
+        }
 
         // [card column, raw-half expression, frozen-half expression]. The raw
         // half mirrors orbitraDashboardMetricsSql exactly (uniqueness is the
@@ -991,8 +1017,8 @@ if (!function_exists('orbitraDashboardMetricsSqlSeam')) {
         // Averages leave the halves as pairs and divide in the outer query —
         // identical to AVG over the union only when both halves agree, which
         // the equivalence test pins.
-        $outer['avg_lp_dwell'] = 'COALESCE(SUM(lp_dwell_sum) / NULLIF(SUM(lp_dwell_cnt), 0), 0)';
-        $outer['avg_lp_scroll'] = 'COALESCE(SUM(lp_scroll_sum) / NULLIF(SUM(lp_scroll_cnt), 0), 0)';
+        $outer['avg_lp_dwell'] = 'SUM(lp_dwell_sum) * 1.0 / NULLIF(SUM(lp_dwell_cnt), 0)';
+        $outer['avg_lp_scroll'] = 'SUM(lp_scroll_sum) * 1.0 / NULLIF(SUM(lp_scroll_cnt), 0)';
         $outer['lp_dwell_samples'] = 'COALESCE(SUM(lp_dwell_cnt), 0)';
         foreach ($cols as [$name, , ]) {
             if ($name === 'lp_dwell_sum' || $name === 'lp_dwell_cnt' || $name === 'lp_scroll_sum' || $name === 'lp_scroll_cnt') {
@@ -1013,27 +1039,28 @@ if (!function_exists('orbitraDashboardMetricsSqlSeam')) {
         $rawPeriod = '';
         $frozenPeriod = '';
         $groupBy = '';
+        $halfGroupBy = '';
         if ($periodFmt !== null) {
             $rawPeriod = "strftime('{$periodFmt}', cl.created_at, '{$tzModifier}') AS period, ";
             $frozenPeriod = "strftime('{$periodFmt}', hour_utc * 3600, 'unixepoch', '{$tzModifier}') AS period, ";
             $groupBy = 'GROUP BY period ORDER BY period ASC';
+            $halfGroupBy = 'GROUP BY period';
         }
 
         // NB: SQLite rejects a compound with parenthesised operands inside
         // a FROM subquery (FROM ((SELECT..) UNION ALL (SELECT..)) is a parse
         // error) — the operands stay bare.
-        return "SELECT " . ($periodFmt !== null ? 'period, ' : '') . implode(', ', $outerSelects) . "
-            FROM (
-                SELECT $rawPeriod" . implode(', ', $rawSelects) . "
-                 FROM clicks cl
-                 LEFT JOIN $conversionAggregate cva ON cva.click_id = cl.id
-                 $realJoin
-                 $clamped
-                UNION ALL
-                SELECT $frozenPeriod" . implode(', ', $frozenSelects) . "
+        $joins = "LEFT JOIN $conversionAggregate cva ON cva.click_id = cl.id $realJoin";
+        $halves = [$hot !== null
+            ? orbitraHotHalves($hot, $rawPeriod, $cols, orbitraHotConversions($hot, $joins), $clamped, $halfGroupBy)
+            : "SELECT $rawPeriod" . implode(', ', $rawSelects) . " FROM clicks cl $joins $clamped $halfGroupBy"];
+        if ($seamUtc !== null) {
+            $halves[] = "SELECT $frozenPeriod" . implode(', ', $frozenSelects) . "
                  FROM stats_place_country
-                 $frozenCond
-            ) $groupBy";
+                 $frozenCond $halfGroupBy";
+        }
+        return "SELECT " . ($periodFmt !== null ? 'period, ' : '') . implode(', ', $outerSelects) . "
+            FROM (" . implode(' UNION ALL ', $halves) . ") $groupBy";
     }
 }
 
@@ -1064,7 +1091,8 @@ if (!function_exists('orbitraCampaignsSeamStatsSql')) {
         string $dim,            // 'campaign_id' | 'offer_id' | 'landing_id' | 'source_id'
         array $rawConds,        // WHERE fragments over cl.*, with NAMED placeholders (:r_*)
         ?array $frozenConds,    // WHERE fragments over the rollup, placeholders (:f_*); null = no frozen half
-        array $rawExtra = []    // name => aggregate over cl.*, only without a frozen half
+        array $rawExtra = [],   // name => [aggregate over cl.*, over the rollup], raw-only calls
+        ?array $hot = null      // orbitraHotPeriod(): "?" parameters of $rawConds go in three times
     ): string {
         $cvAggregate = orbitraConversionAggregateSql($valueColumn);
         $rrAggregate = $realRevenueColumn !== null
@@ -1126,8 +1154,9 @@ if (!function_exists('orbitraCampaignsSeamStatsSql')) {
         foreach ($pairs as [$name]) {
             $outer[] = "COALESCE(SUM($name), 0) AS $name";
         }
-        foreach ($rawExtra as $name => $rawExpr) {
+        foreach ($rawExtra as $name => [$rawExpr, $rollupExpr]) {
             $rawSelects[] = "$rawExpr AS $name";
+            $pairs[] = [$name, $rawExpr, $rollupExpr];
             $outer[] = "MAX($name) AS $name"; // one raw row per entity
         }
         // NULL with no samples: the lists show "—", not a measured zero.
@@ -1154,16 +1183,15 @@ if (!function_exists('orbitraCampaignsSeamStatsSql')) {
         // created_at) kind of index: it would save the sort by visiting the
         // clicks of one entity at a time, all over the file. On a 2M-click
         // week that was 25 s against 3 s for reading them in order of time.
+        $joins = "LEFT JOIN {$cvAggregate} cv ON cv.click_id = cl.id
+                 {$rrAggregate}
+                 LEFT JOIN (SELECT click_id, COUNT(*) AS pv_cnt FROM pwa_screen_views GROUP BY click_id) pv ON pv.click_id = cl.id";
+        $rawHalf = $hot !== null
+            ? orbitraHotHalves($hot, "cl.{$dim} AS {$dim}, ", $pairs, orbitraHotConversions($hot, $joins), $rawCond, "GROUP BY +cl.{$dim}")
+            : "SELECT cl.{$dim} AS {$dim}, " . implode(', ', $rawSelects) . " FROM clicks cl {$joins} {$rawCond} GROUP BY +cl.{$dim}";
         return "(SELECT {$dim}, " . implode(', ', $outer) . ", $avgSeconds, $avgDwell, $avgScroll, "
             . "COALESCE(SUM(lp_dwell_cnt), 0) AS lp_dwell_samples
-              FROM (
-                SELECT cl.{$dim} AS {$dim}, " . implode(', ', $rawSelects) . "
-                 FROM clicks cl
-                 LEFT JOIN {$cvAggregate} cv ON cv.click_id = cl.id
-                 {$rrAggregate}
-                 LEFT JOIN (SELECT click_id, COUNT(*) AS pv_cnt FROM pwa_screen_views GROUP BY click_id) pv ON pv.click_id = cl.id
-                 $rawCond
-                 GROUP BY +cl.{$dim}{$frozenHalf}
+              FROM ({$rawHalf}{$frozenHalf}
               ) GROUP BY {$dim})";
     }
 }
@@ -1181,7 +1209,7 @@ if (!function_exists('orbitraStatsSeamCountrySql')) {
      *                         rule: a person in 3 campaigns is ONE unique),
      *                         'campaign' when the view is one campaign.
      */
-    function orbitraStatsSeamCountrySql(?string $valueColumn, string $uniqMode, array $rawConds, ?array $frozenConds): string
+    function orbitraStatsSeamCountrySql(?string $valueColumn, string $uniqMode, array $rawConds, ?array $frozenConds, ?array $hot = null): string
     {
         $cvAggregate = orbitraConversionAggregateSql($valueColumn);
         $uniq = $uniqMode === 'campaign' ? 'uniq_campaign' : 'uniq_global';
@@ -1202,11 +1230,11 @@ if (!function_exists('orbitraStatsSeamCountrySql')) {
             $outer[] = "COALESCE(SUM($name), 0) AS $name";
         }
         $rawKey = "NULLIF(TRIM(cl.country_code), '')";
-        $parts = ["SELECT {$rawKey} AS country_code, " . implode(', ', $rawSelects)
-            . " FROM clicks cl"
-            . " LEFT JOIN {$cvAggregate} cv ON cv.click_id = cl.id"
-            . ($rawConds ? ' WHERE ' . implode(' AND ', $rawConds) : '')
-            . " GROUP BY {$rawKey}"];
+        $joins = "LEFT JOIN {$cvAggregate} cv ON cv.click_id = cl.id";
+        $where = $rawConds ? 'WHERE ' . implode(' AND ', $rawConds) : '';
+        $parts = [$hot !== null
+            ? orbitraHotHalves($hot, "{$rawKey} AS country_code, ", $pairs, orbitraHotConversions($hot, $joins), $where, "GROUP BY {$rawKey}")
+            : "SELECT {$rawKey} AS country_code, " . implode(', ', $rawSelects) . " FROM clicks cl {$joins} {$where} GROUP BY {$rawKey}"];
         if ($frozenConds !== null) {
             $frozenKey = "NULLIF(TRIM(dc.value), '')";
             $parts[] = "SELECT {$frozenKey} AS country_code, " . implode(', ', $frozenSelects)
