@@ -71,7 +71,7 @@ try {
             'push_subscribed_at' => $chance(5, $at($ts)), 'external_install_at' => $chance(5, $at($ts)),
             'popup_shown' => $chance(20, 1), 'popup_clicked' => $chance(10, 1), 'popup_closed' => $chance(10, 1),
             'city' => $chance(80, ['Paris', 'Rome'][mt_rand(0, 1)]), 'ad_ref' => $chance(70, (string) mt_rand(1, 5), ''), 'domain' => $chance(50, 'T.example.com'),
-            'parameters_json' => json_encode(['sub_id_1' => 'z' . mt_rand(1, 9), 'sub_id_2' => $chance(50, mt_rand(1, 4)), 'zone' => $chance(80, 'q' . mt_rand(1, 6), ''), 'ad_id' => (string) mt_rand(1, 5)]), 'created_at' => $at($ts),
+            'parameters_json' => json_encode(['sub_id_1' => 'z' . mt_rand(1, 9), 'sub_id_2' => $chance(50, mt_rand(1, 4)), 'zone' => $chance(80, 'q' . mt_rand(1, 6), ''), 'ad_id' => (string) mt_rand(1, 5), 'bid' => [2.5, 0.1, 3, '2.5'][mt_rand(0, 3)], 'clicks.campaign_id' => 'm' . mt_rand(1, 3)]), 'created_at' => $at($ts),
         ];
         $stmt ??= $pdo->prepare('INSERT INTO clicks (' . implode(', ', array_keys($row)) . ') VALUES (' . implode(', ', array_fill(0, count($row), '?')) . ')');
         $stmt->execute(array_values($row));
@@ -122,6 +122,20 @@ try {
     }
     $requests['trends/filter'] = ['trends', ['group_by' => 'day', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'offer_id', 'operator' => 'in', 'value' => '101,103']])]];
     $requests['trends/device'] = ['trends', ['group_by' => 'day', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'device_type', 'operator' => 'equals', 'value' => 'mobile']])]];
+    // A plain column next to a parameter: both live in a field set, filters arrive as text.
+    foreach (['eq' => '101', 'neq' => '101', 'in' => '101,102', 'not_in' => '101,102'] as $op => $value) {
+        $requests["report/city-offer-$op"] = ['campaign_report', ['group_by' => 'city', 'date_from' => $day(8), 'date_to' => $day(0),
+            'filters' => json_encode([['field' => 'offer_id', 'op' => $op, 'value' => $value]])]];
+    }
+    $requests['trends/device-offer'] = ['trends', ['group_by' => 'day', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([
+        ['field' => 'device_type', 'operator' => 'equals', 'value' => 'mobile'], ['field' => 'offer_id', 'operator' => 'in', 'value' => '101,103']])]];
+    $requests['cohort/param-offer'] = ['cohort', ['granularity' => 'month', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([
+        ['field' => 'param_zone', 'operator' => 'contains', 'value' => 'q'], ['field' => 'offer_id', 'operator' => 'equals', 'value' => '101']])]];
+    $requests['insights/advice-sub-offer'] = ['analytics_insights', ['report' => 'advice', 'dimension' => 'sub_id_1', 'date_from' => $day(4), 'date_to' => $day(0),
+        'filters' => json_encode([['field' => 'offer_id', 'operator' => 'in', 'value' => '101,103']])]];
+    $requests['report/param_bid'] = ['campaign_report', ['group_by' => 'param_bid', 'date_from' => $day(8), 'date_to' => $day(0)]];
+    $requests['report/param_mycid'] = ['campaign_report', ['group_by' => 'param_mycid', 'date_from' => $day(8), 'date_to' => $day(0)]];
+    $pdo->exec("UPDATE traffic_sources SET parameters_json = '[{\"parameter\":\"mycid\",\"alias\":\"clicks.campaign_id\",\"value\":\"{x}\"}]' WHERE id = 101");
     $requests['trends/param'] = ['trends', ['group_by' => 'day', 'date_from' => $day(8), 'date_to' => $day(0), 'filters' => json_encode([['field' => 'param_zone', 'operator' => 'equals', 'value' => 'q2']])]];
     foreach (['summary', 'heatmap', 'funnel', 'advice', 'significance', 'fatigue', 'delay', 'payback', 'forecast'] as $report) {
         $requests["insights/$report"] = ['analytics_insights', ['report' => $report, 'date_from' => $day(4), 'date_to' => $day(0)]];
@@ -219,6 +233,7 @@ try {
     $log = $cron();
     check($hours('state = 1') > 200 && $hours('state != 1') === 0, 'every closed hour is ready (' . $hours('state = 1') . ') ' . (str_contains($log, 'deferred') ? $log : ''));
     $compare('after the build');
+    // More sets than are kept at once: the test keeps them all.
     $asked = $pdo->query('SELECT fields FROM stats_hot_views')->fetchAll(PDO::FETCH_COLUMN);
     check(count($asked) >= 8, 'reports by other fields asked for ' . count($asked) . ' field sets');
     $cron();
@@ -226,6 +241,7 @@ try {
     check($hours('state = 1') * $views === (int) $pdo->query('SELECT COUNT(*) FROM stats_hot_view_hours WHERE state = 1')->fetchColumn() && $views >= 8,
         "a tick later all hours of $views sets are ready");
     $compare('with field sets');
+    check((int) explode(':', (string) $pdo->query("SELECT value FROM settings WHERE key = 'stats_hot_size'")->fetchColumn())[1] > 0, 'its size is noted for System status');
 
     // --- changes behind its back ------------------------------------------------
     $pick = static fn(): string => 'hot-' . mt_rand(0, 3999);
@@ -280,7 +296,7 @@ try {
     $hour = (int) $pdo->query('SELECT hour_utc FROM stats_hot_hours ORDER BY hour_utc LIMIT 1 OFFSET 50')->fetchColumn();
     $clickId = $addClick($hour * 3600 + 5);
     $pdo->exec("UPDATE stats_hot_hours SET state = 2 WHERE hour_utc = $hour");
-    $pdo->exec("UPDATE clicks SET lp_scroll = 77 WHERE id = '$clickId'");
+    $pdo->exec("UPDATE clicks SET lp_scroll = 177 WHERE id = '$clickId'");
     check($hours("hour_utc = $hour AND state = 0") === 1, 'a change during the build sends the hour back');
 
     // --- an hour that cannot be rolled up is read raw -----------------------------
@@ -293,6 +309,15 @@ try {
 
     // --- a conversion on that click must not land in the hour its date names -----
     $addConversion($clickId);
+    // ...nor be lost when its date sorts after every year.
+    $far = $addClick();
+    $pdo->exec("UPDATE clicks SET created_at = 'invalid-date' WHERE id = '$far'");
+    $pdo->exec('UPDATE stats_hot_hours SET built_at = 0');
+    $cron();
+    $compare('a date that is no date', '~/all$~');
+    $pdo->exec("DELETE FROM clicks WHERE id = '$far'");
+    $pdo->exec('UPDATE stats_hot_hours SET built_at = 0');
+    $cron();
     $compare('a conversion on the odd click', '~/(7d|all)$|^trends/day~');
 
     // --- leftovers of a click whose events changed ---------------------------------
@@ -315,6 +340,26 @@ try {
     $rebuild();
     $addConversion($kept);
     $compare('a click with new dimensions, another in a new hour', '~/(7d|all|camp)$|report/(campaign_id,offer_id|day)$~');
+
+    // To a newer closed hour, which is built before the old one.
+    $pdo->exec("UPDATE clicks SET created_at = '" . gmdate('Y-m-d H:i:s', ($hour + 30) * 3600 + 11) . "' WHERE id = '$kept'");
+    $rebuild();
+    check((int) $pdo->query("SELECT COUNT(*) FROM stats_hot_clicks WHERE id = '$kept' AND hour_utc = " . ($hour + 30))->fetchColumn() === 1, 'a converted click follows its new hour');
+    $compare('moved between closed hours', '~/(7d|all)$|report/(city|param_zone)$~');
+
+    // --- a field set that lost a trigger, one that is dropped -----------------------
+    $setId = (int) $pdo->query("SELECT id FROM stats_hot_views WHERE status = 1 AND fields LIKE '%zone%' LIMIT 1")->fetchColumn();
+    $pdo->exec("DROP TRIGGER hot_view_{$setId}_conv");
+    $addConversion($pick());
+    $compare('with a field set that lost its trigger', '~zone|param~');
+    $cron();
+    check((int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE name = 'hot_view_{$setId}_conv'")->fetchColumn() === 1, 'the cron restores it');
+    $compare('and after that', '~zone|param~');
+    $pdo->exec("UPDATE stats_hot_views SET last_used = 1 WHERE id = $setId");
+    $cron();
+    check((int) $pdo->query("SELECT (SELECT COUNT(*) FROM stats_hot_views WHERE id = $setId) + (SELECT COUNT(*) FROM stats_hot_view_rows WHERE view_id = $setId)
+        + (SELECT COUNT(*) FROM stats_hot_view_clicks WHERE view_id = $setId) + (SELECT COUNT(*) FROM sqlite_master WHERE name GLOB 'hot_view_{$setId}_*')")->fetchColumn() === 0,
+        'an unused set leaves nothing behind');
 
     // --- a conversion moved to another click ----------------------------------------
     $old = $addClick(time() - 30 * 86400);

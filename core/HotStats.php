@@ -142,9 +142,13 @@ if (!function_exists('orbitraHotEnabled')) {
             'hot_clicks_upd' => 'CREATE TRIGGER IF NOT EXISTS hot_clicks_upd AFTER UPDATE OF ' . implode(', ', $columns)
                 . " ON clicks WHEN $changed BEGIN {$stale('OLD')} {$stale('NEW')} END",
             // Conversions carry a copy of the click's time; reports pick them by it.
+            // The click's own copies belong to the old hour: both hours are stale
+            // now, and the build of the new one makes them again.
             'hot_clicks_moved' => 'CREATE TRIGGER IF NOT EXISTS hot_clicks_moved AFTER UPDATE OF created_at ON clicks
                 WHEN OLD.created_at IS NOT NEW.created_at BEGIN
-                UPDATE conversions SET click_created_at = NEW.created_at WHERE click_id = NEW.id; END',
+                UPDATE conversions SET click_created_at = NEW.created_at WHERE click_id = NEW.id;
+                DELETE FROM stats_hot_clicks WHERE id = NEW.id;
+                DELETE FROM stats_hot_view_clicks WHERE id = NEW.id; END',
             // The converted flag changes for days after the click, so it is kept up
             // to date on the copy instead of invalidating the hour.
             'hot_clicks_conv' => "CREATE TRIGGER IF NOT EXISTS hot_clicks_conv AFTER UPDATE OF is_conversion ON clicks
@@ -267,16 +271,16 @@ if (!function_exists('orbitraHotEnabled')) {
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 fields TEXT NOT NULL UNIQUE,        -- JSON list of SQL expressions over clicks
                 last_used INTEGER NOT NULL,
-                status INTEGER NOT NULL DEFAULT 0   -- 0 new, 1 in use, 2 refused: nearly a value per click
+                status INTEGER NOT NULL DEFAULT 0   -- 0 new, 1 in use, 2 refused: nearly a value per click, 3 being dropped
             )');
             $pdo->exec('CREATE TABLE IF NOT EXISTS stats_hot_view_hours (view_id INTEGER NOT NULL, hour_utc INTEGER NOT NULL,
                 state INTEGER NOT NULL DEFAULT 0, built_at INTEGER NOT NULL DEFAULT 0, UNIQUE (view_id, hour_utc))');
             $pdo->exec("CREATE TABLE IF NOT EXISTS stats_hot_view_rows (view_id INTEGER NOT NULL, hour_utc INTEGER NOT NULL,
                 created_at TEXT NOT NULL, campaign_id INTEGER, is_safe_page INTEGER, $fields, $metrics)");
-            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_stats_hot_view_rows ON stats_hot_view_rows(hour_utc, view_id)');
+            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_stats_hot_view_rows ON stats_hot_view_rows(view_id, hour_utc)');
             $pdo->exec("CREATE TABLE IF NOT EXISTS stats_hot_view_clicks (view_id INTEGER NOT NULL, hour_utc INTEGER NOT NULL, id TEXT NOT NULL,
                 created_at TEXT, campaign_id INTEGER, is_safe_page INTEGER, is_conversion INTEGER, $fields, UNIQUE (id, view_id))");
-            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_stats_hot_view_clicks ON stats_hot_view_clicks(hour_utc, view_id)');
+            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_stats_hot_view_clicks ON stats_hot_view_clicks(view_id, hour_utc)');
             $pdo->exec('DELETE FROM stats_hot_view_hours');
             $pdo->exec('UPDATE stats_hot_views SET status = 0');
             foreach (orbitraHotTriggers() as $ddl) {
@@ -288,6 +292,25 @@ if (!function_exists('orbitraHotEnabled')) {
             $pdo->exec('ROLLBACK');
             throw $e;
         }
+    }
+
+    /**
+     * Disk space of the rollup, noted every ten minutes for System status: an
+     * operator who sees the file grow should see what with. Rows times their
+     * usual size; asking SQLite for the pages would read them all.
+     */
+    function orbitraHotNoteSize(PDO $pdo): void
+    {
+        [$at] = array_map('intval', explode(':', orbitraStatsSetting($pdo, 'stats_hot_size', '0:0')));
+        if ($at > time() - 600) {
+            return;
+        }
+        $rows = 0;
+        foreach (['stats_hot_place', 'stats_hot_device', 'stats_hot_clicks', 'stats_hot_view_rows', 'stats_hot_view_clicks'] as $table) {
+            $rows += (int) $pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn();
+        }
+        $pdo->prepare("INSERT INTO settings (key, value, updated_at) VALUES ('stats_hot_size', ?, datetime('now'))
+                       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')")->execute([time() . ':' . $rows * 150]);
     }
 
     /** Should this install have the rollup? */
@@ -307,15 +330,25 @@ if (!function_exists('orbitraHotEnabled')) {
     /** Write rows in short transactions: clicks are written in between. */
     function orbitraHotInsert(PDO $pdo, string $table, array $columns, array $rows, string $conflict = ''): void
     {
-        $stmt = $pdo->prepare("INSERT $conflict INTO $table (" . implode(', ', $columns) . ') VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')');
+        // v1..v4 have no type to turn a number bound as text back into one, and
+        // PDO has no way to bind a float.
+        $untyped = array_map(static fn($c) => preg_match('/^v\d$/', $c) === 1, $columns);
+        $stmt = $pdo->prepare("INSERT $conflict INTO $table (" . implode(', ', $columns) . ') VALUES ('
+            . implode(', ', array_map(static fn($u) => $u ? 'CASE WHEN ? THEN CAST(? AS REAL) ELSE ? END' : '?', $untyped)) . ')');
         foreach (array_chunk($rows, 2000) as $batch) {
             $pdo->exec('BEGIN IMMEDIATE');
             try {
                 foreach ($batch as $row) {
+                    $at = 0;
                     foreach (array_values($row) as $i => $value) {
                         // Bound by type: '5' as text would not equal the id 5.
-                        $stmt->bindValue($i + 1, is_float($value) ? sprintf('%.17G', $value) : $value,
-                            $value === null ? PDO::PARAM_NULL : (is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR));
+                        $type = $value === null ? PDO::PARAM_NULL : (is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+                        $bound = is_float($value) ? sprintf('%.17G', $value) : $value;
+                        if ($untyped[$i]) {
+                            $stmt->bindValue(++$at, is_float($value) ? 1 : 0, PDO::PARAM_INT);
+                            $stmt->bindValue(++$at, $bound, $type);
+                        }
+                        $stmt->bindValue(++$at, $bound, $type);
                     }
                     $stmt->execute();
                 }
@@ -405,14 +438,36 @@ if (!function_exists('orbitraHotEnabled')) {
 
     // ---- field sets ("views") --------------------------------------------------
 
+    /** Apply $change to SQL outside its quoted strings: a parameter may be called "clicks.campaign_id". */
+    function orbitraHotOutsideQuotes(string $sql, callable $change): string
+    {
+        $parts = preg_split("/('(?:[^']|'')*')/", $sql, -1, PREG_SPLIT_DELIM_CAPTURE);
+        foreach ($parts as $i => $part) {
+            $parts[$i] = $i % 2 === 0 ? $change($part) : $part;
+        }
+        return implode('', $parts);
+    }
+
+    /** The columns of $alias an expression reads. */
+    function orbitraHotColumnsOf(string $field, string $alias): array
+    {
+        preg_match_all('/\b' . $alias . '\.(\w+)/', (string) preg_replace("/'(?:[^']|'')*'/", "''", $field), $m);
+        return array_values(array_unique($m[1]));
+    }
+
     /**
      * A field expression for the builder and the triggers. Broken JSON becomes
      * NULL there: an error inside a trigger would refuse the visitor's click.
      */
     function orbitraHotFieldSql(string $field, string $row): string
     {
-        $field = str_replace('clicks.parameters_json', 'CASE WHEN json_valid(clicks.parameters_json) THEN clicks.parameters_json END', $field);
-        return (string) preg_replace('/\bclicks\./', "$row.", $field);
+        $guarded = str_contains($field, 'json_valid(');     // orbitraParamJsonSql() checks itself
+        return orbitraHotOutsideQuotes($field, static function (string $sql) use ($row, $guarded): string {
+            if (!$guarded) {
+                $sql = str_replace('clicks.parameters_json', 'CASE WHEN json_valid(clicks.parameters_json) THEN clicks.parameters_json END', $sql);
+            }
+            return (string) preg_replace('/\bclicks\./', "$row.", $sql);
+        });
     }
 
     /** @return array<string,string> the triggers that keep one view right */
@@ -426,8 +481,7 @@ if (!function_exists('orbitraHotEnabled')) {
         }
         foreach ($fields as $field) {
             $changed[] = '(' . orbitraHotFieldSql($field, 'OLD') . ') IS NOT (' . orbitraHotFieldSql($field, 'NEW') . ')';
-            preg_match_all('/\bclicks\.(\w+)/', $field, $m);
-            $columns = array_merge($columns, $m[1]);
+            $columns = array_merge($columns, orbitraHotColumnsOf($field, 'clicks'));
         }
         $names = implode(', ', array_map(static fn($i) => "v$i", range(1, ORBITRA_HOT_VIEW_FIELDS)));
         $add = static fn(string $click): string => "INSERT INTO stats_hot_view_clicks (view_id, hour_utc, id, created_at, campaign_id, is_safe_page, is_conversion, $names)
@@ -458,13 +512,29 @@ if (!function_exists('orbitraHotEnabled')) {
         return $ddl;
     }
 
-    /** Forget a view's data; its row in stats_hot_views is the caller's business. */
-    function orbitraHotDropView(PDO $pdo, int $id, float $until): bool
+    /**
+     * Stop a view at once: no ready hour and no trigger in one transaction, so a
+     * report that is about to read it falls back to the clicks. Its rows go in
+     * orbitraHotSyncViews(), as time allows.
+     */
+    function orbitraHotStopView(PDO $pdo, int $id, int $status): void
     {
-        orbitraHotDropTriggers($pdo, "hot_view_{$id}_*");
-        $pdo->exec("DELETE FROM stats_hot_view_hours WHERE view_id = $id");
-        return orbitraHotDeleteRows($pdo, 'stats_hot_view_rows', "view_id = $id", $until)
-            && orbitraHotDeleteRows($pdo, 'stats_hot_view_clicks', "view_id = $id", $until);
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $pdo->exec("DELETE FROM stats_hot_view_hours WHERE view_id = $id");
+            orbitraHotDropTriggers($pdo, "hot_view_{$id}_*");
+            $pdo->exec("UPDATE stats_hot_views SET status = $status WHERE id = $id");
+            $pdo->exec('COMMIT');
+        } catch (\Throwable $e) {
+            $pdo->exec('ROLLBACK');
+            throw $e;
+        }
+    }
+
+    function orbitraHotViewIsGuarded(PDO $pdo, int $id, array $fields): bool
+    {
+        $names = array_keys(orbitraHotViewTriggers($id, $fields));
+        return (int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN ('" . implode("', '", $names) . "')")->fetchColumn() === count($names);
     }
 
     /** Start new views, drop the ones nobody uses. */
@@ -474,15 +544,23 @@ if (!function_exists('orbitraHotEnabled')) {
         $inUse = 0;
         foreach ($views as $view) {
             $id = (int) $view['id'];
+            $status = (int) $view['status'];
             $expired = (int) $view['last_used'] < time() - ORBITRA_HOT_VIEW_DAYS * 86400;
-            if ((int) $view['status'] === 2 && !$expired) {
-                continue;
+            if ($status < 2 && ($expired || ++$inUse > ORBITRA_HOT_VIEWS)) {
+                orbitraHotStopView($pdo, $id, $status = 3);
             }
-            if ($expired || ++$inUse > ORBITRA_HOT_VIEWS) {
-                if (orbitraHotDropView($pdo, $id, $until)) {
+            if ($status >= 2) {
+                $gone = orbitraHotDeleteRows($pdo, 'stats_hot_view_rows', "view_id = $id", $until)
+                    && orbitraHotDeleteRows($pdo, 'stats_hot_view_clicks', "view_id = $id", $until);
+                // A refused set stays listed, or the next report would ask for it again.
+                if ($gone && ($status === 3 || $expired)) {
                     $pdo->exec("DELETE FROM stats_hot_views WHERE id = $id");
                 }
                 continue;
+            }
+            if ($status === 1 && !orbitraHotViewIsGuarded($pdo, $id, json_decode($view['fields'], true))) {
+                orbitraHotStopView($pdo, $id, 0);   // lost a trigger: start over
+                $view['status'] = 0;
             }
             if ((int) $view['status'] === 0) {
                 $pdo->exec('BEGIN IMMEDIATE');
@@ -528,8 +606,7 @@ if (!function_exists('orbitraHotEnabled')) {
         $clicks = array_sum(array_column($rows, 'clicks'));
         if ($clicks >= 5000 && count($rows) > $clicks / 2) {
             // A value per click (an external id, an IP): a copy, not a summary.
-            $pdo->exec("UPDATE stats_hot_views SET status = 2 WHERE id = $id");
-            orbitraHotDropView($pdo, $id, microtime(true) + 5);
+            orbitraHotStopView($pdo, $id, 2);
             return false;
         }
         orbitraHotInsert($pdo, 'stats_hot_view_rows', array_merge(['view_id', 'hour_utc', 'created_at', 'campaign_id', 'is_safe_page'], $names, array_keys(orbitraHotMetrics())), $rows);
@@ -560,9 +637,7 @@ if (!function_exists('orbitraHotEnabled')) {
         }
         $note = null;
         if ($best !== null) {
-            $triggers = array_keys(orbitraHotViewTriggers($best['id'], $best['fields']));
-            $present = (int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN ('" . implode("', '", $triggers) . "')")->fetchColumn();
-            if ($present !== count($triggers)) {
+            if (!orbitraHotViewIsGuarded($pdo, $best['id'], $best['fields'])) {
                 $best = null;
                 $known = true;
             } elseif ($best['last_used'] < time() - 3600) {
@@ -606,14 +681,14 @@ if (!function_exists('orbitraHotEnabled')) {
         $own = [];
         $byTime = false;
         foreach (array_unique($fields) as $field) {
-            if (str_contains($field, 'orbitra_')) {
+            if (str_contains((string) preg_replace("/'(?:[^']|'')*'/", "''", $field), 'orbitra_')) {
                 return null;    // computed by PHP: neither a trigger nor the cron can
             }
-            preg_match_all('/\b' . $alias . '\.(\w+)/', $field, $m);
-            $byTime = $byTime || in_array('created_at', $m[1], true);
-            $columns = array_merge($columns, $m[1]);
-            if (array_diff($m[1], $always)) {
-                $own[$field] = (string) preg_replace('/\b' . $alias . '\./', 'clicks.', $field);
+            $reads = orbitraHotColumnsOf($field, $alias);
+            $byTime = $byTime || in_array('created_at', $reads, true);
+            $columns = array_merge($columns, $reads);
+            if (array_diff($reads, $always)) {
+                $own[$field] = orbitraHotOutsideQuotes($field, static fn($sql) => (string) preg_replace('/\b' . $alias . '\./', 'clicks.', $sql));
             }
         }
         foreach (['stats_hot_place', 'stats_hot_device'] as $table) {
@@ -630,9 +705,19 @@ if (!function_exists('orbitraHotEnabled')) {
         if ($hot === null) {
             return null;
         }
+        // A plain column compares by its type (offer_id = '101' finds 101), the
+        // untyped v1..v4 do not: give the type back. Expressions have none.
+        $types = null;
         $names = [];
         foreach ($own as $field => $canonical) {
-            $names[$field] = $alias . '.v' . (array_search($canonical, $view['fields'], true) + 1);
+            $name = $alias . '.v' . (array_search($canonical, $view['fields'], true) + 1);
+            if (preg_match('/^clicks\.(\w+)$/', $canonical, $m)) {
+                $types ??= array_column($pdo->query('PRAGMA table_info(clicks)')->fetchAll(PDO::FETCH_ASSOC), 'type', 'name');
+                if (preg_match('/INT|TEXT|REAL/i', (string) ($types[$m[1]] ?? ''), $type)) {
+                    $name = "CAST($name AS " . (strtoupper($type[0]) === 'INT' ? 'INTEGER' : strtoupper($type[0])) . ')';
+                }
+            }
+            $names[$field] = $name;
         }
         return ['table' => 'stats_hot_view_rows', 'view' => $view['id'], 'names' => $names] + $hot;
     }
@@ -694,8 +779,12 @@ if (!function_exists('orbitraHotEnabled')) {
             throw $e;
         }
 
-        foreach (['stats_hot_place', 'stats_hot_device', 'stats_hot_clicks', 'stats_hot_view_hours', 'stats_hot_view_rows', 'stats_hot_view_clicks'] as $table) {
+        foreach (['stats_hot_place', 'stats_hot_device', 'stats_hot_clicks'] as $table) {
             orbitraHotDeleteRows($pdo, $table, "hour_utc < $first", $until);
+        }
+        foreach (['stats_hot_view_hours', 'stats_hot_view_rows', 'stats_hot_view_clicks'] as $table) {
+            // By view: that is how these are indexed.
+            orbitraHotDeleteRows($pdo, $table, "view_id IN (SELECT id FROM stats_hot_views) AND hour_utc < $first", $until);
         }
 
         orbitraHotSyncViews($pdo, $until);
@@ -729,6 +818,7 @@ if (!function_exists('orbitraHotEnabled')) {
             $viewHours += (int) orbitraHotBuildView($pdo, (int) $work[1], json_decode($work[2], true), (int) $work[0]);
         }
 
+        orbitraHotNoteSize($pdo);
         $counts = $pdo->query('SELECT COALESCE(SUM(state = 1), 0), COALESCE(SUM(state != 1), 0) FROM stats_hot_hours')->fetch(PDO::FETCH_NUM);
         [$result['ready'], $result['stale']] = [(int) $counts[0], (int) $counts[1]];
         if ($log !== null) {
@@ -759,9 +849,9 @@ if (!function_exists('orbitraHotEnabled')) {
         // Frozen hours belong to the other rollup. A report that does not read
         // that one gets their clicks, as far as they are still there.
         $from = max($fromUtc ?? '', $readsFrozen ? (orbitraStatsSeamUtc($pdo) ?? '') : '');
-        $to = $toUtc ?? '9999-12-31 00:00:00';
+        $to = $toUtc ?? "\u{10FFFF}";     // sorts after any text a broken date may hold
         $fromTs = $from !== '' ? strtotime($from . ' UTC') : 0;
-        $toTs = strtotime($to . ' UTC');
+        $toTs = $toUtc === null ? 253402300800 : strtotime($to . ' UTC');
         if ($fromTs === false || $toTs === false || $toTs <= $fromTs) {
             return null;
         }

@@ -20536,7 +20536,8 @@ try {
                 $hotHours = null;
                 if (orbitraHotEnabled($pdo)) {
                     $hotRow = $pdo->query('SELECT COALESCE(SUM(state = 1), 0), COUNT(*) FROM stats_hot_hours')->fetch(PDO::FETCH_NUM);
-                    $hotHours = ['ready' => (int) $hotRow[0], 'total' => (int) $hotRow[1]];
+                    $hotHours = ['ready' => (int) $hotRow[0], 'total' => (int) $hotRow[1],
+                        'size_bytes' => (int) (explode(':', orbitraStatsSetting($pdo, 'stats_hot_size', '0:0'))[1] ?? 0)];
                 }
 
                 // Clicks the spool worker gave up on sit in a file nobody opens.
