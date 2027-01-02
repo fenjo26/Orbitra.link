@@ -19,6 +19,7 @@ import DateRangePicker from './DateRangePicker';
 import { formatDate, parseDate, todayDate, usePresetRollover } from '../utils/dateRange';
 import { useTimezone } from '../utils/useTimezone';
 import { currencySymbol, moneyAmount } from '../utils/currency';
+import { calendarColumns, calendarTotals, labelToPeriod, shiftLabel } from '../utils/cohortPeriods';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
@@ -49,7 +50,7 @@ const formatCohortLabel = (label, granularity, lang) => {
         // "2026-Q1" → "Q1 2026"
         const [year, q] = label.split('-Q');
         if (!year || !q) return label;
-        return `${q} ${year}`;
+        return `Q${q} ${year}`;
     }
     // "2026-01" → localized month + year
     const [year, month] = label.split('-');
@@ -70,12 +71,28 @@ const formatCellValue = (metric, value, lang) => {
     return n.toLocaleString(LOCALE_TAGS[lang] || 'en-US');
 };
 
+const COLUMNS_KEY = 'orbitra_cohort_columns';
+const loadColumns = () => {
+    try { return localStorage.getItem(COLUMNS_KEY) === 'age' ? 'age' : 'calendar'; } catch { return 'calendar'; }
+};
+
 const CohortView = () => {
     const { t, language } = useLanguage();
     const demo = useDemoMode();
     const [granularity, setGranularity] = useState('month');
     const [metric, setMetric] = useState('revenue');
     const [viewMode, setViewMode] = useState('absolute'); // 'absolute' | 'retention'
+    // Matrix columns: calendar months, or months of campaign life (M0, M1…).
+    // The demo tour explains M0, M1…, so the demo opens by age and keeps its
+    // own choice.
+    const [ownColumns, setOwnColumns] = useState(loadColumns);
+    const [demoColumns, setDemoColumns] = useState('age');
+    const columnsMode = demo.active ? demoColumns : ownColumns;
+    const setColumnsMode = (mode) => {
+        if (demo.active) { setDemoColumns(mode); return; }
+        setOwnColumns(mode);
+        try { localStorage.setItem(COLUMNS_KEY, mode); } catch { /* private mode */ }
+    };
     const [dateFrom, setDateFrom] = useState(() => {
         const d = parseDate(todayDate()); d.setMonth(d.getMonth() - 6);
         return formatDate(d);
@@ -144,6 +161,9 @@ const CohortView = () => {
                 date_from: debouncedDateFrom,
                 date_to: debouncedDateTo,
                 timezone,
+                // Long-running campaigns: the default of 12 would drop their
+                // income from the matrix after a year.
+                max_periods: 120,
                 filters: JSON.stringify(cohortFilters),
             });
             const res = await fetch(`${API_URL}?${params}`);
@@ -176,21 +196,36 @@ const CohortView = () => {
 
     // Pivot flat rows → { [cohortLabel]: { [periodIndex]: row, maxPeriod, rowMaxForMetric } }
     // Also compute the global column-axis maximum per metric for heat intensity.
-    const { matrix, cohortLabels, maxPeriod } = useMemo(() => {
+    const { matrix, cohortLabels, minPeriod, maxPeriod } = useMemo(() => {
         if (!data || !data.rows || data.rows.length === 0) {
-            return { matrix: {}, cohortLabels: [], maxPeriod: 0 };
+            return { matrix: {}, cohortLabels: [], minPeriod: 0, maxPeriod: 0 };
         }
         const m = {};
-        let maxP = 0;
+        let maxP = 0, minP = Infinity;
         for (const row of data.rows) {
             const lbl = row.cohort_label;
             if (!m[lbl]) m[lbl] = {};
             m[lbl][row.period_index] = row;
             if (row.period_index > maxP) maxP = row.period_index;
+            if (row.period_index < minP) minP = row.period_index;
         }
         const labels = Object.keys(m).sort();
-        return { matrix: m, cohortLabels: labels, maxPeriod: Math.min(maxP, data.max_period ?? maxP) };
+        return { matrix: m, cohortLabels: labels, minPeriod: minP, maxPeriod: Math.min(maxP, data.max_period ?? maxP) };
     }, [data]);
+
+    // One entry per matrix column. By age the columns start at the youngest
+    // age with data: a two-year-old campaign does not open with empty months.
+    const matrixColumns = useMemo(() => {
+        if (cohortLabels.length === 0) return [];
+        if (columnsMode === 'calendar') return calendarColumns(data.rows, granularity).map(label => ({ key: label, label }));
+        return Array.from({ length: maxPeriod - minPeriod + 1 }, (_, i) => ({ key: 'M' + (minPeriod + i), age: minPeriod + i }));
+    }, [cohortLabels, columnsMode, data, granularity, minPeriod, maxPeriod]);
+    // % of M0 has no meaningful total over cohorts.
+    const columnTotals = useMemo(() => (
+        columnsMode === 'calendar' && viewMode === 'absolute' && cohortLabels.length > 0
+            ? calendarTotals(data.rows, granularity) : null
+    ), [cohortLabels, columnsMode, viewMode, data, granularity]);
+    const launchLabel = t(granularity === 'quarter' ? 'cohort.launchQuarter' : 'cohort.launchMonth');
 
     // M0 value of the selected metric for a cohort — the denominator for the
     // retention-rate (% of M0) view mode. Falls back to the earliest available
@@ -345,9 +380,10 @@ const CohortView = () => {
         if (!hasData || cohortLabels.length === 0) return null;
         // Distinct palette so cohorts are distinguishable without the primary brand color.
         const palette = ['#f05a3e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#6366f1', '#ef4444'];
-        const labels = Array.from({ length: maxPeriod + 1 }, (_, p) => 'M' + p);
+        const ages = Array.from({ length: maxPeriod - minPeriod + 1 }, (_, i) => minPeriod + i);
+        const labels = ages.map(p => 'M' + p);
         const datasets = cohortLabels.map((label, i) => {
-            const points = Array.from({ length: maxPeriod + 1 }, (_, p) => cellValue(label, p));
+            const points = ages.map(p => cellValue(label, p));
             return {
                 label: formatCohortLabel(label, granularity, language),
                 data: points,
@@ -359,7 +395,7 @@ const CohortView = () => {
             };
         });
         return { labels, datasets };
-    }, [hasData, cohortLabels, maxPeriod, metric, granularity, language, viewMode, matrix]);
+    }, [hasData, cohortLabels, minPeriod, maxPeriod, metric, granularity, language, viewMode, matrix]);
 
     const chartOptions = {
         responsive: true, maintainAspectRatio: false,
@@ -416,7 +452,7 @@ const CohortView = () => {
                 </div>
                 <div>
                     <strong style={{ color: 'var(--color-text-primary)' }}>{t('cohort.how')}</strong>
-                    <span style={{ marginLeft: '6px' }}>{t('cohort.howText')}</span>
+                    <span style={{ marginLeft: '6px' }}>{t('cohort.howText')} {t('cohort.howColumns')}</span>
                 </div>
             </InfoBanner>
             )}
@@ -428,7 +464,7 @@ const CohortView = () => {
                         <Grid3x3 className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
                         <label className="form-label" style={{ margin: 0 }}>{t('cohort.granularity')}</label>
                         <select value={granularity} onChange={(e) => setGranularity(e.target.value)}
-                            className="form-select" style={{ width: 'auto', padding: '8px 12px' }}>
+                            className="form-select" style={{ width: 'auto', padding: '8px 36px 8px 12px' }}>
                             <option value="month">{t('cohort.month')}</option>
                             <option value="quarter">{t('cohort.quarter')}</option>
                         </select>
@@ -509,6 +545,21 @@ const CohortView = () => {
                         {t('cohort.retention')}
                     </button>
                 </div>
+                <div className="flex flex-wrap items-center gap-2" style={{ marginTop: '12px' }}>
+                    <span className="form-label" style={{ margin: 0 }}>{t('cohort.columns')}</span>
+                    <button
+                        onClick={() => setColumnsMode('calendar')}
+                        className={`btn btn-sm ${columnsMode === 'calendar' ? '' : 'btn-secondary'}`}
+                        style={columnsMode === 'calendar' ? { backgroundColor: 'var(--color-primary)', color: 'var(--color-text-inverse)' } : {}}>
+                        {t('cohort.byCalendar')}
+                    </button>
+                    <button
+                        onClick={() => setColumnsMode('age')}
+                        className={`btn btn-sm ${columnsMode === 'age' ? '' : 'btn-secondary'}`}
+                        style={columnsMode === 'age' ? { backgroundColor: 'var(--color-primary)', color: 'var(--color-text-inverse)' } : {}}>
+                        {t('cohort.byAge')}
+                    </button>
+                </div>
             </div>
 
             {/* Retention curves — the canonical cohort chart: one line per cohort
@@ -521,7 +572,7 @@ const CohortView = () => {
                         <h3 className="page-title">{t('cohort.curveTitle')}</h3>
                     </div>
                     <span style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-                        {cohortLabels.length} {t('cohort.cohortLabel').toLowerCase()}
+                        {t('cohort.cohortCount', { count: cohortLabels.length })}
                     </span>
                 </div>
                 <div style={{ height: '360px', padding: '16px' }}>
@@ -548,9 +599,14 @@ const CohortView = () => {
                         <h3 className="page-title">{t('cohort.matrixTitle')}</h3>
                     </div>
                     <span style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>
-                        {cohortLabels.length} {t('cohort.cohortLabel').toLowerCase()}
+                        {t('cohort.cohortCount', { count: cohortLabels.length })}
                     </span>
                 </div>
+                {hasData && !isLoading && (
+                    <p style={{ padding: '14px 24px', margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+                        {t(columnsMode === 'calendar' ? 'cohort.hintCalendar' : 'cohort.hintAge')}
+                    </p>
+                )}
                 <div className="overflow-x-auto">
                     {isLoading ? (
                         <div className="empty-state" style={{ padding: '48px' }}>
@@ -567,11 +623,13 @@ const CohortView = () => {
                                 <tr>
                                     <th style={{ position: 'sticky', left: 0, zIndex: 2,
                                         background: 'var(--color-bg-card)' }}>
-                                        {t('cohort.cohortLabel')}
+                                        {launchLabel}
                                     </th>
                                     <th className="text-right">{t('cohort.launched')}</th>
-                                    {Array.from({ length: maxPeriod + 1 }, (_, p) => (
-                                        <th key={p} className="text-right">M{p}</th>
+                                    {matrixColumns.map(c => (
+                                        <th key={c.key} className="text-right" style={{ whiteSpace: 'nowrap' }}>
+                                            {c.label ? formatCohortLabel(c.label, granularity, language) : c.key}
+                                        </th>
                                     ))}
                                 </tr>
                             </thead>
@@ -587,12 +645,17 @@ const CohortView = () => {
                                             <td className="text-right" style={{ color: 'var(--color-text-muted)' }}>
                                                 {launchedMap[label] ?? 0}
                                             </td>
-                                            {Array.from({ length: maxPeriod + 1 }, (_, p) => {
+                                            {matrixColumns.map(c => {
+                                                const p = c.label
+                                                    ? labelToPeriod(c.label, granularity) - labelToPeriod(label, granularity)
+                                                    : c.age;
+                                                // Before the launch there is nothing to miss: no dash.
+                                                if (p < 0) return <td key={c.key} />;
                                                 const v = cellValue(label, p);
                                                 const style = cellStyle(v, mx);
                                                 if (v === null) {
                                                     return (
-                                                        <td key={p} className="text-right"
+                                                        <td key={c.key} className="text-right"
                                                             style={style}>—</td>
                                                     );
                                                 }
@@ -600,11 +663,15 @@ const CohortView = () => {
                                                     ? `${v.toFixed(1)}%`
                                                     : formatCellValue(metric, v, language);
                                                 const cohortName = formatCohortLabel(label, granularity, language);
+                                                const monthName = formatCohortLabel(shiftLabel(label, p, granularity), granularity, language);
                                                 return (
-                                                    <td key={p} className="text-right"
-                                                        title={`${cohortName} · M${p}: ${display}`}
+                                                    <td key={c.key} className="text-right"
+                                                        title={`${launchLabel}: ${cohortName} · ${monthName} (M${p}): ${display}`}
                                                         style={{ ...style, fontVariantNumeric: 'tabular-nums' }}>
                                                         {display}
+                                                        {!c.label && (
+                                                            <div style={{ fontSize: '11px', fontWeight: 400, opacity: 0.75, whiteSpace: 'nowrap' }}>{monthName}</div>
+                                                        )}
                                                     </td>
                                                 );
                                             })}
@@ -612,6 +679,19 @@ const CohortView = () => {
                                     );
                                 })}
                             </tbody>
+                            {columnTotals && (
+                                <tfoot>
+                                    <tr>
+                                        <td style={{ position: 'sticky', left: 0, zIndex: 1, textAlign: 'left', background: 'var(--color-bg-soft)' }}>{t('trends.total')}</td>
+                                        <td className="text-right">{cohortLabels.reduce((n, l) => n + (launchedMap[l] ?? 0), 0)}</td>
+                                        {matrixColumns.map(c => (
+                                            <td key={c.key} className="text-right" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                                                {columnTotals[c.key] ? formatCellValue(metric, columnTotals[c.key][metric], language) : '—'}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                </tfoot>
+                            )}
                         </table>
                     )}
                 </div>
@@ -630,7 +710,7 @@ const CohortView = () => {
                         <table className="page-table">
                             <thead>
                                 <tr>
-                                    <PageSortTh colKey="label" label={t('cohort.cohortLabel')} sort={summarySort} onSort={onSummarySort} firstDir="asc" />
+                                    <PageSortTh colKey="label" label={launchLabel} sort={summarySort} onSort={onSummarySort} firstDir="asc" />
                                     <PageSortTh colKey="launched" align="right" label={t('cohort.launched')} sort={summarySort} onSort={onSummarySort} />
                                     <PageSortTh colKey="campaignsActive" align="right" label={t('cohort.campaignsActive')} sort={summarySort} onSort={onSummarySort} />
                                     <PageSortTh colKey="clicks" align="right" label={t('cohort.totalClicks')} sort={summarySort} onSort={onSummarySort} />
@@ -662,10 +742,10 @@ const CohortView = () => {
                                             {s.roi > 0 ? '+' : ''}{s.roi.toFixed(2)}%
                                         </td>
                                         <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--color-text-muted)' }}>
-                                            M{s.firstIdx ?? 0}
+                                            {columnsMode === 'calendar' ? formatCohortLabel(shiftLabel(s.label, s.firstIdx ?? 0, granularity), granularity, language) : `M${s.firstIdx ?? 0}`}
                                         </td>
                                         <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--color-text-muted)' }}>
-                                            M{s.lastIdx ?? 0}
+                                            {columnsMode === 'calendar' ? formatCohortLabel(shiftLabel(s.label, s.lastIdx ?? 0, granularity), granularity, language) : `M${s.lastIdx ?? 0}`}
                                         </td>
                                     </tr>
                                 ))}

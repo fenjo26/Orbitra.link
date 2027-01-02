@@ -217,6 +217,16 @@ try {
     $period = $periodOf(json_decode($cells, true));
     check((int) $period === 2, 'cohort: partner revenue of Dec 1 is December in New York too (M2 of an October launch, got ' . json_encode($period) . ')');
 
+    // A campaign older than a year: the default of 12 months drops its click,
+    // the panel asks for 120. converting_clicks feeds the CR of the total row.
+    $oldCampaign = $seed('campaigns', 'name, alias, created_at', ['Old', 'old-cohort', '2025-02-10 12:00:00']);
+    $seed('clicks', 'id, campaign_id, ip, user_agent, country_code, parameters_json, created_at',
+        ['old-cohort-click', $oldCampaign, '1.1.1.1', 'UA', 'US', '{}', '2026-12-05 12:00:00']);
+    $oldFilter = rawurlencode(json_encode([['field' => 'campaign_id', 'operator' => 'equals', 'value' => (string) $oldCampaign]]));
+    $oldRows = $call("/api.php?action=cohort&date_from=2026-11-01&date_to=2026-12-31&max_periods=120&filters=$oldFilter")['data']['rows'] ?? [];
+    check(count($oldRows) === 1 && $oldRows[0]['period_index'] === 22 && $oldRows[0]['clicks'] === 1 && $oldRows[0]['converting_clicks'] === 0,
+        'cohort: a campaign 22 months old keeps its clicks');
+
     foreach ([['Asia/Bangkok', 1], ['America/New_York', 0]] as [$zone, $expected]) {
         $pb = $call('/api.php?action=postback_logs&date_from=2026-12-01&date_to=2026-12-01', $zone);
         check((int) ($pb['pagination']['total'] ?? -1) === $expected, "postback_logs: Dec 1 in $zone holds $expected row(s)");

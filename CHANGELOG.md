@@ -23,6 +23,7 @@ No migrations.
 
 - **Campaigns, Offers and Landings lists on big databases**: clicks are summed in one pass instead of campaign by campaign. On a test database with 2 million clicks, a 7-day Campaigns list went from 25 s to 6.5 s, Offers from 36 s to 6.4 s.
 - **Unique clicks in the Trends and Compare totals** are now counted as on the dashboard and in the rows above them: a click is marked unique when it arrives. The total used to count different IP addresses over the whole period, so it disagreed with both. The number changes for past periods too.
+- **Cohorts are easier to read**: the matrix columns are calendar months with a total row, and rows are titled *Campaign launch month*. The previous view by campaign age (M0, M1…) is one click away, now with the month under each value, and the choice is remembered.
 - **Cohorts** no longer read every click of the period three times.
 - **Settings sections load separately**: opening System Status downloads 7 KB instead of 142 KB.
 
@@ -34,6 +35,7 @@ No migrations.
 - **Healthy clicks were given up on** when the database took no writes for more than half an hour (compaction, full disk). Such waiting no longer counts as a failed attempt.
 - **System Status could fail while the click queue was large**: the whole queue file was read into memory.
 - **Offers and landings without traffic** showed 1 empty referrer instead of 0.
+- **Cohorts dropped everything after a campaign's first 12 months**, so income from long-running campaigns was missing from the matrix and its summary.
 - **The dashboard chart over a period older than the raw click retention** drew all those days as a single point.
 - **Average time on landing and scroll depth** were cut to a whole number on the dashboard for such periods.
 - **Documentation**: the `/lang` command reference listed 7 languages instead of all of them.

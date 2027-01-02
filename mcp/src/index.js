@@ -293,7 +293,7 @@ tool(
     granularity: z.enum(['month', 'quarter']).default('month'),
     ...periodShape,
     filters: z.string().optional().describe('JSON array of {"field","operator","value"}. field: campaign_id, offer_id, landing_id, source_id, stream_id, country_code, device_type, os, browser, language, domain, ip, or a URL parameter as param_<name>. operator: equals|not_equals|contains|not_contains|starts_with|ends_with|in.'),
-    max_periods: z.number().int().optional().describe('Months or quarters of life to return, up to 36 (default 12).'),
+    max_periods: z.number().int().optional().describe('Months or quarters of life to return, up to 120 (default 12).'),
   },
   async (a) => asText(await apiGet('cohort', a))
 );

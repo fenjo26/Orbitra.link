@@ -569,7 +569,16 @@ export default {
         "lastSeen": "Último periodo activo",
         "exportCsv": "Exportar CSV",
         "helpMetric": "Elige qué métrica rellena las celdas del mapa de calor.",
-        "helpGranularity": "Agrupar cohortes por mes o por trimestre."
+        "helpGranularity": "Agrupar cohortes por mes o por trimestre.",
+        "launchMonth": "Mes de lanzamiento de las campañas",
+        "launchQuarter": "Trimestre de lanzamiento de las campañas",
+        "cohortCount": "Cohortes: {count}",
+        "columns": "Columnas:",
+        "byCalendar": "Calendario",
+        "byAge": "Edad de la campaña",
+        "hintCalendar": "La fila indica cuándo se crearon las campañas; la columna, cuándo llegaron los ingresos o los clics. La última fila suma todas las campañas.",
+        "hintAge": "M0 es el periodo de lanzamiento de las campañas, M1 el siguiente, etc.; debajo de cada valor aparece el periodo del calendario.",
+        "howColumns": "Las columnas de la matriz pueden ser meses del calendario o la edad de las campañas (M0, M1…)."
     },
     "adminMenu": {
         "mcp": "IA / MCP",

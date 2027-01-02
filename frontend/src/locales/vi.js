@@ -569,7 +569,16 @@ export default {
         "lastSeen": "Hoạt động lần cuối",
         "exportCsv": "Xuất CSV",
         "helpMetric": "Chọn chỉ số hiển thị trong các ô bản đồ nhiệt.",
-        "helpGranularity": "Nhóm cohort theo tháng hoặc theo quý."
+        "helpGranularity": "Nhóm cohort theo tháng hoặc theo quý.",
+        "launchMonth": "Tháng khởi chạy chiến dịch",
+        "launchQuarter": "Quý khởi chạy chiến dịch",
+        "cohortCount": "Số cohort: {count}",
+        "columns": "Cột:",
+        "byCalendar": "Theo lịch",
+        "byAge": "Theo tuổi chiến dịch",
+        "hintCalendar": "Dòng là thời điểm tạo chiến dịch, cột là thời điểm phát sinh doanh thu hoặc lượt nhấp. Dòng cuối cộng tất cả chiến dịch.",
+        "hintAge": "M0 là kỳ khởi chạy chiến dịch, M1 là kỳ tiếp theo, v.v.; kỳ theo lịch được ghi dưới mỗi giá trị.",
+        "howColumns": "Có thể chuyển cột của ma trận giữa tháng theo lịch và tuổi chiến dịch (M0, M1…)."
     },
     "adminMenu": {
         "mcp": "AI / MCP",

@@ -24097,7 +24097,7 @@ try {
             $groupId  = $_GET['group_id'] ?? '';
             $maxPeriods = (int)($_GET['max_periods'] ?? 12);
             if ($maxPeriods < 1)  { $maxPeriods = 12; }
-            if ($maxPeriods > 36) { $maxPeriods = 36; }
+            if ($maxPeriods > 120) { $maxPeriods = 120; }
             $filters = json_decode($_GET['filters'] ?? '[]', true) ?? [];
 
             // Whitelisted filter fields (campaign_report pattern, injection-safe).
@@ -24357,6 +24357,7 @@ try {
                         'clicks'        => $clicks,
                         'unique_clicks' => $m['unique_clicks'],
                         'conversions'   => $conversions,
+                        'converting_clicks' => $convertingClicks,
                         'revenue'       => round($revenue, 2),
                         'real_revenue'  => round($realRevenue, 2),
                         'cost'          => round($cost, 2),

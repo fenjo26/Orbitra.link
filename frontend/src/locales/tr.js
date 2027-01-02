@@ -569,7 +569,16 @@ export default {
         "lastSeen": "Son aktif",
         "exportCsv": "CSV dışa aktar",
         "helpMetric": "Isı haritası hücrelerini hangi metriğin dolduracağını seçin.",
-        "helpGranularity": "Kohortları aya veya çeyreğe göre gruplandırın."
+        "helpGranularity": "Kohortları aya veya çeyreğe göre gruplandırın.",
+        "launchMonth": "Kampanyaların açılış ayı",
+        "launchQuarter": "Kampanyaların açılış çeyreği",
+        "cohortCount": "Kohort sayısı: {count}",
+        "columns": "Sütunlar:",
+        "byCalendar": "Takvime göre",
+        "byAge": "Kampanya yaşına göre",
+        "hintCalendar": "Satır kampanyaların ne zaman oluşturulduğunu, sütun gelirin veya tıklamaların ne zaman geldiğini gösterir. En alttaki satır tüm kampanyaları toplar.",
+        "hintAge": "M0 kampanyaların açılış dönemidir, M1 bir sonrakidir ve böyle devam eder; takvim dönemi her değerin altında yazar.",
+        "howColumns": "Matris sütunları takvim ayları ile kampanya yaşı (M0, M1…) arasında değiştirilebilir."
     },
     "adminMenu": {
         "mcp": "AI / MCP",

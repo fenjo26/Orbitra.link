@@ -569,7 +569,16 @@ export default {
         "lastSeen": "Letzte aktive Periode",
         "exportCsv": "CSV exportieren",
         "helpMetric": "Wählen Sie, welche Metrik die Zellen der Heatmap füllt.",
-        "helpGranularity": "Kohorten nach Monaten oder Quartalen gruppieren."
+        "helpGranularity": "Kohorten nach Monaten oder Quartalen gruppieren.",
+        "launchMonth": "Startmonat der Kampagnen",
+        "launchQuarter": "Startquartal der Kampagnen",
+        "cohortCount": "Kohorten: {count}",
+        "columns": "Spalten:",
+        "byCalendar": "Kalender",
+        "byAge": "Kampagnenalter",
+        "hintCalendar": "Die Zeile zeigt, wann die Kampagnen angelegt wurden, die Spalte, wann Einnahmen oder Klicks kamen. Die unterste Zeile summiert alle Kampagnen.",
+        "hintAge": "M0 ist die Startperiode der Kampagnen, M1 die nächste und so weiter; unter jedem Wert steht die Kalenderperiode.",
+        "howColumns": "Die Spalten der Matrix lassen sich zwischen Kalendermonaten und Kampagnenalter (M0, M1…) umschalten."
     },
     "adminMenu": {
         "mcp": "KI / MCP",

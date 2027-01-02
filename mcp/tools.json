@@ -674,7 +674,7 @@
           },
           "max_periods": {
             "type": "integer",
-            "description": "Months or quarters of life to return, up to 36 (default 12)."
+            "description": "Months or quarters of life to return, up to 120 (default 12)."
           }
         },
         "additionalProperties": false,

@@ -569,7 +569,16 @@ export default {
         "lastSeen": "Last active",
         "exportCsv": "Export CSV",
         "helpMetric": "Pick which metric fills the heatmap cells.",
-        "helpGranularity": "Group cohorts by month or by quarter."
+        "helpGranularity": "Group cohorts by month or by quarter.",
+        "launchMonth": "Campaign launch month",
+        "launchQuarter": "Campaign launch quarter",
+        "cohortCount": "Cohorts: {count}",
+        "columns": "Columns:",
+        "byCalendar": "Calendar",
+        "byAge": "Campaign age",
+        "hintCalendar": "A row is when the campaigns were created, a column is when the income or clicks came. The bottom row adds up all campaigns.",
+        "hintAge": "M0 is the launch period of the campaigns, M1 the next one, and so on; the calendar period is under each value.",
+        "howColumns": "The matrix columns switch between calendar months and campaign age (M0, M1…)."
     },
     "adminMenu": {
         "mcp": "AI / MCP",

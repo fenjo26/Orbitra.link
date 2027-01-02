@@ -569,7 +569,16 @@ export default {
         "lastSeen": "Última atividade",
         "exportCsv": "Exportar CSV",
         "helpMetric": "Escolha qual métrica preenche as células do heatmap.",
-        "helpGranularity": "Agrupar coortes por mês ou por trimestre."
+        "helpGranularity": "Agrupar coortes por mês ou por trimestre.",
+        "launchMonth": "Mês de lançamento das campanhas",
+        "launchQuarter": "Trimestre de lançamento das campanhas",
+        "cohortCount": "Coortes: {count}",
+        "columns": "Colunas:",
+        "byCalendar": "Calendário",
+        "byAge": "Idade da campanha",
+        "hintCalendar": "A linha mostra quando as campanhas foram criadas; a coluna, quando a receita ou os cliques chegaram. A última linha soma todas as campanhas.",
+        "hintAge": "M0 é o período de lançamento das campanhas, M1 o seguinte, e assim por diante; o período do calendário aparece abaixo de cada valor.",
+        "howColumns": "As colunas da matriz alternam entre meses do calendário e idade das campanhas (M0, M1…)."
     },
     "adminMenu": {
         "mcp": "IA / MCP",

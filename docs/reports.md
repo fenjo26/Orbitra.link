@@ -44,7 +44,7 @@ Streams deleted before the version with stable IDs show up as "Deleted stream #N
 
 ## Trends and cohorts
 
-**Trends** — metric charts by day, week, month, hour or day of week with filters by campaign, offer, source, ad names and UTM tags. Multi-select of campaigns and offers. **Cohorts** — campaigns are grouped by launch month or quarter, and you can see how each cohort behaves over its months of life (M0, M1…).
+**Trends** — metric charts by day, week, month, hour or day of week with filters by campaign, offer, source, ad names and UTM tags. Multi-select of campaigns and offers. **Cohorts** — campaigns are grouped by launch month or quarter, and you can see how each cohort behaves over time. A row is when the campaigns were created, a column is when the income or clicks came; the bottom row adds up all campaigns. **Columns → Campaign age** switches to months of life (M0, M1…). Cohorts are useful when you launch campaigns regularly; for income by month alone use Trends grouped by month.
 
 ## Logs
 

@@ -569,7 +569,16 @@ export default {
         "lastSeen": "마지막 활성",
         "exportCsv": "CSV 내보내기",
         "helpMetric": "히트맵 셀을 채울 지표를 고르세요.",
-        "helpGranularity": "코호트를 월별 또는 분기별로 묶으세요."
+        "helpGranularity": "코호트를 월별 또는 분기별로 묶으세요.",
+        "launchMonth": "캠페인 시작 월",
+        "launchQuarter": "캠페인 시작 분기",
+        "cohortCount": "코호트: {count}개",
+        "columns": "열:",
+        "byCalendar": "달력 기준",
+        "byAge": "캠페인 경과 기간",
+        "hintCalendar": "행은 캠페인을 만든 시기, 열은 수익이나 클릭이 발생한 시기예요. 맨 아래 행은 모든 캠페인의 합계예요.",
+        "hintAge": "M0은 캠페인을 시작한 기간, M1은 그다음 기간이에요. 각 값 아래에 달력 기간이 표시돼요.",
+        "howColumns": "매트릭스의 열은 달력 월과 캠페인 경과 기간(M0, M1…) 중에서 바꿀 수 있어요."
     },
     "adminMenu": {
         "mcp": "AI / MCP",

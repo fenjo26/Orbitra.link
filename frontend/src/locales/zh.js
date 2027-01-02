@@ -569,7 +569,16 @@ export default {
         "lastSeen": "最后活跃周期",
         "exportCsv": "导出 CSV",
         "helpMetric": "选择填充热力图单元格的指标。",
-        "helpGranularity": "按月份或季度对队列进行分组。"
+        "helpGranularity": "按月份或季度对队列进行分组。",
+        "launchMonth": "广告系列启动月份",
+        "launchQuarter": "广告系列启动季度",
+        "cohortCount": "队列数：{count}",
+        "columns": "列：",
+        "byCalendar": "按日历",
+        "byAge": "按广告系列存续时间",
+        "hintCalendar": "行表示广告系列的创建时间，列表示收入或点击的发生时间。最后一行汇总所有广告系列。",
+        "hintAge": "M0 是广告系列的启动周期，M1 是下一个周期，依此类推；每个数值下方标有对应的日历周期。",
+        "howColumns": "矩阵的列可以在日历月份和广告系列存续时间（M0、M1…）之间切换。"
     },
     "adminMenu": {
         "mcp": "AI / MCP",
