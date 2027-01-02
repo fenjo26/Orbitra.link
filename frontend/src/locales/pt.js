@@ -577,7 +577,8 @@ export default {
         "byCalendar": "Calendário",
         "byAge": "Idade da campanha",
         "hintCalendar": "A linha mostra quando as campanhas foram criadas; a coluna, quando a receita ou os cliques chegaram. A última linha soma todas as campanhas.",
-        "hintAge": "M0 é o período de lançamento das campanhas, M1 o seguinte, e assim por diante; o período do calendário aparece abaixo de cada valor."
+        "hintAge": "M0 é o período de lançamento das campanhas, M1 o seguinte, e assim por diante; o período do calendário aparece abaixo de cada valor.",
+        "hintNoLaunch": "Se uma linha só tem traços, as datas escolhidas não incluem o lançamento dessas campanhas e não há com o que comparar: escolha uma data inicial anterior."
     },
     "adminMenu": {
         "mcp": "IA / MCP",

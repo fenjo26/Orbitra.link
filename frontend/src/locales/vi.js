@@ -577,7 +577,8 @@ export default {
         "byCalendar": "Theo lịch",
         "byAge": "Theo tuổi chiến dịch",
         "hintCalendar": "Dòng là thời điểm tạo chiến dịch, cột là thời điểm phát sinh doanh thu hoặc lượt nhấp. Dòng cuối cộng tất cả chiến dịch.",
-        "hintAge": "M0 là kỳ khởi chạy chiến dịch, M1 là kỳ tiếp theo, v.v.; kỳ theo lịch được ghi dưới mỗi giá trị."
+        "hintAge": "M0 là kỳ khởi chạy chiến dịch, M1 là kỳ tiếp theo, v.v.; kỳ theo lịch được ghi dưới mỗi giá trị.",
+        "hintNoLaunch": "Nếu một dòng chỉ có dấu gạch, khoảng ngày đã chọn không bao gồm lúc khởi chạy các chiến dịch này nên không có gì để so sánh: hãy chọn ngày bắt đầu sớm hơn."
     },
     "adminMenu": {
         "mcp": "AI / MCP",

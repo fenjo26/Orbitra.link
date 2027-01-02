@@ -327,55 +327,39 @@ if (!function_exists('orbitraHotEnabled')) {
         return (bool) $probe->fetchColumn();
     }
 
-    /** Write rows in short transactions: clicks are written in between. */
-    function orbitraHotInsert(PDO $pdo, string $table, array $columns, array $rows, string $conflict = ''): void
+    /**
+     * Put a query's result into a temporary table and return its row count. An
+     * hour of a busy tracker may have a hundred thousand buckets: they never
+     * pass through PHP, whose memory limit would kill the whole cron tick. The
+     * temporary table is another file, so clicks are written meanwhile.
+     */
+    function orbitraHotStage(PDO $pdo, string $select): int
     {
-        // v1..v4 have no type to turn a number bound as text back into one, and
-        // PDO has no way to bind a float.
-        $untyped = array_map(static fn($c) => preg_match('/^v\d$/', $c) === 1, $columns);
-        $stmt = $pdo->prepare("INSERT $conflict INTO $table (" . implode(', ', $columns) . ') VALUES ('
-            . implode(', ', array_map(static fn($u) => $u ? 'CASE WHEN ? THEN CAST(? AS REAL) ELSE ? END' : '?', $untyped)) . ')');
-        foreach (array_chunk($rows, 2000) as $batch) {
-            $pdo->exec('BEGIN IMMEDIATE');
-            try {
-                foreach ($batch as $row) {
-                    $at = 0;
-                    foreach (array_values($row) as $i => $value) {
-                        // Bound by type: '5' as text would not equal the id 5.
-                        $type = $value === null ? PDO::PARAM_NULL : (is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
-                        $bound = is_float($value) ? sprintf('%.17G', $value) : $value;
-                        if ($untyped[$i]) {
-                            $stmt->bindValue(++$at, is_float($value) ? 1 : 0, PDO::PARAM_INT);
-                            $stmt->bindValue(++$at, $bound, $type);
-                        }
-                        $stmt->bindValue(++$at, $bound, $type);
-                    }
-                    $stmt->execute();
-                }
-                $pdo->exec('COMMIT');
-            } catch (\Throwable $e) {
-                $pdo->exec('ROLLBACK');
-                throw $e;
-            }
-        }
+        $pdo->exec('DROP TABLE IF EXISTS temp.hot_stage');
+        $pdo->exec("CREATE TEMP TABLE hot_stage AS $select");
+        return (int) $pdo->query('SELECT MAX(rowid) FROM temp.hot_stage')->fetchColumn();
     }
 
-    /** One hour of clicks summed per bucket: [rows, clicks with a malformed time]. */
-    function orbitraHotSumHour(PDO $pdo, int $hour, array $keySelects, array $groupBy, array $lead): array
+    /** Copy the staged rows in short transactions: clicks are written in between. */
+    function orbitraHotCopyStaged(PDO $pdo, string $table, array $columns, int $rows, string $conflict = ''): void
+    {
+        $list = implode(', ', $columns);
+        for ($from = 1; $from <= $rows; $from += 2000) {
+            $pdo->exec("INSERT $conflict INTO main.$table ($list) SELECT $list FROM temp.hot_stage WHERE rowid BETWEEN $from AND " . ($from + 1999));
+        }
+        $pdo->exec('DROP TABLE IF EXISTS temp.hot_stage');
+    }
+
+    /** One hour of clicks summed per bucket; `odd` counts clicks with a malformed time. */
+    function orbitraHotHourSelect(int $hour, array $keySelects, array $groupBy, array $lead): string
     {
         $selects = [];
         foreach (orbitraHotMetrics() as $name => $expr) {
             $selects[] = "$expr AS $name";
         }
-        $rows = $pdo->query('SELECT ' . implode(', ', array_merge($lead, $keySelects, $selects))
+        return 'SELECT ' . implode(', ', array_merge($lead, $keySelects, $selects))
             . ', SUM(NOT ' . orbitraHotCanonicalSql('cl.created_at') . ') AS odd FROM clicks cl WHERE ' . orbitraHotHourSql($hour)
-            . ' GROUP BY ' . implode(', ', $groupBy))->fetchAll(PDO::FETCH_ASSOC);
-        $odd = 0;
-        foreach ($rows as &$row) {
-            $odd += (int) $row['odd'];
-            unset($row['odd']);
-        }
-        return [$rows, $odd];
+            . ' GROUP BY ' . implode(', ', $groupBy);
     }
 
     function orbitraHotHourSql(int $hour): string
@@ -420,16 +404,16 @@ if (!function_exists('orbitraHotEnabled')) {
         $odd = 0;
         foreach (['stats_hot_place', 'stats_hot_device'] as $table) {
             $keys = orbitraHotKeys($table);
-            [$rows, $malformed] = orbitraHotSumHour($pdo, $hour, array_map(static fn($k) => "cl.$k AS $k", $keys), array_map(static fn($k) => "+cl.$k", $keys), $lead);
-            $odd += $malformed;
-            orbitraHotInsert($pdo, $table, array_merge(['hour_utc', 'created_at'], $keys, array_keys(orbitraHotMetrics())), $rows);
+            $rows = orbitraHotStage($pdo, orbitraHotHourSelect($hour, array_map(static fn($k) => "cl.$k AS $k", $keys), array_map(static fn($k) => "+cl.$k", $keys), $lead));
+            $odd += (int) $pdo->query('SELECT SUM(odd) FROM temp.hot_stage')->fetchColumn();
+            orbitraHotCopyStaged($pdo, $table, array_merge(['hour_utc', 'created_at'], $keys, array_keys(orbitraHotMetrics())), $rows);
         }
         if ($odd === 0) {
             $columns = orbitraHotClickColumns();
-            $clicks = $pdo->query("SELECT $hour AS hour_utc, " . implode(', ', $columns) . ' FROM clicks cl WHERE '
-                . orbitraHotHourSql($hour) . ' AND ' . orbitraHotEventSql($pdo))->fetchAll(PDO::FETCH_NUM);
+            $rows = orbitraHotStage($pdo, "SELECT $hour AS hour_utc, " . implode(', ', $columns) . ' FROM clicks cl WHERE '
+                . orbitraHotHourSql($hour) . ' AND ' . orbitraHotEventSql($pdo));
             // IGNORE: a copy a trigger has made meanwhile is the newer one.
-            orbitraHotInsert($pdo, 'stats_hot_clicks', array_merge(['hour_utc'], $columns), $clicks, 'OR IGNORE');
+            orbitraHotCopyStaged($pdo, 'stats_hot_clicks', array_merge(['hour_utc'], $columns), $rows, 'OR IGNORE');
         }
 
         // Ready only if nothing touched the hour since the first statement.
@@ -600,19 +584,22 @@ if (!function_exists('orbitraHotEnabled')) {
             $names[] = 'v' . ($i + 1);
             $values[] = orbitraHotFieldSql($field, 'cl') . ' AS v' . ($i + 1);
         }
-        [$rows] = orbitraHotSumHour($pdo, $hour, array_merge(['cl.campaign_id AS campaign_id', 'cl.is_safe_page AS is_safe_page'], $values),
+        // A value per click (an external id, an IP) would be a copy, not a
+        // summary. One bucket over the limit is enough to know.
+        $hourClicks = (int) $pdo->query("SELECT SUM(clicks) FROM stats_hot_place WHERE hour_utc = $hour")->fetchColumn();
+        $most = $hourClicks >= 5000 ? intdiv($hourClicks, 2) : PHP_INT_MAX - 1;
+        $rows = orbitraHotStage($pdo, orbitraHotHourSelect($hour, array_merge(['cl.campaign_id AS campaign_id', 'cl.is_safe_page AS is_safe_page'], $values),
             array_merge(['+cl.campaign_id', '+cl.is_safe_page'], $names),
-            ["$id AS view_id", "$hour AS hour_utc", "'" . gmdate('Y-m-d H:i:s', $hour * 3600) . "' AS created_at"]);
-        $clicks = array_sum(array_column($rows, 'clicks'));
-        if ($clicks >= 5000 && count($rows) > $clicks / 2) {
-            // A value per click (an external id, an IP): a copy, not a summary.
+            ["$id AS view_id", "$hour AS hour_utc", "'" . gmdate('Y-m-d H:i:s', $hour * 3600) . "' AS created_at"]) . ' LIMIT ' . ($most + 1));
+        if ($rows > $most) {
+            $pdo->exec('DROP TABLE IF EXISTS temp.hot_stage');
             orbitraHotStopView($pdo, $id, 2);
             return false;
         }
-        orbitraHotInsert($pdo, 'stats_hot_view_rows', array_merge(['view_id', 'hour_utc', 'created_at', 'campaign_id', 'is_safe_page'], $names, array_keys(orbitraHotMetrics())), $rows);
-        $events = $pdo->query("SELECT $id, $hour, id, created_at, campaign_id, is_safe_page, is_conversion, " . implode(', ', $values)
-            . ' FROM clicks cl WHERE ' . orbitraHotHourSql($hour) . ' AND ' . orbitraHotEventSql($pdo))->fetchAll(PDO::FETCH_NUM);
-        orbitraHotInsert($pdo, 'stats_hot_view_clicks', array_merge(['view_id', 'hour_utc', 'id', 'created_at', 'campaign_id', 'is_safe_page', 'is_conversion'], $names), $events, 'OR IGNORE');
+        orbitraHotCopyStaged($pdo, 'stats_hot_view_rows', array_merge(['view_id', 'hour_utc', 'created_at', 'campaign_id', 'is_safe_page'], $names, array_keys(orbitraHotMetrics())), $rows);
+        $rows = orbitraHotStage($pdo, "SELECT $id AS view_id, $hour AS hour_utc, id, created_at, campaign_id, is_safe_page, is_conversion, " . implode(', ', $values)
+            . ' FROM clicks cl WHERE ' . orbitraHotHourSql($hour) . ' AND ' . orbitraHotEventSql($pdo));
+        orbitraHotCopyStaged($pdo, 'stats_hot_view_clicks', array_merge(['view_id', 'hour_utc', 'id', 'created_at', 'campaign_id', 'is_safe_page', 'is_conversion'], $names), $rows, 'OR IGNORE');
         return $pdo->exec("UPDATE stats_hot_view_hours SET state = 1 WHERE view_id = $id AND hour_utc = $hour AND state = 2") === 1;
     }
 
@@ -732,6 +719,9 @@ if (!function_exists('orbitraHotEnabled')) {
     {
         $startedAt = microtime(true);
         $result = ['on' => false, 'built' => 0, 'ready' => 0, 'stale' => 0];
+        if ($budgetSeconds <= 0) {
+            return $result;     // the queue took the whole tick
+        }
         // The freeze owns the conversions table until its rebuild is done.
         if (orbitraStatsSetting($pdo, 'conversions_rebuild_state', 'done') !== 'done') {
             return $result;
@@ -740,7 +730,10 @@ if (!function_exists('orbitraHotEnabled')) {
         $isOn = orbitraHotEnabled($pdo);
         $version = orbitraStatsSetting($pdo, 'stats_hot_state', '');
         $wanted = orbitraHotWanted($pdo, $isOn);
-        if (!$wanted || ($version !== '' && $version !== ORBITRA_HOT_VERSION)) {
+        // On paper but not in fact: a trigger is missing. Copies of clicks it
+        // should have kept right may be wrong, so everything starts over.
+        $isBroken = $version !== '' && ($version !== ORBITRA_HOT_VERSION || !$isOn);
+        if (!$wanted || $isBroken) {
             if ($version !== '') {
                 orbitraHotDisable($pdo);
                 return $result;     // the tables go on a later tick
@@ -749,8 +742,8 @@ if (!function_exists('orbitraHotEnabled')) {
             return $result;
         }
         if (!$isOn) {
-            // Tables of an older version first have to go.
-            if ($version === '' && !orbitraHotPurge($pdo, $until)) {
+            // Tables of an earlier run first have to go.
+            if (!orbitraHotPurge($pdo, $until)) {
                 return $result;
             }
             orbitraHotEnable($pdo);

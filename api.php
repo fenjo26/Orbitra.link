@@ -24231,7 +24231,7 @@ try {
             $clickGroup = 'GROUP BY cohort_label, cohort_period, event_period, campaign';
             $clickFrom = 'JOIN campaigns c ON c.id = cl.campaign_id';
             $clickSql = "SELECT cohort_label, cohort_period, event_period, SUM(clicks) AS clicks, SUM(unique_clicks) AS unique_clicks,
-                            SUM(cost) AS cost, COUNT(DISTINCT campaign) AS campaigns_active
+                            SUM(cost) AS cost, GROUP_CONCAT(DISTINCT campaign) AS campaigns
                          FROM (" . ($cohortHot !== null
                 ? orbitraHotHalves($cohortHot, $clickKeys, $clickColumns, '', "WHERE $clickWhereSQL$groupClause", $clickGroup, 'cl', $clickFrom)
                 : "SELECT $clickKeys" . implode(', ', array_map(static fn($c) => "{$c[1]} AS {$c[0]}", $clickColumns))
@@ -24257,7 +24257,7 @@ try {
                                 COUNT(*) AS conversions,
                                 COUNT(DISTINCT cv.click_id) AS converting_clicks,
                                 COALESCE(SUM(cv.$conversionsValueColumn), 0) AS revenue,
-                                COUNT(DISTINCT cl.campaign_id) AS campaigns_active
+                                GROUP_CONCAT(DISTINCT cl.campaign_id) AS campaigns
                              FROM conversions cv
                              JOIN $cohortClicks ON cv.click_id = cl.id
                              JOIN campaigns c ON cl.campaign_id = c.id
@@ -24314,8 +24314,12 @@ try {
                             'clicks' => 0, 'unique_clicks' => 0, 'conversions' => 0,
                             'converting_clicks' => 0,
                             'revenue' => 0.0, 'real_revenue' => 0.0, 'cost' => 0.0,
-                            'campaigns_active' => 0,
+                            'campaigns' => [],
                         ];
+                    }
+                    // Ids, not counts: clicks and conversions share campaigns.
+                    foreach (array_filter(explode(',', (string) ($r['campaigns'] ?? ''))) as $campaign) {
+                        $cells[$label][$idx]['campaigns'][$campaign] = true;
                     }
                     foreach ($valueMap($r) as $k => $v) {
                         $cells[$label][$idx][$k] += $v;
@@ -24326,13 +24330,11 @@ try {
                 'clicks' => (int)$r['clicks'],
                 'unique_clicks' => (int)$r['unique_clicks'],
                 'cost' => (float)$r['cost'],
-                'campaigns_active' => (int)$r['campaigns_active'],
             ]);
             $mergeRows($convRows, fn($r) => [
                 'conversions' => (int)$r['conversions'],
                 'converting_clicks' => (int)$r['converting_clicks'],
                 'revenue' => (float)$r['revenue'],
-                'campaigns_active' => (int)$r['campaigns_active'],
             ]);
             $mergeRows($realRows, fn($r) => [
                 'real_revenue' => (float)$r['real_revenue'],
@@ -24369,7 +24371,7 @@ try {
                         'cr'      => $clicks > 0 ? round(($convertingClicks / $clicks) * 100, 2) : 0,
                         'roi'     => $cost > 0 ? round(($profit / $cost) * 100, 2) : ($profit > 0 ? 100 : 0),
                         'real_roi'=> $cost > 0 ? round(($realProfit / $cost) * 100, 2) : ($realProfit > 0 ? 100 : 0),
-                        'campaigns_active' => $m['campaigns_active'],
+                        'campaigns_active' => count($m['campaigns']),
                     ];
                 }
             }

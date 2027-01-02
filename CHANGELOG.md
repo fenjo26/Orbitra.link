@@ -35,6 +35,8 @@ No migrations.
 - **Healthy clicks were given up on** when the database took no writes for more than half an hour (compaction, full disk). Such waiting no longer counts as a failed attempt.
 - **System Status could fail while the click queue was large**: the whole queue file was read into memory.
 - **Offers and landings without traffic** showed 1 empty referrer instead of 0.
+- **Active campaigns in Cohorts** counted a campaign twice when it had both clicks and conversions in a period.
+- **"% of M0" in Cohorts** (now *% of launch*) took the first month of the chosen dates for 100% when the launch was outside them. Such rows now show dashes and a hint to pick earlier dates.
 - **Cohorts dropped everything after a campaign's first 12 months**, so income from long-running campaigns was missing from the matrix and its summary.
 - **The dashboard chart over a period older than the raw click retention** drew all those days as a single point.
 - **Average time on landing and scroll depth** were cut to a whole number on the dashboard for such periods.

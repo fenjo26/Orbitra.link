@@ -577,7 +577,8 @@ export default {
         "byCalendar": "Takvime göre",
         "byAge": "Kampanya yaşına göre",
         "hintCalendar": "Satır kampanyaların ne zaman oluşturulduğunu, sütun gelirin veya tıklamaların ne zaman geldiğini gösterir. En alttaki satır tüm kampanyaları toplar.",
-        "hintAge": "M0 kampanyaların açılış dönemidir, M1 bir sonrakidir ve böyle devam eder; takvim dönemi her değerin altında yazar."
+        "hintAge": "M0 kampanyaların açılış dönemidir, M1 bir sonrakidir ve böyle devam eder; takvim dönemi her değerin altında yazar.",
+        "hintNoLaunch": "Bir satırda yalnızca çizgi varsa seçilen tarihler bu kampanyaların açılışını içermiyor ve karşılaştırılacak değer yok: daha erken bir başlangıç tarihi seçin."
     },
     "adminMenu": {
         "mcp": "AI / MCP",

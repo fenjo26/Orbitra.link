@@ -227,18 +227,10 @@ const CohortView = () => {
     ), [cohortLabels, columnsMode, viewMode, data, granularity]);
     const launchLabel = t(granularity === 'quarter' ? 'cohort.launchQuarter' : 'cohort.launchMonth');
 
-    // M0 value of the selected metric for a cohort — the denominator for the
-    // retention-rate (% of M0) view mode. Falls back to the earliest available
-    // period if M0 has no data yet (e.g. a cohort whose first clicks arrived later).
-    const cohortM0 = (label) => {
-        const cohort = matrix[label];
-        if (!cohort) return 0;
-        for (let p = 0; p <= maxPeriod; p++) {
-            const cell = cohort[p];
-            if (cell && cell[metric] !== undefined) return Number(cell[metric]) || 0;
-        }
-        return 0;
-    };
+    // Value of the launch period: the 100% of the "% of launch" mode. Without
+    // it in the chosen dates there is nothing to compare with.
+    const cohortM0 = (label) => Number(matrix[label]?.[0]?.[metric]) || 0;
+    const isLaunchMissing = viewMode === 'retention' && cohortLabels.some(label => !matrix[label][0]);
 
     // Resolve the display value for a cell under the current view mode:
     // absolute = raw metric value; retention = value / M0 * 100.
@@ -365,8 +357,13 @@ const CohortView = () => {
         return { ...tot, roi: Math.round(roi * 100) / 100 };
     }, [summary]);
 
+    // By calendar the first and last periods sort as the months they show.
+    const summaryValue = useCallback((row, key) => (
+        columnsMode === 'calendar' && (key === 'firstIdx' || key === 'lastIdx')
+            ? labelToPeriod(row.label, granularity) + (row[key] ?? 0) : row[key]
+    ), [columnsMode, granularity]);
     const { sorted: sortedSummary, sort: summarySort, onSort: onSummarySort } = usePageTableSort(summary, {
-        defaultKey: 'label', defaultDir: 'asc', storageKey: 'orbitra_cohort_summary_sort',
+        defaultKey: 'label', defaultDir: 'asc', storageKey: 'orbitra_cohort_summary_sort', getValue: summaryValue,
     });
 
     const hasData = data && data.rows && data.rows.length > 0;
@@ -605,6 +602,7 @@ const CohortView = () => {
                 {hasData && !isLoading && (
                     <p style={{ padding: '14px 24px', margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)' }}>
                         {t(columnsMode === 'calendar' ? 'cohort.hintCalendar' : 'cohort.hintAge')}
+                        {isLaunchMissing && ` ${t('cohort.hintNoLaunch')}`}
                     </p>
                 )}
                 <div className="overflow-x-auto">

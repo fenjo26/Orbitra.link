@@ -394,6 +394,35 @@ try {
     check(str_contains(orbitraHotHalves($plan, '', [['real', 'COALESCE(SUM(0), 0)', 'SUM(real_rev_micro) / 1000000.0']], '', '', ''), 'real_rev_micro') === false,
         'without revenue records nothing asks the rollup for them');
 
+    // --- a value per click in a busy hour: refused, and never held in PHP ------------
+    $busy = intdiv(time(), 3600) - 30;
+    $busyAt = gmdate('Y-m-d H:i:s', $busy * 3600 + 60);
+    $pdo->exec("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 30000)
+        INSERT INTO clicks (id, campaign_id, ip, user_agent, language, created_at)
+        SELECT 'busy-' || i, (SELECT MIN(id) FROM campaigns), '10.0.0.1', 'x' || i, 'l' || (i % 12000), '$busyAt' FROM n");
+    orbitraHotBuildHour($pdo, $busy);
+    $tryView = static function (string $field) use ($pdo, $busy): array {
+        $pdo->prepare('INSERT OR REPLACE INTO stats_hot_views (last_used, fields, status) VALUES (?, ?, 1)')->execute([time(), json_encode([$field])]);
+        $id = (int) $pdo->lastInsertId();
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $built = orbitraHotBuildView($pdo, $id, [$field], $busy);
+        $state = [$built, (int) $pdo->query("SELECT status FROM stats_hot_views WHERE id = $id")->fetchColumn(),
+            (int) $pdo->query("SELECT COUNT(*) FROM stats_hot_view_rows WHERE view_id = $id AND hour_utc = $busy")->fetchColumn() >= 12000,
+            memory_get_peak_usage() - $before < 4 * 1048576];
+        orbitraHotStopView($pdo, $id, 3);
+        return $state;
+    };
+    check($tryView('clicks.user_agent') === [false, 2, false, true], 'a value per click is refused without loading the hour');
+    check($tryView('clicks.language') === [true, 1, true, true], '12,000 values in an hour are summed without loading them');
+    $other = new PDO('sqlite:' . $pdo->query('PRAGMA database_list')->fetch(PDO::FETCH_NUM)[2]);
+    $other->exec('BEGIN IMMEDIATE');
+    check(orbitraHotStage($pdo, 'SELECT id FROM clicks LIMIT 10') === 10, 'summing does not need the write lock');
+    $other->exec('ROLLBACK');
+    unset($other);
+    $pdo->exec("DELETE FROM clicks WHERE id LIKE 'busy-%'");
+    $rebuild();
+
     // --- next to the frozen rollup ---------------------------------------------
     $set('stats_raw_retention_days', '5');
     $pdo->exec('UPDATE stats_hot_hours SET built_at = 0');
@@ -409,8 +438,10 @@ try {
     // --- lost triggers, switching off --------------------------------------------
     $pdo->exec('DROP TRIGGER hot_event_conv');
     check(orbitraHotEnabled($pdo) === false, 'without its triggers the rollup is not used');
+    $cron();
+    check((int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'hot_%'")->fetchColumn() === 0, 'the cron first takes the other triggers off');
     $log = $cron();
-    check(orbitraHotEnabled($pdo) === true && $hours('state = 1') > 100, 'the cron starts it from scratch' . (orbitraHotEnabled($pdo) ? '' : "\n$log"));
+    check(orbitraHotEnabled($pdo) === true && $hours('state = 1') > 100, 'and then starts it from scratch' . (orbitraHotEnabled($pdo) ? '' : "\n$log"));
     $set('stats_hot_rollup', 'off');
     $cron();
     check($hours('1') === 0 && orbitraHotEnabled($pdo) === false, 'off: not used any more');

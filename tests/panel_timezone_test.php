@@ -227,6 +227,10 @@ try {
     check(count($oldRows) === 1 && $oldRows[0]['period_index'] === 22 && $oldRows[0]['clicks'] === 1 && $oldRows[0]['converting_clicks'] === 0,
         'cohort: a campaign 22 months old keeps its clicks');
 
+    $seed('conversions', 'click_id, status, payout, created_at', ['old-cohort-click', 'sale', 10, '2026-12-05 13:00:00']);
+    $oldRows = $call("/api.php?action=cohort&date_from=2026-11-01&date_to=2026-12-31&max_periods=120&filters=$oldFilter")['data']['rows'] ?? [];
+    check(($oldRows[0]['conversions'] ?? 0) === 1 && $oldRows[0]['campaigns_active'] === 1, 'cohort: a campaign with a click and a conversion is one active campaign');
+
     foreach ([['Asia/Bangkok', 1], ['America/New_York', 0]] as [$zone, $expected]) {
         $pb = $call('/api.php?action=postback_logs&date_from=2026-12-01&date_to=2026-12-01', $zone);
         check((int) ($pb['pagination']['total'] ?? -1) === $expected, "postback_logs: Dec 1 in $zone holds $expected row(s)");

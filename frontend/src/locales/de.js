@@ -577,7 +577,8 @@ export default {
         "byCalendar": "Kalender",
         "byAge": "Kampagnenalter",
         "hintCalendar": "Die Zeile zeigt, wann die Kampagnen angelegt wurden, die Spalte, wann Einnahmen oder Klicks kamen. Die unterste Zeile summiert alle Kampagnen.",
-        "hintAge": "M0 ist die Startperiode der Kampagnen, M1 die nächste und so weiter; unter jedem Wert steht die Kalenderperiode."
+        "hintAge": "M0 ist die Startperiode der Kampagnen, M1 die nächste und so weiter; unter jedem Wert steht die Kalenderperiode.",
+        "hintNoLaunch": "Stehen in einer Zeile nur Striche, liegt der Start dieser Kampagnen außerhalb des gewählten Zeitraums und es fehlt der Vergleichswert: Wählen Sie ein früheres Startdatum."
     },
     "adminMenu": {
         "mcp": "KI / MCP",

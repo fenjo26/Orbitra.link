@@ -577,7 +577,8 @@ export default {
         "byCalendar": "Calendar",
         "byAge": "Campaign age",
         "hintCalendar": "A row is when the campaigns were created, a column is when the income or clicks came. The bottom row adds up all campaigns.",
-        "hintAge": "M0 is the launch period of the campaigns, M1 the next one, and so on; the calendar period is under each value."
+        "hintAge": "M0 is the launch period of the campaigns, M1 the next one, and so on; the calendar period is under each value.",
+        "hintNoLaunch": "A dash in every cell of a row: the chosen dates do not include the launch of these campaigns, so there is nothing to compare with. Pick an earlier start date."
     },
     "adminMenu": {
         "mcp": "AI / MCP",
