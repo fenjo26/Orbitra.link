@@ -423,6 +423,45 @@ try {
     $pdo->exec("DELETE FROM clicks WHERE id LIKE 'busy-%'");
     $rebuild();
 
+    // --- a click moved to another hour between summing an hour and storing it ---------
+    $h1 = intdiv(time(), 3600) - 40;
+    $h2 = $h1 + 3;
+    $mover = $addClick($h1 * 3600 + 100);
+    $addConversion($mover);
+    $pdo->exec("UPDATE stats_hot_hours SET state = 2 WHERE hour_utc = $h1");
+    $pdo->exec("DELETE FROM stats_hot_clicks WHERE hour_utc = $h1");
+    $columns = orbitraHotClickColumns();
+    $staged = orbitraHotStage($pdo, "SELECT $h1 AS hour_utc, " . implode(', ', $columns) . " FROM clicks cl WHERE id = '$mover'");
+    $pdo->exec("UPDATE clicks SET created_at = '" . gmdate('Y-m-d H:i:s', $h2 * 3600 + 100) . "' WHERE id = '$mover'");
+    orbitraHotCopyStaged($pdo, 'stats_hot_clicks', array_merge(['hour_utc'], $columns), $staged, orbitraHotBuildingSql($h1), 'OR IGNORE');
+    check($staged === 1 && $pdo->query("SELECT COUNT(*) FROM stats_hot_clicks WHERE id = '$mover'")->fetchColumn() == 0, 'a build that went stale stores nothing');
+    orbitraHotBuildHour($pdo, $h2);
+    orbitraHotBuildHour($pdo, $h1);
+    check((int) $pdo->query("SELECT hour_utc FROM stats_hot_clicks WHERE id = '$mover'")->fetchColumn() === $h2, 'the moved click is found in its new hour');
+    $rebuild();
+    $compare('a click moved during the build', '~/7d$~');
+
+    // --- triggers without the state or the tables: clicks must always be accepted ----
+    $hotTriggers = static fn(): int => (int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name GLOB 'hot_*'")->fetchColumn();
+    $hotTable = static fn(): bool => (bool) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE name = 'stats_hot_hours'")->fetchColumn();
+    $set('stats_hot_state', '');
+    $tries = 0;
+    do {
+        $cron();
+        $addClick(time() - 7200);
+        check($hotTriggers() === 0 || $hotTable(), 'state lost: no trigger without its table');
+    } while (!orbitraHotEnabled($pdo) && ++$tries < 5);
+    check(orbitraHotEnabled($pdo), 'state lost: the rollup comes back');
+    $pdo->exec('DROP TABLE stats_hot_hours');
+    $cron();
+    $addClick(time() - 7200);
+    check($hotTriggers() === 0 || $hotTable(), 'table lost: the next tick takes the triggers off');
+    for ($tries = 0; !orbitraHotEnabled($pdo) && $tries < 5; $tries++) {
+        $cron();
+    }
+    $rebuild();
+    $compare('after starting over', '~/7d$~');
+
     // --- next to the frozen rollup ---------------------------------------------
     $set('stats_raw_retention_days', '5');
     $pdo->exec('UPDATE stats_hot_hours SET built_at = 0');

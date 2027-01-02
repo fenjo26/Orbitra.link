@@ -323,7 +323,7 @@ class OrbitraTestHarness
             // "php " prefix keeps the pattern from starting with a dash —
             // pkill would otherwise eat "-S" as one of its own flags and
             // silently match nothing.
-            @exec('pkill -9 -f ' . escapeshellarg('php -S ' . $this->host . ':' . $this->port) . ' >/dev/null 2>&1');
+            @exec('pkill -9 -f ' . escapeshellarg('php .*-S ' . $this->host . ':' . $this->port . ' ') . ' >/dev/null 2>&1');
         }
 
         // Restore original database if we replaced it

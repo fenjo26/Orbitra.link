@@ -170,7 +170,9 @@ if (!function_exists('orbitraHotEnabled')) {
                 return false;
             }
             $names = "'" . implode("', '", array_keys(orbitraHotTriggers())) . "'";
-            return (int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN ($names)")->fetchColumn() === count(orbitraHotTriggers());
+            $tables = "'" . implode("', '", ORBITRA_HOT_TABLES) . "'";
+            return (int) $pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE (type = 'trigger' AND name IN ($names)) OR (type = 'table' AND name IN ($tables))")->fetchColumn()
+                === count(orbitraHotTriggers()) + count(ORBITRA_HOT_TABLES);
         } catch (\Throwable $e) {
             return false;
         }
@@ -199,7 +201,10 @@ if (!function_exists('orbitraHotEnabled')) {
         $pdo->exec('BEGIN IMMEDIATE');
         try {
             orbitraHotDropTriggers($pdo, 'hot_*');
-            $pdo->exec('DELETE FROM stats_hot_hours');
+            // The triggers must go even if the table has: clicks fail on them.
+            if ($pdo->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'stats_hot_hours'")->fetchColumn()) {
+                $pdo->exec('DELETE FROM stats_hot_hours');
+            }
             orbitraHotSetState($pdo, '');
             $pdo->exec('COMMIT');
         } catch (\Throwable $e) {
@@ -220,6 +225,12 @@ if (!function_exists('orbitraHotEnabled')) {
     /** Remove what a switched-off rollup left. True when nothing is left. */
     function orbitraHotPurge(PDO $pdo, float $until): bool
     {
+        // Never pull a table from under a trigger: every click would fail. They
+        // can still be there when the state was lost or could not be read.
+        if ($pdo->query("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name GLOB 'hot_*' LIMIT 1")->fetchColumn()) {
+            orbitraHotDisable($pdo);
+            return false;
+        }
         $present = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('" . implode("', '", ORBITRA_HOT_TABLES) . "')")->fetchAll(PDO::FETCH_COLUMN);
         foreach ($present as $table) {
             if (!orbitraHotDeleteRows($pdo, $table, '1', $until)) {
@@ -340,14 +351,39 @@ if (!function_exists('orbitraHotEnabled')) {
         return (int) $pdo->query('SELECT MAX(rowid) FROM temp.hot_stage')->fetchColumn();
     }
 
-    /** Copy the staged rows in short transactions: clicks are written in between. */
-    function orbitraHotCopyStaged(PDO $pdo, string $table, array $columns, int $rows, string $conflict = ''): void
+    /**
+     * Copy the staged rows in short transactions: clicks are written in between.
+     * $while is a condition checked with every piece: once a change has made the
+     * build stale, its rows must not get in. A click that moved to another hour
+     * would block its own new copy there (one row per id).
+     */
+    function orbitraHotCopyStaged(PDO $pdo, string $table, array $columns, int $rows, string $while, string $conflict = ''): void
     {
         $list = implode(', ', $columns);
-        for ($from = 1; $from <= $rows; $from += 2000) {
-            $pdo->exec("INSERT $conflict INTO main.$table ($list) SELECT $list FROM temp.hot_stage WHERE rowid BETWEEN $from AND " . ($from + 1999));
+        try {
+            for ($from = 1; $from <= $rows; $from += 2000) {
+                $pdo->exec("INSERT $conflict INTO main.$table ($list) SELECT $list FROM temp.hot_stage WHERE rowid BETWEEN $from AND " . ($from + 1999) . " AND $while");
+            }
+        } finally {
+            orbitraHotUnstage($pdo);
         }
-        $pdo->exec('DROP TABLE IF EXISTS temp.hot_stage');
+    }
+
+    /** The cron keeps its connection for a minute: give the disk space back now. */
+    function orbitraHotUnstage(PDO $pdo): void
+    {
+        try {
+            $pdo->exec('DROP TABLE IF EXISTS temp.hot_stage');
+        } catch (\Throwable $e) {
+        }
+    }
+
+    function orbitraHotBuildingSql(int $hour, ?int $view = null): string
+    {
+        return $view === null
+            ? "EXISTS (SELECT 1 FROM main.stats_hot_hours WHERE hour_utc = $hour AND state = 2)"
+            : "EXISTS (SELECT 1 FROM main.stats_hot_hours WHERE hour_utc = $hour AND state = 1)"
+                . " AND EXISTS (SELECT 1 FROM main.stats_hot_view_hours WHERE view_id = $view AND hour_utc = $hour AND state = 2)";
     }
 
     /** One hour of clicks summed per bucket; `odd` counts clicks with a malformed time. */
@@ -406,14 +442,14 @@ if (!function_exists('orbitraHotEnabled')) {
             $keys = orbitraHotKeys($table);
             $rows = orbitraHotStage($pdo, orbitraHotHourSelect($hour, array_map(static fn($k) => "cl.$k AS $k", $keys), array_map(static fn($k) => "+cl.$k", $keys), $lead));
             $odd += (int) $pdo->query('SELECT SUM(odd) FROM temp.hot_stage')->fetchColumn();
-            orbitraHotCopyStaged($pdo, $table, array_merge(['hour_utc', 'created_at'], $keys, array_keys(orbitraHotMetrics())), $rows);
+            orbitraHotCopyStaged($pdo, $table, array_merge(['hour_utc', 'created_at'], $keys, array_keys(orbitraHotMetrics())), $rows, orbitraHotBuildingSql($hour));
         }
         if ($odd === 0) {
             $columns = orbitraHotClickColumns();
             $rows = orbitraHotStage($pdo, "SELECT $hour AS hour_utc, " . implode(', ', $columns) . ' FROM clicks cl WHERE '
                 . orbitraHotHourSql($hour) . ' AND ' . orbitraHotEventSql($pdo));
             // IGNORE: a copy a trigger has made meanwhile is the newer one.
-            orbitraHotCopyStaged($pdo, 'stats_hot_clicks', array_merge(['hour_utc'], $columns), $rows, 'OR IGNORE');
+            orbitraHotCopyStaged($pdo, 'stats_hot_clicks', array_merge(['hour_utc'], $columns), $rows, orbitraHotBuildingSql($hour), 'OR IGNORE');
         }
 
         // Ready only if nothing touched the hour since the first statement.
@@ -592,14 +628,14 @@ if (!function_exists('orbitraHotEnabled')) {
             array_merge(['+cl.campaign_id', '+cl.is_safe_page'], $names),
             ["$id AS view_id", "$hour AS hour_utc", "'" . gmdate('Y-m-d H:i:s', $hour * 3600) . "' AS created_at"]) . ' LIMIT ' . ($most + 1));
         if ($rows > $most) {
-            $pdo->exec('DROP TABLE IF EXISTS temp.hot_stage');
+            orbitraHotUnstage($pdo);
             orbitraHotStopView($pdo, $id, 2);
             return false;
         }
-        orbitraHotCopyStaged($pdo, 'stats_hot_view_rows', array_merge(['view_id', 'hour_utc', 'created_at', 'campaign_id', 'is_safe_page'], $names, array_keys(orbitraHotMetrics())), $rows);
+        orbitraHotCopyStaged($pdo, 'stats_hot_view_rows', array_merge(['view_id', 'hour_utc', 'created_at', 'campaign_id', 'is_safe_page'], $names, array_keys(orbitraHotMetrics())), $rows, orbitraHotBuildingSql($hour, $id));
         $rows = orbitraHotStage($pdo, "SELECT $id AS view_id, $hour AS hour_utc, id, created_at, campaign_id, is_safe_page, is_conversion, " . implode(', ', $values)
             . ' FROM clicks cl WHERE ' . orbitraHotHourSql($hour) . ' AND ' . orbitraHotEventSql($pdo));
-        orbitraHotCopyStaged($pdo, 'stats_hot_view_clicks', array_merge(['view_id', 'hour_utc', 'id', 'created_at', 'campaign_id', 'is_safe_page', 'is_conversion'], $names), $rows, 'OR IGNORE');
+        orbitraHotCopyStaged($pdo, 'stats_hot_view_clicks', array_merge(['view_id', 'hour_utc', 'id', 'created_at', 'campaign_id', 'is_safe_page', 'is_conversion'], $names), $rows, orbitraHotBuildingSql($hour, $id), 'OR IGNORE');
         return $pdo->exec("UPDATE stats_hot_view_hours SET state = 1 WHERE view_id = $id AND hour_utc = $hour AND state = 2") === 1;
     }
 

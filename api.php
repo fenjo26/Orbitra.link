@@ -24285,7 +24285,8 @@ try {
                 }
                 $realSql = "SELECT $cohortLabel AS cohort_label, $cohortPeriod AS cohort_period,
                                 $realPeriodExpr AS event_period,
-                                COALESCE(SUM(rr.$revenueRecordsValueColumn), 0) AS real_revenue
+                                COALESCE(SUM(rr.$revenueRecordsValueColumn), 0) AS real_revenue,
+                                GROUP_CONCAT(DISTINCT cl.campaign_id) AS campaigns
                              FROM revenue_records rr
                              JOIN $cohortClicks ON rr.click_id = cl.id
                              JOIN campaigns c ON cl.campaign_id = c.id

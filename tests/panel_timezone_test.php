@@ -230,6 +230,10 @@ try {
     $seed('conversions', 'click_id, status, payout, created_at', ['old-cohort-click', 'sale', 10, '2026-12-05 13:00:00']);
     $oldRows = $call("/api.php?action=cohort&date_from=2026-11-01&date_to=2026-12-31&max_periods=120&filters=$oldFilter")['data']['rows'] ?? [];
     check(($oldRows[0]['conversions'] ?? 0) === 1 && $oldRows[0]['campaigns_active'] === 1, 'cohort: a campaign with a click and a conversion is one active campaign');
+    $seed('revenue_records', 'connection_id, external_id, click_id, amount, currency, event_date, is_matched',
+        [1, 'old-late', 'old-cohort-click', 20, 'USD', '2027-01-15', 1]);
+    $oldRows = $call("/api.php?action=cohort&date_from=2026-11-01&date_to=2026-12-31&max_periods=120&filters=$oldFilter")['data']['rows'] ?? [];
+    check(count($oldRows) === 2 && (float) $oldRows[1]['real_revenue'] === 20.0 && $oldRows[1]['campaigns_active'] === 1, 'cohort: late partner revenue alone makes its campaign active');
 
     foreach ([['Asia/Bangkok', 1], ['America/New_York', 0]] as [$zone, $expected]) {
         $pb = $call('/api.php?action=postback_logs&date_from=2026-12-01&date_to=2026-12-01', $zone);
