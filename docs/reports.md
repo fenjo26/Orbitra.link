@@ -114,7 +114,7 @@ Campaign, stream, offer, landing, source, country, device, OS, browser, day and 
 
 Still read from the clicks: fields with almost a different value per click (a click ID passed in a `sub_id`), referrers and their domains, and the Organic insight.
 
-The totals take disk space: usually up to 10% on top of the raw clicks, more when many different parameters are used in reports. They are deleted together with the raw clicks of the same days.
+The totals take disk space: usually about 10% on top of the raw clicks, up to 25% with lighter traffic, and more when many different parameters are used in reports. They are deleted together with the raw clicks of the same days.
 
 Progress and size are shown in **System status → Statistics rollup**. To switch it off or force it on: `sudo php cli/db_maintenance.php fix --fast-reports=off` (`on`, `auto`).
 

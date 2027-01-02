@@ -97,7 +97,7 @@ A raw click takes about **0.8 KB** in the database (measured on a live install: 
 | 250,000 | ~12 GB + 0.5 GB/year | ~18 GB + 0.5 GB/year |
 | 1,000,000 | ~48 GB + 2 GB/year | ~72 GB + 2 GB/year |
 
-From about 300,000 clicks a week the tracker also keeps hourly totals for fast reports. They usually add up to 10% on top of the raw clicks (2,000,000 clicks a day for 31 days: about 50 GB of clicks and up to 5 GB of totals). This is not a leak: they are kept for the same number of days as raw clicks, and **System Status → Statistics rollup** shows their size.
+From about 300,000 clicks a week the tracker also keeps hourly totals for fast reports. They usually add about 10% on top of the raw clicks, up to 25% with lighter traffic (2,000,000 clicks a day for 31 days: about 50 GB of clicks and about 5 GB of totals). This is not a leak: they are kept for the same number of days as raw clicks, and **System Status → Statistics rollup** shows their size.
 
 Keep spare room for peaks: under a long burst of hundreds of new clicks per second, the SQLite write journal (WAL) grows by up to ~1 GB per minute and is compacted automatically once traffic subsides. As a safety net, the journal is compacted right away if it takes more than half of the free disk space — and if it still cannot converge under sustained load, a **disk-space divert** sends clicks to the on-disk queue (they replay after the journal folds; uniqueness checks cannot see queued clicks during this emergency mode). The journal size, free space, divert state and queue depth are shown under **System Status**.
 

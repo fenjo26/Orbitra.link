@@ -200,7 +200,7 @@ function dbmStatus(string $root, string $dbFile): void
     } else {
         $hot = $pdo->query('SELECT COALESCE(SUM(state = 1), 0), COUNT(*) FROM stats_hot_hours')->fetch(PDO::FETCH_NUM);
         dbmOk("$hot[0] of $hot[1] hours ready; reports read the others from the clicks");
-        dbmInfo('disk space:     ' . dbmGb((float) (explode(':', dbmSetting($pdo, 'stats_hot_size') ?? '0:0')[1] ?? 0)) . '   (part of the database file; usually up to 10% of the clicks)');
+        dbmInfo('disk space:     ' . dbmGb((float) (explode(':', dbmSetting($pdo, 'stats_hot_size') ?? '0:0')[1] ?? 0)) . '   (part of the database file; usually about 10% of the clicks, up to 25% with lighter traffic)');
     }
 
     dbmOut();

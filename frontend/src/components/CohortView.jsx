@@ -452,7 +452,7 @@ const CohortView = () => {
                 </div>
                 <div>
                     <strong style={{ color: 'var(--color-text-primary)' }}>{t('cohort.how')}</strong>
-                    <span style={{ marginLeft: '6px' }}>{t('cohort.howText')} {t('cohort.howColumns')}</span>
+                    <span style={{ marginLeft: '6px' }}>{t('cohort.howText')}</span>
                 </div>
             </InfoBanner>
             )}
