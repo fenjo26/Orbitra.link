@@ -1,6 +1,6 @@
 {
-    "version": "2.6.8",
-    "release_notes": "Orbitra 2.6.8. Fixes ad spend that could disappear from reports: in Facebook, TikTok and Google Ads, an ad with spend but no clicks overwrote the cost of the other ads in its ad set. A day whose spend is still changing corrects itself on the next sync. To fix earlier days, run once on the server in the Orbitra folder: php aggregator_cron.php --rematch --days=30",
+    "version": "2.7.0",
+    "release_notes": "Orbitra 2.7.0. Two new languages: Brazilian Portuguese and Turkish, 11 in total, in the panel and the Telegram bots. Faster reports and panel: from about 300,000 clicks a week fast reports switch on by themselves. Clicks are no longer lost or given the wrong time while the database is busy. Cohorts show calendar months with a total row, and income later than a campaign's first year is no longer missing. Unique clicks in the Trends and Compare totals are now counted as on the dashboard, so these totals change for past periods too.",
     "download_url": "https://github.com/fenjo26/Orbitra.link/archive/refs/heads/main.zip",
-    "released_at": "2027-01-01"
+    "released_at": "2027-01-02"
 }

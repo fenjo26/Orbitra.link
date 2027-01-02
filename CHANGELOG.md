@@ -7,9 +7,9 @@ sections.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.7.0] — 2027-01-02
 
-No migrations.
+Brazilian Portuguese and Turkish, faster reports and panel, clicks no longer lost from the queue, clearer cohorts. No migrations.
 
 ### Added
 
@@ -32,6 +32,7 @@ No migrations.
 - **Clicks lost from the queue**: a click that arrived while the database was busy was dropped if its User-Agent or another field held broken characters. It is now kept, with only those characters replaced.
 - **Queued clicks had the wrong time**: they were stamped with the moment they were written to the database, not the moment of the visit; after a long overload, statistics moved by hours.
 - **The queue could refill the database journal**: the safeguard that pauses the replay when the journal grows never worked because of an undefined variable.
+- **The minute task could stop halfway** with "database is locked" when a click arrived at the wrong moment, and the database journal was not folded until the next minute.
 - **Healthy clicks were given up on** when the database took no writes for more than half an hour (compaction, full disk). Such waiting no longer counts as a failed attempt.
 - **System Status could fail while the click queue was large**: the whole queue file was read into memory.
 - **Offers and landings without traffic** showed 1 empty referrer instead of 0.
