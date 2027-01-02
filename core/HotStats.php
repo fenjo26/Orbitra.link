@@ -636,7 +636,7 @@ if (!function_exists('orbitraHotEnabled')) {
         $rows = orbitraHotStage($pdo, "SELECT $id AS view_id, $hour AS hour_utc, id, created_at, campaign_id, is_safe_page, is_conversion, " . implode(', ', $values)
             . ' FROM clicks cl WHERE ' . orbitraHotHourSql($hour) . ' AND ' . orbitraHotEventSql($pdo));
         orbitraHotCopyStaged($pdo, 'stats_hot_view_clicks', array_merge(['view_id', 'hour_utc', 'id', 'created_at', 'campaign_id', 'is_safe_page', 'is_conversion'], $names), $rows, orbitraHotBuildingSql($hour, $id), 'OR IGNORE');
-        return $pdo->exec("UPDATE stats_hot_view_hours SET state = 1 WHERE view_id = $id AND hour_utc = $hour AND state = 2") === 1;
+        return $pdo->exec("UPDATE stats_hot_view_hours SET state = 1 WHERE view_id = $id AND hour_utc = $hour AND " . orbitraHotBuildingSql($hour, $id)) === 1;
     }
 
     /**
