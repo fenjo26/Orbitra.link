@@ -127,12 +127,13 @@ if (!function_exists('orbitraStatsFreezeTick')) {
                 $probe = $pdo->prepare('SELECT MIN(created_at) FROM clicks WHERE created_at >= ?');
                 $probe->execute([$fromHour($next)]);
                 $oldest = $probe->fetchColumn();
+                // An open cursor pins its snapshot: with one more click written
+                // meanwhile the watermark below would fail as locked at once.
+                $probe->closeCursor();
                 if ($oldest === null || $oldest === false) {
                     // No raw clicks ahead of the watermark at all: everything
                     // up to the target is empty.
-                    $pdo->beginTransaction();
                     orbitraStatsSetWatermark($pdo, $target);
-                    $pdo->commit();
                     $watermark = $target;
                     break;
                 }
@@ -142,9 +143,7 @@ if (!function_exists('orbitraStatsFreezeTick')) {
                     if ($jump > $watermark) {
                         // An empty-hour jump is free: $maxHours caps actual
                         // hour freezes, not the watermark arithmetic.
-                        $pdo->beginTransaction();
                         orbitraStatsSetWatermark($pdo, $jump);
-                        $pdo->commit();
                         $watermark = $jump;
                     }
                     continue;

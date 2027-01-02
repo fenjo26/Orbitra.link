@@ -148,8 +148,17 @@ function orbitraSpoolPostSteps(PDO $pdo, float $tickStartedAt, float $freezeBudg
     }
 
     // --- 2. Rollup freeze tick (no new crontab line anywhere) -------------
+    // Whatever goes wrong here waits for the next tick: the WAL loop below
+    // must run, or the journal grows without limit.
     require_once __DIR__ . '/../core/stats_freeze.php';
-    orbitraStatsFreezeTick($pdo, $freezeBudgetSeconds, 0, $isQuiet ? null : 'orbitraSpoolLog');
+    try {
+        orbitraStatsFreezeTick($pdo, $freezeBudgetSeconds, 0, $isQuiet ? null : 'orbitraSpoolLog');
+    } catch (\Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        orbitraSpoolLogError('statistics freeze deferred: ' . $e->getMessage());
+    }
 
     // --- 2b. Recent-hours rollup for reports (core/HotStats.php) ------------
     // Only on trackers with a lot of clicks. Skipped while the disk or a
@@ -686,7 +695,12 @@ if (is_file(SPOOL_FILE) && filesize(SPOOL_FILE) > 0) {
 // empty: the click may have landed on an earlier tick, and rows whose click
 // never came have to expire. One indexed lookup when nothing is waiting.
 $replayPendingPostbacks = static function () use ($pdo): void {
-    $pending = orbitraProcessPendingPostbacks($pdo, dirname(__DIR__));
+    try {
+        $pending = orbitraProcessPendingPostbacks($pdo, dirname(__DIR__));
+    } catch (\Throwable $e) {
+        orbitraSpoolLogError('delayed postbacks deferred: ' . $e->getMessage());
+        return;
+    }
     if (array_sum($pending) > 0) {
         orbitraSpoolLog(sprintf(
             'Delayed postbacks: %d processed, %d still waiting for the click, %d given up (no click), %d failed',
