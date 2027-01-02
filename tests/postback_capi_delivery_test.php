@@ -119,9 +119,7 @@ try {
 <?php
 function notifyConversion($pdo, $clickId, $status, $payout, $campaignId, $currency = 'USD') {
     $writer = new PDO('sqlite:' . __DIR__ . '/orbitra_test.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    // A transaction held by this very request never ends, however long the wait;
-    // 100 ms failed on a busy disk.
-    $writer->exec('PRAGMA busy_timeout=3000');
+    $writer->exec('PRAGMA busy_timeout=100');
     $stmt = $writer->prepare('SELECT COUNT(*) FROM s2s_postbacks_log q JOIN conversions c ON c.id=q.conversion_id WHERE c.click_id=?');
     $stmt->execute([$clickId]);
     $count = $stmt->fetchColumn();

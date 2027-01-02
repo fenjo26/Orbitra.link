@@ -147,6 +147,10 @@ class OrbitraTestHarness
         $process = proc_open(
             [
                 $phpBinary,
+                // Tests replace files of the running copy: OPcache would serve the
+                // old one for two more seconds.
+                '-d',
+                'opcache.revalidate_freq=0',
                 '-S',
                 $this->host . ':' . $this->port,
                 '-t',
