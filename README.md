@@ -1,4 +1,4 @@
-# Orbitra v2.7.0 Tracker
+# Orbitra v2.6.8 Tracker
 
 **🌐 Language: English | [Русский](README.ru.md)**
 
@@ -11,12 +11,12 @@
 
 Orbitra is a modern traffic management and conversion tracking system. A simpler and faster alternative to Keitaro Tracker, while keeping full API and feature compatibility.
 
-## 🆕 What's New in v2.7.0
+## 🆕 What's New in v2.6.8
 
-- 🇧🇷 🇹🇷 **Orbitra speaks Portuguese and Turkish** — the whole panel is translated into Brazilian Portuguese and Turkish, 11 languages in total. Switch in **Profile → Settings**; on a new install the panel picks the language of the browser
-- 🤖 **The Telegram bots too** — statistics, notifications, summaries and link alerts come in the new languages: send `/lang pt` or `/lang tr`. The Telegram funnel bots and the push unsubscribe page greet visitors in them, and the AI assistant answers in them
+- 💸 **Ad spend no longer disappears** — in Facebook, TikTok and Google Ads, an ad with spend but no clicks could overwrite the cost of the other ads in its ad set, so a day that cost 24.00 could show 0.01. Each ad now keeps its own spend
+- 🔧 **Fix past days** — a day whose spend is still changing corrects itself on the next sync. For earlier days run this once on the server, in the Orbitra folder: `php aggregator_cron.php --rematch --days=30`
 
-Previous releases — v2.6.8: ad spend no longer disappears because of an ad without clicks; to fix earlier days, run `php aggregator_cron.php --rematch --days=30` once in the Orbitra folder. v2.6.7: a proxy for every pixel, set once in the Pixel Vault. v2.6.6: a security update; install it soon if other people have accounts on your panel. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
+Previous releases — v2.6.7: a proxy for every pixel, set once in the Pixel Vault. v2.6.6: a security update; install it soon if other people have accounts on your panel. When updating from a version older than 2.6.0, check the campaigns marked ⚠: their amount waits for your confirmation.
 
 📚 Older releases — see the [full changelog](CHANGELOG.md).
 
@@ -181,7 +181,7 @@ Keep spare room for peaks: under a long burst of hundreds of new clicks per seco
 - **Social link preview** — messenger and social preview bots get your `og:*` card instead of the click flow; search crawlers are not touched
 
 ### 9. **Multilingual**
-- **11 languages**: 🇬🇧 English, 🇷🇺 Russian, 🇺🇦 Ukrainian, 🇪🇸 Spanish, 🇨🇳 Chinese (Simplified), 🇫🇷 French, 🇩🇪 German, 🇰🇷 Korean, 🇻🇳 Vietnamese, 🇧🇷 Portuguese (Brazil), 🇹🇷 Turkish
+- **9 languages**: 🇬🇧 English, 🇷🇺 Russian, 🇺🇦 Ukrainian, 🇪🇸 Spanish, 🇨🇳 Chinese (Simplified), 🇫🇷 French, 🇩🇪 German, 🇰🇷 Korean, 🇻🇳 Vietnamese
 - **Full i18n coverage** — every UI element is localized, with 100% key parity across all locales
 - **Language switching** — in profile settings, without a page reload
 
@@ -189,7 +189,7 @@ Keep spare room for peaks: under a long burst of hundreds of new clicks per seco
 - **10+ commands**: `/stats`, `/campaigns`, `/top`, `/conversions` and others
 - **Notifications**: instant conversion notifications
 - **Daily summary**: automatic campaign report
-- **Multilingual**: the bot speaks all 11 interface languages (EN, RU, UK, ES, ZH, FR, DE, KO, VI, PT, TR) via `/lang`
+- **Multilingual**: the bot speaks all 9 interface languages (EN, RU, UK, ES, ZH, FR, DE, KO, VI) via `/lang`
 
 ### 11. **Domain Management**
 - **Domain groups** — organise parked domains ("FB Nutra", "TikTok Landers", …) with inline group creation from the domain modal
@@ -257,7 +257,7 @@ Orbitra/
 │   │   ├── components/       # 120+ React components (campaigns, reports,
 │   │   │                     #   replay player, heatmaps, PWA, integrations…)
 │   │   ├── contexts/         # LanguageContext (i18n)
-│   │   └── locales/          # 11 languages, 100% key parity
+│   │   └── locales/          # 9 languages, 100% key parity
 │   └── replay/recorder.js    # Source of /replay.js (npm run build:replay)
 │
 ├── mcp/                       # MCP server for AI assistants (Node.js)
@@ -310,7 +310,7 @@ The first time you open the admin panel (`/admin.php`), the system detects that 
 
 - **Username** — at least 3 characters
 - **Password** — at least 8 characters (with confirmation)
-- **Timezone** and **interface language** (one of 11 languages)
+- **Timezone** and **interface language** (one of 9 languages)
 
 After the administrator is created the wizard no longer appears, and you log in with the username and password you set.
 
@@ -385,7 +385,7 @@ A full-screen campaign editor with tabs:
 - `/conversions` — last 10 conversions
 - `/notify on|off` — conversion notifications
 - `/daily on|off` — daily summary
-- `/lang en|ru|uk|es|zh|fr|de|ko|vi|pt|tr` — bot language
+- `/lang en|ru|uk|es|zh|fr|de` — bot language
 
 ### Traffic Simulation
 Testing streams and filters:
@@ -522,7 +522,7 @@ Orbitra ships with several built-in theme presets — **Light**, **Dark**, **Gre
 Configure the logo, colors and name in **Settings → Branding**.
 
 ### Interface Language
-Switch the language in **Profile → Settings**. Eleven languages are available: English, Russian, Ukrainian, Spanish, Chinese, French, German, Korean, Vietnamese, Portuguese (Brazil) and Turkish.
+Switch the language in **Profile → Settings**. Nine languages are available: English, Russian, Ukrainian, Spanish, Chinese, French, German, Korean and Vietnamese.
 
 ## 🛠 Technologies
 

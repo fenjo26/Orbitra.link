@@ -13,6 +13,8 @@ No migrations.
 
 ### Added
 
+- **Portuguese (Brazil) and Turkish**: the whole panel, with dates and numbers in the local format. Switch in Profile → Settings, in the setup wizard, or for a user in Users. A new install opens in the browser's language.
+- **The same languages on the server side**: the Telegram bot (`/lang pt`, `/lang tr`), automation and link-check alerts, Telegram funnel bots, the push unsubscribe page and the AI assistant's answers.
 - **Fast reports for recent days on big trackers.** From about 300,000 clicks a week, closed hours are kept as hourly totals, and reports read those instead of every click: the dashboard, the Campaigns / Offers / Landings / Sources lists, countries, the campaign report and all of Analytics (Trends, Compare, Cohorts, Insights except Organic). Any report field works, your own URL parameters included: a new set of fields is noted on the first report and built in the background. On a test database with 4 million clicks in 7 days, reports that took 7–20 s take 0.2–1 s. An hour whose clicks changed is read raw until it is rebuilt; conversions and revenue are always live. Switches on by itself; `cli/db_maintenance.php fix --fast-reports=off` switches it off.
 - **System Status shows clicks that could not be written** to the database after 30 attempts, with the command that puts them back in the queue: `sudo php cli/click_spool_cron.php --retry-dead`. Until now they sat in `var/spool/clicks.dead.log` unnoticed.
 - **Panel sections open faster**: resting the pointer on a menu item for 150 ms loads that section's code ahead. Passing over the menu loads nothing, and neither do slow connections (2G/3G) or a browser in data-saving mode.
@@ -34,18 +36,6 @@ No migrations.
 - **Offers and landings without traffic** showed 1 empty referrer instead of 0.
 - **The dashboard chart over a period older than the raw click retention** drew all those days as a single point.
 - **Average time on landing and scroll depth** were cut to a whole number on the dashboard for such periods.
-
-## [2.7.0] — 2027-01-01
-
-Orbitra in Brazilian Portuguese and Turkish: 11 interface languages. No migrations.
-
-### Added
-
-- **Portuguese (Brazil) and Turkish**: the whole panel, with dates and numbers in the local format. Switch in Profile → Settings, in the setup wizard, or for a user in Users. A new install opens in the browser's language.
-- **The same languages on the server side**: the Telegram bot (`/lang pt`, `/lang tr`), automation and link-check alerts, Telegram funnel bots, the push unsubscribe page and the AI assistant's answers.
-
-### Fixed
-
 - **Documentation**: the `/lang` command reference listed 7 languages instead of all of them.
 
 ## [2.6.8] — 2027-01-01
